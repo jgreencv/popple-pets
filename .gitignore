@@ -1,0 +1,28 @@
+# Godot 4
+.godot/
+.import/
+*.translation
+export_credentials.cfg
+.nomedia
+mono_crash.*.json
+
+# Builds and exports
+build/
+exports/
+*.apk
+*.aab
+*.ipa
+*.dmg
+*.exe
+*.pck
+*.zip
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+__pycache__/
+node_modules/
+tests/web/screens/
