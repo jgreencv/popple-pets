@@ -21,6 +21,35 @@ v0.3 adds races and classes (systems first):
 - A 960x540 base with the v5 64x96 heroes and VFX sheets.
 - Dojo entrance "Not yet", a longer hint bar, and an **H** controls overlay.
 
+v0.4 (UI pass, v6 art and mounts) and v0.4a (endgame groundwork) add:
+
+- **Type.** The DotGothic16 pixel font (SIL Open Font License, Fontworks; text in `assets/fonts/OFL-DotGothic16.txt`), subset to Latin and baked by `tools/make_ui_font.py` into BMFont files on the native 960x540 pixel grid. Body text (font size 9) draws one font pixel per screen pixel; font size 18 is the same glyphs doubled for titles. Mixed case everywhere, with regular, bold and ink (no outline) variants.
+- **Popple Scroll.** A new **Hero** tab comes first: level of 70, XP bar, race and class, output, Resonance, stats, the next skill to learn, and the road to Lv 70 with the locked milestone tiers. **Skills** is now a board of cards (icon, element strip, cooldown, power, an I - II - III evolution track with use progress, an equipped key chip, an Evolve chip, and locked "Learn at Lv N" cards). Drag a card onto a Q / E / F slot with the mouse or a finger. With keys or a pad, W / S pick a card, Q / E / F equip it, J evolves a ready skill, and 1 / 2 (pad: left trigger) swap between 2 saved loadouts, out of combat only. The Bond tab lists the mount stable.
+- **Level-up card** lists stat gains, new skills learned, skills ready to evolve and milestones reached.
+- **HUD.** The Q / E / F strip is now square tiles in the skill's element colour, with a clock-sweep cooldown, key badges and stage pips (gold and pulsing when the skill can evolve). It also shows combo callouts, a "Riding" chip and the hold-M mount wheel. M is in the hint bar and the H overlay.
+- **Battle.** The action strip uses the same card style (element strip, key badge, bold name, stage pips). Battle skill uses count toward evolution.
+- **v6 Popples** (`assets/sprites/v6/`, 64x64 cells, feet anchor 32,60), drawn at native 960x540 pixels (node scale 0.5). They are crisp, but about 72% of the old v4 size on screen. Integer scaling cannot give both "same size" and "sharper", so this is one constant: `SheetLoader.POPPLE_SCALE_OVERRIDE`.
+- **Mounts.** #27 Akarima (ride) and #26 Whalesy (swim) are owned from the start. Kazetsuru (fly) is unlocked for testing only (`Game.TEST_MOUNTS`). Tap **M** to summon by spot: on the launch tile you get Kazetsuru, facing or beside water you get Whalesy, anywhere else Akarima. **Hold M** for the wheel (A / D choose, release to summon). M again gets off with a 0.3 s sideways hop. Whalesy swims the bay and Suiren's town canal. The launch tile is the lookout deck on the north boardwalk. There, Space takes off and lands. No attacks while mounted; a battle trigger dismounts first; a hit knocks you off.
+- **Action-combat groundwork.** An input buffer plus a data combo table: dodge then attack is a Dash Strike, three attacks then a skill is a Finisher, a skill right after a dodge is an Evasive Cast (+25% for 2.5 s), and holding attack charges a 360 degree strike. Hit-stop and screen shake read from the same json.
+- **Crowding packs.** 3-4 wild Popples that circle the hero and attack from several sides, sharing 2 attack tokens. One zone in the south meadow (by the pond), or press F3 anywhere (dev).
+- **Hero level cap 70.** The curve is smooth to 59, then very steep. Milestones: Awakening at 60, Final Form at 60, Succession at 65. These are data hooks only (`ClassData.awakening_skills` / `succession_skills`, empty for now).
+
+### v0.4 numbers (to tune; data in `data/skill_progression.json`, `data/combat_tuning.json`, `data/mounts.json` "game")
+
+| Rule | Value |
+|---|---|
+| Skill stages | I free; II at 15 uses and hero Lv 6 (power x1.15, cooldown x0.9); III at 40 uses and Lv 10 (x1.3, x0.8) |
+| Learned skills | each class learns 2 more v0.2 skills at Lv 6 and Lv 9 (5 cards per board) |
+| Loadouts | 2 sets of 3, swap out of combat only |
+| Hero XP to next | floor(12 L^1.5 + 20) up to Lv 59; from 60, x1.35^(L-59). Lv 69 to 70 needs 138,674 XP, about 20x the smooth curve |
+| Combo buffer | 0.35 s; Dash Strike x1.4 (gap 0.4 s); Finisher x1.5 (gaps 0.7 s); Evasive Cast +25% for 2.5 s (gap 0.45 s) |
+| Charged Strike | hold 0.45 s (x1.6) to 0.9 s (x2.2), radius 34 |
+| Hit-stop / shake | field 0.04 / 0.08 / 0.12 s (light, heavy, crit) at time scale 0.05; shake 1 / 2.5 / 3.5 px, decay 18; battle 0.07 / 0.12 s, 2 px |
+| Crowd packs | 3-4 wilds at Lv 4, 2 tokens, orbit 38 px at 1.1 rad/s, lunge range 26, token cooldown 0.8 s |
+| Mount speeds | Akarima x1.8 walk (135 px/s); Whalesy x1.5 on water only; Kazetsuru x1.2 walking, x1.6 gliding |
+| Glide stamina | 100 max, takeoff 20, 14/s gliding, 35/s refill on the ground; dry: lands ahead, splashes down into Whalesy over water, or fades back to the deck |
+| Summon | hold M 0.4 s for the wheel; hop 0.3 s; 0.8 s of i-frames and a 3 s summon cooldown after a knock-off |
+
 ### v0.3 numbers (tuning lives in `data/races_classes_tuning.json` and the constants named here)
 
 | Rule | Value | Where |
@@ -68,9 +97,14 @@ godot --headless --path . --script res://tests/core/test_core.gd      # core for
 | Popple Scroll | Tab | Back / Select | SCROLL |
 | Bag | I | Right stick click | BAG |
 | Pause menu (Save / Load) | Esc | Start | II |
+| Mount by spot / get off (hold for the wheel) | M | Left stick click | |
+| Kazetsuru take off / land (on the launch deck) | Space | A | ACT |
 | Controls overlay | H | Start, then Controls | |
+| Crowd pack (dev) | F3 | | |
 
-In menus: A / D change tabs, W / S move, J / Space / Enter confirm, and K / Esc close. In the Scroll's Skills tab, press Q / E / F to choose the slot to fill.
+In menus: A / D change tabs, W / S move, J / Space / Enter confirm, and K / Esc close. On the Scroll's Skills board, drag a card onto a slot, or pick a card and press Q / E / F. J evolves a ready skill. 1 / 2 (pad: left trigger) swap loadouts.
+
+Combos: dodge then attack (Dash Strike), attack x3 then a skill (Finisher), dodge then a skill (Evasive Cast), hold attack (Charged Strike, 360 degrees).
 
 **Battle**
 
@@ -222,7 +256,12 @@ tools/                   offline pipeline (see below)
   - One map, built from the 16 px Hunto tileset at 2x.
   - The dojo is a house prop with a gate trigger into the entrance scene.
   - No audio yet.
-- **Wild AI** is simple: it wanders, chases, lunges, and is downed at 15% HP.
+- **Wild AI** is simple: it wanders, chases, lunges, and is downed at 15% HP. Pack members orbit and take turns by token.
+- **v0.4 placeholders and gaps**
+  - The launch deck is drawn in code (placeholder art).
+  - The ridden Whalesy sheet has no surface (dive) row, and the ridden Kazetsuru sheet has no takeoff row (eased in code).
+  - Akarima's sprint and wider collision while riding are not built.
+  - Awakening, Final Form and Succession are locked tiers with empty data hooks. Co-op, the Tower Dojo and PvP are not started.
 
 ## License
 
