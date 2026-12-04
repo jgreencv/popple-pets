@@ -466,6 +466,14 @@ func _run() -> void:
 		await _mounts(g)
 	if scenario in ["all", "v04", "crowd"]:
 		await _crowd(g)
+	if scenario in ["mobile", "mobile_field"]:
+		await _mobile(g, "field")
+	if scenario in ["mobile", "mobile_menus"]:
+		await _mobile(g, "menus")
+	if scenario in ["mobile", "mobile_battle"]:
+		await _mobile(g, "battle")
+	if scenario in ["mobile", "mobile_creation"]:
+		await _mobile(g, "creation")
 	quit()
 
 
@@ -710,3 +718,58 @@ func _crowd(g: Node) -> void:
 	await wait(0.1)
 	await shot("v0.4a-crowd-dash-strike")
 	await wait(1.0)
+
+
+# ---------- v0.5 mobile (portrait / landscape, forced touch) ----------
+## Run with --resolution 540x960 (portrait); the scenario resizes the window to 960x540 for the landscape and
+## rotation shots. Touch UI is forced on (Layout.force_touch), and taps go through InputEventScreenTouch.
+
+func layout() -> Node:
+	return root.get_node("/root/Layout")
+
+
+func set_window(sz: Vector2i) -> void:
+	DisplayServer.window_set_size(sz)
+	root.size = sz
+	await wait(0.4)
+
+
+func tap(p_ui: Vector2, hold := 0.08) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = 0
+	e.position = ui_px(p_ui)
+	e.pressed = true
+	Input.parse_input_event(e)
+	await wait(hold)
+	e = e.duplicate()
+	e.pressed = false
+	Input.parse_input_event(e)
+	await process_frame
+
+
+## UI units to window pixels (the root's final stretch transform).
+func ui_px(p: Vector2) -> Vector2:
+	return root.get_final_transform() * p
+
+
+func touch_layer() -> Node:
+	for n in current_scene.get_children():
+		if n.has_method("button_pos"):
+			return n
+	return null
+
+
+func _mobile(g: Node, part: String) -> void:
+	var L := layout()
+	L.force_touch = true
+	L.set_touch(true)
+	L.set("_applied", "")
+	L.call("_on_size_changed")
+	if part == "field":
+		g.choose_hero("boy")
+		g.world_pos = Vector2(1180, 650)
+		g.has_world_pos = true
+		await goto(g.WORLD_SCENE)
+		await wait(0.6)
+		print("layout ", L.mode, " ui ", L.call("size"))
+		await shot("mobile-portrait-field")

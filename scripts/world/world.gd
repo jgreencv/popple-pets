@@ -76,7 +76,7 @@ func _ready() -> void:
 	cam.limit_bottom = int(size.y)
 	cam.position_smoothing_enabled = true
 	cam.position_smoothing_speed = 8.0
-	cam.offset = Vector2(0, -16)
+	cam.offset = _cam_offset()
 	hero.add_child(cam)
 	cam.make_current()
 	_cam = cam
@@ -110,6 +110,14 @@ func _ready() -> void:
 	else:
 		Events.toast.emit("Suiren docks at dusk")
 	Events.levelups_ready.emit.call_deferred()
+
+
+## v0.5: in portrait the touch controls fill the lower third, so the view sits lower and the hero rides at
+## about 40% of the screen height instead of the middle.
+func _cam_offset() -> Vector2:
+	if Layout.is_portrait():
+		return Vector2(0, roundf(Layout.size().y * 0.1) - 16.0)
+	return Vector2(0, -16)
 
 
 func _exit_tree() -> void:
@@ -191,7 +199,7 @@ func _physics_process(delta: float) -> void:
 	_update_packs(delta)
 	if _cam:
 		_shake = move_toward(_shake, 0.0, CombatTuning.shake("decay") * delta)
-		_cam.offset = Vector2(0, -16) + (Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake).round()
+		_cam.offset = _cam_offset() + (Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake).round()
 	for r in _respawns.duplicate():
 		r["t"] -= delta
 		if r["t"] <= 0.0:

@@ -31,6 +31,7 @@ var _combo_text := ""
 var _combo_t := 0.0
 var _wheel: Control
 var _portraits: Dictionary = {}
+var _card_box: PanelContainer
 
 
 func _ready() -> void:
@@ -41,6 +42,7 @@ func _ready() -> void:
 	_root.theme = UITheme.get_theme()
 	add_child(_root)
 	var card := PanelContainer.new()
+	_card_box = card
 	card.add_theme_stylebox_override("panel", UITheme.card(UITheme.LANTERN, 0.78))
 	card.position = Vector2(4, 4)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -104,6 +106,38 @@ func _ready() -> void:
 	Events.toast.connect(_on_toast)
 	Events.levelups_ready.connect(_show_levelups)
 	Events.saved.connect(func() -> void: _saved_t = 1.6)
+	Layout.changed.connect(func(_m: String) -> void: _layout())
+	Layout.touch_changed.connect(func(_on: bool) -> void: _layout())
+	get_tree().root.size_changed.connect(_layout)
+	_layout()
+
+
+## v0.5: anchors everything to the visible rect and the safe area (480x270 in landscape; 270 wide in portrait,
+## where the HUD is a compact card at the top and the hint bar wraps).
+func _layout() -> void:
+	var s := Layout.safe()
+	var w := Layout.size().x
+	_card_box.position = s.position + Vector2(4, 4)
+	_party.position.x = s.position.x + 6
+	_slots.size = Layout.size()
+	_toast.position = Vector2(0, s.position.y + (62 if Layout.is_portrait() else 30))
+	_toast.size = Vector2(w, 10)
+	_prompt.position = Vector2(0, s.position.y + s.size.y * (0.56 if Layout.is_portrait() else 0.69))
+	_prompt.size = Vector2(w, 10)
+	_hint.visible = not Game.wants_touch()
+	if Layout.is_portrait():
+		_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_hint.size = Vector2(w - 8, 30)
+		_hint.position = Vector2(4, s.end.y - 32)
+	else:
+		_hint.autowrap_mode = TextServer.AUTOWRAP_OFF
+		_hint.size = Vector2(0, 0)
+		_hint.position = Vector2(4, 259)
+	_saved.position = Vector2(s.end.x - 50, s.position.y + (34 if Game.wants_touch() else 6))
+	if _stage_card:
+		_stage_card.position.x = roundf((w - _stage_card.size.x) / 2.0)
+	if _card:
+		_card.position.x = roundf((w - _card.size.x) / 2.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -116,6 +150,7 @@ func bind(h: Hero) -> void:
 	_refresh_party()
 	if Game.wants_touch():
 		_hint.visible = false
+	_layout()
 
 
 func _refresh_party() -> void:
@@ -149,8 +184,8 @@ func _process(delta: float) -> void:
 		_wheel.queue_redraw()
 		var w := get_tree().current_scene
 		var near: Variant = w.call(&"downed_near") if w and w.has_method(&"downed_near") else null
-		_prompt.text = "Space  Light Contract" if near != null and not hero.input_locked else ""
-		_party.position.y = 4 + int((_bars.get_parent().get_parent() as Control).size.y) + 2
+		_prompt.text = ("ACT  Light Contract" if Game.wants_touch() else "Space  Light Contract") if near != null and not hero.input_locked else ""
+		_party.position.y = _card_box.position.y + int((_bars.get_parent().get_parent() as Control).size.y) + 2
 	_combo_t -= delta
 	_toast_t -= delta
 	_toast.modulate.a = clampf(_toast_t / 0.4, 0.0, 1.0)
@@ -173,7 +208,7 @@ func _process(delta: float) -> void:
 	if _card == null and not _cards.is_empty():
 		_card = LevelUpCard.make(_cards.pop_front())
 		_root.add_child(_card)
-		_card.position = Vector2(140, 70)
+		_card.position = Vector2(140, Layout.safe().position.y + (90 if Layout.is_portrait() else 70))
 		_card.custom_minimum_size = Vector2(200, 0)
 		_card.modulate.a = 0.0
 		_card.scale = Vector2(1, 1)
@@ -182,7 +217,7 @@ func _process(delta: float) -> void:
 		(func() -> void:
 			if is_instance_valid(_card):
 				_card.reset_size()
-				_card.position.x = roundf((480 - _card.size.x) / 2.0)).call_deferred()
+				_card.position.x = roundf((Layout.size().x - _card.size.x) / 2.0)).call_deferred()
 		_refresh_party()
 	if _card != null:
 		_card_t -= delta
@@ -228,7 +263,7 @@ func _on_stage_up(el: int, stage: int) -> void:
 	v.add_child(pips)
 	_root.add_child(card)
 	card.reset_size()
-	card.position = Vector2(roundf((480 - card.size.x) / 2.0), 34)
+	card.position = Vector2(roundf((Layout.size().x - card.size.x) / 2.0), Layout.safe().position.y + (74 if Layout.is_portrait() else 34))
 	_stage_card = card
 	_stage_t = 3.2
 	if hero:
@@ -239,9 +274,10 @@ func _draw_rain() -> void:
 	if Game.weather != "rain":
 		return
 	var t := Time.get_ticks_msec() / 1000.0
+	var vs := Layout.size()
 	for i in 70:
-		var x := fposmod(i * 37.7 + t * 40.0, 480.0)
-		var y := fposmod(i * 53.3 + t * 260.0, 270.0)
+		var x := fposmod(i * 37.7 + t * 40.0, vs.x)
+		var y := fposmod(i * 53.3 + t * 260.0, vs.y)
 		_rain.draw_rect(Rect2(round(x), round(y), 1, 4), Color(0.75, 0.88, 1.0, 0.35))
 
 
@@ -272,16 +308,43 @@ const TILE_GAP := 5.0
 ## the key on a corner badge and the evolution stage as pips (gold and pulsing when it can evolve).
 ## While mounted the strip dims and a mount chip shows above it.
 func _draw_slots() -> void:
-	if hero == null or Game.wants_touch():
-		return  # the touch overlay draws its own skill buttons with cooldown rings
+	if hero == null:
+		return
+	var touch := Game.wants_touch()  # the touch overlay draws its own skill buttons; only the chips show here
 	var c := _slots
 	var keys := ["Q", "E", "F"]
 	var mounted := hero.is_mounted()
-	var x0 := 480.0 - 6.0 - (TILE * 3 + TILE_GAP * 2)
-	var y0 := 270.0 - 8.0 - TILE - 5.0
+	var se := Layout.safe().end
+	var x0 := se.x - 6.0 - (TILE * 3 + TILE_GAP * 2)
+	var y0 := se.y - 8.0 - TILE - 5.0 - (34.0 if Layout.is_portrait() else 0.0)
+	if touch:
+		y0 = se.y - (200.0 if Layout.is_portrait() else 150.0)
 	var f := UITheme.font()
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 160.0)
 	# backing plate
+	if not touch:
+		_draw_tiles(c, x0, y0, keys, mounted, f, pulse)
+	if mounted:
+		_draw_mount_chip(c, se, y0, f)
+	elif _combo_t > 0.0:
+		var w2 := UITheme.text_width(_combo_text, UITheme.bold())
+		var a := clampf(_combo_t / 0.3, 0.0, 1.0)
+		c.draw_string(UITheme.bold(), Vector2(se.x - 8 - w2, y0 - 9 - (1.1 - _combo_t) * 6.0), _combo_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(UITheme.XP, a))
+	if Game.pet_buff_t > 0.0:
+		c.draw_string(f, Vector2(x0 - 4, y0 - 22), "Banner %d" % int(ceil(Game.pet_buff_t)), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.LANTERN)
+	if Game.skill_buff_t > 0.0:
+		c.draw_string(f, Vector2(x0 + 40, y0 - 22), "Power up %d" % int(ceil(Game.skill_buff_t)), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.XP)
+
+
+func _draw_mount_chip(c: Control, se: Vector2, y0: float, f: Font) -> void:
+	var m := MountRules.display_name(hero.mount_id)
+	var t := ("Riding %s   M to get off" % m) if not Game.wants_touch() else ("Riding %s   M: off" % m)
+	var w := UITheme.text_width(t)
+	c.draw_rect(Rect2(se.x - 10 - w, y0 - 17, w + 6, 11), Color(UITheme.INK, 0.8))
+	c.draw_string(f, Vector2(se.x - 7 - w, y0 - 9), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.SP)
+
+
+func _draw_tiles(c: Control, x0: float, y0: float, keys: Array, mounted: bool, f: Font, pulse: float) -> void:
 	c.draw_rect(Rect2(x0 - 4, y0 - 4, TILE * 3 + TILE_GAP * 2 + 8, TILE + 14), Color(UITheme.INK, 0.72))
 	c.draw_rect(Rect2(x0 - 4, y0 - 4, TILE * 3 + TILE_GAP * 2 + 8, 1), Color(UITheme.LANTERN, 0.7))
 	for i in 3:
@@ -319,20 +382,6 @@ func _draw_slots() -> void:
 			if evo and k == stage:
 				pc = Color(UITheme.XP, 0.4 + 0.6 * pulse)
 			c.draw_rect(pr, pc)
-	if mounted:
-		var m := MountRules.display_name(hero.mount_id)
-		var t := "Riding %s   M to get off" % m
-		var w := UITheme.text_width(t)
-		c.draw_rect(Rect2(480 - 10 - w, y0 - 17, w + 6, 11), Color(UITheme.INK, 0.8))
-		c.draw_string(f, Vector2(480 - 7 - w, y0 - 9), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.SP)
-	elif _combo_t > 0.0:
-		var w2 := UITheme.text_width(_combo_text, UITheme.bold())
-		var a := clampf(_combo_t / 0.3, 0.0, 1.0)
-		c.draw_string(UITheme.bold(), Vector2(480 - 8 - w2, y0 - 9 - (1.1 - _combo_t) * 6.0), _combo_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(UITheme.XP, a))
-	if Game.pet_buff_t > 0.0:
-		c.draw_string(f, Vector2(x0 - 4, y0 - 22), "Banner %d" % int(ceil(Game.pet_buff_t)), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.LANTERN)
-	if Game.skill_buff_t > 0.0:
-		c.draw_string(f, Vector2(x0 + 40, y0 - 22), "Power up %d" % int(ceil(Game.skill_buff_t)), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.XP)
 
 
 ## A clock sweep over a tile: `frac` of the tile (from 12 o'clock, clockwise) is still cooling down.
