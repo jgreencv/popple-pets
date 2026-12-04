@@ -1,0 +1,30 @@
+{
+  "_doc": "v0.5 region model (docs/ROADMAP-v0.5.md step 1; farm/story/STORY-ARC-v0.2.md). Jerome, Dec 4: 4 dojos per region across 10 towns; deviation grows per region; skyships between regions. Names marked tbd are proposals.",
+  "rules": { "towns_per_region": 10, "dojos_per_region": 4, "level_after_three_regions": 60 },
+  "regions": [
+    {
+      "id": "hunto", "name": "Hunto", "inspired_by": "China", "order": 1, "status": "playable",
+      "levels": [1, 22], "deviation_pct": [5, 7], "species_target": 152, "base_creatures": [20, 50],
+      "towns": ["suiren", "kirimori", "hanyao", "town_4", "town_5", "town_6", "town_7", "town_8", "town_9", "town_10"],
+      "dojos": [
+        { "id": "tide", "town": "suiren", "name": "Tide Dojo", "element": "water", "status": "built" },
+        { "id": "mist_temple", "town": "kirimori", "name": "Mist Temple Dojo", "element": "wind", "status": "planned" },
+        { "id": "kiln_court", "town": "hanyao", "name": "Kiln Court Dojo", "element": "fire", "status": "planned" },
+        { "id": "lantern_river", "town": "hanyao", "name": "Lantern River Dojo", "element": "light", "status": "planned", "tbd": true }
+      ],
+      "life_skills": ["fishing", "tea", "kiln", "gathering"],
+      "businesses": [{ "id": "tea_house", "town": "kirimori", "status": "planned" }],
+      "skyship_dock": "hanyao"
+    },
+    {
+      "id": "hoshirai", "name": "Hoshirai", "tbd": true, "inspired_by": "Japan (hero academy, hunter licences)", "order": 2, "status": "coming_soon",
+      "levels": [22, 44], "deviation_pct": [7, 12], "species_added": 150,
+      "towns": [], "dojos": [], "life_skills": [], "businesses": [{ "id": "ramen_stall" }, { "id": "training_gym" }]
+    },
+    {
+      "id": "golden_reach", "name": "Golden Reach", "capital": "Fogharbor", "tbd": true, "inspired_by": "San Francisco, 90s adventure", "order": 3, "status": "coming_soon",
+      "levels": [44, 60], "deviation_pct": null, "species_added": 74,
+      "towns": [], "dojos": [], "life_skills": [], "businesses": []
+    }
+  ]
+}

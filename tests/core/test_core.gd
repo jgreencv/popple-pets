@@ -71,6 +71,7 @@ func _init() -> void:
 	_v04_tests(db)
 	_v04b_tests(db)
 	_v05_tests()
+	_v05_regions_tests()
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
 
@@ -498,6 +499,20 @@ func _ids(a: Array) -> Array:
 
 ## v0.5 mobile: layout-mode selection, UI sizes per mode, safe-area insets, the orientation option; review fix:
 ## a save while mounted keeps the last walkable ground.
+func _v05_regions_tests() -> void:
+	print("v0.5 regions")
+	var rules: Dictionary = Regions.data().get("rules", {})
+	check(int(rules.get("dojos_per_region", 0)) == 4 and int(rules.get("towns_per_region", 0)) == 10, "4 dojos across 10 towns per region")
+	check(Regions.all().size() == 3, "three regions planned")
+	var h := Regions.get_region("hunto")
+	check(h.get("towns", []).size() == 10 and Regions.dojos("hunto").size() == 4, "Hunto has 10 towns and 4 dojos")
+	check(Regions.dojo_ids("hunto").has("tide"), "the built Tide Dojo keeps its save id")
+	check(Regions.badges("hunto", PackedStringArray(["tide"])) == 1, "a v5 save with the Tide badge counts 1 of 4")
+	check(int(h.get("species_target", 0)) == 152, "Hunto species target 152")
+	var d2: Array = Regions.get_region("hoshirai").get("deviation_pct", [])
+	check(d2.size() == 2 and d2[0] == 7 and d2[1] == 12, "Region 2 deviation 7-12%")
+
+
 func _v05_tests() -> void:
 	print("v0.5 mobile layout")
 	var L: GDScript = load("res://scripts/autoload/layout.gd")
