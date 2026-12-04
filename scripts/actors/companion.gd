@@ -140,6 +140,7 @@ func _attack(delta: float) -> void:
 			var lvl := popple.level if popple != null else 5
 			pr.setup_arc("fire" if mv.element == Elements.Type.FIRE else "water", global_position + Vector2(hface * (11 if is_fox() else 6), 0),
 				12.0 if is_fox() else 8.0, target, mv, st, lvl)
+			pr.mult = Game.pet_buff  # Banner Shout (1.0 when no buff is active)
 			(FX.overlay if is_instance_valid(FX.overlay) else get_parent()).add_child(pr)
 	if _t >= _attack_len / _work_speed() + 0.15:
 		state = State.FOLLOW

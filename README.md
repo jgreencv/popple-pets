@@ -48,7 +48,7 @@ In menus: A / D change tabs, W / S move, J / Space / Enter confirm, and K / Esc 
 
 | Action | Keyboard | Mouse / touch |
 |---|---|---|
-| Choose an action | 1-6 (Attack, skills, Item, Wait) | Click it in the side strip |
+| Choose an action | 1-6 (Attack, skills, Item, Wait); gamepad: LB / RB to highlight, Y to pick | Click it in the side strip |
 | Use the action on a target | Cursor (arrows / WASD), then Enter / Space / J | Click a lit target |
 | Move | Cursor to a blue cell, then Enter | Click a blue cell |
 | Back | Esc / K | Right-click |

@@ -289,7 +289,9 @@ func _tab_rect(i: int) -> Rect2:
 func _list_origin() -> Vector2:
 	if mode == "scroll" and TABS[tab] == "Skills":
 		return Vector2(150, 34)
-	return Vector2(20, 34 if mode == "scroll" else 30)
+	if mode == "scroll":
+		return Vector2(20, 34)
+	return Vector2(76, 44)  # pause menu and bag rows: same origin for drawing and hit testing
 
 
 func _row_h() -> int:
@@ -298,8 +300,9 @@ func _row_h() -> int:
 
 func _row_rect(i: int) -> Rect2:
 	var o := _list_origin()
-	var w := 240.0 if (mode == "scroll" and TABS[tab] == "Skills") else _panel.size.x - 40.0
-	return Rect2(o + Vector2(0, i * _row_h()), Vector2(w, _row_h() - 2))
+	var w := 240.0 if (mode == "scroll" and TABS[tab] == "Skills") else (_panel.size.x - 40.0 if mode == "scroll" else 256.0)
+	# match the highlight drawn in _draw_content (starts 6 px left, 2 px up)
+	return Rect2(o + Vector2(-6, i * _row_h() - 2), Vector2(w, _row_h() - 2))
 
 
 func _slot_rect(i: int) -> Rect2:
@@ -351,8 +354,6 @@ func _draw_content() -> void:
 		_draw_skills()
 	else:
 		var o := _list_origin()
-		if mode != "scroll":
-			o = Vector2(76, 44)
 		for i in _rows.size():
 			var r: Dictionary = _rows[i]
 			var y := o.y + i * _row_h()

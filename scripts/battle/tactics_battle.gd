@@ -844,6 +844,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if mode != Mode.IDLE and mode != Mode.TARGET:
 		return
+	# Gamepad: LB / RB move through the action strip, Y picks the highlighted action.
+	if event is InputEventJoypadButton and event.pressed and not actions.is_empty():
+		if event.button_index == JOY_BUTTON_LEFT_SHOULDER or event.button_index == JOY_BUTTON_RIGHT_SHOULDER:
+			var step := -1 if event.button_index == JOY_BUTTON_LEFT_SHOULDER else 1
+			_strip_hover = posmod((_strip_hover if _strip_hover >= 0 else (0 if step > 0 else 1)) + step, actions.size())
+			_panel.queue_redraw()
+			get_viewport().set_input_as_handled()
+			return
+		if event.button_index == JOY_BUTTON_Y:
+			_choose_action(_strip_hover if _strip_hover >= 0 else 0)
+			get_viewport().set_input_as_handled()
+			return
 	for i in 6:
 		if (i < 5 and event.is_action_pressed(StringName("action_%d" % (i + 1)))) or (i == 5 and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_6):
 			_choose_action(i)
