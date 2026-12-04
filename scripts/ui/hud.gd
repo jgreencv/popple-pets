@@ -2,7 +2,7 @@ extends CanvasLayer
 ## World HUD: hero card (name, Lv, HP, XP), Essence, party, the 3 skill slots (Q / E / F) with cooldown rings,
 ## toasts, the Light Contract prompt, level-up cards and the controls hint bar.
 
-const HINT := "J ATK  K DODGE  QEF SKILLS  L POPPLES  TAB SCROLL  I BAG  ESC MENU  H CONTROLS"
+const HINT := "J attack   K dodge   Q E F skills   M mount   L Popples   Tab Scroll   I bag   H controls"
 const HINT_MIN := 12.0  ## the opening hint stays at least this long ...
 const HINT_INPUTS := 6  ## ... and until this many field inputs, then fades over a second
 
@@ -27,6 +27,10 @@ var _saved_t := 0.0
 var _stage_card: Control
 var _stage_t := 0.0
 var _rain: Control
+var _combo_text := ""
+var _combo_t := 0.0
+var _wheel: Control
+var _portraits: Dictionary = {}
 
 
 func _ready() -> void:
@@ -88,6 +92,14 @@ func _ready() -> void:
 	_rain.draw.connect(_draw_rain)
 	_root.add_child(_rain)
 	_root.move_child(_rain, 0)
+	_wheel = Control.new()
+	_wheel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_wheel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wheel.draw.connect(_draw_wheel)
+	_root.add_child(_wheel)
+	Events.combo.connect(func(_id: String, n: String) -> void:
+		_combo_text = n + "!"
+		_combo_t = 1.1)
 	Events.resonance_stage_up.connect(_on_stage_up)
 	Events.toast.connect(_on_toast)
 	Events.levelups_ready.connect(_show_levelups)
@@ -113,8 +125,8 @@ func _refresh_party() -> void:
 	_party.text = "  ".join(names)
 	if hero:
 		_name.text = Game.hero_name()
-		_lv.text = ("LV %d  %s" % [Game.hero_level, Game.class_name_str()]) if Game.race == "hunfolk" \
-			else ("LV %d  %s %s" % [Game.hero_level, Game.race_name(), Game.class_name_str()])
+		_lv.text = ("Lv %d  %s" % [Game.hero_level, Game.class_name_str()]) if Game.race == "hunfolk" \
+			else ("Lv %d  %s %s" % [Game.hero_level, Game.race_name(), Game.class_name_str()])
 
 
 func _on_toast(text: String) -> void:
@@ -134,10 +146,12 @@ func _process(delta: float) -> void:
 	if hero:
 		_bars.queue_redraw()
 		_slots.queue_redraw()
+		_wheel.queue_redraw()
 		var w := get_tree().current_scene
 		var near: Variant = w.call(&"downed_near") if w and w.has_method(&"downed_near") else null
-		_prompt.text = "SPACE  LIGHT CONTRACT" if near != null and not hero.input_locked else ""
+		_prompt.text = "Space  Light Contract" if near != null and not hero.input_locked else ""
 		_party.position.y = 4 + int((_bars.get_parent().get_parent() as Control).size.y) + 2
+	_combo_t -= delta
 	_toast_t -= delta
 	_toast.modulate.a = clampf(_toast_t / 0.4, 0.0, 1.0)
 	_hint_t -= delta
@@ -176,7 +190,7 @@ func _process(delta: float) -> void:
 			tw.tween_callback(c.queue_free)
 
 
-const STAGE_PASSIVE := ["", "+5%% %s SKILL POWER", "+10%% BOND WITH %s POPPLES", "+10%% LIGHT CONTRACT WITH %s POPPLES"]
+const STAGE_PASSIVE := ["", "+5%% %s skill power", "+10%% bond with %s Popples", "+10%% Light Contract with %s Popples"]
 
 
 ## Resonance stage-up: a small card under the toast line, in the element's colour.
@@ -191,7 +205,7 @@ func _on_stage_up(el: int, stage: int) -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 2)
 	card.add_child(v)
-	var t1 := UITheme.label("RESONANCE  %s STAGE %d" % [en, stage], col)
+	var t1 := UITheme.label("Resonance  %s stage %d" % [en, stage], col)
 	t1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t1)
 	var t2 := UITheme.label(Game.gear.display_name if Game.gear else "", UITheme.PAPER)
@@ -237,7 +251,7 @@ func _draw_bars() -> void:
 	c.draw_rect(Rect2(1, 2, 94.0 * hero.hp / maxf(1, hero.max_hp), 4), UITheme.HP)
 	c.draw_rect(Rect2(1, 2, 94.0 * hero.hp / maxf(1, hero.max_hp), 1), UITheme.HP.lightened(0.4))
 	# XP
-	var need := Stats.xp_to_next(Game.hero_level)
+	var need := Game.hero_xp_to_next()
 	c.draw_rect(Rect2(0, 9, 96, 4), UITheme.INK)
 	c.draw_rect(Rect2(1, 10, 94.0 * Game.hero_xp / maxf(1, need), 2), UITheme.XP)
 	# Essence pips
@@ -246,34 +260,131 @@ func _draw_bars() -> void:
 		c.draw_rect(Rect2(1 + i * 6, 14, 4, 2), Color("b89cff") if i < e else Color("3a3050"))
 
 
-## Three round slots, bottom right, with key hints and a sweeping cooldown ring.
+const TILE := 22.0
+const TILE_GAP := 5.0
+
+
+## The Q / E / F strip, bottom right: square tiles in the skill's element colour, a radial cooldown sweep,
+## the key on a corner badge and the evolution stage as pips (gold and pulsing when it can evolve).
+## While mounted the strip dims and a mount chip shows above it.
 func _draw_slots() -> void:
-	if hero == null:
-		return
+	if hero == null or Game.wants_touch():
+		return  # the touch overlay draws its own skill buttons with cooldown rings
 	var c := _slots
 	var keys := ["Q", "E", "F"]
-	var touch := Game.wants_touch()
-	if touch:
-		return  # the touch overlay draws its own skill buttons with cooldown rings
+	var mounted := hero.is_mounted()
+	var x0 := 480.0 - 6.0 - (TILE * 3 + TILE_GAP * 2)
+	var y0 := 270.0 - 8.0 - TILE - 5.0
+	var f := UITheme.font()
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 160.0)
+	# backing plate
+	c.draw_rect(Rect2(x0 - 4, y0 - 4, TILE * 3 + TILE_GAP * 2 + 8, TILE + 14), Color(UITheme.INK, 0.72))
+	c.draw_rect(Rect2(x0 - 4, y0 - 4, TILE * 3 + TILE_GAP * 2 + 8, 1), Color(UITheme.LANTERN, 0.7))
 	for i in 3:
 		var sd := Game.skill(i)
+		var r := Rect2(x0 + i * (TILE + TILE_GAP), y0, TILE, TILE)
+		var center := r.get_center()
 		if sd == null:
+			c.draw_rect(r, Color("1c1830", 0.8))
+			c.draw_rect(r, Color(UITheme.EDGE, 0.6), false, 1.0)
 			continue
-		var center := Vector2(392 + i * 30, 236) if not touch else Vector2(28 + i * 26, 70)
-		var r := 11.0
-		var cd := hero.skill_cd[i]
-		var ready := cd <= 0.0
-		c.draw_circle(center, r + 2, Color(UITheme.INK, 0.85))
-		c.draw_circle(center, r, Color("2b2a55", 0.9) if ready else Color("1c1830", 0.9))
-		SkillIcon.draw(c, sd.kind, center, 7.0, sd.icon_color if ready else Color(sd.icon_color, 0.35))
-		if ready:
-			c.draw_arc(center, r + 1, 0, TAU, 24, Color(sd.icon_color, 0.9), 1.0)
-		else:
-			var frac := 1.0 - cd / maxf(0.01, sd.cooldown)
-			c.draw_arc(center, r + 1, -PI / 2.0, -PI / 2.0 + TAU * frac, 24, UITheme.PAPER, 2.0)
+		var el: Color = Elements.COLORS.get(sd.element, sd.icon_color)
+		var cd: float = hero.skill_cd[i]
+		var full := Game.skill_cooldown(sd)
+		var ready := cd <= 0.0 and not mounted
+		c.draw_rect(r, Color("2b2a55") if ready else Color("1c1830"))
+		c.draw_rect(Rect2(r.position + Vector2(1, 1), Vector2(TILE - 2, 1)), Color(el, 0.35))
+		SkillIcon.draw(c, sd.kind, center, 7.0, sd.icon_color if ready else Color(sd.icon_color, 0.4))
+		if cd > 0.0:
+			_draw_sweep(c, r, clampf(cd / maxf(0.01, full), 0.0, 1.0))
 			var s := str(int(ceil(cd)))
-			c.draw_string(UITheme.font(), center + Vector2(-UITheme.text_width(s) / 2.0, 3), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER)
-		if not touch:
-			c.draw_string(UITheme.font(), center + Vector2(-3, r + 11), keys[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)
+			c.draw_string(UITheme.bold(), Vector2(center.x - UITheme.text_width(s, UITheme.bold()) / 2.0, center.y + 3), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER)
+		c.draw_rect(r, el if ready else Color(el, 0.45), false, 1.0)
+		# key badge
+		var kb := Rect2(r.position + Vector2(-3, -3), Vector2(8, 8))
+		c.draw_rect(kb, UITheme.INK)
+		c.draw_rect(kb, Color(UITheme.GOLD, 0.8), false, 1.0)
+		c.draw_string(f, kb.position + Vector2(4.0 - UITheme.text_width(keys[i]) / 2.0, 7), keys[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)
+		# stage pips
+		var stage := Game.skill_progress.get_stage(sd.id)
+		var evo := Game.skill_progress.can_evolve(sd.id, Game.hero_level)
+		for k in SkillProgress.max_stage():
+			var pr := Rect2(center.x - 7.5 + k * 5.5, r.end.y + 2.5, 4, 2)
+			var on := k < stage
+			var pc := UITheme.GOLD if on else Color(UITheme.MUTED, 0.3)
+			if evo and k == stage:
+				pc = Color(UITheme.XP, 0.4 + 0.6 * pulse)
+			c.draw_rect(pr, pc)
+	if mounted:
+		var m := MountRules.display_name(hero.mount_id)
+		var t := "Riding %s   M to get off" % m
+		var w := UITheme.text_width(t)
+		c.draw_rect(Rect2(480 - 10 - w, y0 - 17, w + 6, 11), Color(UITheme.INK, 0.8))
+		c.draw_string(f, Vector2(480 - 7 - w, y0 - 9), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.SP)
+	elif _combo_t > 0.0:
+		var w2 := UITheme.text_width(_combo_text, UITheme.bold())
+		var a := clampf(_combo_t / 0.3, 0.0, 1.0)
+		c.draw_string(UITheme.bold(), Vector2(480 - 8 - w2, y0 - 9 - (1.1 - _combo_t) * 6.0), _combo_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(UITheme.XP, a))
 	if Game.pet_buff_t > 0.0:
-		c.draw_string(UITheme.font(), Vector2(372, 214), "BANNER %d" % int(ceil(Game.pet_buff_t)), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.LANTERN)
+		c.draw_string(f, Vector2(x0 - 4, y0 - 22), "Banner %d" % int(ceil(Game.pet_buff_t)), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.LANTERN)
+	if Game.skill_buff_t > 0.0:
+		c.draw_string(f, Vector2(x0 + 40, y0 - 22), "Power up %d" % int(ceil(Game.skill_buff_t)), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.XP)
+
+
+## A clock sweep over a tile: `frac` of the tile (from 12 o'clock, clockwise) is still cooling down.
+static func _draw_sweep(c: CanvasItem, r: Rect2, frac: float) -> void:
+	if frac <= 0.0:
+		return
+	var center := r.get_center()
+	var pts := PackedVector2Array([center])
+	var steps := maxi(2, int(ceil(frac * 32.0)))
+	var start := -PI / 2.0 + TAU * (1.0 - frac)
+	for k in steps + 1:
+		var a := start + TAU * frac * k / steps
+		var d := Vector2(cos(a), sin(a))
+		var m := maxf(absf(d.x), absf(d.y))
+		pts.append(center + d / m * (r.size.x / 2.0))  # project onto the square
+	c.draw_colored_polygon(pts, Color(0.04, 0.02, 0.08, 0.62))
+
+
+## The hold-M mount wheel: owned mounts in a ring around the hero; greyed when the spot does not fit.
+func _draw_wheel() -> void:
+	if hero == null or not hero.wheel_open or hero.wheel_items.is_empty():
+		return
+	var c := _wheel
+	var center := hero.get_global_transform_with_canvas().origin + Vector2(0, -16)
+	var n := hero.wheel_items.size()
+	c.draw_circle(center, 40, Color(UITheme.INK, 0.55))
+	c.draw_arc(center, 40, 0, TAU, 48, Color(UITheme.LANTERN, 0.5), 1.0)
+	var f := UITheme.font()
+	for i in n:
+		var it: Dictionary = hero.wheel_items[i]
+		var id := String(it["id"])
+		var ok := bool(it["ok"])
+		var a := -PI / 2.0 + TAU * i / n
+		var p := center + Vector2(cos(a), sin(a)) * 30.0
+		var sel := i == hero.wheel_sel
+		c.draw_circle(p, 13.0, Color("2b2a55") if sel else Color("1c1830"))
+		c.draw_arc(p, 13.0, 0, TAU, 24, UITheme.FOCUS if sel else Color(UITheme.EDGE, 0.8), 1.0 if not sel else 1.5)
+		var tex := _mount_portrait(id)
+		if tex:
+			var sz := SheetLoader.portrait_size(tex)
+			c.draw_texture_rect(tex, Rect2((p - sz / 2.0).round(), sz), false, Color(1, 1, 1, 1.0 if ok else 0.35))
+		var nm := MountRules.display_name(id)
+		var col := UITheme.GOLD if sel else UITheme.PAPER
+		if not ok:
+			col = UITheme.MUTED
+		var tw := UITheme.text_width(nm)
+		c.draw_rect(Rect2(p.x - tw / 2.0 - 2, p.y + 13, tw + 4, 10), Color(UITheme.INK, 0.85))
+		c.draw_string(f, Vector2(p.x - tw / 2.0, p.y + 21), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, col)
+	var hint := "A / D choose   release M to summon"
+	var hw := UITheme.text_width(hint)
+	c.draw_rect(Rect2(center.x - hw / 2.0 - 3, center.y + 56, hw + 6, 11), Color(UITheme.INK, 0.85))
+	c.draw_string(f, Vector2(center.x - hw / 2.0, center.y + 64), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER)
+
+
+func _mount_portrait(id: String) -> Texture2D:
+	if not _portraits.has(id):
+		var path := String(MountRules.info(id).get("sheet", ""))
+		_portraits[id] = SheetLoader.portrait(path, 20) if path != "" else null
+	return _portraits[id]

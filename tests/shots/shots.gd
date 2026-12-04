@@ -385,6 +385,8 @@ func _run() -> void:
 			await wait(0.25)
 		await wait(0.5)
 		await shot("battle-victory")
+	if scenario in ["all", "v04", "hud"]:
+		await _hud(g)
 	if scenario in ["all", "v04", "mounts"]:
 		await _mounts(g)
 	if scenario in ["all", "v04", "crowd"]:
@@ -399,6 +401,31 @@ func hero_node() -> Node2D:
 func _hide_wilds() -> void:
 	for e in get_nodes_in_group(&"enemies"):
 		(e as Node2D).global_position += Vector2(0, 2000)
+
+
+## v0.4a HUD strip (cooldown sweep, stage pips, evolve-ready pulse, combo callout) and the v6 Popples in the field.
+func _hud(g: Node) -> void:
+	g.choose_hero("boy")
+	g.hero_level = 10
+	var q: StringName = g.equipped[0]
+	var e: StringName = g.equipped[1]
+	g.skill_progress.stages[String(q)] = 2
+	g.skill_progress.uses[String(e)] = 40
+	g.world_pos = Vector2(640, 930)
+	g.has_world_pos = true
+	await goto(g.WORLD_SCENE)
+	var sp := ["koiloo", "kindlit", "gillbub", "ripplet", "froggle"]
+	for i in sp.size():
+		current_scene.call("_spawn_wild", StringName(sp[i]), Vector2(600 + i * 40, 880 + (i % 2) * 34))
+	await wait(0.5)
+	await shot("v0.4a-field-popples")
+	await press(&"skill_1")
+	await wait(0.6)
+	await press(&"skill_3")
+	await wait(0.4)
+	current_scene.get_node("/root/Events").emit_signal("combo", "finisher", "Finisher")
+	await wait(0.15)
+	await shot("v0.4a-hud")
 
 
 ## v0.4 mounts: Akarima on land, Whalesy in the bay and the town canal, Kazetsuru from the launch tile, the wheel.

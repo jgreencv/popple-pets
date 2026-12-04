@@ -54,7 +54,7 @@ def bake(name, outline, bold):
         im = render(font, ch, bold)
         adv = int(round(font.getlength(ch))) + (1 if bold else 0)
         if ch == ' ':
-            adv = 5
+            adv = 7
         box = im.getbbox()
         if box is None:
             glyphs.append((ch, None, 0, 0, adv))
