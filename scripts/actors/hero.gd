@@ -1152,6 +1152,8 @@ func summon(id: String) -> bool:
 		if spot == Vector2.INF:
 			Events.toast.emit("Whalesy needs water beside you")
 			return false
+	elif id == "kazetsuru" and _mount_ctx().get("launch", false):
+		spot = (_world().get("launch_pos") as Vector2)  # the crane lands on the deck itself
 	elif _terrain(spot) != "land" or _blocked_at(spot):
 		spot = global_position
 	mount = Mount.make(id, hero_id)

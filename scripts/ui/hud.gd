@@ -358,18 +358,18 @@ func _draw_wheel() -> void:
 	var c := _wheel
 	var center := hero.get_global_transform_with_canvas().origin + Vector2(0, -16)
 	var n := hero.wheel_items.size()
-	c.draw_circle(center, 40, Color(UITheme.INK, 0.55))
-	c.draw_arc(center, 40, 0, TAU, 48, Color(UITheme.LANTERN, 0.5), 1.0)
+	c.draw_circle(center, 44, Color(UITheme.INK, 0.55))
+	c.draw_arc(center, 44, 0, TAU, 48, Color(UITheme.LANTERN, 0.5), 1.0)
 	var f := UITheme.font()
 	for i in n:
 		var it: Dictionary = hero.wheel_items[i]
 		var id := String(it["id"])
 		var ok := bool(it["ok"])
 		var a := -PI / 2.0 + TAU * i / n
-		var p := center + Vector2(cos(a), sin(a)) * 30.0
+		var p := center + Vector2(cos(a), sin(a)) * 32.0
 		var sel := i == hero.wheel_sel
-		c.draw_circle(p, 13.0, Color("2b2a55") if sel else Color("1c1830"))
-		c.draw_arc(p, 13.0, 0, TAU, 24, UITheme.FOCUS if sel else Color(UITheme.EDGE, 0.8), 1.0 if not sel else 1.5)
+		c.draw_circle(p, 15.0, Color("2b2a55") if sel else Color("1c1830"))
+		c.draw_arc(p, 15.0, 0, TAU, 24, UITheme.FOCUS if sel else Color(UITheme.EDGE, 0.8), 1.0 if not sel else 1.5)
 		var tex := _mount_portrait(id)
 		if tex:
 			var sz := SheetLoader.portrait_size(tex)
@@ -379,16 +379,34 @@ func _draw_wheel() -> void:
 		if not ok:
 			col = UITheme.MUTED
 		var tw := UITheme.text_width(nm)
-		c.draw_rect(Rect2(p.x - tw / 2.0 - 2, p.y + 13, tw + 4, 10), Color(UITheme.INK, 0.85))
-		c.draw_string(f, Vector2(p.x - tw / 2.0, p.y + 21), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, col)
+		c.draw_rect(Rect2(p.x - tw / 2.0 - 2, p.y + 15, tw + 4, 10), Color(UITheme.INK, 0.85))
+		c.draw_string(f, Vector2(p.x - tw / 2.0, p.y + 23), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, col)
 	var hint := "A / D choose   release M to summon"
 	var hw := UITheme.text_width(hint)
-	c.draw_rect(Rect2(center.x - hw / 2.0 - 3, center.y + 56, hw + 6, 11), Color(UITheme.INK, 0.85))
-	c.draw_string(f, Vector2(center.x - hw / 2.0, center.y + 64), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER)
+	c.draw_rect(Rect2(center.x - hw / 2.0 - 3, center.y + 60, hw + 6, 11), Color(UITheme.INK, 0.85))
+	c.draw_string(f, Vector2(center.x - hw / 2.0, center.y + 68), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER)
 
 
+## A small side-view icon of a mount for the wheel: its idle_e frame cropped to the art and scaled to fit 26 x 26
+## UI units at native 960x540 pixels (texture meta px_scale 0.5).
 func _mount_portrait(id: String) -> Texture2D:
-	if not _portraits.has(id):
-		var path := String(MountRules.info(id).get("sheet", ""))
-		_portraits[id] = SheetLoader.portrait(path, 20) if path != "" else null
-	return _portraits[id]
+	if _portraits.has(id):
+		return _portraits[id]
+	var path := String(MountRules.info(id).get("sheet", ""))
+	var tex: Texture2D = null
+	if path != "":
+		var meta: Dictionary = SheetLoader.load_sheet(path)["metas"][0]
+		var anims: Dictionary = meta["anims"]
+		var anim := "idle_e" if anims.has("idle_e") else String(anims.keys()[0])
+		var f: Dictionary = meta["frames"][int(anims[anim]["frames"][0])]
+		var img := (load(path) as Texture2D).get_image()
+		var cell := img.get_region(Rect2i(int(f["x"]), int(f["y"]), int(f["w"]), int(f["h"])))
+		var used := cell.get_used_rect()
+		if used.size.x > 0:
+			cell = cell.get_region(used)
+		var k := 52.0 / float(maxi(cell.get_width(), cell.get_height()))
+		cell.resize(maxi(1, int(cell.get_width() * k)), maxi(1, int(cell.get_height() * k)), Image.INTERPOLATE_BILINEAR)
+		tex = ImageTexture.create_from_image(cell)
+		tex.set_meta(&"px_scale", 0.5)
+	_portraits[id] = tex
+	return tex

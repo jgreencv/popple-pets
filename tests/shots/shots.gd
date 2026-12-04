@@ -599,10 +599,9 @@ func _mounts(g: Node) -> void:
 		print("after stamina mounted=", hero_node().mount_id, " at ", hero_node().global_position)
 		await press(&"mount")
 		await wait(0.8)
-		# the wheel
-		await press(&"mount", 0.7)
+		# the wheel: hold M
 		Input.action_press(&"mount")
-		await wait(0.6)
+		await wait(0.7)
 		await shot("v0.4a-mount-wheel-%s" % h)
 		Input.action_release(&"mount")
 		await wait(0.8)
