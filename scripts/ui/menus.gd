@@ -52,6 +52,7 @@ var _pt_scroll0 := 0.0
 var _pt_moved := false  ## the press became a swipe (scroll), so its release is not a tap
 var _pt_t := 0.0  ## seconds the press has been held
 var _panel_y := 18.0
+var _sel_at_press := -1  ## the selected card before this press (a press selects; a tap on the selected card uses it)
 const P_TABS_H := 50.0  ## portrait: two rows of tabs, the body starts below
 const P_SKILL_HEAD := 170.0  ## portrait Skills: loadout chips + the three slots stay put above the scrolling board
 const P_SKILL_FOOT := 64.0  ## portrait Skills: the selected card's details stay put at the bottom
@@ -602,6 +603,9 @@ func _skills_pointer(event: InputEvent) -> bool:
 		if ci >= 0:
 			_drag_id = (_rows[ci]["skill"] as SkillData).id if not bool(_rows[ci].get("locked", false)) else &""
 			_drag_from = -1
+			_sel_at_press = sel
+			sel = ci
+			_content.queue_redraw()
 			return true
 		if si >= 0:
 			var sd := Game.skill(si)
@@ -635,7 +639,7 @@ func _skills_pointer(event: InputEvent) -> bool:
 		return true
 	var ci2 := _card_at(p)
 	if ci2 >= 0:
-		if sel == ci2:
+		if _sel_at_press == ci2:
 			_activate(ci2)  # second tap: evolve when ready, otherwise equip to the selected slot
 			_picked = -1
 		else:

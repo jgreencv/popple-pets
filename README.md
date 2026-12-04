@@ -34,6 +34,11 @@ v0.4 (UI pass, v6 art and mounts) and v0.4a (endgame groundwork) add:
 - **Crowding packs.** 3-4 wild Popples that circle the hero and attack from several sides, sharing 2 attack tokens. One zone in the south meadow (by the pond), or press F3 anywhere (dev).
 - **Hero level cap 70.** The curve is smooth to 59, then very steep. Milestones: Awakening at 60, Final Form at 60, Succession at 65. These are data hooks only (`ClassData.awakening_skills` / `succession_skills`, empty for now).
 
+v0.5 (mobile) adds a portrait layout that switches live with the phone's rotation, new touch controls, portrait
+Scroll / battle / creation, a Screen option and mobile web fixes. See **Mobile** below. Review fixes: touch can
+evolve skills again (second tap or the Evolve chip), and a save made while riding or swimming stores the last
+walkable ground the hero stood on, so loading never puts the hero inside water or props.
+
 v0.4b (class paths, from Jerome's class voice memo, Dec 4) adds:
 
 - **Three starting paths.** After the race, you pick a path. Every race can take every path; a race that is strong on any class under a path gets the strong mark and output.
@@ -106,12 +111,12 @@ godot --headless --path . res://tests/save/test_save.tscn             # save mig
 | Attack, 8 directions (boy slashes, girl casts an orb) | J | X | ATK |
 | Dodge roll (with i-frames) | K | B | DODGE |
 | Skills 1 / 2 / 3 | Q / E / F | LB / RB / Y | 3 skill buttons in an arc around ATK |
-| Send Popples at the nearest wild | L | LT | PETS |
+| Send Popples at the nearest wild | L | LT | L |
 | Interact (Light Contract on a downed Popple), confirm | Space | A | ACT |
 | Popple Scroll | Tab | Back / Select | SCROLL |
 | Bag | I | Right stick click | BAG |
 | Pause menu (Save / Load) | Esc | Start | II |
-| Mount by spot / get off (hold for the wheel) | M | Left stick click | |
+| Mount by spot / get off (hold for the wheel) | M | Left stick click | M |
 | Kazetsuru take off / land (on the launch deck) | Space | A | ACT |
 | Controls overlay | H | Start, then Controls | |
 | Crowd pack (dev) | F3 | | |
@@ -131,7 +136,7 @@ Combos: dodge then attack (Dash Strike), attack x3 then a skill (Finisher), dodg
 | Back | Esc / K | Right-click |
 | Toggle auto-battle (dev) | F2 or Tab | |
 
-The touch overlay appears on touchscreens. On desktop web, add `?touch=1` to show it.
+The touch overlay appears on phones and tablets (see **Mobile** below). On desktop web, add `?touch=1` to show it.
 
 ## Export
 
@@ -156,6 +161,94 @@ Web test hooks (URL params):
 `tests/web/smoke.js` plays the v0.3 flow: title, New Game, skip the intro, boy, Rillkin, Tinker, class skills Q/E/F, Resonance from fighting wilds, the Gear tab, the H overlay, save, reload, Continue. It fails on any console error. Run it with `node tests/web/smoke.js build/web out/`; it needs Playwright and chromium.
 
 Desktop screenshots: `xvfb-run -a godot --path . --resolution 960x540 --script res://tests/shots/shots.gd -- OUTDIR [field|title|intro|battle|all]`.
+
+## Mobile (v0.5): portrait and landscape
+
+The game now plays on a phone held upright (portrait) and switches live when the phone is turned sideways
+(landscape), including with the Scroll open. Desktop is unchanged: 960x540 landscape, integer scaling, keyboard
+hints, no touch buttons.
+
+**Layouts** (`scripts/autoload/layout.gd`, the `Layout` autoload):
+
+| | Landscape | Portrait |
+|---|---|---|
+| Stretch base | 960x540, scale 2 (480x270 UI units), aspect keep | 540x960, scale 2 (270 units wide), aspect expand |
+| On an iPhone 13 | 480x270, letterboxed left and right | 270 x about 584 (the extra height is used) |
+| World view | 480x270 | 270 wide, about 460-580 tall; the camera sits lower so the hero is at about 40% height |
+| Switch rule | wider than tall by 5% | taller than wide by 5% (near square keeps the current layout) |
+
+Desktop keeps integer scaling; touch devices use fractional scaling so a phone in landscape fills its height.
+Touch UI shows on phones and tablets (mobile OS, or a browser with a coarse pointer and touch), or with `?touch=1`;
+a physical key press hides it again on desktop. Safe-area insets (notch, home bar) are read from
+`DisplayServer.get_display_safe_area()` on Android / iOS builds.
+
+**Touch controls** (same style in both layouts; sizes in UI units, 1 unit = 2 px at the 2x base):
+
+| Control | Where | Size |
+|---|---|---|
+| Virtual stick (floating: it jumps under your thumb anywhere in the lower left; full push runs) | bottom left | 64 across (portrait), 52 (landscape) |
+| ATK | bottom right | 44 across (88 px) |
+| DODGE, Q / E / F skills (icons, cooldown sweep, key badge) | an arc around ATK | 34 across |
+| M (mount by spot), L (send Popples), ACT (interact / Light Contract / take off) | above the arc | 30 across |
+| Scroll, Bag, pause | small chips, top right | 30 x 26 |
+| HUD card (name, Lv, HP, XP, Essence) and the Popple strip | top left | |
+
+Hit areas are 4 units larger than the art.
+
+**Menus in portrait.** The Scroll becomes one column: two rows of tabs (Close in the eighth cell), a body you
+swipe to scroll, a scroll thumb on the right. On the Skills board, the loadout chips and the three Q / E / F slots
+stay fixed at the top, and the selected card's details stay fixed at the bottom. To equip, tap a card, then tap a
+slot; or hold a card still for 0.3 s and drag it onto a slot (a quick swipe scrolls instead). A second tap on the
+selected card, or a tap on its Evolve chip, evolves it (this also fixes evolving by touch in landscape). Bag and
+pause are a full-width card with a Close button.
+
+**Battle in portrait.** The grid sits on top (the camera zooms to fit the 8 columns in 270 units), the unit card and
+the actions become a bottom sheet with 2 columns of 86 x 30 buttons. Tap an action, then tap a lit cell.
+
+**Other screens in portrait.** Title, intro, hero pick and character creation stack into one column (the preview
+stands beside the list). The dojo entrance zooms the hall to the width and keeps the dialogue and the Popple pick
+full size. The H controls overlay is letterboxed (scaled down).
+
+**Screen option.** Pause menu > "Screen: Auto / Portrait / Landscape" (saved in `user://options.cfg`). Auto follows
+the phone's rotation. Portrait or Landscape asks the OS to lock (Android / iOS builds) or the browser to lock once
+in fullscreen (Android Chrome; iOS Safari ignores it). `display/window/handheld/orientation` is "sensor".
+
+**Mobile web.** The Web export is single-threaded (no COOP/COEP needed). On a phone, the first tap asks for
+fullscreen. The page blocks pinch-zoom and pull-to-refresh on the canvas.
+
+### Play it on your phone
+
+1. Export Web (`tools/export_web.sh`) and put `build/web/` on any static HTTPS host (GitHub Pages, Netlify,
+   itch.io as an HTML game). For a quick test on the same Wi-Fi: `python3 -m http.server 8000 -d build/web` and open
+   `http://<your Mac's IP>:8000` on the phone.
+2. Open it in Safari or Chrome. Tap once (fullscreen on Android), play upright, turn the phone to switch.
+3. iPhone: Share > Add to Home Screen gives a full-screen icon without the browser bar.
+
+### Android APK from the Godot editor (Mac, optional)
+
+The `Android` preset is in `export_presets.cfg` (arm64, immersive, sensor orientation). No keystore is stored in the
+repo, and none should be.
+
+1. Install Android Studio (for the SDK) and a JDK 17 (`brew install openjdk@17`).
+2. Godot > Editor Settings > Export > Android: set the Android SDK path and the Java SDK path. A debug keystore is
+   created by the editor (or set one there).
+3. Editor > Manage Export Templates > Download for 4.7.2.
+4. Project > Export > Android > Export Project, tick "Export With Debug" for a debug APK. Enable USB debugging on the
+   phone and use the one-click deploy button (top right of the editor), or copy the APK over and open it.
+5. A release (store) build needs your own keystore: fill it in Editor Settings or the preset's Keystore fields
+   locally and do not commit it.
+
+### Tests
+
+- `godot --headless --path . --script res://tests/core/test_core.gd`: includes the layout-mode rules
+  (`Layout.pick_mode`, UI sizes, safe-area insets, the orientation option) and the save-while-mounted fix.
+- `xvfb-run -a godot --path . --resolution 540x960 --script res://tests/shots/shots.gd -- OUTDIR mobile`: portrait
+  field, crowd fight, Whalesy, Scroll (Hero, Skills, tap-to-equip, touch evolve, Gear, Bond), pause, title, intro,
+  creation, dojo entrance, battle; landscape field, Whalesy, Scroll and battle; and the rotation frames (portrait,
+  a near-square frame, landscape, back to portrait) with the Scroll open. Parts: `mobile_field`, `mobile_menus`,
+  `mobile_battle`, `mobile_creation`.
+- `node tests/web/mobile.js build/web OUT`: Playwright iPhone 13 emulation, portrait and landscape. Drags the stick,
+  taps ATK, Q and the Scroll chip, rotates with the Scroll open, and fails on console errors.
 
 ## Architecture
 
