@@ -1,8 +1,12 @@
 class_name BattleUnit
 extends Node2D
-## One unit on the tactics grid: data (stats, moves, cell) plus its sprite, flash and HP bar.
+## One unit on the tactics grid: data (stats, moves, SP, statuses, cell) plus its sprite, flash and HP bar.
 
 signal died(unit: BattleUnit)
+
+const SP_MAX := 10
+const SP_START := 6
+const SP_REGEN := 2
 
 static var _next_uid := 0
 
@@ -10,15 +14,21 @@ var uid := 0
 var display_name := ""
 var team := 0  ## 0 = player, 1 = enemy
 var is_hero := false
+var is_trainer := false
 var sheet: Variant = ""  ## a path or an array of paths (merged)
 var level := 5
 var stats: Stats
 var hp := 1
 var max_hp := 1
+var sp := SP_START
 var types: Array = []
 var attack_move: MoveData
 var skill_move: MoveData
-var skill_cd := 0
+var skills: Array[SkillData] = []  ## hero only: the 3 equipped skills
+var cds: Dictionary = {}  ## action id -> own turns left
+var guard := false  ## Tide Guard: half damage + counter until its next turn
+var buff_turns := 0  ## Banner Shout: x1.3 power
+var rooted := 0  ## Ink Bind: can't move on its next turn
 var cell := Vector2i.ZERO
 var facing := 1
 var height_px := 52
@@ -33,11 +43,7 @@ var sprite: AnimatedSprite2D
 var _mat: ShaderMaterial
 var _flash := 0.0
 var _bar: Node2D
-var attack_anim: StringName = &"attack"
-var idle_anim: StringName = &"idle"
-
-
-var base_spd := 50  ## move bonus uses BASE speed (Phaser lane rule: levels don't inflate movement)
+var base_spd := 50  ## move bonus uses BASE speed (levels don't inflate movement)
 var move_base := "walk"
 
 
@@ -65,7 +71,7 @@ func setup(p_name: String, p_team: int, p_sheet: Variant, p_stats: Stats, p_leve
 	SheetLoader.apply_to(sprite, sheet)
 	_mat = ShaderMaterial.new()
 	_mat.shader = preload("res://assets/shaders/flash.gdshader")
-	if tint != Color.WHITE:  # TODO(art): placeholder recolour for the trainer / rival
+	if tint != Color.WHITE:  # TODO(art): placeholder recolour for species without a sheet
 		_mat.set_shader_parameter(&"recolor", 0.6)
 		_mat.set_shader_parameter(&"recolor_color", tint)
 	sprite.material = _mat
@@ -73,7 +79,7 @@ func setup(p_name: String, p_team: int, p_sheet: Variant, p_stats: Stats, p_leve
 	play_idle()
 	_bar = Node2D.new()
 	_bar.z_index = 40
-	_bar.position = Vector2(0, -height_px - 6)
+	_bar.position = Vector2(0, -height_px - 5)
 	_bar.draw.connect(_draw_bar)
 	add_child(_bar)
 
@@ -90,9 +96,10 @@ func play_walk(dir: Vector2) -> void:
 	SheetLoader.play_dir(sprite, [move_base, "walk", "idle"], SheetLoader.dir8(dir))
 
 
-## Plays the attack facing the current side; returns its length in seconds.
-func play_attack() -> float:
-	if not SheetLoader.play_dir(sprite, ["attack", "strike", "gust"], "e" if facing > 0 else "w", true):
+## Plays the attack toward `dir` (8-way for heroes, sides for the rest); returns its length in seconds.
+func play_attack(dir: Vector2 = Vector2.ZERO) -> float:
+	var d := SheetLoader.dir8(dir) if dir != Vector2.ZERO else ("e" if facing > 0 else "w")
+	if not SheetLoader.play_dir(sprite, ["attack", "strike", "gust"], d, true):
 		return 0.4
 	var sf := sprite.sprite_frames
 	return sf.get_frame_count(sprite.animation) / maxf(1.0, sf.get_animation_speed(sprite.animation))
@@ -112,6 +119,21 @@ func _draw_bar() -> void:
 	var col := UITheme.ALLY if team == 0 else UITheme.FOE
 	_bar.draw_rect(Rect2(-w / 2 - 1, -1, w + 2, 4), UITheme.INK)
 	_bar.draw_rect(Rect2(-w / 2, 0, w * float(hp) / float(max_hp), 2), col)
+	if guard:
+		_bar.draw_rect(Rect2(-w / 2 - 5, -2, 3, 5), Color("8ad4ff"))
+	if buff_turns > 0:
+		_bar.draw_rect(Rect2(w / 2 + 2, -2, 3, 5), Color("ffb466"))
+	if rooted > 0:
+		_bar.draw_rect(Rect2(w / 2 + 2, -2, 3, 5), Color("b89cff"))
+
+
+func refresh_bar() -> void:
+	_bar.queue_redraw()
+
+
+func heal(amount: int) -> void:
+	hp = mini(max_hp, hp + amount)
+	_bar.queue_redraw()
 
 
 func hit(amount: int) -> void:

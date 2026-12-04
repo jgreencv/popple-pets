@@ -1,0 +1,247 @@
+extends SceneTree
+## Desktop screenshot driver (needs a display; on Linux CI use xvfb-run):
+##   xvfb-run -a godot --path . --resolution 960x540 --script res://tests/shots/shots.gd -- OUTDIR [scenario]
+## Drives the real scenes with simulated input actions and saves PNGs. Used for the v0.2 review screenshots.
+
+var out := "user://shots"
+var scenario := "all"
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0:
+		out = args[0]
+	if args.size() > 1:
+		scenario = args[1]
+	DirAccess.make_dir_recursive_absolute(out)
+	_run.call_deferred()
+
+
+func wait(sec: float) -> void:
+	await create_timer(sec).timeout
+
+
+func press(action: StringName, hold: float = 0.08) -> void:
+	Input.action_press(action)
+	await wait(hold)
+	Input.action_release(action)
+	await process_frame
+
+
+func key(code: Key) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = code
+	e.keycode = code
+	e.pressed = true
+	Input.parse_input_event(e)
+	await process_frame
+	e = e.duplicate()
+	e.pressed = false
+	Input.parse_input_event(e)
+	await process_frame
+
+
+func click(p: Vector2) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.position = p
+	e.global_position = p
+	e.pressed = true
+	root.push_input(e)
+	await process_frame
+	e = e.duplicate()
+	e.pressed = false
+	root.push_input(e)
+	await process_frame
+
+
+func shot(name: String) -> void:
+	await process_frame
+	await process_frame
+	var img := root.get_texture().get_image()
+	img.save_png(out.path_join(name + ".png"))
+	print("shot ", name)
+
+
+## World position in a scene to window pixels (camera, then the integer stretch).
+func to_screen(n: Node, p: Vector2) -> Vector2:
+	var vp := n.get_viewport()
+	return vp.get_final_transform() * (vp.get_canvas_transform() * p)
+
+
+func game() -> Node:
+	return root.get_node("/root/Game")
+
+
+func goto(path: String) -> void:
+	change_scene_to_file(path)
+	await wait(0.6)
+
+
+func _run() -> void:
+	var g := game()
+	await wait(0.3)
+	if scenario in ["all", "field"]:
+		g.choose_hero("boy")
+		g.world_pos = Vector2(1180, 650)
+		g.has_world_pos = true
+		await goto(g.WORLD_SCENE)
+		await wait(0.5)
+		await press(&"move_right", 0.3)
+		await press(&"attack")
+		await wait(0.12)
+		await shot("field-boy-attack-e")
+		await wait(0.6)
+		await press(&"move_up", 0.05)
+		await press(&"attack")
+		await wait(0.12)
+		await shot("field-boy-attack-n")
+		await wait(0.6)
+		await press(&"move_down", 0.05)
+		await press(&"attack")
+		await wait(0.12)
+		await shot("field-boy-attack-s")
+		await press(&"skill_1")
+		await wait(0.12)
+		await shot("field-boy-rising-cut")
+		await wait(0.4)
+		await press(&"skill_3")
+		await wait(0.2)
+		await shot("field-boy-banner")
+		await press(&"skill_2")
+		await wait(0.2)
+		await shot("field-boy-guard")
+		await wait(1.0)
+		g.choose_hero("girl")
+		g.world_pos = Vector2(1180, 650)
+		g.has_world_pos = true
+		await goto(g.WORLD_SCENE)
+		await wait(0.5)
+		await press(&"move_right", 0.2)
+		await press(&"attack")
+		await wait(0.3)
+		await shot("field-girl-orb-e")
+		await press(&"skill_1")
+		await wait(0.35)
+		await shot("field-girl-ember")
+		await wait(0.4)
+		await press(&"skill_3")
+		await wait(0.2)
+		await shot("field-girl-bind")
+		await press(&"move_up", 0.05)
+		await press(&"skill_2")
+		await wait(0.1)
+		await shot("field-girl-mist")
+		await press(&"scroll")
+		await wait(0.3)
+		await shot("scroll-popples")
+		for i in 2:
+			await key(KEY_D)
+		await wait(0.2)
+		await shot("scroll-skills")
+		await key(KEY_ESCAPE)
+		await wait(0.4)
+		# field level up (as after calming a wild Popple)
+		g.award_hero_xp(400)
+		g.award_popple_xp(g.party.members[0], 400)
+		g.get_node("/root/Events").levelups_ready.emit()
+		await wait(0.6)
+		await shot("field-levelup")
+		await wait(4.0)
+	if scenario == "gate":
+		g.choose_hero("boy")
+		g.world_pos = Vector2(470, 950)
+		g.has_world_pos = true
+		await goto(g.WORLD_SCENE)
+		await wait(0.5)
+		var hh: Node2D = current_scene.get_node("Actors/Hero")
+		for a in [&"skill_1", &"skill_2", &"skill_3"]:
+			await press(a)
+			await wait(0.6)
+			print(a, " ", hh.global_position, " armed=", current_scene.get("_gate_armed"))
+		await press(&"move_up", 0.09)
+		await press(&"attack")
+		await wait(0.3)
+		await press(&"move_down", 0.09)
+		await press(&"attack")
+		await wait(0.3)
+		print("after attacks ", hh.global_position, " armed=", current_scene.get("_gate_armed"))
+		Input.action_press(&"move_up")
+		for i in 16:
+			await wait(0.1)
+			var h: Node2D = current_scene.get_node_or_null("Actors/Hero") if current_scene else null
+			print("t=%.1f scene=%s hero=%s" % [i * 0.1, current_scene.scene_file_path if current_scene else "-", h.global_position if h else "-"])
+		Input.action_release(&"move_up")
+	if scenario in ["all", "title"]:
+		await goto(g.TITLE_SCENE)
+		await wait(0.5)
+		await shot("title")
+	if scenario in ["all", "intro"]:
+		await goto(g.INTRO_SCENE)
+		await wait(2.2)
+		await shot("intro")
+		await key(KEY_SPACE)
+		await wait(0.6)
+		await shot("intro-pick")
+	if scenario in ["all", "battle"]:
+		g.choose_hero("boy")
+		for id in [&"ripplet", &"dipdot"]:
+			if g.db.has(id):
+				g.party.add(Popple.create(g.db.get_species(id), 5))
+		await goto(g.ENTRANCE_SCENE)
+		await wait(5.5)
+		await shot("entrance")
+		await key(KEY_SPACE)
+		await wait(0.5)
+		await shot("pick")
+		await key(KEY_ENTER)
+		await wait(1.5)
+		# play a few player turns: step toward the enemy, and once Attack has a target, aim it (target + tooltip shot)
+		var b: Node = current_scene
+		var aimed := false
+		for turn in 12:
+			for i in 160:
+				if b.get("mode") == 1:
+					break
+				await wait(0.25)
+			if turn == 0:
+				await shot("battle-turn")
+			var acts: Array = b.get("actions")
+			if not acts[0]["ok"]:
+				var mc: Array = b.get("move_cells")
+				if not mc.is_empty():
+					var best: Vector2i = mc[0]
+					for c2 in mc:
+						if c2.x > best.x:
+							best = c2
+					await click(to_screen(b, b.call("cell_pos", best) - Vector2(0, 6)))
+					for i in 40:
+						if b.get("mode") == 1:
+							break
+						await wait(0.1)
+			acts = b.get("actions")
+			if acts[0]["ok"]:
+				await key(KEY_1)
+				await wait(0.2)
+				var tc: Array = b.get("target_cells")
+				var p: Vector2 = b.call("cell_pos", tc[0]) - Vector2(0, 6)
+				var e := InputEventMouseMotion.new()
+				e.position = to_screen(b, p)
+				e.global_position = e.position
+				root.push_input(e)
+				await wait(0.3)
+				await shot("battle-target")
+				aimed = true
+				break
+			await key(KEY_1 + acts.size() - 1)  # Wait
+			await wait(0.3)
+		if not aimed:
+			await shot("battle-target")
+		await key(KEY_F2)
+		for i in 400:
+			if b.get("_card_wait"):
+				break
+			await wait(0.25)
+		await wait(0.5)
+		await shot("battle-victory")
+	quit()

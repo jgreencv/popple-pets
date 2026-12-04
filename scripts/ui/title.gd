@@ -1,124 +1,136 @@
 extends Control
-## Title: choose Boy or Girl (left / right, tap a card), then Begin.
-## Web test hooks: ?hero=girl&scene=world|battle skips the title.
+## Title: Continue (when a save exists) / New Game. New Game plays the intro, which ends with the hero pick.
+## Web test hooks: ?hero=girl&scene=world|battle skips the title (fresh run); ?continue=1 loads the save.
 
-var _choice := 0
-var _cards: Array[PanelContainer] = []
-var _sprites: Array[AnimatedSprite2D] = []
-var _heroes := ["boy", "girl"]
+var _items: Array[Dictionary] = []
+var _sel := 0
 var _t := 0.0
+var _menu: Control
+var _busy := false
 
 
 func _ready() -> void:
 	theme = UITheme.get_theme()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	Game.current_scene = Game.TITLE_SCENE
 	var bg := TextureRect.new()
 	bg.texture = load("res://assets/backdrops/cloud-shrine-480.png")
-	bg.position = Vector2.ZERO
 	bg.size = Vector2(480, 270)
 	bg.modulate = Color(0.55, 0.52, 0.78)
 	add_child(bg)
-	var title := Label.new()
-	title.text = "POPPLE PETS"
-	title.add_theme_font_size_override("font_size", 24)
-	title.add_theme_color_override("font_color", Color("ffe9b0"))
-	title.add_theme_constant_override("outline_size", 6)
-	title.position = Vector2(0, 26)
+	var title := UITheme.label("POPPLE PETS", UITheme.GOLD, 3)
+	title.position = Vector2(0, 40)
 	title.size = Vector2(480, 30)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(title)
-	var sub := Label.new()
-	sub.text = "Choose your hero"
-	sub.position = Vector2(0, 60)
-	sub.size = Vector2(480, 12)
+	var sub := UITheme.label("A TAMER'S TALE OF SUIREN", UITheme.PAPER)
+	sub.position = Vector2(0, 74)
+	sub.size = Vector2(480, 10)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(sub)
 	for i in 2:
-		var card := PanelContainer.new()
-		card.position = Vector2(162 + i * 86, 84)
-		card.custom_minimum_size = Vector2(70, 96)
-		card.size = Vector2(70, 96)
-		card.gui_input.connect(_on_card_input.bind(i))
-		add_child(card)
-		_cards.append(card)
-		var holder := Control.new()
-		holder.custom_minimum_size = Vector2(62, 88)
-		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		card.add_child(holder)
 		var spr := AnimatedSprite2D.new()
-		SheetLoader.apply_to(spr, Game.SHEETS[_heroes[i]])
-		spr.position = Vector2(31, 72)
-		SheetLoader.play_dir(spr, ["walk"], "s")
-		holder.add_child(spr)
-		_sprites.append(spr)
-		var nm := Label.new()
-		nm.text = "BOY  Swordsman" if i == 0 else "GIRL  Wizard"
-		nm.add_theme_font_size_override("font_size", 6)
-		nm.position = Vector2(0, 76)
-		nm.size = Vector2(62, 10)
-		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		holder.add_child(nm)
-	var begin := Button.new()
-	begin.text = "BEGIN"
-	begin.position = Vector2(206, 194)
-	begin.size = Vector2(68, 16)
-	begin.pressed.connect(_start)
-	begin.focus_mode = Control.FOCUS_NONE
-	add_child(begin)
-	var help := Label.new()
-	help.text = "LEFT / RIGHT choose    ENTER begin"
-	help.add_theme_font_size_override("font_size", 7)
-	help.position = Vector2(0, 222)
+		SheetLoader.apply_to(spr, Game.SHEETS["boy" if i == 0 else "girl"])
+		SheetLoader.play_dir(spr, ["idle"], "se" if i == 0 else "sw")
+		spr.position = Vector2(150 if i == 0 else 330, 170)
+		add_child(spr)
+	if Game.has_save():
+		_items.append({"id": "continue", "text": "CONTINUE"})
+	_items.append({"id": "new", "text": "NEW GAME"})
+	_menu = Control.new()
+	_menu.position = Vector2(180, 118)
+	_menu.size = Vector2(120, _items.size() * 20)
+	_menu.draw.connect(_draw_menu)
+	_menu.gui_input.connect(_on_menu_input)
+	add_child(_menu)
+	var info := ""
+	if Game.has_save():
+		info = _save_summary()
+	var si := UITheme.label(info, UITheme.MUTED)
+	si.position = Vector2(0, 166)
+	si.size = Vector2(480, 10)
+	si.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(si)
+	var help := UITheme.label("W/S CHOOSE   SPACE / ENTER SELECT" if not Game.wants_touch() else "TAP TO SELECT", UITheme.MUTED)
+	help.position = Vector2(0, 236)
 	help.size = Vector2(480, 10)
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	help.modulate = Color(1, 1, 1, 0.8)
 	add_child(help)
-	var foot := Label.new()
-	foot.text = "Make Believe  ·  Godot " + Engine.get_version_info()["string"].get_slice(".", 0) + "." + Engine.get_version_info()["string"].get_slice(".", 1)
-	foot.add_theme_font_size_override("font_size", 6)
-	foot.position = Vector2(0, 256)
-	foot.size = Vector2(476, 10)
-	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	foot.modulate = Color(1, 1, 1, 0.6)
+	var foot := UITheme.label("MAKE BELIEVE  V0.2", UITheme.MUTED)
+	foot.position = Vector2(4, 258)
+	foot.modulate.a = 0.7
 	add_child(foot)
-	_refresh()
-	var h := Game.url_param("hero")
-	if h == "girl":
-		_choice = 1
+	# web / test hooks
 	var sc := Game.url_param("scene")
-	if sc == "world" or sc == "battle":
-		Game.choose_hero(_heroes[_choice])
-		get_tree().change_scene_to_file.call_deferred(Game.BATTLE_SCENE if sc == "battle" else Game.WORLD_SCENE)
+	if Game.url_param("continue") == "1" and Game.has_save():
+		_pick("continue")
+	elif sc == "world" or sc == "battle" or sc == "entrance":
+		Game.choose_hero("girl" if Game.url_param("hero") == "girl" else "boy")
+		var path := Game.WORLD_SCENE
+		if sc == "battle":
+			path = Game.BATTLE_SCENE
+		elif sc == "entrance":
+			path = Game.ENTRANCE_SCENE
+		get_tree().change_scene_to_file.call_deferred(path)
 
 
-func _on_card_input(ev: InputEvent, i: int) -> void:
-	if (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventScreenTouch and ev.pressed):
-		if _choice == i:
-			_start()
-		_choice = i
-		_refresh()
+func _save_summary() -> String:
+	var f := FileAccess.open(Game.SAVE_PATH, FileAccess.READ)
+	if f == null:
+		return ""
+	var d: Variant = JSON.parse_string(f.get_as_text())
+	if not (d is Dictionary):
+		return ""
+	var mins := int(float(d.get("play_time", 0.0)) / 60.0)
+	return "%s  LV %d   %d POPPLES   %dH %02dM" % [String(Game.HERO_NAMES.get(d.get("hero", "boy"), "")).to_upper(), int(d.get("hero_level", 5)),
+		(d.get("party", []) as Array).size(), mins / 60, mins % 60]
 
 
-func _refresh() -> void:
-	for i in 2:
-		var sel := i == _choice
-		_cards[i].add_theme_stylebox_override("panel", UITheme.box(Color(UITheme.INK, 0.85 if sel else 0.6), UITheme.LANTERN if sel else Color("5c5f9a"), 1, 4))
-		_cards[i].modulate = Color(1, 1, 1, 1) if sel else Color(0.75, 0.75, 0.85, 1)
-		SheetLoader.play_dir(_sprites[i], ["walk"] if sel else ["idle"], "s")
+func _process(delta: float) -> void:
+	_t += delta
+	_menu.queue_redraw()
+
+
+func _draw_menu() -> void:
+	var f := UITheme.font()
+	for i in _items.size():
+		var r := Rect2(0, i * 20, 120, 17)
+		var on := i == _sel
+		_menu.draw_rect(r, Color("3a3270", 0.95) if on else Color(UITheme.INK, 0.75))
+		_menu.draw_rect(r, UITheme.GOLD if on else UITheme.EDGE, false, 1.0)
+		var tx: String = _items[i]["text"]
+		_menu.draw_string(f, Vector2((120 - UITheme.text_width(tx)) / 2.0, i * 20 + 12), tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD if on else UITheme.PAPER)
+		if on:
+			var bob := roundf(sin(_t * 6.0))
+			_menu.draw_rect(Rect2(6 + bob, i * 20 + 6, 3, 5), UITheme.GOLD)
+
+
+func _on_menu_input(ev: InputEvent) -> void:
+	var pressed: bool = (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT) or (ev is InputEventScreenTouch and ev.pressed)
+	if not pressed:
+		return
+	var i := int(ev.position.y / 20)
+	if i >= 0 and i < _items.size():
+		_sel = i
+		_pick(_items[i]["id"])
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"move_left") or event.is_action_pressed(&"ui_left"):
-		_choice = 0
-		_refresh()
-	elif event.is_action_pressed(&"move_right") or event.is_action_pressed(&"ui_right"):
-		_choice = 1
-		_refresh()
-	elif event.is_action_pressed(&"confirm") or event.is_action_pressed(&"ui_accept"):
-		_start()
+	if event.is_action_pressed(&"move_up") or event.is_action_pressed(&"ui_up"):
+		_sel = (_sel - 1 + _items.size()) % _items.size()
+	elif event.is_action_pressed(&"move_down") or event.is_action_pressed(&"ui_down"):
+		_sel = (_sel + 1) % _items.size()
+	elif event.is_action_pressed(&"confirm") or event.is_action_pressed(&"ui_accept") or event.is_action_pressed(&"attack"):
+		_pick(_items[_sel]["id"])
 
 
-func _start() -> void:
-	set_process_unhandled_input(false)
-	Game.choose_hero(_heroes[_choice])
-	Game.goto_scene(Game.WORLD_SCENE)
+func _pick(id: String) -> void:
+	if _busy:
+		return
+	_busy = true
+	if id == "continue":
+		if not Game.load_game():
+			_busy = false
+			return
+	else:
+		Game.new_game()

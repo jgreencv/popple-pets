@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"spark_bolt"
+display_name = "Spark Bolt"
+hero_class = "wizard"
+kind = "bolt"
+element = 6
+move_kind = 1
+icon_color = Color(1, 0.8902, 0.4157, 1)
+description = "A fast, straight bolt of lightning."
+cooldown = 3.0
+power = 40
+range_px = 140.0
+duration = 0.0
+amount = 0.0
+battle_power = 35
+range_min = 1
+range_max = 4
+sp_cost = 2
+battle_cd = 1
+battle_target = "enemy"

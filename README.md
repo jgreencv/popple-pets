@@ -2,7 +2,15 @@
 
 Original pixel-art creature RPG by **Make Believe**. This is the long-term game project, built on **Godot 4.7 (standard, GDScript, no .NET)**.
 
-You explore Hunto with your Popples in fluid top-down action, and fight dojo trainers in fast grid tactics. This first slice is the Suiren docks at dusk: the hero and two Popples, two wild Popples, and a dojo gate that opens a turn-based battle.
+You explore Hunto with your Popples in fluid top-down action, and fight dojo trainers in fast grid tactics. The slice is the Suiren docks at dusk. v0.2 adds:
+
+- 8-direction attacks and three field skills per hero, set up as data and equipped from the Popple Scroll.
+- A turn-based battle UI that needs fewer clicks.
+- Hero and Popple levels.
+- JSON saves.
+- A title screen with Continue and New Game.
+- An opening intro (placeholder story).
+- The Phaser v4.1 systems: dojo entrance, bag and Healing Tea, Light Contract, Popple Scroll.
 
 ## Open and run
 
@@ -24,12 +32,27 @@ godot --headless --path . --script res://tests/core/test_core.gd      # core for
 | Action | Keyboard | Gamepad | Touch |
 |---|---|---|---|
 | Move (8 directions) | WASD / arrow keys | Left stick / d-pad | Stick (left half of the screen) |
-| Run | Shift (hold) | RB / RT | RUN |
-| Dodge roll (with i-frames) | C or K | B | DODGE |
-| Attack (boy slashes, girl casts an orb) | Space or J | A | ATK |
-| Pets attack the nearest wild Popple | F or L | Y | PETS |
-| Battle: cursor, confirm, back | Arrows / WASD, Enter / Space / Z, Esc / X | D-pad, A, B | Tap a cell or button |
-| Battle: toggle auto-battle (dev) | Tab | | |
+| Run | Shift (hold) | RT | Push the stick all the way |
+| Attack, 8 directions (boy slashes, girl casts an orb) | J | X | ATK |
+| Dodge roll (with i-frames) | K | B | DODGE |
+| Skills 1 / 2 / 3 | Q / E / F | LB / RB / Y | 3 skill buttons in an arc around ATK |
+| Send Popples at the nearest wild | L | LT | PETS |
+| Interact (Light Contract on a downed Popple), confirm | Space | A | ACT |
+| Popple Scroll | Tab | Back / Select | SCROLL |
+| Bag | I | Right stick click | BAG |
+| Pause menu (Save / Load) | Esc | Start | II |
+
+In menus: A / D change tabs, W / S move, J / Space / Enter confirm, and K / Esc close. In the Scroll's Skills tab, press Q / E / F to choose the slot to fill.
+
+**Battle**
+
+| Action | Keyboard | Mouse / touch |
+|---|---|---|
+| Choose an action | 1-6 (Attack, skills, Item, Wait); gamepad: LB / RB to highlight, Y to pick | Click it in the side strip |
+| Use the action on a target | Cursor (arrows / WASD), then Enter / Space / J | Click a lit target |
+| Move | Cursor to a blue cell, then Enter | Click a blue cell |
+| Back | Esc / K | Right-click |
+| Toggle auto-battle (dev) | F2 or Tab | |
 
 The touch overlay appears on touchscreens. On desktop web, add `?touch=1` to show it.
 
@@ -45,7 +68,17 @@ Five presets are in `export_presets.cfg`: **Web**, **macOS**, **Windows**, **And
   - iOS: add a team ID; this export needs a Mac with Xcode.
 - **CI.** `.github/workflows/export-web.yml` downloads the official Godot Linux binary and templates, runs the core tests, exports Web and uploads `build/web` as an artifact.
 
-Web test hooks (URL params): `?hero=girl&scene=world` skips the title. `&scene=battle` opens the battle, `&spawn=x,y` sets the spawn point and `&auto=1` turns on auto-battle. `tests/web/smoke.js` uses these. Run it with `node tests/web/smoke.js build/web out/`; it needs Playwright and chromium.
+Web test hooks (URL params):
+
+- `?hero=girl&scene=world` skips the title with a fresh run.
+- `&scene=entrance` or `&scene=battle` opens the dojo.
+- `&spawn=x,y` sets the spawn point for the first world load of the page.
+- `&auto=1` turns on auto-battle.
+- `?continue=1` loads the save.
+
+`tests/web/smoke.js` plays the v0.2 flow: title, New Game, skip the intro, field skills Q/E/F, attacks north and south, the dojo battle, save, reload, Continue. It fails on any console error. Run it with `node tests/web/smoke.js build/web out/`; it needs Playwright and chromium.
+
+Desktop screenshots: `xvfb-run -a godot --path . --resolution 960x540 --script res://tests/shots/shots.gd -- OUTDIR [field|title|intro|battle|all]`.
 
 ## Architecture
 
@@ -53,8 +86,9 @@ Web test hooks (URL params): `?hero=girl&scene=world` skips the title. `&scene=b
 project.godot            480x270 base, integer scaling, canvas_items stretch, nearest filter, pixel snap,
                          GL Compatibility renderer (desktop, mobile and web), input map
 scripts/
-  autoload/events.gd     "Events": global signal bus (battle_requested, damage_number, toast, ...)
-  autoload/game_state.gd "Game": hero pick, Party, SpeciesDB, scene routing with a fade, URL test hooks
+  autoload/events.gd     "Events": global signal bus (battle_requested, toast, skill_used, levelups_ready, saved, ...)
+  autoload/game_state.gd "Game": the run (hero, levels, party, bag, skills, knowledge, exploration, Essence, flags),
+                         XP + level-up queue, scene routing with a fade + autosave, JSON save/load, URL test hooks
   core/                  pure data and formulas, no nodes (unit tested in tests/core/)
     stats.gd             stat block + level curve, XP (combat.md 2.1-2.2)
     damage.gd            damage formula, tactics and action variants (combat.md 2.3, 3.2)
@@ -64,25 +98,38 @@ scripts/
     evolution_stage.gd   evolution stage + conditions (level, bond tier, flags)
     popple_species.gd    species Resource: elements, base stats, basic move, combat skill, field skill, evolution line
     popple.gd            an owned Popple: level, XP, bond, HP, evolve()
-    party.gd             team of 3 + roster
+    party.gd             party of 6 (first 3 follow in the field) + Harvest overflow (port of party.ts)
+    bag.gd               bag + Healing Tea (port of items.ts)
+    contract.gd          Light Contract: Knowledge, Exploration, compatibility, Essence, bond refuse/work speed,
+                         capture timings (port of contract.ts + field.ts CAPTURE)
+    progression.gd       XP -> levels, stat gains for the level-up card, dojo win bonus
+    skill_data.gd        a hero skill as data: field numbers (cooldown, power, range) + battle numbers (SP, range)
+    skill_db.gd          loads data/skills/*.tres, default loadouts
     hero_class.gd        hero / trainer classes (Swordsman, Wizard, Monk)
-    battle_rules.gd      turn order, move range, reachability, attack ranges
+    battle_rules.gd      turn order, move range, reachability, attack ranges, Kaito's roster size
     species_db.gd        loads data/species/*.tres
-  actors/                hero.gd, companion.gd (party trail follow), wild_popple.gd (roaming AI),
-                         projectile.gd, trail.gd, fx.gd (damage numbers, sparks, dust, afterimages),
+  actors/                hero.gd (8-way attack hitboxes, Q/E/F skills), companion.gd (trail follow, bond refusals),
+                         wild_popple.gd (roaming AI, downed state), projectile.gd (orb, ember arc + burst),
+                         skill_fx.gd (lit-pixel skill effects), trail.gd, fx.gd,
                          sheet_loader.gd (SpriteFrames from sheet JSON, 8-direction + mirror resolver)
-  world/world.gd         Suiren docks runtime: spawns, camera, gate, lantern flicker
-  battle/                tactics_battle.gd (grid, turn bar, Move/Attack/Skill/End, AI), battle_unit.gd
-  ui/                    title, HUD, touch overlay, shared theme
+  world/world.gd         Suiren docks runtime: spawns, camera, gate, menus, Light Contract, exploration, respawns
+  battle/                dojo_entrance.gd (candlelit hall, Kaito's lines, pick up to 6), tactics_battle.gd (side panel,
+                         action strip, targets, tooltip, banner, hit-stop, victory card, AI), battle_unit.gd (SP, statuses)
+  ui/                    title (Continue / New Game), intro (opening + hero pick), hud (cooldown rings, XP bar,
+                         level-up cards), menus.gd (Popple Scroll, bag, pause), contract_panel.gd, levelup_card.gd,
+                         skill_icon.gd, touch overlay, ui_theme.gd (pixel font, palette)
 scenes/world/suiren_docks.tscn   TileMapLayers (Water / Ground / ShoreAndDeco), y-sorted props, PointLight2D
                                  lanterns, CanvasModulate dusk tint, DojoGate Area2D, spawn markers
-scenes/battle/tactics_battle.tscn, scenes/ui/{title,hud,touch_controls}.tscn
+scenes/battle/{dojo_entrance,tactics_battle}.tscn, scenes/ui/{title,intro,hud,touch_controls}.tscn
+data/skills/*.tres       hero skills: Rising Cut, Tide Guard, Banner Shout, Crescent Arc (Swordsman);
+                         Ember Orb, Mist Step, Ink Bind, Spark Bolt (Wizard)
 data/species/*.tres      77 species (25 popples-25 lines x 3 stages + Fox Kit), generated by tools/import_popples.gd
 data/species/seed_species.json   hand-tuned entries (Froggle, Fox Kit) that override popples-25
 data/popples_25.json     copy of farm/popples-25/popples-25.json
-assets/sprites/v4/       production sheets (sprites/v4): boy, girl (58 px), foxkit, p01-p06
-assets/sprites/attack/   hero attack rows at 58 px (tools/prescale_sprites.py)
-assets/sprites/phaser-lane/trainer.png   trainer Kaito, from the Phaser lane
+assets/sprites/hero44/   44 px heroes (as in Phaser v4.1): idle/walk/run/roll + 8-way attack rows (tools/slice4.py)
+assets/sprites/v4/       production sheets (sprites/v4): foxkit, p01-p06
+assets/sprites/phaser-lane/   trainer Kaito (44 px) and Tsurupip the crane, from the Phaser lane
+assets/fonts/            px.fnt (5x7 pixel font, baked outline) and px_ink.fnt, from tools/make_pixel_font.py
 assets/tiles/            Suiren tileset (2x nearest of farm/design/world/hunto-town1-tiles.png), TileSet, glow
 assets/backdrops/        battle backdrop: cloud-shrine (farm/world-scale) and sf-10 (crisp 480x270)
 assets/shaders/flash.gdshader    hit flash + placeholder recolour
@@ -102,7 +149,8 @@ tools/                   offline pipeline (see below)
 
 | Command | What it does |
 |---|---|
-| `python3 tools/prescale_sprites.py` | Hero attack rows at 58 px from the raw art in `assets_src/sprites-hf`. `--all` rebuilds the v3-style sheets. |
+| `python3 tools/slice4.py` | Slices the hero sheets to 44 px, including the v0.2 attack rows (raw art in `assets_src/sprites-hf/v02-attack`). |
+| `python3 tools/make_pixel_font.py` | Builds the BMFont pixel fonts in `assets/fonts/` from `tools/pixel_glyphs.py`. |
 | `python3 tools/prescale_art.py` | Tileset at 2x nearest (32 px tiles), plus the battle backdrops at 480x270. |
 | `godot --headless --path . --script res://tools/setup_input.gd` | Writes the input map into `project.godot`. |
 | `godot --headless --path . --script res://tools/import_popples.gd [-- file.json]` | JSON to `data/species/*.tres`. Copy a new popples-25 to `data/popples_25.json` first. |
@@ -118,24 +166,25 @@ tools/                   offline pipeline (see below)
   - hero, trainer and Fox Kit stats
   - move ranges and cooldowns
   - move bonus from base SPD
-  - field feel (walk 75, run 120, a dodge roll of about 44 px with i-frames)
+  - field feel (walk 75, a dodge roll with i-frames); v0.2 raises run to 158 px/s with quick acceleration
   - wild HP x0.4 in the field
 - **Elements** use the popples-25 set (Water, Fire, Plant, Earth, Wind, Lightning, Frost, Light, Shadow). The chart in `elements.gd` is a **proposal**. Older names (Tide, Ember and so on) still import.
 
 ## Status: what is stubbed
 
 - **Placeholders**
+  - The opening story and the hero names (Ren, Mika) are placeholders, marked in `scripts/ui/intro.gd` and `game_state.gd`. Jerome writes the real ones.
   - Fox Kit stages 2-3 have no names yet [TBD: design].
   - Stage 2-3 Popples from popples-25 have no sprites. Their stats are role defaults scaled by stage, as a proposal.
   - Any species without a sheet falls back to a recoloured Fox Kit, marked `TODO(art)`.
 - **Tactics**
-  - Not yet: push-a-front lanes, height, terrain, status effects, the Spirit pool or bond combos. The data hooks exist in `Damage.compute(opts)`.
-  - The board is 8x4 and flat.
+  - Statuses are in: guard (half damage and a counter), Banner Shout (+30% for 2 turns), Ink Bind (no move next turn) and Ember splash.
+  - Not yet: push-a-front lanes, height, terrain or bond combos. The board is 8x4 and flat.
 - **World**
   - One map, built from the 16 px Hunto tileset at 2x.
-  - The dojo is a house prop with a gate trigger.
-  - No dialogue, save system, audio or recruiting yet.
-- **Wild AI** is simple: it wanders, chases, then lunges.
+  - The dojo is a house prop with a gate trigger into the entrance scene.
+  - No audio yet.
+- **Wild AI** is simple: it wanders, chases, lunges, and is downed at 15% HP.
 
 ## License
 

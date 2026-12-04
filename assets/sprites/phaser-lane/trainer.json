@@ -1,15 +1,15 @@
 {
  "image": "trainer.png",
  "cell": [
-  92,
-  63
+  70,
+  48
  ],
  "anchor": [
-  46,
-  62
+  35,
+  47
  ],
  "columns": 6,
- "target_height": 58,
+ "target_height": 44,
  "anims": {
   "idle-left": {
    "grid_frames": [

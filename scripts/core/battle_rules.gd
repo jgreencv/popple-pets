@@ -15,6 +15,11 @@ static func turn_order(units: Array) -> Array:
 	return out
 
 
+## Kaito's Popples for a party of n: 1 for 1-2, then about 0.6 per Popple (2 / 2 / 3 / 4 for 3-6).
+static func rival_count(n: int) -> int:
+	return clampi(int(round(n * 0.6)), 1, 4)
+
+
 static func move_range(spd_value: int) -> int:
 	return BASE_MOVE + Stats.move_bonus(spd_value)
 

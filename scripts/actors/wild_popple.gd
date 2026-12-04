@@ -1,6 +1,9 @@
 class_name WildPopple
 extends CharacterBody2D
-## A roaming wild Popple: wander -> notice -> chase -> lunge. HP, hit flash, knockback, defeat poof.
+## A roaming wild Popple: wander -> notice -> chase -> lunge. HP, hit flash, knockback.
+## v0.2 (port of the Phaser v4.1 field rules, app/docs/SYSTEMS.md 3 and 7): at 15% HP or less it goes DOWN for 6 s,
+## glowing, and can be offered a Light Contract (Space); otherwise it slips away and respawns later.
+## Ink Bind roots it in place.
 ## TODO(art): placeholder look = a tinted fox kit / Froggle sheet. Swap `sheet_override` for the
 ## Phaser lane's enemy sheets (assets/sprites/enemies/*.png) when they land; nothing else changes.
 
@@ -10,7 +13,18 @@ extends CharacterBody2D
 @export_file("*.png") var sheet_override: String = ""
 @export var wander_radius := 60.0
 
+signal slipped_away(w: WildPopple)
+
+static var _next_uid := 1
+
+var uid := 0
 var popple: Popple
+var downed := false
+var in_contract := false
+var _down_t := 0.0
+var _root_t := 0.0
+var _seen := false
+var _glow: PointLight2D
 var hp := 10
 var max_hp := 10
 var home := Vector2.ZERO
@@ -33,7 +47,10 @@ var _hurt_t := 0.0
 
 
 func _ready() -> void:
+	uid = _next_uid
+	_next_uid += 1
 	add_to_group(&"enemies")
+	add_to_group(&"wilds")
 	collision_layer = 8
 	collision_mask = 1
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
@@ -68,7 +85,7 @@ func _ready() -> void:
 	_sprite.material = _mat
 	_move_base = SheetLoader.move_base(_sprite.sprite_frames)
 	SheetLoader.play_dir(_sprite, ["idle"], "s")
-	FX.carry_light(self, 0.45, 0.6, -6)
+	_glow = FX.carry_light(self, 0.45, 0.6, -6)
 	if popple != null:
 		# Phaser-lane rule (FIELD_WILD_HP_SCALE): field HP x0.4 so a wild Popple drops in 3-5 hits
 		max_hp = maxi(8, int(popple.max_hp() * 0.4))
@@ -96,6 +113,15 @@ func _physics_process(delta: float) -> void:
 	_hp_bar.queue_redraw()
 	if defeated:
 		return
+	if downed:
+		_update_downed(delta)
+		return
+	_root_t = maxf(0.0, _root_t - delta)
+	var hero_node := get_tree().get_first_node_in_group(&"player") as Node2D
+	if not _seen and hero_node and global_position.distance_to(hero_node.global_position) < Contract.KNOWLEDGE["sight_range"]:
+		_seen = true
+		Game.knowledge.see(String(species_id), uid)
+		Game.mark_seen(String(species_id))
 	_hurt_t = maxf(0.0, _hurt_t - delta)
 	_lunge_cd = maxf(0.0, _lunge_cd - delta)
 	var player := get_tree().get_first_node_in_group(&"player") as Hero
@@ -109,7 +135,7 @@ func _physics_process(delta: float) -> void:
 		_lunge_t += delta
 		velocity = _lunge_dir * (170.0 if _lunge_t < 0.18 else 0.0)
 		move_and_slide()
-		if player and _lunge_t < 0.2 and global_position.distance_to(player.global_position) < 14.0 and not player.is_invulnerable():
+		if player and _lunge_t < 0.2 and global_position.distance_to(player.global_position) < 14.0 and (not player.is_invulnerable() or player.is_guarding()):
 			var dmg := 4
 			if popple != null:
 				dmg = Damage.compute_action(popple.species.combat_skill, popple.stats(), level, player.stats, [Elements.Type.NEUTRAL]).amount
@@ -117,6 +143,11 @@ func _physics_process(delta: float) -> void:
 		if _lunge_t > 0.5:
 			_lunge_t = -1.0
 		return
+	if _root_t > 0.0:
+		velocity = Vector2.ZERO
+		_sprite.speed_scale = 0.0
+		return
+	_sprite.speed_scale = 1.0
 	var to_player := (player.global_position - global_position) if player else Vector2(9999, 0)
 	var dist := to_player.length()
 	if dist < 100.0 and global_position.distance_to(home) < 220.0:
@@ -151,13 +182,14 @@ func _animate(v: Vector2) -> void:
 
 
 ## Called by hero attacks, orbs and party projectiles.
-func receive_attack(move: MoveData, attacker: Stats, attacker_level: int, from: Vector2, kind: String) -> void:
-	if defeated:
+func receive_attack(move: MoveData, attacker: Stats, attacker_level: int, from: Vector2, kind: String, mult: float = 1.0) -> void:
+	if defeated or downed:
 		return
+	Game.knowledge.fight(String(species_id), uid)
 	var defender := popple.stats() if popple != null else Stats.new()
 	var types: Array = Array(popple.species.elements) if popple != null else []
 	var res := Damage.compute_action(move, attacker, attacker_level, defender, types, Game.rng)
-	var amount := maxi(1, res.amount)
+	var amount := maxi(1, int(round(res.amount * mult)))
 	hp = maxi(0, hp - amount)
 	_flash = 1.0
 	_bar_show = 2.5
@@ -172,27 +204,86 @@ func receive_attack(move: MoveData, attacker: Stats, attacker_level: int, from: 
 		col = Color("ffb070")
 	elif kind == "water":
 		col = Color("bfe6ff")
+	elif kind == "ink":
+		col = Color("c8b0ff")
+	elif kind == "spark":
+		col = Color("ffe36a")
 	if res.type_mult > 1.01:
 		col = Color("ffe36a")
 	FX.damage_number(get_parent(), top + Vector2(0, -6), amount, col, res.crit)
-	if hp <= 0:
-		_defeat()
+	if hp <= int(max_hp * Contract.CAPTURE["downed_at"]):
+		_go_down()
 
 
-func _defeat() -> void:
-	defeated = true
+## Ink Bind: rooted in place for `t` seconds.
+func root(t: float) -> void:
+	if defeated or downed:
+		return
+	_root_t = t
+	_lunge_t = -1.0
+	_knock = Vector2.ZERO
+	SkillFX.spawn(get_parent(), "root", global_position, {"life": t, "r1": 10.0, "color": Color("b89cff"), "follow": self, "add": false, "z": 1})
+
+
+## At 15% HP or less: down for 6 s, glowing, can be offered a Light Contract. Counts as calmed (XP now).
+func _go_down() -> void:
+	downed = true
+	_down_t = 0.0
+	_root_t = 0.0
 	remove_from_group(&"enemies")
 	collision_layer = 0
+	_knock = Vector2.ZERO
+	SheetLoader.play_dir(_sprite, ["hurt"], _dir, true)
+	var nm := popple.display_name() if popple != null else "Popple"
+	Events.toast.emit("The wild %s is down. Space: Light Contract" % nm)
+	Events.enemy_defeated.emit(species_id, global_position)
+	Game.calmed += 1
+	var xp := Stats.xp_for_ko(level, false)
+	Game.award_hero_xp(int(xp * Progression.HERO_SHARE))
+	for p in Game.party.team:
+		Game.award_popple_xp(p, xp)
+	Events.levelups_ready.emit()
+
+
+func _update_downed(delta: float) -> void:
+	_down_t += delta
+	var pulse := 0.5 + 0.5 * sin(_down_t * 5.0)
+	_sprite.modulate = Color(1.0 + 0.25 * pulse, 1.0 + 0.2 * pulse, 1.0 + 0.1 * pulse)
+	if _glow:
+		_glow.energy = 0.6 + 0.5 * pulse
+	if in_contract:
+		return
+	if _down_t > Contract.CAPTURE["downed_time"]:
+		_slip_away()
+
+
+func _slip_away() -> void:
+	defeated = true
+	downed = false
+	remove_from_group(&"wilds")
 	var tw := create_tween()
-	tw.tween_interval(0.12)
-	tw.tween_property(_sprite, "scale", Vector2(1.3, 0.6), 0.08)
-	tw.tween_property(_sprite, "scale", Vector2(0.6, 1.4), 0.08)
-	tw.tween_callback(func() -> void: FX.poof(get_parent(), global_position + Vector2(0, -10)))
-	tw.tween_property(_sprite, "modulate:a", 0.0, 0.2)
+	tw.tween_property(_sprite, "modulate:a", 0.0, 0.4)
 	tw.tween_callback(func() -> void:
-		Events.enemy_defeated.emit(species_id, global_position)
-		var nm := popple.display_name() if popple != null else "Popple"
-		Events.toast.emit("The wild %s calmed down!" % nm)
-		for p in Game.party.team:
-			p.add_xp(Stats.xp_for_ko(level, false))
+		FX.poof(get_parent(), global_position + Vector2(0, -8))
+		slipped_away.emit(self)
 		queue_free())
+
+
+## Light Contract result. ok: the Popple joins (the world removes this node). Else it breaks free at 35% HP.
+func contract_result(ok: bool) -> void:
+	in_contract = false
+	if ok:
+		defeated = true
+		remove_from_group(&"wilds")
+		var tw := create_tween()
+		tw.tween_property(_sprite, "modulate", Color(3, 2.6, 1.8, 0.0), 0.5)
+		tw.tween_callback(queue_free)
+		return
+	downed = false
+	_sprite.modulate = Color.WHITE
+	hp = maxi(1, int(round(max_hp * Contract.CAPTURE["break_free_hp"])))
+	add_to_group(&"enemies")
+	collision_layer = 8
+	_lunge_cd = 0.6
+	_bar_show = 2.0
+	FX.poof(get_parent(), global_position + Vector2(0, -8))

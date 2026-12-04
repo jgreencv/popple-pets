@@ -45,14 +45,43 @@ func is_fox() -> bool:
 	return species_id == &"foxkit"
 
 
-func command_attack(tgt: Node2D, side: int, delay: float) -> void:
+## Returns false if the Popple refused (low bond, SYSTEMS.md 6) or is busy.
+func command_attack(tgt: Node2D, side: int, delay: float) -> bool:
 	if state != State.FOLLOW or tgt == null:
-		return
+		return false
+	if popple != null and Game.rng.randf() < Contract.refuse_chance(popple.bond):
+		_refuse()
+		return false
 	target = tgt
 	_side = side
 	_delay = delay
 	state = State.GO
 	_t = 0.0
+	return true
+
+
+func _work_speed() -> float:
+	return Contract.work_speed(popple.bond) if popple != null else 1.0
+
+
+func _refuse() -> void:
+	var l := Label.new()
+	l.text = "..."
+	l.add_theme_font_override("font", UITheme.font())
+	l.add_theme_font_size_override("font_size", 9)
+	l.position = Vector2(-6, -(popple.species.height_px if popple else 16) - 14)
+	add_child(l)
+	var tw := l.create_tween()
+	tw.tween_interval(1.0)
+	tw.tween_property(l, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(l.queue_free)
+
+
+## Banner Shout: a gold flash.
+func buff_flash() -> void:
+	var tw := create_tween()
+	tw.tween_property(_sprite, "modulate", Color(1.8, 1.5, 0.9), 0.08)
+	tw.tween_property(_sprite, "modulate", Color.WHITE, 0.35)
 
 
 func _physics_process(delta: float) -> void:
@@ -70,7 +99,7 @@ func _follow(delta: float) -> void:
 		return
 	var tp := trail.point_at(trail_distance)
 	var d := global_position.distance_to(tp)
-	var sp := 150.0 if d > 60.0 else (minf(110.0, d * 6.0 + 20.0) if d > 3.0 else 0.0)
+	var sp := 200.0 if d > 60.0 else (minf(165.0, d * 6.0 + 20.0) if d > 3.0 else 0.0)
 	var before := global_position
 	if sp > 0.0:
 		global_position = global_position.move_toward(tp, sp * delta)
@@ -87,7 +116,7 @@ func _go(delta: float) -> void:
 	var dist := 34.0 if is_fox() else 26.0
 	_goal = target.global_position + Vector2(_side * dist, 4.0 if is_fox() else -2.0)
 	var before := global_position
-	global_position = global_position.move_toward(_goal, 140.0 * delta)
+	global_position = global_position.move_toward(_goal, 140.0 * _work_speed() * delta)
 	_animate_move(global_position - before, delta)
 	if global_position.distance_to(_goal) < 2.0:
 		state = State.ATTACK
@@ -101,7 +130,8 @@ func _go(delta: float) -> void:
 
 func _attack(delta: float) -> void:
 	_t += delta
-	if _t >= _attack_len * 0.45 and not _fired:
+	_sprite.speed_scale = _work_speed()
+	if _t >= _attack_len * 0.45 / _work_speed() and not _fired:
 		_fired = true
 		if is_instance_valid(target):
 			var pr := Projectile.new()
@@ -110,9 +140,11 @@ func _attack(delta: float) -> void:
 			var lvl := popple.level if popple != null else 5
 			pr.setup_arc("fire" if mv.element == Elements.Type.FIRE else "water", global_position + Vector2(hface * (11 if is_fox() else 6), 0),
 				12.0 if is_fox() else 8.0, target, mv, st, lvl)
+			pr.mult = Game.pet_buff  # Banner Shout (1.0 when no buff is active)
 			(FX.overlay if is_instance_valid(FX.overlay) else get_parent()).add_child(pr)
-	if _t >= _attack_len + 0.15:
+	if _t >= _attack_len / _work_speed() + 0.15:
 		state = State.FOLLOW
+		_sprite.speed_scale = 1.0
 
 
 func _animate_move(step: Vector2, delta: float) -> void:

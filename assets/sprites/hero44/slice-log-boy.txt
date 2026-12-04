@@ -1,0 +1,58 @@
+boy/idle: boy-idle.png rows [[27, 313], [342, 616], [644, 912], [937, 1216], [1242, 1513]]
+  idle_s: y27-313, 4 main + 0 small comps -> 4 frames.
+  idle_se: y342-616, 4 main + 0 small comps -> 4 frames.
+  idle_e: y644-912, 4 main + 0 small comps -> 4 frames.
+  idle_ne: y937-1216, 4 main + 0 small comps -> 4 frames.
+  idle_n: y1242-1513, 4 main + 0 small comps -> 4 frames.
+boy/walk: boy-walk.png rows [[23, 318], [339, 601], [627, 891], [916, 1201], [1227, 1511]]
+  walk_s: y23-318, 8 main + 0 small comps -> 8 frames.
+  walk_se: y339-601, 8 main + 0 small comps -> 8 frames.
+    walk_se: mirrored (generator drew it facing the other way)
+  walk_e: y627-891, 8 main + 0 small comps -> 8 frames.
+  walk_ne: y916-1201, 8 main + 0 small comps -> 8 frames.
+  walk_n: y1227-1511, 8 main + 0 small comps -> 8 frames.
+boy/run: boy-run.png rows [[28, 324], [340, 617], [636, 910], [923, 1204], [1219, 1504]]
+  run_s: y28-324, 8 main + 3 small comps -> 8 frames.
+  run_se: y340-617, 8 main + 1 small comps -> 8 frames.
+  run_e: y636-910, 8 main + 1 small comps -> 8 frames.
+  run_ne: y923-1204, 8 main + 2 small comps -> 8 frames.
+  run_n: y1219-1504, 8 main + 1 small comps -> 8 frames.
+boy/roll: boy-roll.png rows [[8, 335], [381, 634], [670, 921], [953, 1207], [1244, 1528]]
+  roll_s: y8-335, 6 main + 1 small comps -> 6 frames.
+  roll_se: y381-634, 6 main + 0 small comps -> 6 frames.
+  roll_e: y670-921, 6 main + 0 small comps -> 6 frames.
+  roll_ne: y953-1207, 6 main + 0 small comps -> 6 frames.
+  roll_n: y1244-1528, 6 main + 2 small comps -> 6 frames.
+  (boy-attack.png: glow halo, alpha threshold raised to 220)
+boy/attack: boy-attack.png rows [[16, 317], [336, 632], [645, 924], [935, 1222], [1225, 1518]]
+  attack_s: y16-317, 6 main + 0 small comps -> 6 frames.
+  attack_se: y336-632, 6 main + 0 small comps -> 6 frames.
+  attack_e: y645-924, 6 main + 0 small comps -> 6 frames.
+  attack_ne: y935-1222, 6 main + 0 small comps -> 6 frames.
+  attack_n: y1225-1518, 6 main + 1 small comps -> 6 frames.
+  idle_s: scale 0.1544, median frame height 44.0px (idle_s 44.0px)
+  idle_se: scale 0.1544, median frame height 41.9px (idle_se 41.9px)
+  idle_e: scale 0.1544, median frame height 41.1px (idle_e 41.1px)
+  idle_ne: scale 0.1544, median frame height 42.7px (idle_ne 42.7px)
+  idle_n: scale 0.1544, median frame height 41.5px (idle_n 41.5px)
+  walk_s: scale 0.1517, median frame height 44.0px (idle_s 44.0px)
+  walk_se: scale 0.1606, median frame height 41.9px (idle_se 41.9px)
+  walk_e: scale 0.1564, median frame height 41.1px (idle_e 41.1px)
+  walk_ne: scale 0.1511, median frame height 42.7px (idle_ne 42.7px)
+  walk_n: scale 0.1483, median frame height 41.5px (idle_n 41.5px)
+  run_s: scale 0.1512, median frame height 44.0px (idle_s 44.0px)
+  run_se: scale 0.1555, median frame height 41.9px (idle_se 41.9px)
+  run_e: scale 0.1544, median frame height 41.1px (idle_e 41.1px)
+  run_ne: scale 0.1581, median frame height 42.7px (idle_ne 42.7px)
+  run_n: scale 0.1483, median frame height 41.5px (idle_n 41.5px)
+  roll_s: scale 0.1423, median frame height 33.1px (idle_s 44.0px)
+  roll_se: scale 0.1451, median frame height 31.8px (idle_se 41.9px)
+  roll_e: scale 0.1433, median frame height 30.5px (idle_e 41.1px)
+  roll_ne: scale 0.1448, median frame height 32.1px (idle_ne 42.7px)
+  roll_n: scale 0.1414, median frame height 32.3px (idle_n 41.5px)
+  attack_s: scale 0.1428, median frame height 40.5px (idle_s 44.0px)
+  attack_se: scale 0.1447, median frame height 38.6px (idle_se 41.9px)
+  attack_e: scale 0.1459, median frame height 37.6px (idle_e 41.1px)
+  attack_ne: scale 0.1531, median frame height 39.9px (idle_ne 42.7px)
+  attack_n: scale 0.1475, median frame height 38.8px (idle_n 41.5px)
+  => cell 64x47, anchor 32,45, sheet 512x1175, 25 rows
