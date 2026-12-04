@@ -415,7 +415,7 @@ func _draw_panel() -> void:
 
 
 func _text(t: String, p: Vector2, col: Color, scale: int = 1, ink := true) -> void:
-	_content.draw_string(UITheme.ink_font() if ink else UITheme.font(), p + Vector2(0, 8 * scale), t.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 9 * scale, col)
+	_content.draw_string(UITheme.ink_font() if ink else UITheme.font(), p + Vector2(0, 8 * scale), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 9 * scale, col)
 
 
 func _draw_content() -> void:
@@ -470,11 +470,11 @@ func _draw_content() -> void:
 		var w := UITheme.text_width(_msg) + 12
 		var p := Vector2((_panel.size.x - w) / 2.0, _panel.size.y - 52)
 		c.draw_rect(Rect2(p, Vector2(w, 14)), Color(UITheme.INK, 0.9))
-		c.draw_string(UITheme.font(), p + Vector2(6, 11), _msg.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)
+		c.draw_string(UITheme.font(), p + Vector2(6, 11), _msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)
 
 
 func _wrap(t: String, p: Vector2, w: float, col: Color, max_lines: int = 4) -> float:
-	var words := t.to_upper().split(" ")
+	var words := t.split(" ")
 	var line := ""
 	var y := p.y
 	var n := 0
@@ -617,7 +617,7 @@ func _draw_skills() -> void:
 		var sd: SkillData = _rows[sel]["skill"]
 		var box := Rect2(150, 36 + _rows.size() * 22 + 4, 240, 40)
 		c.draw_rect(box, Color(INK, 0.06))
-		var words := sd.description.to_upper().split(" ")
+		var words := sd.description.split(" ")
 		var line := ""
 		var y := box.position.y + 3
 		for w in words:

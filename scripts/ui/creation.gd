@@ -149,11 +149,11 @@ func _on_gui_input(event: InputEvent) -> void:
 
 
 func _t(t: String, p: Vector2, col: Color, scale: int = 1) -> void:
-	draw_string(UITheme.font(), p + Vector2(0, 8 * scale), t.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 9 * scale, col)
+	draw_string(UITheme.font(), p + Vector2(0, 8 * scale), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 9 * scale, col)
 
 
 func _wrap(t: String, p: Vector2, w: float, col: Color, max_lines := 6) -> float:
-	var words := t.to_upper().split(" ")
+	var words := t.split(" ")
 	var line := ""
 	var y := p.y
 	var n := 0
@@ -274,7 +274,7 @@ func _draw_class_detail(cd: ClassData, dp: Rect2) -> void:
 	y += 20
 	var aff := ClassRules.affinity(_race, String(cd.id))
 	var out := ClassRules.base_output(_race, String(cd.id))
-	var lab := "%s  OUTPUT %d%%" % [aff.to_upper().replace("FLEX", "ANY CLASS"), int(round(out * 100.0))]
+	var lab := "%s  OUTPUT %d%%" % [aff.replace("FLEX", "ANY CLASS"), int(round(out * 100.0))]
 	_t(lab, Vector2(x, y), UITheme.LANTERN if aff == "strong" else (UITheme.MUTED if aff == "flex" else UITheme.PAPER))
 	y += 11
 	if aff == "flex":

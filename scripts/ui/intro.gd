@@ -110,7 +110,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	if _phase != "text":
 		return
-	var full: String = LINES[_line].to_upper()
+	var full: String = LINES[_line]
 	if _shown < full.length():
 		_shown += delta / CHAR_TIME
 		_text.text = full.substr(0, int(_shown))
@@ -190,7 +190,7 @@ func _build_pick() -> void:
 		spr.position = Vector2(36, 66)
 		holder.add_child(spr)
 		_sprites.append(spr)
-		var nm := UITheme.label(String(Game.HERO_NAMES[heroes[i]]).to_upper(), UITheme.GOLD)
+		var nm := UITheme.label(String(Game.HERO_NAMES[heroes[i]]), UITheme.GOLD)
 		nm.position = Vector2(roundf((72 - UITheme.text_width(nm.text)) / 2.0), 74)
 		holder.add_child(nm)
 		var cl := UITheme.label("HUNFOLK HERO", UITheme.PAPER)

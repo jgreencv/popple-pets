@@ -123,7 +123,7 @@ func _draw_box() -> void:
 
 
 func _row(f: Font, x: float, y: float, w: float, what: String, keys: String) -> float:
-	_box.draw_string(f, Vector2(x, y), what.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER)
-	var kw := UITheme.text_width(keys.to_upper())
-	_box.draw_string(f, Vector2(x + w - kw, y), keys.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)
+	_box.draw_string(f, Vector2(x, y), what, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER)
+	var kw := UITheme.text_width(keys)
+	_box.draw_string(f, Vector2(x + w - kw, y), keys, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)
 	return y + 11.0

@@ -38,7 +38,7 @@ window/stretch/scale_mode="integer"
 theme/default_font_antialiasing=0
 theme/default_font_hinting=0
 theme/default_font_subpixel_positioning=0
-theme/custom_font="res://assets/fonts/px.fnt"
+theme/custom_font="res://assets/fonts/ui.fnt"
 
 [input]
 

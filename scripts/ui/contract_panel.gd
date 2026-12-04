@@ -73,7 +73,7 @@ func open(w: WildPopple) -> void:
 
 func _button(t: String, cb: Callable) -> Button:
 	var b := Button.new()
-	b.text = t.to_upper()
+	b.text = t
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(100, 15)
 	b.pressed.connect(cb)

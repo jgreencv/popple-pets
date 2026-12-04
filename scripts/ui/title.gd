@@ -82,7 +82,7 @@ func _save_summary() -> String:
 	if not (d is Dictionary):
 		return ""
 	var mins := int(float(d.get("play_time", 0.0)) / 60.0)
-	return "%s  LV %d   %d POPPLES   %dH %02dM" % [String(Game.HERO_NAMES.get(d.get("hero", "boy"), "")).to_upper(), int(d.get("hero_level", 5)),
+	return "%s  LV %d   %d POPPLES   %dH %02dM" % [String(Game.HERO_NAMES.get(d.get("hero", "boy"), "")), int(d.get("hero_level", 5)),
 		(d.get("party", []) as Array).size(), mins / 60, mins % 60]
 
 

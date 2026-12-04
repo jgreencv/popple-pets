@@ -1,8 +1,10 @@
 class_name UITheme
 extends RefCounted
-## Shared pixel UI theme built in code (palette from the style bible: ink, plaster, lantern) with the 5x7 pixel
-## font (assets/fonts/px.fnt, baked outline; tools/make_pixel_font.py). The font scales by whole steps only:
-## font_size 9 = 1x, 18 = 2x, 27 = 3x, so text never blurs.
+## Shared pixel UI theme built in code (palette from the style bible: ink, plaster, lantern).
+## v0.4 type: the DotGothic16 pixel font (OFL, assets/fonts/OFL-DotGothic16.txt) baked by tools/make_ui_font.py
+## on the 960x540 pixel grid. font_size 9 (FONT_PX) draws it at native 960x540 pixels: crisp mixed-case text
+## with twice the detail of the old 5x7 font in the same line height. font_size 18 (FONT_BIG) is the same
+## glyphs pixel-doubled, the chunky 1995 display size for titles. Regular, bold, outlined and ink variants.
 
 const INK := Color("1a1220")
 const PANEL := Color("2b2a55")
@@ -17,32 +19,43 @@ const HP := Color("8fe08a")
 const SP := Color("8ac8ff")
 const XP := Color("ffd27a")
 const EDGE := Color("5c5f9a")
-const FONT_PX := 9  ## 1x
-const FONT_BIG := 18  ## 2x
-const FONT_HUGE := 27  ## 3x
+const FONT_PX := 9  ## body: native 960x540 pixels
+const FONT_BIG := 18  ## display: pixel-doubled
+const FONT_HUGE := 27  ## (legacy name) maps to the display size
+const FOCUS := Color("ffd27a")  ## keyboard / pad focus ring
+const HOVER := Color("fff3dc")  ## mouse hover edge
 
 static var _theme: Theme
-static var _font: FontFile
-static var _ink: FontFile
+static var _fonts: Dictionary = {}
 
 
 static func font() -> FontFile:
-	if _font == null:
-		_font = _load("res://assets/fonts/px.fnt")
-	return _font
+	return _font_named("ui")
 
 
 ## No outline: ink on paper (the Popple Scroll).
 static func ink_font() -> FontFile:
-	if _ink == null:
-		_ink = _load("res://assets/fonts/px_ink.fnt")
-	return _ink
+	return _font_named("ui_ink")
+
+
+static func bold() -> FontFile:
+	return _font_named("ui_bold")
+
+
+static func bold_ink() -> FontFile:
+	return _font_named("ui_bold_ink")
+
+
+static func _font_named(n: String) -> FontFile:
+	if not _fonts.has(n):
+		_fonts[n] = _load("res://assets/fonts/%s.fnt" % n)
+	return _fonts[n]
 
 
 static func _load(path: String) -> FontFile:
 	var f: FontFile = load(path)
-	f.fixed_size = 9
-	f.fixed_size_scale_mode = TextServer.FIXED_SIZE_SCALE_INTEGER_ONLY
+	f.fixed_size = 18  ## the glyphs are 2x detail: font_size 9 = 0.5 scale = native 960x540 pixels
+	f.fixed_size_scale_mode = TextServer.FIXED_SIZE_SCALE_ENABLED
 	f.antialiasing = TextServer.FONT_ANTIALIASING_NONE
 	f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
 	return f
@@ -91,17 +104,17 @@ static func get_theme() -> Theme:
 	return t
 
 
-## A Label in the pixel font. size: 1, 2 or 3 (x9 px).
-static func label(text: String, color: Color = PAPER, scale: int = 1) -> Label:
+## A Label in the pixel font. scale 1 = body, 2 = display (pixel-doubled). Mixed case (v0.4).
+static func label(text: String, color: Color = PAPER, scale: int = 1, is_bold := false) -> Label:
 	var l := Label.new()
-	l.text = text.to_upper()
-	l.add_theme_font_override("font", font())
-	l.add_theme_font_size_override("font_size", FONT_PX * scale)
+	l.text = text
+	l.add_theme_font_override("font", bold() if is_bold else font())
+	l.add_theme_font_size_override("font_size", FONT_PX * mini(scale, 2))
 	l.add_theme_color_override("font_color", color)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
 
-## Pixel width of a string in the 5x7 font at scale 1 (glyph width + 1 spacing).
-static func text_width(text: String) -> int:
-	return int(font().get_string_size(text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_PX).x)
+## Width of a string at body size, in UI units (may be a half unit: one native pixel).
+static func text_width(text: String, f: Font = null, size: int = FONT_PX) -> float:
+	return (f if f else font()).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x

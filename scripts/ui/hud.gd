@@ -110,15 +110,15 @@ func _refresh_party() -> void:
 	var names: PackedStringArray = []
 	for p in Game.party.team:
 		names.append("%s %d" % [p.display_name(), p.level])
-	_party.text = "  ".join(names).to_upper()
+	_party.text = "  ".join(names)
 	if hero:
-		_name.text = Game.hero_name().to_upper()
-		_lv.text = ("LV %d  %s" % [Game.hero_level, Game.class_name_str()]).to_upper() if Game.race == "hunfolk" \
-			else ("LV %d  %s %s" % [Game.hero_level, Game.race_name(), Game.class_name_str()]).to_upper()
+		_name.text = Game.hero_name()
+		_lv.text = ("LV %d  %s" % [Game.hero_level, Game.class_name_str()]) if Game.race == "hunfolk" \
+			else ("LV %d  %s %s" % [Game.hero_level, Game.race_name(), Game.class_name_str()])
 
 
 func _on_toast(text: String) -> void:
-	_toast.text = text.to_upper()
+	_toast.text = text
 	_toast_t = 2.4
 
 
@@ -184,7 +184,7 @@ func _on_stage_up(el: int, stage: int) -> void:
 	if _stage_card:
 		_stage_card.queue_free()
 	var col: Color = Elements.COLORS.get(el, UITheme.GOLD)
-	var en := Elements.name_of(el).to_upper()
+	var en := Elements.name_of(el)
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", UITheme.box(Color(UITheme.INK, 0.92), col, 1, 5))
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -194,7 +194,7 @@ func _on_stage_up(el: int, stage: int) -> void:
 	var t1 := UITheme.label("RESONANCE  %s STAGE %d" % [en, stage], col)
 	t1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t1)
-	var t2 := UITheme.label(Game.gear.display_name.to_upper() if Game.gear else "", UITheme.PAPER)
+	var t2 := UITheme.label(Game.gear.display_name if Game.gear else "", UITheme.PAPER)
 	t2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t2)
 	var t3 := UITheme.label(STAGE_PASSIVE[clampi(stage, 0, 3)] % en, UITheme.GOLD)
