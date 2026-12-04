@@ -7,7 +7,9 @@ extends CharacterBody2D
 signal attacked(kind: String)
 
 const WALK_SPEED := 75.0
-const RUN_SPEED := 120.0
+const RUN_SPEED := 158.0  ## v0.2: +32% (Jerome: "I wish the running was a little bit faster"); walk unchanged
+const ACCEL := 2200.0  ## px/s^2: full run speed in ~0.07 s
+const RUN_ANIM_SCALE := 1.25  ## run cycle plays faster to match the higher speed
 const DEPTH_SCALE := 0.85  ## vertical speed on the foreshortened ground plane
 const DODGE_DIST := 44.0
 const DODGE_MOVE_TIME := 0.28
@@ -41,6 +43,8 @@ var _orb_spawned := false
 var _ghost_t := 0.0
 var _knock := Vector2.ZERO
 var _regen_t := 0.0
+var _was_running := false
+var _run_dust_t := 0.0
 
 
 func _ready() -> void:
@@ -145,16 +149,28 @@ func _move() -> void:
 		facing = v.normalized()
 		if absf(v.x) > 0.1:
 			hface = -1 if v.x < 0 else 1
-		velocity = Vector2(v.x, v.y * DEPTH_SCALE) * (RUN_SPEED if running else WALK_SPEED)
-		_sprite.speed_scale = 1.0
+		var target := Vector2(v.x, v.y * DEPTH_SCALE) * (RUN_SPEED if running else WALK_SPEED)
+		# snappy: near-instant start, a short kick-off when a run begins
+		velocity = velocity.move_toward(target, ACCEL * get_physics_process_delta_time())
+		if running and not _was_running:
+			_run_dust_t = 0.0
+			FX.dust_puff(get_parent(), global_position)
+		_run_dust_t -= get_physics_process_delta_time()
+		if running and _run_dust_t <= 0.0:
+			_run_dust_t = 0.22
+			FX.dust_puff(get_parent(), global_position + Vector2(-facing.x * 4.0, 0))
+		_sprite.speed_scale = RUN_ANIM_SCALE if running else 1.0
 		if running and not SheetLoader.play_dir(_sprite, ["run"], _dir()):
 			SheetLoader.play_dir(_sprite, ["walk"], _dir())
 			_sprite.speed_scale = RUN_FALLBACK_SPEED_SCALE
 		elif not running:
 			SheetLoader.play_dir(_sprite, ["walk"], _dir())
 	else:
-		velocity = Vector2.ZERO
-		_idle()
+		velocity = velocity.move_toward(Vector2.ZERO, ACCEL * 1.5 * get_physics_process_delta_time())
+		if velocity.length() < 20.0:
+			velocity = Vector2.ZERO
+			_idle()
+	_was_running = running and v.length() > 0.05
 	move_and_slide()
 
 

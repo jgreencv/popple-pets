@@ -70,7 +70,7 @@ func _follow(delta: float) -> void:
 		return
 	var tp := trail.point_at(trail_distance)
 	var d := global_position.distance_to(tp)
-	var sp := 150.0 if d > 60.0 else (minf(110.0, d * 6.0 + 20.0) if d > 3.0 else 0.0)
+	var sp := 200.0 if d > 60.0 else (minf(165.0, d * 6.0 + 20.0) if d > 3.0 else 0.0)
 	var before := global_position
 	if sp > 0.0:
 		global_position = global_position.move_toward(tp, sp * delta)
