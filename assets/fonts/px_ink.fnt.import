@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://dujwp6rtk4t6p"
+path="res://.godot/imported/px_ink.fnt-40c6d337306dbecfb3a18442e0994e9c.fontdata"
+
+[deps]
+
+source_file="res://assets/fonts/px_ink.fnt"
+dest_files=["res://.godot/imported/px_ink.fnt-40c6d337306dbecfb3a18442e0994e9c.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=1
