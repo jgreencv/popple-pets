@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_jys0f"]
+
+[resource]
+script = ExtResource("1_jys0f")
+id = &"tinker_spring_trap"
+display_name = "Spring Trap"
+hero_class = "tinker"
+slot = "Q"
+kind = "zone"
+effect = "trap"
+icon_color = Color(0.8392157, 0.64705884, 0.28235295, 1)
+description = "a trap that launches the first enemy to step on it."
+cooldown = 6.0
+power = 56
+range_px = 18.0
+duration = 10.0
+amount = 90.0
+range_max = 3
+battle_effect = ""

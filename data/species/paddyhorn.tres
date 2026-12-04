@@ -79,4 +79,5 @@ combat_skill = SubResource("Resource_1d0o4")
 field_skill = SubResource("Resource_ul1vh")
 evolution = Array[ExtResource("3_e0xtk")]([SubResource("Resource_3eimq"), SubResource("Resource_r8gq4"), SubResource("Resource_nd7ws")])
 height_px = 30
+habitat = "Rice paddies and river flats around the water town"
 description = "Asian water buffalo · Earth. Trait: Stone bands that ring the horns. Large adult; wide swept horns ringed with smooth grey stone Habitat: Rice paddies and river flats around the water town"

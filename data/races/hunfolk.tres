@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="RaceData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/race_data.gd" id="1_37myc"]
+
+[resource]
+script = ExtResource("1_37myc")
+id = &"hunfolk"
+display_name = "Hunfolk"
+identity = "The canal-town humans of Hunto: boat-builders, shopkeepers and the kids who set out with their Popples. Good at everything, best at people."
+one_line = "Canal-town humans. Good at everything, best at people."
+homeland = "Suiren and the lower canal towns [TBD: Jerome, town names are still working names]"
+silhouette = "Medium height (the 1.0 reference for every other race). Big layered capes, baggy trousers, laced boots. Reads as a triangle of cloth on two chunky boots."
+growth = {
+"atk": 1.0,
+"def": 1.0,
+"hp": 1.0,
+"mag": 1.0,
+"res": 1.0,
+"sp": 1.05,
+"spd": 1.0
+}
+stat_summary = "Balanced, small SP lean"
+class_affinities = {
+"banner_knight": "strong",
+"ink_sage": "normal",
+"saddle_knight": "normal",
+"swordsman": "strong",
+"wizard": "strong"
+}
+start_classes = PackedStringArray("swordsman", "wizard")
+flexible = true
+popple_headline = "Hearthkeepers: the bond holds"
+popple_short = "Essence drops 50% slower. +1 Harvest worker slot."
+popple_bond = "Essence drops 50% slower for every Popple. A neglected Popple takes twice as long to start refusing commands."
+popple_work = "+1 Harvest worker slot (Hunfolk organize crews). Hired NPC workers paired with a Popple gain +10% output."
+popple_combat = "Start every grid battle with +1 Rally."
+popple_contract = "Time-in-region counts 1.25x toward Light Contract compatibility in any town that has a Harvest you built."
+essence_decay_mult = 0.5
+compat_harvest_town_mult = 1.25
+harvest_slots_bonus = 1
+resonance_fast = PackedInt32Array(8)
+resonance_first_contract = true
+resonance_why = "Canal-town lantern folk who bond with whoever they meet first."
+body_male = "The approved boy: curly brown hair, open cape, hands in pockets stance."
+body_female = "The approved girl: long wavy auburn hair, bow and gold ornament, longer cape and balloon trousers."

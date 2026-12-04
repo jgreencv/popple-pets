@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="ClassData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="1_pvakg"]
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="2_h2nas"]
+[ext_resource type="Script" path="res://scripts/core/class_data.gd" id="3_7hwv3"]
+
+[sub_resource type="Resource" id="Resource_8p5t6"]
+script = ExtResource("1_pvakg")
+id = &"blade"
+display_name = "Strike"
+power = 42
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_kd0xu"]
+script = ExtResource("2_h2nas")
+hp = 52
+pwr = 54
+grd = 44
+spr = 30
+spd = 48
+
+[resource]
+script = ExtResource("3_7hwv3")
+id = &"brawler"
+display_name = "Brawler"
+house = "Dojo-ko"
+unlock = "1 dojo seal, or start choice for Iwabe [TBD: Jerome]"
+field_text = "Fast fists, grabs and throws. Throws enemies into walls and water."
+grid_text = "Vanguard: bumps enemies into walls, water and other enemies. Move 4, Jump 3."
+equipment = "Gauntlets, bo pole, fist wraps; light armor."
+popples_harvest = "Mining +15%, +2 carry. Popple haulers work 20% faster beside a Brawler."
+popples_fight = "Combo! +20% damage. Earth Popples double wall-bump damage."
+from_classes = PackedStringArray()
+races = {
+"iwabe": "strong",
+"rillkin": "normal"
+}
+skill_ids = Array[StringName]([&"brawler_palm_wave", &"brawler_shoulder_charge", &"brawler_stone_stance"])
+base_stats = SubResource("Resource_kd0xu")
+main_stats = PackedStringArray("pwr", "hp")
+attack_move = SubResource("Resource_8p5t6")
+grid_jump = 3
+color = Color(0.78431374, 0.65882355, 0.47058824, 1)
+starter_set_name = "Dojo Stone"
+starter_pieces = PackedStringArray("Stone-Ring Bracers", "Fist Wraps", "Dojo Bandana", "Sleeveless Quilted Top", "Wide Hakama", "Rope Sandals", "Paper Streamer Belt")
+starter_race_variants = {
+"iwabe": "Bracers are carved granite rings, the top is skipped so the moss mantle shows, and the belt is shimenawa rope.",
+"rillkin": "Round padded wraps that look like river stones, a bandana between the ears, bare webbed feet."
+}
+attunement = {
+"earth": ["pebble studs on the wraps", "the bracers or wraps turn to banded stone", "stone-plate gauntlets with a ridge like a salamander's back"],
+"lightning": ["static in the hair", "the wraps become copper-banded", "a beetle-horn brow guard with a spark at the tip"]
+}
+looks = {
+"iwabe": "Hero piece: carved stone-ring bracers on bare moss shoulders. Evolves into Spring Monk (shoulder garden, stone prayer beads) or Banner Knight.",
+"rillkin": "Hero piece: round padded fist wraps like river stones and a bandana. No Brawler advanced class for Rillkin in v0.3."
+}

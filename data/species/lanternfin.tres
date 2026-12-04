@@ -80,4 +80,5 @@ combat_skill = SubResource("Resource_whjv8")
 field_skill = SubResource("Resource_7l1v7")
 evolution = Array[ExtResource("3_p7sih")]([SubResource("Resource_8dl3u"), SubResource("Resource_yq8tg"), SubResource("Resource_qihsi")])
 height_px = 22
+habitat = "Temple moats, garden ponds and the lantern canal"
 description = "Kohaku koi carp · Light. Trait: Fin edges lit with soft moonlight. Longer young koi; fin edges glow like moonlight Habitat: Temple moats, garden ponds and the lantern canal"

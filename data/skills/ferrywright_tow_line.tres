@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_u5mco"]
+
+[resource]
+script = ExtResource("1_u5mco")
+id = &"ferrywright_tow_line"
+display_name = "Tow Line"
+hero_class = "ferrywright"
+slot = "E"
+kind = "command"
+effect = "regroup"
+icon_color = Color(0.8392157, 0.64705884, 0.28235295, 1)
+description = "hook an ally or Popple and pull it to you."
+cooldown = 8.0
+power = 0
+range_px = 0.0
+battle_power = 0
+range_min = 0
+range_max = 0
+battle_target = "allies"

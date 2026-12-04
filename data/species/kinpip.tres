@@ -80,4 +80,5 @@ combat_skill = SubResource("Resource_ft6ka")
 field_skill = SubResource("Resource_hidvs")
 evolution = Array[ExtResource("3_wkpnc")]([SubResource("Resource_b4hn6"), SubResource("Resource_mhnr3"), SubResource("Resource_iksfc")])
 height_px = 15
+habitat = "Bamboo slopes and terraced hill farms"
 description = "Golden pheasant · Fire. Trait: Ember tips on the tail feathers. Speckled chick; a faint warm glow on its tail stub Habitat: Bamboo slopes and terraced hill farms"

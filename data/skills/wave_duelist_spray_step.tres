@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_ipyn8"]
+
+[resource]
+script = ExtResource("1_ipyn8")
+id = &"wave_duelist_spray_step"
+display_name = "Spray Step"
+hero_class = "wave_duelist"
+slot = "E"
+reuses = "Rising Cut"
+element = 1
+icon_color = Color(0.7490196, 0.9019608, 1, 1)
+description = "a dash that wets every tile it crosses."
+cooldown = 3.5
+power = 44
+range_px = 70.0
+duration = 0.16
+battle_power = 44
+range_max = 3
+battle_fx = "dash_slash"
+battle_effect = ""

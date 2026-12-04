@@ -6,7 +6,7 @@
 script = ExtResource("1_skill")
 id = &"spark_bolt"
 display_name = "Spark Bolt"
-hero_class = "wizard"
+hero_class = "legacy"
 kind = "bolt"
 element = 6
 move_kind = 1

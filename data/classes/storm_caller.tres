@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="ClassData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="1_dn6hw"]
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="2_yiuu3"]
+[ext_resource type="Script" path="res://scripts/core/class_data.gd" id="3_1y73c"]
+
+[sub_resource type="Resource" id="Resource_fpmyo"]
+script = ExtResource("1_dn6hw")
+id = &"orb"
+display_name = "Orb"
+element = 6
+kind = 1
+power = 34
+range_cells = 3
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_u71wx"]
+script = ExtResource("2_yiuu3")
+pwr = 30
+grd = 34
+spr = 62
+
+[resource]
+script = ExtResource("3_1y73c")
+id = &"storm_caller"
+display_name = "Storm Caller"
+tier = "advanced"
+unlock = "Wizard rank 4 + a Wind Popple + 2 dojo seals"
+field_text = "Big weather AoE and lightning strikes."
+grid_text = "Changes the field's weather and tiles. Move 3, Jump 1."
+equipment = "Rod, bell staff, fan; robes."
+popples_harvest = "Rain Dance waters every crop once a day."
+popples_fight = "Wind and Lightning Popples +20% damage while it's stormy."
+from_classes = PackedStringArray("wizard")
+races = {
+"sagiri": "strong"
+}
+skill_ids = Array[StringName]([&"storm_caller_thunder_drum", &"storm_caller_cloud_step", &"storm_caller_rain_dance"])
+base_stats = SubResource("Resource_u71wx")
+main_stats = PackedStringArray("spr", "spd")
+attack_move = SubResource("Resource_fpmyo")
+attack_style = "orb"
+element = 6
+grid_move = 3
+grid_jump = 1
+color = Color(1, 0.8901961, 0.41568628, 1)
+starter_set_name = "Bell Squall"
+starter_pieces = PackedStringArray("Thunder Bell Staff", "Wind Fan", "Bell-Ring Kasa", "Cloud Cape Robe", "Storm-Blue Trousers", "Cloud Sandals", "Rain Chime")
+starter_race_variants = {
+"sagiri": "As drawn: the plumes pass through the kasa, and the cloud cape billows like heron wings in rain."
+}
+attunement = {
+"lightning": ["copper bells", "the cloud cape crackles at the hem", "a ring of spark-bells on the brim and arcing lightning between them"],
+"wind": ["ribbon bell pulls", "the cape grows wind-ribbon tails", "the brim spins slowly with a small whirlwind under it"]
+}
+looks = {
+"sagiri": "Hero piece: a wide kasa ringed with brass bells and a slate cloud cape that billows like heron wings in rain."
+}

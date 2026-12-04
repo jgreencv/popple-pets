@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_4k1vk"]
+
+[resource]
+script = ExtResource("1_4k1vk")
+id = &"brawler_palm_wave"
+display_name = "Palm Wave"
+hero_class = "brawler"
+slot = "Q"
+kind = "wave"
+element = 4
+icon_color = Color(0.78431374, 0.65882355, 0.47058824, 1)
+description = "a short shockwave palm strike."
+cooldown = 3.0
+power = 52
+range_px = 34.0
+amount = 50.0
+battle_power = 52
+battle_cd = 1
+battle_fx = "spin_slash"
+battle_effect = ""

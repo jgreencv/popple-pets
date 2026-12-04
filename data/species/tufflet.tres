@@ -80,4 +80,5 @@ combat_skill = SubResource("Resource_5p4an")
 field_skill = SubResource("Resource_q2fg7")
 evolution = Array[ExtResource("3_8d124")]([SubResource("Resource_b3weq"), SubResource("Resource_wpprd"), SubResource("Resource_xxt85")])
 height_px = 15
+habitat = "Marsh flats, rice fields and river deltas"
 description = "Red-crowned crane · Wind. Trait: Wind ribbons that trail from the wingtips. Downy tawny chick; a tiny wind curl at the wing Habitat: Marsh flats, rice fields and river deltas"

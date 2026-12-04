@@ -23,6 +23,9 @@ var downed := false
 var in_contract := false
 var _down_t := 0.0
 var _root_t := 0.0
+var _slow_t := 0.0  ## Rain Bell, Brush Line: moves at 45%
+var mark_t := 0.0  ## Spotter's Mark: Popple hits x mark_mult
+var mark_mult := 1.0
 var _seen := false
 var _glow: PointLight2D
 var hp := 10
@@ -117,10 +120,12 @@ func _physics_process(delta: float) -> void:
 		_update_downed(delta)
 		return
 	_root_t = maxf(0.0, _root_t - delta)
+	_slow_t = maxf(0.0, _slow_t - delta)
+	mark_t = maxf(0.0, mark_t - delta)
 	var hero_node := get_tree().get_first_node_in_group(&"player") as Node2D
 	if not _seen and hero_node and global_position.distance_to(hero_node.global_position) < Contract.KNOWLEDGE["sight_range"]:
 		_seen = true
-		Game.knowledge.see(String(species_id), uid)
+		Game.knowledge.see(String(species_id), uid, Game.knowledge_mult(true))
 		Game.mark_seen(String(species_id))
 	_hurt_t = maxf(0.0, _hurt_t - delta)
 	_lunge_cd = maxf(0.0, _lunge_cd - delta)
@@ -166,6 +171,8 @@ func _physics_process(delta: float) -> void:
 			_wander_to = home + Vector2(randf_range(-1, 1), randf_range(-0.6, 0.6)) * wander_radius
 		var d := _wander_to - global_position
 		v = d.normalized() * 24.0 if d.length() > 3.0 else Vector2.ZERO
+	if _slow_t > 0.0:
+		v *= 0.45
 	velocity = Vector2(v.x, v.y * 0.85)
 	move_and_slide()
 	_animate(velocity)
@@ -182,10 +189,17 @@ func _animate(v: Vector2) -> void:
 
 
 ## Called by hero attacks, orbs and party projectiles.
-func receive_attack(move: MoveData, attacker: Stats, attacker_level: int, from: Vector2, kind: String, mult: float = 1.0) -> void:
+## `src_popple`: the party Popple that landed it (null = the hero). Either way it feeds Resonance Gear.
+func receive_attack(move: MoveData, attacker: Stats, attacker_level: int, from: Vector2, kind: String, mult: float = 1.0, src_popple: Popple = null) -> void:
 	if defeated or downed:
 		return
-	Game.knowledge.fight(String(species_id), uid)
+	Game.knowledge.fight(String(species_id), uid, Game.knowledge_mult(false))
+	if src_popple != null:
+		if mark_t > 0.0:
+			mult *= mark_mult
+		Game.on_popple_hit(src_popple)
+	else:
+		Game.on_hero_hit()
 	var defender := popple.stats() if popple != null else Stats.new()
 	var types: Array = Array(popple.species.elements) if popple != null else []
 	var res := Damage.compute_action(move, attacker, attacker_level, defender, types, Game.rng)
@@ -215,6 +229,24 @@ func receive_attack(move: MoveData, attacker: Stats, attacker_level: int, from: 
 		_go_down()
 
 
+func slow(t: float) -> void:
+	_slow_t = maxf(_slow_t, t)
+
+
+func mark(t: float, m: float) -> void:
+	mark_t = t
+	mark_mult = m
+	SkillFX.spawn(get_parent(), "root", global_position, {"life": t, "r1": 8.0, "color": Color("ffe36a"), "follow": self, "add": true, "z": 1})
+
+
+## Knockback from skills (waves, pulls, launches).
+func push(v: Vector2) -> void:
+	if defeated or downed:
+		return
+	_knock = v
+	_lunge_t = -1.0
+
+
 ## Ink Bind: rooted in place for `t` seconds.
 func root(t: float) -> void:
 	if defeated or downed:
@@ -238,6 +270,7 @@ func _go_down() -> void:
 	Events.toast.emit("The wild %s is down. Space: Light Contract" % nm)
 	Events.enemy_defeated.emit(species_id, global_position)
 	Game.calmed += 1
+	Game.on_calm()
 	var xp := Stats.xp_for_ko(level, false)
 	Game.award_hero_xp(int(xp * Progression.HERO_SHARE))
 	for p in Game.party.team:

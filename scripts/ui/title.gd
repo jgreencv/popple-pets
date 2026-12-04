@@ -30,7 +30,7 @@ func _ready() -> void:
 	add_child(sub)
 	for i in 2:
 		var spr := AnimatedSprite2D.new()
-		SheetLoader.apply_to(spr, Game.SHEETS["boy" if i == 0 else "girl"])
+		HeroVisual.apply_to(spr, HeroVisual.resolve("boy" if i == 0 else "girl"))
 		SheetLoader.play_dir(spr, ["idle"], "se" if i == 0 else "sw")
 		spr.position = Vector2(150 if i == 0 else 330, 170)
 		add_child(spr)
@@ -56,7 +56,7 @@ func _ready() -> void:
 	help.size = Vector2(480, 10)
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(help)
-	var foot := UITheme.label("MAKE BELIEVE  V0.2", UITheme.MUTED)
+	var foot := UITheme.label("MAKE BELIEVE  V0.3", UITheme.MUTED)
 	foot.position = Vector2(4, 258)
 	foot.modulate.a = 0.7
 	add_child(foot)

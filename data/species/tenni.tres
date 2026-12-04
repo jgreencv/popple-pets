@@ -80,4 +80,5 @@ combat_skill = SubResource("Resource_gjbn5")
 field_skill = SubResource("Resource_483qb")
 evolution = Array[ExtResource("3_adhkp")]([SubResource("Resource_8go0s"), SubResource("Resource_o3txn"), SubResource("Resource_smc1o")])
 height_px = 15
+habitat = "Old forests, shrine rooftops and castle ruins"
 description = "Japanese marten · Shadow. Trait: A wisp of shadow smoke at the tail tip. Small kit; a thin wisp of dark smoke at the tail tip Habitat: Old forests, shrine rooftops and castle ruins"

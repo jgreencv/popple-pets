@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_66md5"]
+
+[resource]
+script = ExtResource("1_66md5")
+id = &"wizard_paper_fan_gust"
+display_name = "Paper Fan Gust"
+hero_class = "wizard"
+slot = "F"
+kind = "wave"
+element = 5
+icon_color = Color(0.8117647, 0.9098039, 0.8784314, 1)
+description = "a cone that pushes enemies back 2."
+cooldown = 5.0
+power = 30
+range_px = 44.0
+amount = 60.0
+battle_power = 35
+range_max = 2
+battle_effect = ""

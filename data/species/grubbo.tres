@@ -80,4 +80,5 @@ combat_skill = SubResource("Resource_paoq7")
 field_skill = SubResource("Resource_n5t70")
 evolution = Array[ExtResource("3_1m8lt")]([SubResource("Resource_qk8g0"), SubResource("Resource_6xuhw"), SubResource("Resource_70n8i")])
 height_px = 15
+habitat = "Oak woods and sap trees in summer"
 description = "Japanese rhinoceros beetle · Lightning. Trait: A spark at the horn tip. Plump white larva with a tiny spark at its head Habitat: Oak woods and sap trees in summer"

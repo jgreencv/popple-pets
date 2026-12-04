@@ -172,6 +172,84 @@ func _run() -> void:
 			var h: Node2D = current_scene.get_node_or_null("Actors/Hero") if current_scene else null
 			print("t=%.1f scene=%s hero=%s" % [i * 0.1, current_scene.scene_file_path if current_scene else "-", h.global_position if h else "-"])
 		Input.action_release(&"move_up")
+	if scenario in ["all", "v03"]:
+		# character creation: boy -> Rillkin -> Tinker
+		await goto(g.INTRO_SCENE)
+		await wait(0.6)
+		await key(KEY_SPACE)
+		await wait(0.5)
+		await key(KEY_SPACE)  # boy
+		await wait(0.3)
+		await key(KEY_S)
+		await key(KEY_S)
+		await wait(0.3)
+		await shot("v0.3-race-pick")
+		await key(KEY_SPACE)
+		await wait(0.3)
+		await shot("v0.3-class-pick")
+		await key(KEY_SPACE)
+		await wait(1.6)
+		var w: Node = current_scene
+		await wait(0.4)
+		await press(&"move_right", 0.2)
+		await press(&"skill_1")
+		await wait(0.2)
+		await shot("v0.3-skill-q")
+		await wait(0.5)
+		await press(&"skill_2")
+		await wait(0.2)
+		await shot("v0.3-skill-e")
+		await wait(0.5)
+		await press(&"skill_3")
+		await wait(0.3)
+		await shot("v0.3-skill-f")
+		await wait(1.0)
+		g.add_resonance(Elements.Type.WATER, 40.0, "shots")
+		await wait(0.5)
+		await shot("v0.3-stage-up")
+		await wait(3.5)
+		g.add_resonance(Elements.Type.WATER, 400.0, "shots")
+		g.add_resonance(Elements.Type.FIRE, 70.0, "shots")
+		g.drop_gear()
+		await wait(3.6)
+		await shot("v0.3-stage3-accent")
+		await press(&"scroll")
+		await wait(0.3)
+		for i in 3:
+			await key(KEY_D)
+		await wait(0.3)
+		await shot("v0.3-gear-tab")
+		for i in 8:
+			g.drop_gear()
+		current_scene.menus._rebuild()
+		for i in 18:
+			await key(KEY_S)
+		await wait(0.2)
+		await shot("v0.3-gear-scrolled")
+		await key(KEY_A)
+		await wait(0.2)
+		await shot("v0.3-skills-tab")
+		await key(KEY_ESCAPE)
+		await wait(0.3)
+	if scenario == "skills_all":
+		# smoke every class's Q / E / F in the field next to a wild Popple (errors show in the log)
+		for cd in RaceClassDB.classes():
+			var r := "hunfolk"
+			for rd in RaceClassDB.races():
+				if rd.class_affinities.has(String(cd.id)) and not rd.flexible:
+					r = String(rd.id)
+			g.create_character("girl", r, String(cd.id))
+			for id in [&"ripplet", &"dipdot"]:
+				g.party.add(Popple.create(g.db.get_species(id), 5))
+			g.world_pos = Vector2(1240, 650)
+			g.has_world_pos = true
+			await goto(g.WORLD_SCENE)
+			await wait(0.4)
+			await press(&"move_right", 0.1)
+			for a in [&"skill_1", &"skill_2", &"skill_3", &"attack"]:
+				await press(a)
+				await wait(0.9)
+			print("class ok ", cd.id, " ", r, " out=", g.hero_output())
 	if scenario in ["all", "title"]:
 		await goto(g.TITLE_SCENE)
 		await wait(0.5)
@@ -183,6 +261,69 @@ func _run() -> void:
 		await key(KEY_SPACE)
 		await wait(0.6)
 		await shot("intro-pick")
+	if scenario in ["all", "v5"]:
+		# 960x540 base + v5 heroes: scale beside the fox kit and Froggle, the boy's combo, the girl's throw, roll dust
+		for h in ["boy", "girl"]:
+			g.choose_hero(h)
+			g.world_pos = Vector2(1180, 650)
+			g.has_world_pos = true
+			await goto(g.WORLD_SCENE)
+			await press(&"move_left", 0.25)
+			await wait(1.6)
+			await press(&"move_down", 0.04)
+			await wait(0.8)
+			var hero_n: Node2D = get_first_node_in_group(&"player")
+			var k := 0
+			for c in get_nodes_in_group(&"party"):
+				c.set_physics_process(false)
+				(c as Node2D).global_position = hero_n.global_position + Vector2(-34 - 30 * k, 2)
+				k += 1
+			await wait(0.3)
+			await shot("v0.3-hero-scale-" + h)
+			for c in get_nodes_in_group(&"party"):
+				c.set_physics_process(true)
+			await press(&"move_right", 0.04)
+			for e in get_nodes_in_group(&"enemies"):
+				(e as Node2D).global_position += Vector2(0, 400)  # keep wilds out of the combo shots
+			if h == "boy":
+				await press(&"attack")
+				await wait(0.1)
+				await shot("v0.3-boy-slash1")
+				await press(&"attack")
+				await wait(0.32)
+				await shot("v0.3-boy-slash2")
+				await press(&"attack")
+				await wait(0.38)
+				await shot("v0.3-boy-rising")
+			else:
+				await press(&"attack")
+				await wait(0.1)
+				await shot("v0.3-girl-throw")
+				await wait(0.25)
+				await shot("v0.3-girl-orb")
+			await wait(0.6)
+			await press(&"dodge")
+			await wait(0.12)
+			await shot("v0.3-roll-dust-" + h)
+			await wait(0.6)
+	if scenario in ["all", "fixes"]:
+		# v0.3 fixes: dojo "Not yet", the longer hint bar, and the H controls overlay
+		g.choose_hero("boy")
+		await goto(g.ENTRANCE_SCENE)
+		await wait(1.0)
+		await key(KEY_SPACE)
+		await wait(0.5)
+		await press(&"move_up")
+		await wait(0.2)
+		await shot("v0.3-dojo-not-yet")
+		await key(KEY_K)
+		await wait(1.4)
+		await shot("v0.3-left-dojo")
+		await key(KEY_H)
+		await wait(0.3)
+		await shot("v0.3-controls")
+		await key(KEY_H)
+		await wait(0.3)
 	if scenario in ["all", "battle"]:
 		g.choose_hero("boy")
 		for id in [&"ripplet", &"dipdot"]:

@@ -81,4 +81,5 @@ combat_skill = SubResource("Resource_sp423")
 field_skill = SubResource("Resource_ybw6r")
 evolution = Array[ExtResource("3_5j2e6")]([SubResource("Resource_y6cjw"), SubResource("Resource_vu4af"), SubResource("Resource_6hyk0")])
 height_px = 22
+habitat = "Oak hills and mountain farms"
 description = "Wild boar · Fire. Trait: Ember tips on the spine bristles. Stockier, bigger body, smaller head; a line of ember-orange bristle tips Habitat: Oak hills and mountain farms"

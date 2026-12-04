@@ -6,7 +6,7 @@
 script = ExtResource("1_skill")
 id = &"ink_bind"
 display_name = "Ink Bind"
-hero_class = "wizard"
+hero_class = "legacy"
 kind = "bind"
 element = 9
 move_kind = 1

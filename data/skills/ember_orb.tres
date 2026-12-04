@@ -6,7 +6,7 @@
 script = ExtResource("1_skill")
 id = &"ember_orb"
 display_name = "Ember Orb"
-hero_class = "wizard"
+hero_class = "legacy"
 kind = "ember_orb"
 element = 2
 move_kind = 1

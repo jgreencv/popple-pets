@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="ClassData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="1_vecrm"]
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="2_qu7dj"]
+[ext_resource type="Script" path="res://scripts/core/class_data.gd" id="3_gdudp"]
+
+[sub_resource type="Resource" id="Resource_hy3e8"]
+script = ExtResource("1_vecrm")
+id = &"blade"
+display_name = "Strike"
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_aqgfo"]
+script = ExtResource("2_qu7dj")
+hp = 46
+pwr = 52
+grd = 42
+spr = 30
+
+[resource]
+script = ExtResource("3_gdudp")
+id = &"swordsman"
+display_name = "Swordsman"
+house = "Kenshi-ya"
+unlock = "start choice"
+field_text = "Close-range melee. 3-hit combo, dash-cut, hits in all 4 directions. The easiest class to play in the field."
+grid_text = "Vanguard: pushes the front forward on kills and knockbacks. Move 4, Jump 2."
+equipment = "Sword, dao, longsword; buckler; light or medium armor; headbands."
+popples_harvest = "Woodcutting and path-clearing crews +15%. Popples on those jobs carry +1."
+popples_fight = "Combo! adds +1 knockback. Guard Swap: swap places with an adjacent Popple as a free move once per turn."
+from_classes = PackedStringArray()
+races = {
+"hunfolk": "strong",
+"rillkin": "normal"
+}
+skill_ids = Array[StringName]([&"swordsman_lotus_cut", &"swordsman_koi_leap", &"swordsman_rally_cry"])
+base_stats = SubResource("Resource_aqgfo")
+main_stats = PackedStringArray("pwr", "hp")
+attack_move = SubResource("Resource_hy3e8")
+starter_set_name = "Reedmouth Guard"
+starter_pieces = PackedStringArray("Crescent Dao", "Lacquer Buckler", "Madder Hachimaki", "Pauldron Gambeson (teal lacquer pauldron + quilted vest)", "Patched Baggy Trousers", "Puddle Boots", "Koi Knot sash charm")
+starter_race_variants = {
+"hunfolk": "As drawn: pauldron on the left shoulder, wide ochre trousers.",
+"rillkin": "Pauldron cut as a river-turtle-shell plate, headband tied between the ears, trousers rolled above bare webbed feet, tail slit."
+}
+attunement = {
+"fire": ["ember-vein lines on the dao", "pauldron turns vermilion lacquer with glowing charcoal cracks", "fox-fur cape trim with ember tips, burning headband tails, spark arc on swings"],
+"water": ["ripple-pattern sash", "pauldron becomes mint lily-pad lacquer with a pearl stud", "a small rain-cloud puff over the shoulder, water-swirl sash tails, a water film on the blade"]
+}
+looks = {
+"hunfolk": "Hero piece: the teal lacquer pauldron (v0.1) with a madder hachimaki. Evolves into Banner Knight (pauldron grows into a cuirass, koi banners) or Saddle Knight (split riding coat, hat-helm).",
+"rillkin": "Hero piece: a small lacquer shoulder plate shaped like a river-turtle shell, headband tied between the ears, short broad dao. Evolves into Wave Duelist (fin hood, long sash tails, twin blades)."
+}

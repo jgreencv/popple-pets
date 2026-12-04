@@ -79,4 +79,5 @@ combat_skill = SubResource("Resource_ar4ck")
 field_skill = SubResource("Resource_ac8cj")
 evolution = Array[ExtResource("3_hrn18")]([SubResource("Resource_gvwlm"), SubResource("Resource_qv2by"), SubResource("Resource_842xy")])
 height_px = 15
+habitat = "Canal banks and paddies at dusk"
 description = "Genji firefly · Light. Trait: A warm amber light that leaves a short trail. Small aquatic larva with a tiny amber glow spot Habitat: Canal banks and paddies at dusk"

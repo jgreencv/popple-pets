@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_wbhxh"]
+
+[resource]
+script = ExtResource("1_wbhxh")
+id = &"archer_spotters_mark"
+display_name = "Spotter's Mark"
+hero_class = "archer"
+slot = "F"
+kind = "target_strike"
+effect = "mark"
+element = 6
+move_kind = 1
+icon_color = Color(1, 0.8901961, 0.41568628, 1)
+description = "the marked enemy takes +20% damage from Popples for 3 turns."
+cooldown = 8.0
+power = 10
+range_px = 140.0
+duration = 6.0
+amount = 1.2
+battle_power = 20
+range_min = 2
+range_max = 5
+battle_fx = "bind"
+battle_effect = ""

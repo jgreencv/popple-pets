@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_4pelp"]
+
+[resource]
+script = ExtResource("1_4pelp")
+id = &"wizard_ember_charm"
+display_name = "Ember Charm"
+hero_class = "wizard"
+slot = "Q"
+kind = "ember_orb"
+reuses = "Ember Orb"
+element = 2
+move_kind = 1
+icon_color = Color(1, 0.5411765, 0.22745098, 1)
+description = "a thrown paper charm that bursts into fire."
+cooldown = 3.5
+power = 60
+range_px = 110.0
+amount = 26.0
+battle_power = 58
+range_min = 2
+range_max = 4
+battle_fx = "ember_orb"
+battle_effect = ""

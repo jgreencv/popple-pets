@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_37f68"]
+
+[resource]
+script = ExtResource("1_37f68")
+id = &"swordsman_rally_cry"
+display_name = "Rally Cry"
+slot = "F"
+kind = "shout"
+reuses = "Banner Shout"
+element = 2
+icon_color = Color(1, 0.7058824, 0.4, 1)
+description = "Popples within 3 tiles get +15% ATK for 3 turns; +1 Rally on the grid."
+cooldown = 12.0
+power = 0
+range_px = 70.0
+duration = 6.0
+amount = 1.15
+battle_power = 0
+range_min = 0
+range_max = 0
+sp_cost = 4
+battle_cd = 3
+battle_target = "allies"

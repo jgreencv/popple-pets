@@ -79,4 +79,5 @@ combat_skill = SubResource("Resource_4tikn")
 field_skill = SubResource("Resource_t7r6y")
 evolution = Array[ExtResource("3_tatdf")]([SubResource("Resource_wxg18"), SubResource("Resource_wgrak"), SubResource("Resource_mn4pq")])
 height_px = 22
+habitat = "Cold mountain rivers above the falls"
 description = "Japanese giant salamander · Earth. Trait: River pebbles set along the back that grow into a low stone ridge. Longer body; a short line of pebbles along the spine Habitat: Cold mountain rivers above the falls"

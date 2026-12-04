@@ -6,7 +6,7 @@
 script = ExtResource("1_skill")
 id = &"banner_shout"
 display_name = "Banner Shout"
-hero_class = "swordsman"
+hero_class = "legacy"
 kind = "shout"
 element = 0
 move_kind = 2

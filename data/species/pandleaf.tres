@@ -80,4 +80,5 @@ combat_skill = SubResource("Resource_gyicj")
 field_skill = SubResource("Resource_x3dub")
 evolution = Array[ExtResource("3_7gigg")]([SubResource("Resource_x0d6g"), SubResource("Resource_g6xtw"), SubResource("Resource_7p352")])
 height_px = 22
+habitat = "Bamboo and maple forests on the mountain road"
 description = "Red panda · Plant. Trait: Maple-leaf marks in the tail rings that become real maple leaves. Chunkier body; clear maple-leaf marks in its tail rings Habitat: Bamboo and maple forests on the mountain road"

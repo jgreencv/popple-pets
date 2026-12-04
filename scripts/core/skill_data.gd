@@ -2,12 +2,19 @@ class_name SkillData
 extends Resource
 ## A hero skill, shared by the field (Q / E / F) and the dojo battle (action strip).
 ## Data, not code: the Popple Scroll's Skills tab equips 3 of the skills a class has learned.
-## `kind` picks the behaviour in scripts/actors/hero_skills.gd (field) and tactics_battle.gd (battle).
+## `kind` picks the behaviour in scripts/actors/hero.gd (field) and tactics_battle.gd (battle).
 
 @export var id: StringName = &""
 @export var display_name: String = ""
-@export var hero_class: String = "swordsman"  ## swordsman | wizard
-@export_enum("dash_slash", "guard", "shout", "ember_orb", "blink", "bind", "spin_slash", "bolt") var kind: String = "dash_slash"
+@export var hero_class: String = "swordsman"  ## class id (data/classes); "legacy" = v0.2 skills no class uses
+@export var slot: String = ""  ## the class slot this skill fills
+## v0.2 kinds: dash_slash guard shout ember_orb blink bind spin_slash bolt.
+## v0.3 placeholder kinds: arc wave target_strike zone heal command dive_shot focus weather (see hero.gd).
+@export var kind: String = "dash_slash"
+## Sub-behaviour for zone / target_strike / command (e.g. zone: slow heal trap wall decoy aura damage strikes rain).
+@export var effect: String = ""
+## Which v0.2 skill effect this reuses, or "" for a new placeholder effect (shown in docs).
+@export var reuses: String = ""
 @export_enum("Neutral", "Water", "Fire", "Plant", "Earth", "Wind", "Lightning", "Frost", "Light", "Shadow") var element: int = Elements.Type.NEUTRAL
 @export var move_kind: MoveData.Kind = MoveData.Kind.PHYSICAL
 @export var icon_color: Color = Color("ffd27a")
@@ -27,6 +34,10 @@ extends Resource
 @export var sp_cost: int = 3
 @export var battle_cd: int = 2  ## own turns
 @export_enum("enemy", "self", "allies", "empty_cell") var battle_target: String = "enemy"
+## Battle presentation / status reuse: dash_slash, ember_orb (splash), spin_slash (splash), bind (no move), or "".
+@export var battle_fx: String = ""
+## For battle_target "allies": buff (+30% power, 2 turns), heal (battle_power % of max HP), guard_all.
+@export var battle_effect: String = "buff"
 
 
 func to_move() -> MoveData:

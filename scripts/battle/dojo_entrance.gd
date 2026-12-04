@@ -2,6 +2,8 @@ extends Node2D
 ## Tide Dojo entrance (ported from the Phaser v4.1 DojoEntranceScene): a candlelit hall painted in code, master Kaito and
 ## his crane chick Tsurupip at the back, the hero walks in, three typewriter lines, then the pick panel: choose up to 6
 ## Popples to bring (default: the whole party), then a flash into the battle. Any key skips the dialogue.
+## v0.3: "Not yet" (the row under FIGHT, or K / Esc) leaves without battling: back outside the gate, which waits a
+## few seconds before it can trigger again.
 
 const ENTRANCE_LINES := [
 	["KAITO", "So the evening tide brings a new trainer to Suiren."],
@@ -35,7 +37,12 @@ func _ready() -> void:
 	var cx := 240.0
 	_actor(Game.SHEETS["trainer"], Vector2(cx + 34, 150), ["idle"], "w")
 	_actor(Game.SHEETS["crane"], Vector2(cx + 70, 152), ["idle"], "w")
-	_hero = _actor(Game.SHEETS[Game.hero], Vector2(cx - 30, 292), ["walk"], "n")
+	_hero = _actor(Game.hero_sheets(), Vector2(cx - 30, 292), ["walk"], "n")
+	var hm := ShaderMaterial.new()
+	hm.shader = preload("res://assets/shaders/flash.gdshader")
+	_hero.material = hm
+	HeroVisual.apply_to(_hero, Game.hero_visual())
+	SheetLoader.play_dir(_hero, ["walk"], "n")
 	var tw := create_tween()
 	tw.tween_property(_hero, "position:y", 186.0, 2.0)
 	tw.tween_callback(func() -> void: SheetLoader.play_dir(_hero, ["idle"], "ne"))
@@ -59,6 +66,7 @@ func _ready() -> void:
 	var skip := UITheme.label("TAP TO SKIP" if Game.wants_touch() else "ANY KEY TO SKIP", UITheme.MUTED)
 	skip.position = Vector2(480 - 6 - UITheme.text_width(skip.text), 4)
 	root.add_child(skip)
+	_skip = skip
 	_pick = Control.new()
 	_pick.visible = false
 	_pick.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -118,19 +126,23 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var n := _picked.size()
 	if event.is_action_pressed(&"move_up") or event.is_action_pressed(&"ui_up"):
-		_cursor = (_cursor - 1 + n + 1) % (n + 1)
+		_cursor = (_cursor - 1 + n + 2) % (n + 2)
 	elif event.is_action_pressed(&"move_down") or event.is_action_pressed(&"ui_down"):
-		_cursor = (_cursor + 1) % (n + 1)
+		_cursor = (_cursor + 1) % (n + 2)
 	elif event is InputEventKey and (event.physical_keycode == KEY_ENTER or event.physical_keycode == KEY_KP_ENTER):
-		_fight()
-	elif event.is_action_pressed(&"confirm") or event.is_action_pressed(&"attack"):
-		if _cursor >= n:
+		if _cursor == n + 1:
+			_leave()
+		else:
 			_fight()
+	elif event.is_action_pressed(&"confirm") or event.is_action_pressed(&"attack"):
+		if _cursor == n:
+			_fight()
+		elif _cursor > n:
+			_leave()
 		else:
 			_toggle(_cursor)
-	elif event.is_action_pressed(&"cancel"):
-		for i in n:
-			_picked[i] = i < PICK_MAX
+	elif event.is_action_pressed(&"cancel") or event.is_action_pressed(&"dodge"):
+		_leave()
 	get_viewport().set_input_as_handled()
 	_pick.queue_redraw()
 
@@ -146,10 +158,15 @@ func _count() -> int:
 	return _picked.count(true)
 
 
+var _skip: Label
+
+
 func _to_pick() -> void:
 	if _phase != "talk":
 		return
 	_phase = "pick"
+	if _skip:
+		_skip.visible = false
 	_box.visible = false
 	_hero.position.y = 186.0
 	SheetLoader.play_dir(_hero, ["idle"], "ne")
@@ -158,6 +175,15 @@ func _to_pick() -> void:
 		return
 	_pick.visible = true
 	_cursor = _picked.size()  # on FIGHT: the default team is one press away
+
+
+## "Not yet": bow out and go back outside the gate (Game.leave_dojo sets the gate cooldown).
+func _leave() -> void:
+	if _phase == "go":
+		return
+	_phase = "go"
+	_pick.visible = false
+	Game.leave_dojo()
 
 
 func _fight() -> void:
@@ -196,7 +222,7 @@ func _draw_pick() -> void:
 	var c := _pick
 	var f := UITheme.font()
 	var n := _picked.size()
-	var h := 54 + (n + 1) * 22 + 10
+	var h := 54 + (n + 2) * 22 + 10
 	c.draw_rect(Rect2(0, 0, 480, 270), Color(UITheme.INK, 0.45))
 	c.draw_style_box(UITheme.card(UITheme.LANTERN, 0.96), Rect2(128, 18, 224, h - 10))
 	c.draw_string(f, Vector2(140, 34), "WHO FIGHTS BESIDE YOU?", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)
@@ -227,17 +253,25 @@ func _draw_pick() -> void:
 	c.draw_rect(fr, UITheme.GOLD if sel else UITheme.LANTERN, false, 1.0)
 	var label := "FIGHT!   (ENTER)"
 	c.draw_string(f, fr.position + Vector2((fr.size.x - UITheme.text_width(label)) / 2.0, 13), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)
-	c.draw_string(f, Vector2(140, fr.end.y + 12), "W/S MOVE   SPACE TOGGLE", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.MUTED)
+	var lr := _row_rect(n + 1)
+	var lsel := _cursor == n + 1
+	c.draw_rect(lr, Color("3a3270") if lsel else Color(UITheme.INK, 0.7))
+	c.draw_rect(lr, UITheme.GOLD if lsel else UITheme.EDGE, false, 1.0)
+	var ll := "NOT YET   (K)"
+	c.draw_string(f, lr.position + Vector2((lr.size.x - UITheme.text_width(ll)) / 2.0, 13), ll, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER if lsel else UITheme.MUTED)
+	c.draw_string(f, Vector2(140, lr.end.y + 12), "W/S MOVE   SPACE TOGGLE", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.MUTED)
 
 
 func _on_pick_input(event: InputEvent) -> void:
 	var pressed: bool = (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed)
 	if not pressed or _phase != "pick":
 		return
-	for i in _picked.size() + 1:
+	for i in _picked.size() + 2:
 		if _row_rect(i).has_point(event.position):
 			_cursor = i
-			if i >= _picked.size():
+			if i == _picked.size() + 1:
+				_leave()
+			elif i == _picked.size():
 				_fight()
 			else:
 				_toggle(i)

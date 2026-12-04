@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_vfkb1"]
+
+[resource]
+script = ExtResource("1_vfkb1")
+id = &"wave_duelist_undertow"
+display_name = "Undertow"
+hero_class = "wave_duelist"
+slot = "Q"
+kind = "target_strike"
+effect = "pull"
+element = 1
+move_kind = 1
+icon_color = Color(0.6039216, 0.83137256, 0.95686275, 1)
+description = "pull an enemy in and slash."
+power = 52
+range_px = 90.0
+battle_power = 52
+range_max = 3
+battle_effect = ""

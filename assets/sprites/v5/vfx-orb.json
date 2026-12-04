@@ -1,0 +1,252 @@
+{
+ "image": "vfx-orb.png",
+ "cell": [
+  64,
+  40
+ ],
+ "anchor": [
+  32,
+  20
+ ],
+ "columns": 6,
+ "rows": 3,
+ "mirror": {},
+ "anims": {
+  "orb": {
+   "row": 0,
+   "frames": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "grid_frames": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "count": 6,
+   "fps": 12,
+   "loop": true,
+   "mode": "loop"
+  },
+  "trail": {
+   "row": 1,
+   "frames": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "grid_frames": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "count": 6,
+   "fps": 12,
+   "loop": true,
+   "mode": "loop"
+  },
+  "impact": {
+   "row": 2,
+   "frames": [
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "grid_frames": [
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "count": 6,
+   "fps": 16,
+   "loop": false,
+   "mode": "once"
+  }
+ },
+ "frames": [
+  {
+   "anim": "orb",
+   "i": 0,
+   "x": 0,
+   "y": 0,
+   "w": 64,
+   "h": 40
+  },
+  {
+   "anim": "orb",
+   "i": 1,
+   "x": 64,
+   "y": 0,
+   "w": 64,
+   "h": 40
+  },
+  {
+   "anim": "orb",
+   "i": 2,
+   "x": 128,
+   "y": 0,
+   "w": 64,
+   "h": 40
+  },
+  {
+   "anim": "orb",
+   "i": 3,
+   "x": 192,
+   "y": 0,
+   "w": 64,
+   "h": 40
+  },
+  {
+   "anim": "orb",
+   "i": 4,
+   "x": 256,
+   "y": 0,
+   "w": 64,
+   "h": 40
+  },
+  {
+   "anim": "orb",
+   "i": 5,
+   "x": 320,
+   "y": 0,
+   "w": 64,
+   "h": 40
+  },
+  {
+   "anim": "trail",
+   "i": 0,
+   "x": 0,
+   "y": 40,
+   "w": 64,
+   "h": 40
+  },
+  {
+   "anim": "trail",
+   "i": 1,
+   "x": 64,
+   "y": 40,
+   "w": 64,
+   "h": 40
+  },
+  {
+   "anim": "trail",
+   "i": 2,
+   "x": 128,
+   "y": 40,
+   "w": 64,
+   "h": 40
+  },
+  {
+   "anim": "trail",
+   "i": 3,
+   "x": 192,
+   "y": 40,
+   "w": 64,
+   "h": 40
+  },
+  {
+   "anim": "trail",
+   "i": 4,
+   "x": 256,
+   "y": 40,
+   "w": 64,
+   "h": 40
+  },
+  {
+   "anim": "trail",
+   "i": 5,
+   "x": 320,
+   "y": 40,
+   "w": 64,
+   "h": 40
+  },
+  {
+   "anim": "impact",
+   "i": 0,
+   "x": 0,
+   "y": 80,
+   "w": 64,
+   "h": 40
+  },
+  {
+   "anim": "impact",
+   "i": 1,
+   "x": 64,
+   "y": 80,
+   "w": 64,
+   "h": 40
+  },
+  {
+   "anim": "impact",
+   "i": 2,
+   "x": 128,
+   "y": 80,
+   "w": 64,
+   "h": 40
+  },
+  {
+   "anim": "impact",
+   "i": 3,
+   "x": 192,
+   "y": 80,
+   "w": 64,
+   "h": 40
+  },
+  {
+   "anim": "impact",
+   "i": 4,
+   "x": 256,
+   "y": 80,
+   "w": 64,
+   "h": 40
+  },
+  {
+   "anim": "impact",
+   "i": 5,
+   "x": 320,
+   "y": 80,
+   "w": 64,
+   "h": 40
+  }
+ ],
+ "usage": "orb / trail: anchor = orb centre, the trail points LEFT (rotate the node to the travel angle). impact: anchor = hit point. Spawn at throw frame 2, at the lantern.",
+ "blend": "normal (add works too: no dark outline, binary alpha)",
+ "palette": [
+  "#221624",
+  "#9a335f",
+  "#c35a6c",
+  "#d17591",
+  "#d59351",
+  "#db7e7e",
+  "#de9a72",
+  "#e08b75",
+  "#eba99a",
+  "#ecb677",
+  "#edb88e",
+  "#f2a8b8",
+  "#f5d195",
+  "#f5d6ae",
+  "#f8c9ce",
+  "#f9e9d0",
+  "#fcf7f4"
+ ]
+}

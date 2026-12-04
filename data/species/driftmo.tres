@@ -81,4 +81,5 @@ combat_skill = SubResource("Resource_2csml")
 field_skill = SubResource("Resource_efe41")
 evolution = Array[ExtResource("3_cwdak")]([SubResource("Resource_flg3w"), SubResource("Resource_ub012"), SubResource("Resource_lpi75")])
 height_px = 22
+habitat = "Tall cedar and beech forests"
 description = "Japanese dwarf flying squirrel · Wind. Trait: A small wind current under the gliding membrane (proportion shift: the membrane gets wider). Wider gliding membrane; a small wind swirl beneath it Habitat: Tall cedar and beech forests"

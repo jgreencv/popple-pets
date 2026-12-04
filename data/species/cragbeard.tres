@@ -81,4 +81,5 @@ combat_skill = SubResource("Resource_0f7yu")
 field_skill = SubResource("Resource_al0o3")
 evolution = Array[ExtResource("3_0codt")]([SubResource("Resource_juf7r"), SubResource("Resource_icdkd"), SubResource("Resource_utmac")])
 height_px = 22
+habitat = "High cliffs and mountain passes"
 description = "Japanese serow · Frost. Trait: Frost on the beard that never melts. Stockier young serow; a frosty beard Habitat: High cliffs and mountain passes"

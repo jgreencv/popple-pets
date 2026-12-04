@@ -79,4 +79,5 @@ combat_skill = SubResource("Resource_wdkro")
 field_skill = SubResource("Resource_krfpy")
 evolution = Array[ExtResource("3_gvts1")]([SubResource("Resource_x0d6g"), SubResource("Resource_g6xtw"), SubResource("Resource_7p352")])
 height_px = 15
+habitat = "Bamboo and maple forests on the mountain road"
 description = "Red panda · Plant. Trait: Maple-leaf marks in the tail rings that become real maple leaves. Cub; faint leaf-shaped marks in its tail rings Habitat: Bamboo and maple forests on the mountain road"

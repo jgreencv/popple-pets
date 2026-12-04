@@ -80,4 +80,5 @@ combat_skill = SubResource("Resource_5dlwm")
 field_skill = SubResource("Resource_j1ik8")
 evolution = Array[ExtResource("3_ye72r")]([SubResource("Resource_7t6by"), SubResource("Resource_f78ey"), SubResource("Resource_dtkv5")])
 height_px = 22
+habitat = "Forest glades and temple deer parks"
 description = "Sika deer · Light. Trait: White spots that glow softly like fireflies. Yearling with spike antlers; spots glow softly Habitat: Forest glades and temple deer parks"

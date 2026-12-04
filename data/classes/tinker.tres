@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="ClassData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="1_g3lv4"]
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="2_y3m1q"]
+[ext_resource type="Script" path="res://scripts/core/class_data.gd" id="3_cvuw3"]
+
+[sub_resource type="Resource" id="Resource_a6kj8"]
+script = ExtResource("1_g3lv4")
+id = &"blade"
+display_name = "Strike"
+power = 36
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_3pckq"]
+script = ExtResource("2_y3m1q")
+hp = 44
+pwr = 44
+grd = 44
+spd = 46
+
+[resource]
+script = ExtResource("3_cvuw3")
+id = &"tinker"
+display_name = "Tinker"
+house = "Karakuri-ya"
+unlock = "2 workers hired, or start choice for Rillkin [TBD: Jerome]"
+field_text = "Gadgets. Places traps and a wind-up decoy; hits with a wrench."
+grid_text = "Builder: places cover, ladders and traps. Move 3, Jump 1."
+equipment = "Wrench, slingshot, pole; toolbox; light or medium armor."
+popples_harvest = "Workers build +15%. Crafting costs -10%. One Popple gets an extra Harness slot."
+popples_fight = "Harness Tune: a Popple wearing a harness gets +1 Move."
+from_classes = PackedStringArray()
+races = {
+"rillkin": "strong"
+}
+skill_ids = Array[StringName]([&"tinker_spring_trap", &"tinker_plank_wall", &"tinker_wind_up_helper"])
+base_stats = SubResource("Resource_3pckq")
+main_stats = PackedStringArray("grd", "pwr")
+attack_move = SubResource("Resource_a6kj8")
+grid_move = 3
+grid_jump = 1
+color = Color(0.8392157, 0.64705884, 0.28235295, 1)
+starter_set_name = "Karakuri Kit"
+starter_pieces = PackedStringArray("Brass Wrench", "Umbrella Toolbox Pack", "Brass Goggles", "Oilcloth Work Jacket", "Rolled Work Trousers", "Split-Toe Sandals", "Gear Charm")
+starter_race_variants = {
+"rillkin": "As drawn: a pack nearly as big as the wearer, an umbrella over it, a tail slit in the jacket."
+}
+attunement = {
+"fire": ["a lit kiln-pipe on the pack", "bronze fittings glowing warm", "a small kiln chimney that puffs sparks"],
+"water": ["a brass water gauge on the pack", "the pack gets a paddle-wheel", "a working water-wheel pack that sprays mist"]
+}
+looks = {
+"rillkin": "Hero piece: a big wooden backpack toolbox with a folded umbrella, brass goggles. Evolves into Ferrywright (straw mino, boat-roof hat, cabin pack)."
+}

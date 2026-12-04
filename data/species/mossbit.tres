@@ -79,4 +79,5 @@ combat_skill = SubResource("Resource_6v4qc")
 field_skill = SubResource("Resource_k3phr")
 evolution = Array[ExtResource("3_oc1n7")]([SubResource("Resource_2rh03"), SubResource("Resource_n0f8a"), SubResource("Resource_qkluk")])
 height_px = 15
+habitat = "Lotus ponds and temple gardens"
 description = "Reeves's pond turtle · Plant. Trait: Moss on the shell that grows into a tiny garden. Hatchling with a dot of moss on its shell Habitat: Lotus ponds and temple gardens"

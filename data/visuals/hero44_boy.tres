@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SpriteSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/sprite_set.gd" id="1_ss"]
+
+[resource]
+script = ExtResource("1_ss")
+id = &"hero44_boy"
+generation = "hero44"
+hero = "boy"
+race = "hunfolk"
+sheets = PackedStringArray("res://assets/sprites/hero44/boy.png")
+cells = Array[Vector2i]([Vector2i(44, 44)])
+height_px = 44

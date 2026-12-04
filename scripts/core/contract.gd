@@ -53,9 +53,10 @@ static func compat_label(v: int) -> String:
 
 
 ## Full readout for a downed wild Popple (SYSTEMS.md 7): chance, label, advice.
-static func check(species_name: String, knowledge: float, explore_frac: float, essence: float, region: String = "Suiren") -> Dictionary:
+## `compat_mult`: race and gear bonuses (PoppleAffinity.compat_mult), applied to the value, capped at 100.
+static func check(species_name: String, knowledge: float, explore_frac: float, essence: float, region: String = "Suiren", compat_mult: float = 1.0) -> Dictionary:
 	var c := compatibility(knowledge, explore_frac)
-	var v: int = c["value"]
+	var v: int = mini(100, int(round(int(c["value"]) * compat_mult)))
 	var advice: PackedStringArray = []
 	if v < COMPAT["advise_below"]:
 		var k_miss: float = COMPAT["knowledge_weight"] * 100.0 - c["knowledge_part"]
@@ -93,17 +94,18 @@ class Knowledge:
 		value[species] = mini(int(KNOWLEDGE["cap"]), before + n)
 		return int(value[species]) - before
 
-	func see(species: String, uid: int) -> int:
+	## `mult`: race / class knowledge bonus (PoppleAffinity.knowledge_mult).
+	func see(species: String, uid: int, mult: float = 1.0) -> int:
 		if _seen.has(uid):
 			return 0
 		_seen[uid] = true
-		return _gain(species, KNOWLEDGE["see"])
+		return _gain(species, int(round(KNOWLEDGE["see"] * mult)))
 
-	func fight(species: String, uid: int) -> int:
+	func fight(species: String, uid: int, mult: float = 1.0) -> int:
 		if _fought.has(uid):
 			return 0
 		_fought[uid] = true
-		return _gain(species, KNOWLEDGE["fight"])
+		return _gain(species, int(round(KNOWLEDGE["fight"] * mult)))
 
 
 ## Share of a map's walkable tiles the hero has been near. The map is a w x h grid; `walkable` is a byte per tile.

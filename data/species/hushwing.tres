@@ -81,4 +81,5 @@ combat_skill = SubResource("Resource_ybq7t")
 field_skill = SubResource("Resource_wkwho")
 evolution = Array[ExtResource("3_wo0e5")]([SubResource("Resource_m7iku"), SubResource("Resource_w07eo"), SubResource("Resource_e6fej")])
 height_px = 22
+habitat = "Cedar forests and temple bell towers"
 description = "Ural owl · Shadow. Trait: Shadow mist that trails from the wingtips (silent flight). Rounder young owl; dark shadow wisps at the wingtips Habitat: Cedar forests and temple bell towers"

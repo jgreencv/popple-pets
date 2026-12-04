@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_uxhhf"]
+
+[resource]
+script = ExtResource("1_uxhhf")
+id = &"ink_sage_thousand_charms"
+display_name = "Thousand Charms"
+hero_class = "ink_sage"
+slot = "F"
+kind = "zone"
+effect = "damage"
+element = 8
+move_kind = 1
+icon_color = Color(1, 0.9529412, 0.78431374, 1)
+description = "a storm of paper charms over an area."
+cooldown = 10.0
+power = 22
+range_px = 46.0
+duration = 2.0
+battle_power = 58
+range_min = 2
+range_max = 4
+sp_cost = 4
+battle_cd = 3
+battle_fx = "ember_orb"
+battle_effect = ""

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_0exm8"]
+
+[resource]
+script = ExtResource("1_0exm8")
+id = &"reedlancer_still_water"
+display_name = "Still Water"
+hero_class = "reedlancer"
+slot = "F"
+kind = "focus"
+element = 1
+icon_color = Color(0.7490196, 0.9019608, 1, 1)
+description = "stand still for a beat (or a turn); your next hit is a guaranteed critical."
+cooldown = 10.0
+power = 0
+range_px = 0.0
+duration = 6.0
+amount = 1.5
+battle_power = 0
+range_min = 0
+range_max = 0
+battle_cd = 3
+battle_target = "self"
+battle_effect = ""

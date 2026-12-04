@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="ClassData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="1_m01oq"]
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="2_76akh"]
+[ext_resource type="Script" path="res://scripts/core/class_data.gd" id="3_f0t3n"]
+
+[sub_resource type="Resource" id="Resource_b1y3s"]
+script = ExtResource("1_m01oq")
+id = &"blade"
+display_name = "Strike"
+element = 1
+power = 38
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_e1pa3"]
+script = ExtResource("2_76akh")
+hp = 48
+pwr = 44
+grd = 48
+spd = 46
+
+[resource]
+script = ExtResource("3_f0t3n")
+id = &"ferrywright"
+display_name = "Ferrywright"
+tier = "advanced"
+unlock = "Tinker rank 3 + 2 workers hired"
+field_text = "Builds rafts and bridges, tows allies with a boat-hook."
+grid_text = "Terrain builder: bridges water tiles and moves allies. Move 4, Jump 1."
+equipment = "Boat-hook, pole, wrench; toolbox; medium armor."
+popples_harvest = "Town-to-town delivery routes get +1 slot and run 25% faster. Workers paired with Popples never lose cargo."
+popples_fight = "Popples on rafts or bridges you built get +1 Move."
+from_classes = PackedStringArray("tinker")
+races = {
+"rillkin": "strong"
+}
+skill_ids = Array[StringName]([&"ferrywright_raft_drop", &"ferrywright_tow_line", &"ferrywright_ferry_bell"])
+base_stats = SubResource("Resource_e1pa3")
+main_stats = PackedStringArray("grd", "hp")
+attack_move = SubResource("Resource_b1y3s")
+element = 1
+grid_jump = 1
+color = Color(0.627451, 0.47058824, 0.2901961, 1)
+starter_set_name = "River Crew"
+starter_pieces = PackedStringArray("Brass Boat-Hook", "Cabin Pack", "Boat-Roof Hat", "Straw Mino Cape", "Oilcloth Trousers", "Deck Sandals", "Tow Rope Coil")
+starter_race_variants = {
+"rillkin": "As drawn: the pack is a tiny boat cabin with a lantern, and the mino cape covers the tail."
+}
+attunement = {
+"light": ["a koi-lantern on the hook", "the cabin windows glow moonlight", "koi-fin lights along the boat-hook"],
+"water": ["a blue lantern on the cabin", "the mino cape gets otter-sleek oilcloth panels", "a swirl-tail rudder on the pack and spray on every tow"]
+}
+looks = {
+"rillkin": "Hero piece: a straw mino rain cape, a boat-roof hat, and a backpack that has become a tiny cabin with a lantern."
+}

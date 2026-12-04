@@ -6,7 +6,7 @@
 script = ExtResource("1_skill")
 id = &"tide_guard"
 display_name = "Tide Guard"
-hero_class = "swordsman"
+hero_class = "legacy"
 kind = "guard"
 element = 1
 move_kind = 0

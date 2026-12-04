@@ -81,4 +81,5 @@ combat_skill = SubResource("Resource_ikc67")
 field_skill = SubResource("Resource_i46jq")
 evolution = Array[ExtResource("3_o5i72")]([SubResource("Resource_28q8b"), SubResource("Resource_38vx2"), SubResource("Resource_qih4y")])
 height_px = 30
+habitat = "Snowfields and the rice storehouses of the high villages"
 description = "Stoat (ermine, winter coat) · Frost. Trait: Ice crystals on the black tail tip. Sleek white adult; the black tail tip is frosted with ice crystals Habitat: Snowfields and the rice storehouses of the high villages"

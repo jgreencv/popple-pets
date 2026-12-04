@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_wtpjh"]
+
+[resource]
+script = ExtResource("1_wtpjh")
+id = &"storm_caller_thunder_drum"
+display_name = "Thunder Drum"
+hero_class = "storm_caller"
+slot = "Q"
+kind = "zone"
+effect = "strikes"
+element = 6
+move_kind = 1
+icon_color = Color(1, 0.8901961, 0.41568628, 1)
+description = "lightning strikes 3 random tiles in an area."
+cooldown = 6.0
+power = 40
+range_px = 50.0
+duration = 1.2
+amount = 3.0
+battle_power = 60
+range_min = 2
+range_max = 4
+battle_fx = "ember_orb"
+battle_effect = ""

@@ -82,4 +82,5 @@ combat_skill = SubResource("Resource_uanq4")
 field_skill = SubResource("Resource_rp5j8")
 evolution = Array[ExtResource("3_rq5rx")]([SubResource("Resource_wwngm"), SubResource("Resource_uiv0k"), SubResource("Resource_8bx85")])
 height_px = 22
+habitat = "Canals, lily ponds and rice paddies of the starting water town"
 description = "Japanese tree frog (mint-green, Jerome's canon design) · Water. Trait: Lavender-white cloud puff on the back that grows into a small rain cloud. Rounder, heavier body; the puff fills out into a full fluffy cloud Habitat: Canals, lily ponds and rice paddies of the starting water town"

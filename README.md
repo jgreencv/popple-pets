@@ -12,6 +12,33 @@ You explore Hunto with your Popples in fluid top-down action, and fight dojo tra
 - An opening intro (placeholder story).
 - The Phaser v4.1 systems: dojo entrance, bag and Healing Tea, Light Contract, Popple Scroll.
 
+v0.3 adds races and classes (systems first):
+
+- Character creation after the intro: boy or girl, then one of 5 races (Hunfolk, Sagiri, Rillkin, Iwabe, Yomayu), then a class from that race's list. All 15 classes are imported from `farm/races-classes/races-classes.json` by `tools/import_races_classes.gd`.
+- Class skills on Q / E / F (45 skills; v0.2 effects reused where they fit, simple placeholders elsewhere).
+- Resonance Gear: a starter set per class that attunes to an element by use (stages at 40 / 150 / 400 Resonance), with a Gear tab in the Scroll.
+- Race Popple bonuses (bond growth, benched drift, knowledge, Light Contract compatibility, Harvest slots).
+- A 960x540 base with the v5 64x96 heroes and VFX sheets.
+- Dojo entrance "Not yet", a longer hint bar, and an **H** controls overlay.
+
+### v0.3 numbers (tuning lives in `data/races_classes_tuning.json` and the constants named here)
+
+| Rule | Value | Where |
+|---|---|---|
+| Strong class affinity | output 1.10, +5% growth on the class's main stats | `ClassRules.STRONG`, `STRONG_GROWTH` |
+| Normal affinity | output 1.00 | `ClassRules.NORMAL` |
+| Hunfolk on their own list / off it | 1.00 / 0.90 | `FLEX_LISTED`, `FLEX_BASE` |
+| Hunfolk catch-up | up to +0.20: 0.20 x (0.5 x stage/3 + 0.5 x min(1, avg bond/75)), output capped at 1.10 | `CATCHUP_MAX` |
+| Resonance stages | 40 / 150 / 400 | `GearSet.THRESHOLDS` |
+| Stage passives (attuned element) | +5% skill power (that element or Neutral) / +10% bond with that element's Popples / +10% Light Contract compatibility | `GearSet` |
+| Resonance per event | Popple hit 1, hero hit 0.5, calm 6, battle KO 6, Harvest 1 per worker per 20 s; race fast elements x1.25 | `Game.RES` |
+| Gear rarity | Common to Mythical, Resonance gain x1.00 / 1.05 / 1.10 / 1.15 / 1.20 / 1.30, drop weights 600/250/100/40/9/1 | `GearSet.RARITY_GAIN` |
+| Gear drops | 15% per calm (first calm always drops a set); only starter sets drop | `Game.GEAR_DROP_CHANCE` |
+| Feed old gear into new | 50% of the old set's stage progress, capped at stage 1; stages 2-3 still need use | `GearSet.feed_amount` |
+| Harvest slots | 3, Hunfolk +1 | `PoppleAffinity.HARVEST_SLOTS` |
+| Dojo gate cooldown after "Not yet" | 4 s | `Game.GATE_COOLDOWN` |
+| Opening hint bar | at least 12 s and 6 inputs | `hud.gd HINT_MIN, HINT_INPUTS` |
+
 ## Open and run
 
 1. Install **Godot 4.7.x standard** (not the .NET build) from https://godotengine.org/download.
@@ -41,6 +68,7 @@ godot --headless --path . --script res://tests/core/test_core.gd      # core for
 | Popple Scroll | Tab | Back / Select | SCROLL |
 | Bag | I | Right stick click | BAG |
 | Pause menu (Save / Load) | Esc | Start | II |
+| Controls overlay | H | Start, then Controls | |
 
 In menus: A / D change tabs, W / S move, J / Space / Enter confirm, and K / Esc close. In the Scroll's Skills tab, press Q / E / F to choose the slot to fill.
 
@@ -76,14 +104,16 @@ Web test hooks (URL params):
 - `&auto=1` turns on auto-battle.
 - `?continue=1` loads the save.
 
-`tests/web/smoke.js` plays the v0.2 flow: title, New Game, skip the intro, field skills Q/E/F, attacks north and south, the dojo battle, save, reload, Continue. It fails on any console error. Run it with `node tests/web/smoke.js build/web out/`; it needs Playwright and chromium.
+`tests/web/smoke.js` plays the v0.3 flow: title, New Game, skip the intro, boy, Rillkin, Tinker, class skills Q/E/F, Resonance from fighting wilds, the Gear tab, the H overlay, save, reload, Continue. It fails on any console error. Run it with `node tests/web/smoke.js build/web out/`; it needs Playwright and chromium.
 
 Desktop screenshots: `xvfb-run -a godot --path . --resolution 960x540 --script res://tests/shots/shots.gd -- OUTDIR [field|title|intro|battle|all]`.
 
 ## Architecture
 
 ```
-project.godot            480x270 base, integer scaling, canvas_items stretch, nearest filter, pixel snap,
+project.godot            960x540 base with stretch scale 2 (world and UI units stay 480x270; v5 art draws at
+                         native pixels with node scale 0.5), integer scaling (fractional below 960x540),
+                         canvas_items stretch, nearest filter, pixel snap,
                          GL Compatibility renderer (desktop, mobile and web), input map
 scripts/
   autoload/events.gd     "Events": global signal bus (battle_requested, toast, skill_used, levelups_ready, saved, ...)
@@ -106,12 +136,19 @@ scripts/
     skill_data.gd        a hero skill as data: field numbers (cooldown, power, range) + battle numbers (SP, range)
     skill_db.gd          loads data/skills/*.tres, default loadouts
     hero_class.gd        hero / trainer classes (Swordsman, Wizard, Monk)
+    race_data.gd, class_data.gd, race_class_db.gd   v0.3 races and classes (data/races, data/classes)
+    class_rules.gd       class locks, affinity output, Hunfolk catch-up, growth, hero stats
+    gear_set.gd          Resonance Gear: per-element Resonance, stages, attunement, passives, rarity, feeding
+    popple_affinity.gd   race Popple bonuses: bond, drift, knowledge, compatibility, Harvest slots, Resonance rate
+    sprite_set.gd, hero_visual.gd   the hero art seam: data/visuals/<gen>_<hero>[_<race>[_<class>]].tres
     battle_rules.gd      turn order, move range, reachability, attack ranges, Kaito's roster size
     species_db.gd        loads data/species/*.tres
   actors/                hero.gd (8-way attack hitboxes, Q/E/F skills), companion.gd (trail follow, bond refusals),
                          wild_popple.gd (roaming AI, downed state), projectile.gd (orb, ember arc + burst),
                          skill_fx.gd (lit-pixel skill effects), trail.gd, fx.gd,
-                         sheet_loader.gd (SpriteFrames from sheet JSON, 8-direction + mirror resolver)
+                         sheet_loader.gd (SpriteFrames from sheet JSON, 8-direction + mirror resolver, gameplay
+                         hints), vfx.gd (v5 slash arcs, orb / trail / impact, hit spark, dust), skill_zone.gd,
+                         resonance_accent.gd
   world/world.gd         Suiren docks runtime: spawns, camera, gate, menus, Light Contract, exploration, respawns
   battle/                dojo_entrance.gd (candlelit hall, Kaito's lines, pick up to 6), tactics_battle.gd (side panel,
                          action strip, targets, tooltip, banner, hit-stop, victory card, AI), battle_unit.gd (SP, statuses)
@@ -126,6 +163,7 @@ data/skills/*.tres       hero skills: Rising Cut, Tide Guard, Banner Shout, Cres
 data/species/*.tres      77 species (25 popples-25 lines x 3 stages + Fox Kit), generated by tools/import_popples.gd
 data/species/seed_species.json   hand-tuned entries (Froggle, Fox Kit) that override popples-25
 data/popples_25.json     copy of farm/popples-25/popples-25.json
+assets/sprites/v5/       v5 heroes (64x96 + 112x120 action cells) and VFX sheets, from sprites/v5 (in use)
 assets/sprites/hero44/   44 px heroes (as in Phaser v4.1): idle/walk/run/roll + 8-way attack rows (tools/slice4.py)
 assets/sprites/v4/       production sheets (sprites/v4): foxkit, p01-p06
 assets/sprites/phaser-lane/   trainer Kaito (44 px) and Tsurupip the crane, from the Phaser lane

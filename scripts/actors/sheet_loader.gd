@@ -58,6 +58,7 @@ static func load_sheets(paths: Array) -> Dictionary:
 	var sf := SpriteFrames.new()
 	sf.remove_animation(&"default")
 	var mirror: Dictionary = {}
+	var events: Dictionary = {}  ## anim name -> the sheet's gameplay hints (v5: hit_frame, iframes, release_frame)
 	for i in paths.size():
 		var m: Dictionary = metas[i]
 		var tex: Texture2D = load(paths[i])
@@ -68,6 +69,8 @@ static func load_sheets(paths: Array) -> Dictionary:
 			if sf.has_animation(anim_name):
 				continue
 			var a: Dictionary = m["anims"][anim_name]
+			if a.get("events") is Dictionary:
+				events[String(anim_name)] = a["events"]
 			sf.add_animation(anim_name)
 			sf.set_animation_speed(anim_name, float(a["fps"]))
 			sf.set_animation_loop(anim_name, bool(a.get("loop", true)))
@@ -79,7 +82,7 @@ static func load_sheets(paths: Array) -> Dictionary:
 				# pad so the frame's anchor sits on the common anchor; width padded symmetrically so flip_h keeps the feet
 				at.margin = Rect2(shift.x, shift.y, shift.x * 2.0, shift.y + maxf(0.0, bottom - (float(m["cell"][1]) - float(m["anchor"][1]))))
 				sf.add_frame(anim_name, at)
-	var out := {"frames": sf, "anchor": anchor, "mirror": mirror, "metas": metas,
+	var out := {"frames": sf, "anchor": anchor, "mirror": mirror, "metas": metas, "events": events,
 		"cell": Vector2(metas[0]["cell"][0], metas[0]["cell"][1]), "meta": metas[0]}
 	_cache[key] = out
 	return out
@@ -96,7 +99,15 @@ static func apply_to(sprite: AnimatedSprite2D, paths: Variant) -> Dictionary:
 	sprite.centered = false
 	sprite.offset = -d["anchor"]
 	sprite.set_meta(&"mirror", d["mirror"])
+	sprite.set_meta(&"events", d["events"])
 	return d
+
+
+## The sheet's gameplay hint `key` for the animation the sprite is playing now (or `fallback`).
+static func event(sprite: AnimatedSprite2D, key: String, fallback: Variant) -> Variant:
+	var ev: Dictionary = sprite.get_meta(&"events", {})
+	var a: Variant = ev.get(String(sprite.animation))
+	return (a as Dictionary).get(key, fallback) if a is Dictionary else fallback
 
 
 ## 8-way compass name of a screen-space vector (y down): s, se, e, ne, n, nw, w, sw.

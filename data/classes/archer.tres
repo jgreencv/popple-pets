@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="ClassData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="1_uj0l1"]
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="2_xrves"]
+[ext_resource type="Script" path="res://scripts/core/class_data.gd" id="3_6o8rf"]
+
+[sub_resource type="Resource" id="Resource_7acyf"]
+script = ExtResource("1_uj0l1")
+id = &"orb"
+display_name = "Orb"
+kind = 1
+power = 34
+range_cells = 3
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_10evu"]
+script = ExtResource("2_xrves")
+hp = 42
+pwr = 48
+grd = 34
+spr = 36
+spd = 58
+
+[resource]
+script = ExtResource("3_6o8rf")
+id = &"archer"
+display_name = "Archer"
+house = "Yumi-ya"
+unlock = "Swordsman or Wizard rank 2, or start choice for Sagiri [TBD: Jerome]"
+field_text = "Kiting. Hold to charge a shot; a backward roll that fires."
+grid_text = "Range 4-6, +1 range per height step. Move 4, Jump 2."
+equipment = "Shortbow, longbow, slingshot; quivers; light armor."
+popples_harvest = "Popples on fishing and scouting jobs bring rarer catches and reveal wild Popples on the map (knowledge for Light Contracts)."
+popples_fight = "Focus! costs 0 Rally against a marked target. Wind Popples get +1 range."
+from_classes = PackedStringArray()
+races = {
+"sagiri": "strong",
+"yomayu": "normal"
+}
+skill_ids = Array[StringName]([&"archer_reed_shot", &"archer_duck_dive", &"archer_spotters_mark"])
+base_stats = SubResource("Resource_10evu")
+main_stats = PackedStringArray("pwr", "spd")
+attack_move = SubResource("Resource_7acyf")
+attack_style = "orb"
+color = Color(0.8117647, 0.9098039, 0.8784314, 1)
+starter_set_name = "Marsh Watcher"
+starter_pieces = PackedStringArray("Reed Longbow", "Feather Quiver", "Wader\'s Hood", "Wing-Fold Cape Coat", "Wading Wraps", "Reed Sandals", "Spotter\'s Bead")
+starter_race_variants = {
+"sagiri": "Cape folds like a closed wing, fletching from shed heron feathers, wraps run down to the stilts.",
+"yomayu": "The wing cloak is cut to a waist capelet, and the quiver becomes a lantern-quiver that glows amber."
+}
+attunement = {
+"lightning": ["a copper bowstring", "the quiver crackles, spark-tipped arrows", "a hedgehog-spine crest of tiny lightning rods on the hood"],
+"wind": ["ribbon fletching", "the wing cape grows long ribbon tails", "wind-ribbon streamers on the bow tips; arrows leave ribbon trails"]
+}
+looks = {
+"sagiri": "Hero piece: a quiver fletched with heron feathers and a cape folded like a closed wing. Evolves into Reedlancer (split wing-mantle, giant reed spear, taller stilts).",
+"yomayu": "Hero piece: a glowing amber lantern-quiver at the hip, the wing cloak cut short. No advanced class for Yomayu in v0.3."
+}

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_6eujr"]
+
+[resource]
+script = ExtResource("1_6eujr")
+id = &"tinker_wind_up_helper"
+display_name = "Wind-up Helper"
+hero_class = "tinker"
+slot = "F"
+kind = "zone"
+effect = "decoy"
+description = "a karakuri doll that draws aggro for 3 turns."
+cooldown = 14.0
+power = 0
+duration = 6.0
+battle_power = 0
+range_min = 0
+range_max = 0
+sp_cost = 4
+battle_cd = 3
+battle_target = "allies"
+battle_effect = "guard_all"

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_0gt0r"]
+
+[resource]
+script = ExtResource("1_0gt0r")
+id = &"tender_treat_toss"
+display_name = "Treat Toss"
+hero_class = "tender"
+slot = "E"
+kind = "command"
+effect = "treat"
+element = 3
+icon_color = Color(1, 0.8156863, 0.627451, 1)
+description = "a thrown treat gives a Popple +SPD and clears fear and refusal."
+cooldown = 10.0
+power = 0
+range_px = 0.0
+duration = 8.0
+amount = 4.0
+battle_power = 0
+range_min = 0
+range_max = 0
+battle_cd = 3
+battle_target = "allies"

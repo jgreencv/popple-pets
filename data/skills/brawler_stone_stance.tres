@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_tya6f"]
+
+[resource]
+script = ExtResource("1_tya6f")
+id = &"brawler_stone_stance"
+display_name = "Stone Stance"
+hero_class = "brawler"
+slot = "F"
+kind = "guard"
+reuses = "Tide Guard"
+element = 4
+icon_color = Color(0.78431374, 0.65882355, 0.47058824, 1)
+description = "a counter stance for 2 seconds (field) or one enemy turn (grid)."
+cooldown = 8.0
+power = 46
+range_px = 34.0
+duration = 2.0
+battle_power = 0
+range_min = 0
+range_max = 0
+battle_cd = 3
+battle_target = "self"
+battle_effect = ""

@@ -177,6 +177,7 @@ static func build_species(e: Dictionary) -> PoppleSpecies:
 		sp.evolution.append(es)
 	sp.sprite_sheet = String(e.get("sprite_sheet", ""))
 	sp.height_px = int(e.get("height_px", 16))
+	sp.habitat = String(e.get("habitat", ""))
 	sp.description = String(e.get("description", e.get("hook", "")))
 	return sp
 
@@ -235,6 +236,7 @@ static func build_popples25(e: Dictionary) -> Array:
 			var meta: Variant = JSON.parse_string(FileAccess.get_file_as_string(sheet.get_basename() + ".json"))
 			if meta is Dictionary:
 				sp.height_px = int(meta.get("target_height", sp.height_px))
+		sp.habitat = String(e.get("habitat", ""))
 		sp.description = "%s · %s. Trait: %s. %s Habitat: %s" % [String(e.get("base_animal", "")), el_name, String(e.get("trait", "")),
 			String(st.get("change", "")), String(e.get("habitat", ""))]
 		out.append(sp)

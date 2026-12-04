@@ -39,6 +39,7 @@ func _init() -> void:
 		"confirm": [key(KEY_ENTER), key(KEY_KP_ENTER), key(KEY_SPACE), key(KEY_Z), pad_btn(JOY_BUTTON_A)],
 		"cancel": [key(KEY_ESCAPE), key(KEY_X), key(KEY_BACKSPACE), pad_btn(JOY_BUTTON_B)],
 		"pause": [key(KEY_ESCAPE), key(KEY_P), pad_btn(JOY_BUTTON_START)],
+		"help": [key(KEY_H)],
 		"action_1": [key(KEY_1)],
 		"action_2": [key(KEY_2)],
 		"action_3": [key(KEY_3)],

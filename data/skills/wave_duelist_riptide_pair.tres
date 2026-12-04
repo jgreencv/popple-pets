@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_trg7l"]
+
+[resource]
+script = ExtResource("1_trg7l")
+id = &"wave_duelist_riptide_pair"
+display_name = "Riptide Pair"
+hero_class = "wave_duelist"
+slot = "F"
+kind = "command"
+effect = "pair"
+element = 1
+icon_color = Color(0.43529412, 0.7176471, 0.9019608, 1)
+description = "you and a Water Popple strike together."
+cooldown = 10.0
+range_px = 30.0
+battle_power = 70
+sp_cost = 4
+battle_cd = 3
+battle_fx = "dash_slash"
+battle_effect = ""

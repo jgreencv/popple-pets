@@ -14,3 +14,7 @@ signal saved
 signal skill_used(slot: int, cooldown: float)
 ## Show any queued level-up cards (Game.pending_levelups).
 signal levelups_ready
+## Resonance Gear: an element's Resonance changed (new total), a stage was reached, the equipped set changed.
+signal resonance_gained(element: int, total: float)
+signal resonance_stage_up(element: int, stage: int)
+signal gear_changed

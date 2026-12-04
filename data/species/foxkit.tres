@@ -80,4 +80,5 @@ field_skill = SubResource("Resource_sntto")
 evolution = Array[ExtResource("3_grsin")]([SubResource("Resource_hprjj"), SubResource("Resource_wawdn"), SubResource("Resource_se44a")])
 sprite_sheet = "res://assets/sprites/v4/foxkit.png"
 height_px = 25
+habitat = "Shrine woods and lantern streets of the canal towns"
 description = "Knee-high fox Popple with a flame-tip tail (v3 / v4 sheet, sf-4, sf-10)."

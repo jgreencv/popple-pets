@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="ClassData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="1_pg6s2"]
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="2_f7uj0"]
+[ext_resource type="Script" path="res://scripts/core/class_data.gd" id="3_vsxoy"]
+
+[sub_resource type="Resource" id="Resource_dg5rh"]
+script = ExtResource("1_pg6s2")
+id = &"orb"
+display_name = "Orb"
+element = 8
+kind = 1
+power = 32
+range_cells = 3
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_4r6a1"]
+script = ExtResource("2_f7uj0")
+hp = 42
+pwr = 30
+grd = 36
+spr = 56
+spd = 52
+
+[resource]
+script = ExtResource("3_vsxoy")
+id = &"wizard"
+display_name = "Wizard"
+house = "Fuda-shi"
+unlock = "start choice"
+field_text = "Ranged charm-casting. Ground-targeted bursts, a slow walk while casting."
+grid_text = "Caster behind the front. Channel: cast through an adjacent Popple of a matching element for +25% from the Popple's tile. Move 3, Jump 1."
+equipment = "Staff, rod, charm book; robes; kasa hats."
+popples_harvest = "Brewing +1 potion per batch. Popples on brewing or enchanting jobs earn element XP."
+popples_fight = "Channel (+25% through a matching Popple). Popples hit by your Rain Bell get +10% SPD."
+from_classes = PackedStringArray()
+races = {
+"hunfolk": "strong",
+"sagiri": "normal",
+"yomayu": "normal"
+}
+skill_ids = Array[StringName]([&"wizard_ember_charm", &"wizard_rain_bell", &"wizard_paper_fan_gust"])
+base_stats = SubResource("Resource_4r6a1")
+main_stats = PackedStringArray("spr", "spd")
+attack_move = SubResource("Resource_dg5rh")
+attack_style = "orb"
+element = 8
+grid_move = 3
+grid_jump = 1
+color = Color(1, 0.5411765, 0.22745098, 1)
+starter_set_name = "Lantern Kasa Vestments"
+starter_pieces = PackedStringArray("Paper Lantern Staff", "Charm Book", "Lantern Kasa", "Cloud-Fur Coat", "Mint Band Bloomers", "Plum Slippers", "Plum Blossom hat charm")
+starter_race_variants = {
+"hunfolk": "As drawn (v0.1 + sf-2 girl).",
+"sagiri": "Tall narrow kasa with a plume slot through the crown; coat worn knee-length over stilt sandals.",
+"yomayu": "Kasa with antenna slits; the coat sits under the wing cloak, the fur collar merges with the ruff."
+}
+attunement = {
+"fire": ["the staff lantern burns orange", "the coat hem smoulders with ember embroidery", "a lantern-flame crown piece on the kasa"],
+"frost": ["rime on the kasa brim", "the cloud collar becomes frost-white fur with ice beads", "an icicle fringe on the brim and a snow-globe lantern"]
+}
+looks = {
+"hunfolk": "Hero piece: the lantern kasa (v0.1) with the cloud-fur collar, on the approved girl's cape. Evolves into Ink Sage (tall charm-strip hood, brush staff).",
+"sagiri": "Hero piece: a tall narrow kasa with the plumes passing through the crown, slim lantern staff. Evolves into Storm Caller (bell-ringed brim, cloud cape like wings in rain).",
+"yomayu": "Hero piece: a straw kasa with slits for the antennae. Evolves into Ink Sage (lavender hood, ink-swirl eyespots)."
+}
