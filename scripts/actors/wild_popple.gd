@@ -78,7 +78,7 @@ func _ready() -> void:
 		sheet = popple.species.sprite_sheet
 	var placeholder := sheet == ""
 	if placeholder:
-		sheet = "res://assets/sprites/v4/foxkit.png"  # TODO(art): species without a sheet -> recoloured fox kit
+		sheet = "res://assets/sprites/v6/foxkit.png"  # TODO(art): species without a sheet -> recoloured fox kit
 	SheetLoader.apply_to(_sprite, sheet)
 	_mat = ShaderMaterial.new()
 	_mat.shader = preload("res://assets/shaders/flash.gdshader")

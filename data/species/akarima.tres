@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="PoppleSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="1_st"]
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="2_mv"]
+[ext_resource type="Script" path="res://scripts/core/popple_species.gd" id="5_sp"]
+
+[sub_resource type="Resource" id="Resource_st"]
+script = ExtResource("1_st")
+hp = 78
+pwr = 74
+grd = 62
+spr = 58
+spd = 82
+
+[sub_resource type="Resource" id="Resource_tk"]
+script = ExtResource("2_mv")
+id = &"tackle"
+display_name = "Tackle"
+power = 30
+field_range_px = 64.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_cs"]
+script = ExtResource("2_mv")
+id = &"lantern_kick"
+display_name = "Lantern Kick"
+element = 8
+kind = 1
+power = 60
+range_cells = 2
+cooldown = 2
+field_range_px = 80.0
+tags = PackedStringArray()
+description = "a rear-hoof kick that dazzles one target for a turn"
+
+[resource]
+script = ExtResource("5_sp")
+id = &"akarima"
+display_name = "Akarima"
+elements = PackedInt32Array(8)
+base_stats = SubResource("Resource_st")
+basic_move = SubResource("Resource_tk")
+combat_skill = SubResource("Resource_cs")
+sprite_sheet = "res://assets/sprites/v6/akarima.png"
+height_px = 50
+habitat = "Highland meadows and the forest road between towns"
+description = "Mount Popple (v0.4 proposal, farm/mounts/MOUNTS.md). Adult stage drawn at the XL rideable size."

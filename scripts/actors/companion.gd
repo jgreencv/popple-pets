@@ -34,7 +34,7 @@ func _ready() -> void:
 	add_child(_sprite)
 	var sheet := popple.species.sprite_sheet if popple != null else ""
 	if sheet == "":
-		sheet = "res://assets/sprites/v4/foxkit.png"  # TODO(art): species without a sheet yet
+		sheet = "res://assets/sprites/v6/foxkit.png"  # TODO(art): species without a sheet yet
 	SheetLoader.apply_to(_sprite, sheet)
 	_move_base = SheetLoader.move_base(_sprite.sprite_frames)
 	FX.carry_light(self, 0.4, 0.45, -6)

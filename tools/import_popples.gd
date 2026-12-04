@@ -1,4 +1,5 @@
 extends SceneTree
+
 ## Popple species importer: JSON -> data/species/<id>.tres (PoppleSpecies with embedded Stats/MoveData/FieldSkill/EvolutionStage).
 ##
 ## Sources, in order (later ones win on the same id):
@@ -9,6 +10,9 @@ extends SceneTree
 ## Accepts either {"popples": [...]} or a bare list. Field names are tolerant: id|name, types|elements|type,
 ## stats{hp,pow,grd,spr,spd}, combat_skill{} or skills[[name, desc], ...], field_skill{} or world (string),
 ## evolution[{species_id,...}] or line ("A -> B -> C" or a list). Missing numbers fall back to role defaults.
+
+## v6 idle S heights / 2 (sprites/v6/README.md), in world units.
+const V6_HEIGHT := {"froggle": 11, "ripplet": 12, "dipdot": 11, "koiloo": 12, "gillbub": 10, "kindlit": 18}
 
 const OUT_DIR := "res://data/species/"
 const ROLE_NAMES := ["Front", "Flank", "Support", "Caster", "Siege"]
@@ -229,13 +233,12 @@ static func build_popples25(e: Dictionary) -> Array:
 		fs.life_skill = StringName(slug(String(e.get("worker_job", "")).get_slice("(", 0)))
 		sp.field_skill = fs
 		sp.evolution = line
-		var sheet := "res://assets/sprites/v4/p%02d-%s.png" % [int(e.get("number", 0)), String(sp.id)]
+		# v0.4: v6 sheets (960x540 native, drawn at node scale 0.5); height_px = idle S height in world units
+		var sheet := "res://assets/sprites/v6/p%02d-%s.png" % [int(e.get("number", 0)), String(sp.id)]
 		sp.sprite_sheet = sheet if i == 0 and FileAccess.file_exists(sheet) else ""
 		sp.height_px = [15, 22, 30][clampi(i, 0, 2)]
 		if sp.sprite_sheet != "":
-			var meta: Variant = JSON.parse_string(FileAccess.get_file_as_string(sheet.get_basename() + ".json"))
-			if meta is Dictionary:
-				sp.height_px = int(meta.get("target_height", sp.height_px))
+			sp.height_px = int(V6_HEIGHT.get(String(sp.id), sp.height_px))
 		sp.habitat = String(e.get("habitat", ""))
 		sp.description = "%s · %s. Trait: %s. %s Habitat: %s" % [String(e.get("base_animal", "")), el_name, String(e.get("trait", "")),
 			String(st.get("change", "")), String(e.get("habitat", ""))]

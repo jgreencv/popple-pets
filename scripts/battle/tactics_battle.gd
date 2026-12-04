@@ -153,7 +153,7 @@ func _add_popple_unit(p: Popple, team: int, c: Vector2i) -> BattleUnit:
 	var sheet := p.species.sprite_sheet
 	var tint := Color.WHITE
 	if sheet == "":
-		sheet = "res://assets/sprites/v4/foxkit.png"  # TODO(art)
+		sheet = "res://assets/sprites/v6/foxkit.png"  # TODO(art)
 		tint = Color(0.7, 0.85, 1.0)
 	var basic: MoveData = p.species.basic_move if p.species.basic_move != null else p.species.combat_skill
 	var u := _add_unit(p.display_name() if team == 0 else "Kaito's " + p.display_name(), team, sheet, p.stats(), p.level,
@@ -255,11 +255,13 @@ func _portrait(u: BattleUnit) -> Texture2D:
 	var f: Dictionary = meta["frames"][int(meta["anims"][anim]["frames"][0])]
 	var ax := float(meta["anchor"][0])
 	var ay := float(meta["anchor"][1])
-	var hgt := minf(30.0, u.height_px + 3.0)
-	var top := clampf(ay - u.height_px - 2.0, 0.0, float(meta["cell"][1]) - hgt)
+	var k := 1.0 / (u.sprite.scale.x if u.sprite and u.sprite.scale.x > 0.0 else SheetLoader.sheet_scale(meta))  # sheet px per world unit
+	var hgt := minf(30.0, u.height_px + 3.0) * k
+	var top := clampf(ay - (u.height_px + 2.0) * k, 0.0, float(meta["cell"][1]) - hgt)
 	var at := AtlasTexture.new()
 	at.atlas = load(list[0])
-	at.region = Rect2(f["x"] + ax - 15.0, f["y"] + top, 30.0, hgt)
+	at.region = Rect2(f["x"] + ax - 15.0 * k, f["y"] + top, 30.0 * k, hgt)
+	at.set_meta(&"px_scale", 1.0 / k)
 	_portraits[u.uid] = at
 	return at
 
@@ -277,10 +279,11 @@ func _draw_turn_bar() -> void:
 		c.draw_rect(Rect2(x, 0, w, h), Color(UITheme.INK, 0.9))
 		c.draw_rect(Rect2(x + 1, 1, w - 2, h - 2), Color("2b2440"))
 		var tex := _portrait(u)
-		var ts := tex.get_size()
-		var src := Rect2(Vector2.ZERO, Vector2(minf(ts.x, w - 2), minf(ts.y, h - 4)))
-		src.position.x = (ts.x - src.size.x) / 2.0
-		c.draw_texture_rect_region(tex, Rect2(Vector2(x + 1, 1), src.size), src, Color.WHITE, false)
+		var ps := float(tex.get_meta(&"px_scale", 1.0))
+		var ts := tex.get_size() * ps
+		var dst := Vector2(minf(ts.x, w - 2), minf(ts.y, h - 4))
+		var src := Rect2(Vector2((ts.x - dst.x) / 2.0, 0) / ps, dst / ps)
+		c.draw_texture_rect_region(tex, Rect2(Vector2(x + 1, 1), dst), src, Color.WHITE, false)
 		c.draw_rect(Rect2(x, h - 3, w, 3), col)
 		if big:
 			c.draw_rect(Rect2(x, 0, w, h), UITheme.GOLD, false, 1.0)
@@ -333,16 +336,16 @@ func _draw_panel() -> void:
 	c.draw_style_box(UITheme.card(col, 0.94), Rect2(0, 0, 84, 60))
 	c.draw_rect(Rect2(4, 6, 32, 32), Color("2b2440"))
 	var tex := _portrait(u)
-	var ts := tex.get_size()
-	c.draw_texture(tex, Vector2(4 + (32 - ts.x) / 2.0, 6 + (32 - ts.y)), Color.WHITE)
+	var ts := SheetLoader.portrait_size(tex)
+	c.draw_texture_rect(tex, Rect2(Vector2(4 + (32 - ts.x) / 2.0, 6 + (32 - ts.y)), ts), false, Color.WHITE)
 	c.draw_rect(Rect2(4, 6, 32, 32), Color(col, 0.6), false, 1.0)
-	var nm := u.display_name.to_upper()
+	var nm := u.display_name
 	if UITheme.text_width(nm) > 44:
 		nm = nm.split(" ")[-1] if nm.contains(" ") else nm.substr(0, 7)
 	c.draw_string(f, Vector2(39, 14), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)
 	c.draw_string(f, Vector2(39, 25), "LV %d" % u.level, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER)
 	var el := Elements.name_of(int(u.types[0])) if not u.types.is_empty() else ""
-	c.draw_string(f, Vector2(39, 36), el.substr(0, 7).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Elements.COLORS.get(int(u.types[0]) if not u.types.is_empty() else 0, UITheme.MUTED))
+	c.draw_string(f, Vector2(39, 36), el.substr(0, 7), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Elements.COLORS.get(int(u.types[0]) if not u.types.is_empty() else 0, UITheme.MUTED))
 	c.draw_string(f, Vector2(4, 48), "HP", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.MUTED)
 	_bar(c, Rect2(18, 42, 62, 6), u.hp, u.max_hp, UITheme.HP)
 	c.draw_string(f, Vector2(4, 58), "SP", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.MUTED)
@@ -370,7 +373,7 @@ func _draw_panel() -> void:
 		c.draw_rect(Rect2(r.position + Vector2(4, 3), Vector2(10, 11)), Color(UITheme.EDGE, 0.9), false, 1.0)
 		c.draw_string(f, r.position + Vector2(7, 12), a["key"], HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD if ok else UITheme.MUTED)
 		SkillIcon.draw(c, a["icon"], r.position + Vector2(22, 8.5), 6.0, a["color"] if ok else Color(a["color"], 0.35))
-		var label: String = a["name"].to_upper()
+		var label: String = a["name"]
 		if UITheme.text_width(label) > 38:
 			label = label.split(" ")[0].substr(0, 7)
 		c.draw_string(f, r.position + Vector2(30, 12), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER if ok else UITheme.MUTED)
@@ -383,9 +386,9 @@ func _draw_tip() -> void:
 	if _tip_text == "":
 		return
 	var lines := _tip_text.split("\n")
-	var w := 0
+	var w := 0.0
 	for l in lines:
-		w = maxi(w, UITheme.text_width(l))
+		w = maxf(w, UITheme.text_width(l))
 	var size := Vector2(w + 8, lines.size() * 10 + 4)
 	_tip.draw_rect(Rect2(Vector2.ZERO, size), Color(UITheme.INK, 0.94))
 	_tip.draw_rect(Rect2(Vector2.ZERO, Vector2(size.x, 1)), UITheme.FOE)
@@ -510,7 +513,7 @@ func _next_turn() -> void:
 
 
 func _turn_banner(u: BattleUnit) -> void:
-	_banner_label.text = ("%s's turn" % u.display_name).to_upper()
+	_banner_label.text = ("%s's turn" % u.display_name)
 	_banner_label.add_theme_color_override("font_color", UITheme.GOLD if u.team == 0 else Color("ffc8b8"))
 	_banner.queue_redraw()
 	_banner.position.x = -PANEL_X
@@ -611,7 +614,7 @@ func _levelup_row(e: Dictionary) -> Control:
 	row.draw.connect(func() -> void:
 		var f := UITheme.font()
 		row.draw_rect(Rect2(0, 0, 284, 11), Color(UITheme.GOLD, 0.08))
-		var nm := String(e["name"]).to_upper()
+		var nm := String(e["name"])
 		if UITheme.text_width(nm) > 58:
 			nm = nm.substr(0, 9)
 		row.draw_string(f, Vector2(3, 9), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER)
@@ -638,7 +641,7 @@ func _refresh_turn_bar() -> void:
 
 
 func _say(t: String) -> void:
-	_log.text = t.to_upper()
+	_log.text = t
 
 
 # ---------- player turn ----------
@@ -958,7 +961,7 @@ func _update_tip(c: Vector2i) -> void:
 			var p := _preview(current, t, pending["move"])
 			var fl: String = {"front": "", "side": "  FLANK +10%", "rear": "  FLANK +25%"}[p["flank"]]
 			var eff := "  SUPER!" if p["type"] > 1.01 else ("  WEAK" if p["type"] < 0.99 else "")
-			_tip_text = "%s\nDMG %d%%  HIT %d%%%s%s" % [t.display_name.to_upper(), mini(100, p["pct"]), p["hit"], fl, eff]
+			_tip_text = "%s\nDMG %d%%  HIT %d%%%s%s" % [t.display_name, mini(100, p["pct"]), p["hit"], fl, eff]
 			var sp := get_viewport().get_canvas_transform() * (t.position + Vector2(-20, -t.height_px - 34))
 			_tip.position = sp.round().clamp(Vector2(2, 34), Vector2(300, 170))
 	_tip.queue_redraw()

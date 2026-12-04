@@ -240,9 +240,9 @@ func _draw_pick() -> void:
 		c.draw_rect(cb, UITheme.EDGE, false, 1.0)
 		if on:
 			c.draw_rect(cb.grow(-2), UITheme.HP)
-		var tex := SheetLoader.portrait(p.species.sprite_sheet if p.species.sprite_sheet != "" else "res://assets/sprites/v4/foxkit.png", p.species.height_px)
-		c.draw_texture(tex, r.position + Vector2(20, 0), Color.WHITE if on else Color(1, 1, 1, 0.45))
-		c.draw_string(f, r.position + Vector2(46, 13), p.display_name().to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER if on else UITheme.MUTED)
+		var tex := SheetLoader.portrait(p.species.sprite_sheet if p.species.sprite_sheet != "" else "res://assets/sprites/v6/foxkit.png", p.species.height_px)
+		c.draw_texture_rect(tex, Rect2(r.position + Vector2(20, 0), SheetLoader.portrait_size(tex)), false, Color.WHITE if on else Color(1, 1, 1, 0.45))
+		c.draw_string(f, r.position + Vector2(46, 13), p.display_name(), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER if on else UITheme.MUTED)
 		c.draw_string(f, r.position + Vector2(118, 13), "LV %d" % p.level, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD if on else UITheme.MUTED)
 		var hb := Rect2(r.position + Vector2(150, 8), Vector2(44, 4))
 		c.draw_rect(hb, UITheme.INK)
@@ -307,7 +307,7 @@ func _draw_box() -> void:
 	c.draw_rect(Rect2(20, 196, 70, 12), Color(UITheme.LANTERN, 0.8), false, 1.0)
 	var who: String = ENTRANCE_LINES[_line][0]
 	c.draw_string(f, Vector2(26, 206), who, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD if who == "KAITO" else Color("bfe8ff"))
-	var lines := _wrap(String(ENTRANCE_LINES[_line][1]).to_upper(), 432)
+	var lines := _wrap(String(ENTRANCE_LINES[_line][1]), 432)
 	var left := int(_shown)
 	for j in lines.size():
 		var s := lines[j].substr(0, maxi(0, left))

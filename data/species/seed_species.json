@@ -15,7 +15,7 @@
         {"species_id": "nimbuffle", "name": "Nimbuffle", "stage": 2, "min_bond_tier": 3, "flags": ["learned_rain_skill"], "note": "From Froggle at Bond 3 once Froggle has learned a rain skill (popples.json)."},
         {"species_id": "kumoroak", "name": "Kumoroak", "stage": 3, "min_bond_tier": 6, "flags": ["beat_water_dojo"], "note": "At max Bond after beating the first water dojo."}
       ],
-      "sprite_sheet": "res://assets/sprites/v4/p01-froggle.png", "height_px": 15, "habitat": "Canals, lily ponds and rice paddies of the starting water town",
+      "sprite_sheet": "res://assets/sprites/v6/p01-froggle.png", "height_px": 11, "habitat": "Canals, lily ponds and rice paddies of the starting water town",
       "description": "Japanese tree frog, mint, with a lavender cloud puff that grows into a rain cloud (popples-25 #1, canon)."
     },
     {
@@ -29,7 +29,7 @@
         {"species_id": "foxkit_stage2", "name": "[TBD: design]", "stage": 2, "min_level": 16, "min_bond_tier": 3, "note": "Proposal: bigger body, smaller head, ember tail tip (Jerome 9:20 PM deviation note)."},
         {"species_id": "foxkit_stage3", "name": "[TBD: design]", "stage": 3, "min_level": 32, "min_bond_tier": 5}
       ],
-      "sprite_sheet": "res://assets/sprites/v4/foxkit.png", "height_px": 25, "habitat": "Shrine woods and lantern streets of the canal towns",
+      "sprite_sheet": "res://assets/sprites/v6/foxkit.png", "height_px": 18, "habitat": "Shrine woods and lantern streets of the canal towns",
       "description": "Knee-high fox Popple with a flame-tip tail (v3 / v4 sheet, sf-4, sf-10)."
     }
   ]
