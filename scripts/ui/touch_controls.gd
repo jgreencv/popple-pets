@@ -96,6 +96,22 @@ func _build() -> void:
 	var zone_top := s.position.y + s.size.y * (0.42 if port else 0.3)
 	_zone = Rect2(s.position.x, zone_top, minf(s.size.x * 0.55, atk.x - arc - mid - s.position.x - 6.0), r.y - zone_top)
 	_ui.queue_redraw()
+	_publish.call_deferred()
+
+
+## Web test hook: button centres in window pixels (divide by devicePixelRatio for CSS px) as window.poppleTouch.
+func _publish() -> void:
+	if not OS.has_feature("web") or not is_inside_tree():
+		return
+	var t := get_viewport().get_final_transform()
+	var parts: PackedStringArray = []
+	for b in _btns:
+		var p: Vector2 = t * (b["pos"] as Vector2)
+		parts.append("\"%s\":[%d,%d]" % [b["action"], p.x, p.y])
+	var sp: Vector2 = t * _stick_home
+	parts.append("\"stick\":[%d,%d]" % [sp.x, sp.y])
+	parts.append("\"mode\":\"%s\"" % Layout.mode)
+	JavaScriptBridge.eval("window.poppleTouch={%s};" % ",".join(parts), true)
 
 
 func _add(action: String, pos: Vector2, rad: float, label: String, kind: String, rect := Vector2.ZERO) -> void:
@@ -112,6 +128,7 @@ func _add(action: String, pos: Vector2, rad: float, label: String, kind: String,
 	b.shape_centered = true
 	b.position = pos
 	b.visibility_mode = TouchScreenButton.VISIBILITY_ALWAYS
+	b.pressed.connect(func() -> void: print("[popple] touch %s" % action))  # the web mobile test reads this
 	add_child(b)
 	_btns.append({"action": action, "pos": pos, "r": rad, "label": label, "kind": kind, "node": b, "rect": rect})
 
@@ -134,6 +151,7 @@ func _process(_d: float) -> void:
 		_update_visible()
 	if visible:
 		_ui.queue_redraw()
+
 
 
 func _draw_ui() -> void:
@@ -243,6 +261,8 @@ func _to_ui(p: Vector2) -> Vector2:
 
 
 func _release_stick() -> void:
+	if _touch_id != -1 and hero:
+		print("[popple] stick released, hero at %s" % hero.global_position.round())
 	_touch_id = -1
 	_stick_base = _stick_home
 	_knob = _stick_home

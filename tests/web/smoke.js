@@ -61,6 +61,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await press('KeyS', 300);
   await shot('race-pick');
   await press('Space', 800);  // -> class list (the race's valid classes, strong first)
+  await shot('path-pick');
+  // v0.4b: the path screen comes first; the last row opens the branch classes (testing), which start on the
+  // race's own class (Rillkin: Tinker)
+  await press('KeyW', 300);
+  await press('Space', 800);
   await shot('class-pick');
   await press('Space', 2500);  // Tinker -> world
   await shot('world');
