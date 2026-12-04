@@ -93,6 +93,7 @@ func _process(delta: float) -> void:
 		pet_buff = 1.0
 	no_refuse_t = maxf(0.0, no_refuse_t - delta)
 	weather_t = maxf(0.0, weather_t - delta)
+	gate_cooldown = maxf(0.0, gate_cooldown - delta)
 	if weather_t <= 0.0:
 		weather = ""
 	# Harvest tick: worker Popples (the first N in the Harvest list) feed Resonance of their element
@@ -433,6 +434,20 @@ func start_battle(encounter_id: StringName, return_pos: Vector2) -> void:
 	has_world_pos = true
 	Events.battle_requested.emit(encounter_id)
 	goto_scene(ENTRANCE_SCENE)
+
+
+const GATE_COOLDOWN := 4.0  ## seconds after "Not yet" before the dojo gate can trigger again
+var gate_cooldown := 0.0
+var left_dojo := false
+
+
+## Dojo entrance "Not yet": back outside the gate without a battle.
+func leave_dojo() -> void:
+	returning_from_battle = true
+	left_dojo = true
+	gate_cooldown = GATE_COOLDOWN
+	print("[popple] left the dojo")
+	goto_scene(WORLD_SCENE)
 
 
 func end_battle(won: bool) -> void:

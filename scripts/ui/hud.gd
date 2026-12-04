@@ -2,7 +2,9 @@ extends CanvasLayer
 ## World HUD: hero card (name, Lv, HP, XP), Essence, party, the 3 skill slots (Q / E / F) with cooldown rings,
 ## toasts, the Light Contract prompt, level-up cards and the controls hint bar.
 
-const HINT := "J ATK  K DODGE  QEF SKILLS  L POPPLES  TAB SCROLL  I BAG  ESC MENU"
+const HINT := "J ATK  K DODGE  QEF SKILLS  L POPPLES  TAB SCROLL  I BAG  ESC MENU  H CONTROLS"
+const HINT_MIN := 12.0  ## the opening hint stays at least this long ...
+const HINT_INPUTS := 6  ## ... and until this many field inputs, then fades over a second
 
 var hero: Hero
 var _root: Control
@@ -14,7 +16,8 @@ var _slots: Control
 var _toast: Label
 var _toast_t := 0.0
 var _hint: Label
-var _hint_t := 12.0
+var _hint_t := HINT_MIN
+var _hint_inputs := 0
 var _prompt: Label
 var _cards: Array = []
 var _card: Control
@@ -91,6 +94,11 @@ func _ready() -> void:
 	Events.saved.connect(func() -> void: _saved_t = 1.6)
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_pressed() and not event.is_echo() and (event is InputEventKey or event is InputEventJoypadButton or event is InputEventScreenTouch):
+		_hint_inputs += 1
+
+
 func bind(h: Hero) -> void:
 	hero = h
 	_refresh_party()
@@ -133,6 +141,8 @@ func _process(delta: float) -> void:
 	_toast_t -= delta
 	_toast.modulate.a = clampf(_toast_t / 0.4, 0.0, 1.0)
 	_hint_t -= delta
+	if _hint_inputs < HINT_INPUTS:
+		_hint_t = maxf(_hint_t, 1.0)  # hold at full until enough inputs have been made
 	_hint.modulate.a = clampf(_hint_t / 1.0, 0.0, 0.85)
 	_saved_t -= delta
 	_saved.modulate.a = clampf(_saved_t / 0.4, 0.0, 1.0)

@@ -85,7 +85,11 @@ func _ready() -> void:
 	_gate_armed = hero.position.distance_to($DojoGate.position) > 48.0
 	if Game.returning_from_battle:
 		Game.returning_from_battle = false
-		Events.toast.emit("You won the Tide Dojo trial!" if Game.last_battle_won else "Kaito bows. Train and try again.")
+		if Game.left_dojo:
+			Game.left_dojo = false
+			Events.toast.emit("Kaito: come back when you are ready.")
+		else:
+			Events.toast.emit("You won the Tide Dojo trial!" if Game.last_battle_won else "Kaito bows. Train and try again.")
 	else:
 		Events.toast.emit("Suiren docks at dusk")
 	Events.levelups_ready.emit.call_deferred()
@@ -163,7 +167,7 @@ func _physics_process(delta: float) -> void:
 			_open_menu("bag")
 		elif Input.is_action_just_pressed(&"pause"):
 			_open_menu("pause")
-	if not _gate_armed and hero.position.distance_to($DojoGate.position) > 48.0:
+	if not _gate_armed and hero.position.distance_to($DojoGate.position) > 48.0 and Game.gate_cooldown <= 0.0:
 		_gate_armed = true
 	for r in _respawns.duplicate():
 		r["t"] -= delta
@@ -258,7 +262,7 @@ func _on_contract_finished(w: WildPopple, ok: bool, attempted: bool) -> void:
 
 
 func _on_gate(body: Node) -> void:
-	if body == hero and _gate_armed:
+	if body == hero and _gate_armed and Game.gate_cooldown <= 0.0:
 		_gate_armed = false
 		save_snapshot()
 		Game.start_battle($DojoGate.get_meta(&"encounter", &"dojo_trial_1"), $DojoGate.position + Vector2(0, 40))

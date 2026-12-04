@@ -254,6 +254,24 @@ func _run() -> void:
 		await key(KEY_SPACE)
 		await wait(0.6)
 		await shot("intro-pick")
+	if scenario in ["all", "fixes"]:
+		# v0.3 fixes: dojo "Not yet", the longer hint bar, and the H controls overlay
+		g.choose_hero("boy")
+		await goto(g.ENTRANCE_SCENE)
+		await wait(1.0)
+		await key(KEY_SPACE)
+		await wait(0.5)
+		await press(&"move_up")
+		await wait(0.2)
+		await shot("v0.3-dojo-not-yet")
+		await key(KEY_K)
+		await wait(1.4)
+		await shot("v0.3-left-dojo")
+		await key(KEY_H)
+		await wait(0.3)
+		await shot("v0.3-controls")
+		await key(KEY_H)
+		await wait(0.3)
 	if scenario in ["all", "battle"]:
 		g.choose_hero("boy")
 		for id in [&"ripplet", &"dipdot"]:

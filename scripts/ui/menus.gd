@@ -115,6 +115,7 @@ func _rebuild() -> void:
 						_say("No save yet.")},
 				{"text": "Popple Scroll", "act": func() -> void: open("scroll")},
 				{"text": "Bag", "act": func() -> void: open("bag")},
+				{"text": "Controls  (H)", "act": func() -> void: Help.toggle()},
 				{"text": "Title screen", "act": func() -> void:
 					close()
 					Game.goto_scene(Game.TITLE_SCENE, false)},
