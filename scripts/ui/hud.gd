@@ -210,7 +210,7 @@ func _on_stage_up(el: int, stage: int) -> void:
 	v.add_child(pips)
 	_root.add_child(card)
 	card.reset_size()
-	card.position = Vector2(roundf((480 - card.size.x) / 2.0), 44)
+	card.position = Vector2(roundf((480 - card.size.x) / 2.0), 34)
 	_stage_card = card
 	_stage_t = 3.2
 	if hero:

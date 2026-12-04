@@ -125,7 +125,7 @@ func _setup_tag() -> void:
 	if Game.race == "hunfolk":
 		return
 	_tag = UITheme.label(Game.race_name().to_upper(), Game.race_data().tint.lightened(0.35))
-	_tag.position = Vector2(-UITheme.text_width(_tag.text) / 2.0, -(visual.height_px if visual else 44) - 12)
+	_tag.position = Vector2(-UITheme.text_width(_tag.text) / 2.0, -(visual.height_px if visual else 44) - 10)
 	_tag.modulate.a = 0.85
 	_tag.z_index = 5
 	add_child(_tag)
