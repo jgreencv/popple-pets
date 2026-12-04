@@ -1,8 +1,9 @@
-// Web smoke test (v0.2): serves build/web, drives the game with Playwright (chromium), saves screenshots.
+// Web smoke test (v0.3): serves build/web, drives the game with Playwright (chromium), saves screenshots.
 // usage: node tests/web/smoke.js [buildDir] [outDir]
-// Flow: title -> New Game -> intro (skip) -> hero pick -> field skills Q/E/F -> attack north + south -> walk into the
-// dojo gate -> entrance (skip) -> pick 6 -> battle with the new UI (one manual action, then auto) -> victory card ->
-// back in the world -> Esc menu Save -> reload the page -> title Continue -> back in the world. Fails on console errors.
+// Flow: title -> New Game -> intro (skip) -> boy -> race (Rillkin) -> class (Tinker) -> class skills Q/E/F -> gain
+// Resonance (Popples + attacks on wilds) -> Scroll Gear tab -> H controls overlay -> Esc menu Save -> reload the
+// page -> title Continue -> back in the world as the Rillkin Tinker. Fails on console errors.
+// (The v0.2 dojo battle flow is covered by tests/shots/shots.gd "battle" and the ?scene=battle hook.)
 // Uses the no-threads web export, so no COOP/COEP headers are needed (they are still sent, harmlessly).
 const http = require('http');
 const fs = require('fs');
@@ -48,75 +49,69 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   async function hold(key, ms) { await page.keyboard.down(key); await sleep(ms); await page.keyboard.up(key); }
   async function press(key, wait = 150) { await page.keyboard.press(key); await sleep(wait); }
 
-  // 1. title -> New Game (fresh browser context: no save yet, so New Game is the only entry)
-  await open('?spawn=470,950');
+  // 1. title -> New Game -> intro -> hero pick -> character creation (v0.3): Rillkin (row 3), then Tinker
+  await open('?spawn=1180,650');
   await shot('title');
   await press('Space', 1800);
   await shot('intro');
   await press('KeyX', 900);  // any key skips the text
   await shot('intro-pick');
-  await press('Space', 2500);  // the boy (Swordsman)
+  await press('Space', 1200);  // the boy -> race list
+  await press('KeyS', 200);
+  await press('KeyS', 300);
+  await shot('race-pick');
+  await press('Space', 800);  // -> class list (the race's valid classes, strong first)
+  await shot('class-pick');
+  await press('Space', 2500);  // Tinker -> world
   await shot('world');
+  if (!logs.some((t) => t.includes('[popple] created boy rillkin tinker'))) errors.push('creation did not make a Rillkin Tinker');
 
-  // 2. field skills Q / E / F, then attacks north and south
-  await press('KeyQ', 200);
-  await shot('skill-q-rising-cut');
-  await sleep(400);
-  await press('KeyE', 200);
-  await shot('skill-e-tide-guard');
-  await sleep(700);
+  // 2. class skills Q / E / F (Tinker: Spring Trap, Plank Wall, Wind-up Helper)
+  await press('KeyQ', 300);
+  await shot('skill-q');
+  await sleep(500);
+  await press('KeyE', 300);
+  await shot('skill-e');
+  await sleep(500);
   await press('KeyF', 300);
-  await shot('skill-f-banner-shout');
-  await sleep(400);
-  await hold('KeyW', 90); await press('KeyJ', 140);
-  await shot('attack-north');
-  await sleep(300);
-  await hold('KeyS', 90); await press('KeyJ', 140);
-  await shot('attack-south');
-  await sleep(300);
+  await shot('skill-f');
+  await sleep(500);
 
-  // 3. walk into the dojo gate -> entrance -> pick -> battle
-  for (let k = 0; k < 12 && !logs.some((t) => t.includes('[popple] scene dojo_entrance')); k++) await hold('KeyW', 400);
-  if (!logs.some((t) => t.includes('[popple] scene dojo_entrance'))) errors.push('never reached the dojo entrance');
-  await sleep(2600);
-  await shot('entrance');
-  await press('KeyX', 600);  // skip the dialogue
-  await shot('pick');
-  await press('Enter', 2600);
-  await shot('battle-start');
-  // one manual action: wait for the action strip, then use the strip (Attack if anything is in range, else Wait)
-  await sleep(2500);
-  await press('Digit1', 400);
-  await shot('battle-action');
-  await press('Escape', 200);
-  await page.keyboard.press('F2');  // auto battle for the rest
-  let i = 0;
-  for (; i < 60; i++) {
-    await sleep(2000);
-    if (i === 3) await shot('battle-mid');
-    if (logs.some((t) => t.includes('[popple] battle_end'))) break;
+  // 3. gain Resonance: send the Popples and swing at nearby wilds until a "[popple] resonance" log
+  const dirs = ['KeyD', 'KeyA', 'KeyS', 'KeyW'];
+  for (let k = 0; k < 24 && !logs.some((t) => t.includes('[popple] resonance')); k++) {
+    await press('KeyL', 100);
+    await hold(dirs[k % 4], 300);
+    await press('KeyJ', 250);
+    await press('KeyJ', 250);
   }
-  await sleep(1500);
-  await shot('victory-card');
-  await press('Space', 2500);  // leave the card -> world (autosave)
-  await shot('back-in-world');
+  if (!logs.some((t) => t.includes('[popple] resonance'))) errors.push('no Resonance gained (no "[popple] resonance" log)');
+  await shot('resonance');
 
-  // 4. explicit save from the Esc menu (row 2: Save game)
+  // 4. the Scroll's Gear tab (Popples, Bond, Skills, Gear), then the H controls overlay
+  await press('Tab', 500);
+  await press('KeyD', 150); await press('KeyD', 150); await press('KeyD', 400);
+  await shot('gear-tab');
+  await press('Escape', 400);
+  await press('KeyH', 400);
+  await shot('controls');
+  if (!logs.some((t) => t.includes('[popple] controls overlay open'))) errors.push('H did not open the controls overlay');
+  await press('KeyH', 400);
+
+  // 5. explicit save from the Esc menu (row 2: Save game)
   await press('Escape', 500);
   await press('KeyS', 150);
   await press('Space', 600);
   await shot('pause-saved');
   await press('Escape', 400);
 
-  // 5. reload -> title shows Continue -> back in the world
+  // 6. reload -> title shows Continue -> back in the world as the same Rillkin Tinker
   await page.close();
   await open('');
   await shot('title-continue');
   await press('Space', 3000);
   await shot('continued');
-  const cont = logs.some((t) => t.includes('[popple] loaded'));
-  if (!cont) errors.push('continue did not load the save (no "[popple] loaded" log)');
-  if (!logs.some((t) => t.includes('[popple] battle_end'))) errors.push('battle did not finish (no "[popple] battle_end" log)');
+  if (!logs.some((t) => t.includes('[popple] loaded save: boy rillkin tinker'))) errors.push('continue did not load the Rillkin Tinker save');
 
   await browser.close();
   server.close();
