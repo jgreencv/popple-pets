@@ -1,0 +1,52 @@
+{
+ "image": "trainer.png",
+ "cell": [
+  92,
+  63
+ ],
+ "anchor": [
+  46,
+  62
+ ],
+ "columns": 6,
+ "target_height": 58,
+ "anims": {
+  "idle-left": {
+   "grid_frames": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "fps": 6,
+   "loop": true
+  },
+  "strike": {
+   "grid_frames": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "fps": 12,
+   "loop": false
+  },
+  "idle-right": {
+   "grid_frames": [
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "fps": 6,
+   "loop": true
+  }
+ },
+ "note": "Phaser spritesheet: frameWidth=cell[0], frameHeight=cell[1]; frame index = row*cols+col. Origin = anchor/cell (anchor = feet)."
+}

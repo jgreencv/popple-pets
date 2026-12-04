@@ -1,0 +1,17 @@
+hero attack rows at 58px
+boy: 5 rows detected (expected 5): [[22, 321], [346, 596], [625, 882], [912, 1201], [1224, 1512]]
+  walk-down: rows y22-321, 8 main + 0 small comps -> 8 frames (expected 8).
+  walk-left: rows y346-596, 8 main + 0 small comps -> 8 frames (expected 8).
+  walk-right: rows y625-882, 8 main + 0 small comps -> 8 frames (expected 8).
+  walk-up: rows y912-1201, 8 main + 0 small comps -> 8 frames (expected 8).
+  attack: rows y1224-1512, 6 main + 2 small comps -> 6 frames (expected 6).
+  attack: scale 0.2148 (f0 raw height 270px -> 58.0px)
+  cell 114x63, anchor 57,62, sheet 684x63, 64 colours
+girl: 5 rows detected (expected 5): [[25, 314], [351, 595], [631, 873], [910, 1171], [1224, 1496]]
+  walk-down: rows y25-314, 7 main + 0 small comps -> 7 frames (expected 8). only 7 frames present (expected 8) - kept as a 7-frame cycle;
+  walk-left: rows y351-595, 7 main + 0 small comps -> 7 frames (expected 8). only 7 frames present (expected 8) - kept as a 7-frame cycle;
+  walk-right: rows y631-873, 7 main + 1 small comps -> 7 frames (expected 8). only 7 frames present (expected 8) - kept as a 7-frame cycle;
+  walk-up: rows y910-1171, 8 main + 0 small comps -> 8 frames (expected 8).
+  attack: rows y1224-1496, 6 main + 3 small comps -> 6 frames (expected 6).
+  attack: scale 0.2156 (f0 raw height 269px -> 58.0px)
+  cell 92x60, anchor 46,59, sheet 552x60, 64 colours

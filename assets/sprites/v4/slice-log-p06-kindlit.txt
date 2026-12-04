@@ -1,0 +1,33 @@
+  (p06-kindlit-a.png: glow halo, alpha threshold raised to 220)
+p06-kindlit/idle: p06-kindlit-a.png rows [[30, 266], [294, 503], [532, 745]]
+  idle_s: y30-266, 6 main + 0 small comps -> 6 frames.
+  idle_e: y294-503, 6 main + 0 small comps -> 6 frames.
+  idle_n: y532-745, 6 main + 0 small comps -> 6 frames.
+  (p06-kindlit-a.png: glow halo, alpha threshold raised to 220)
+p06-kindlit/trot: p06-kindlit-a.png rows [[767, 1002], [1016, 1219], [1258, 1484]]
+  trot_s: y767-1002, 6 main + 0 small comps -> 6 frames.
+  trot_e: y1016-1219, 6 main + 0 small comps -> 6 frames.
+  trot_n: y1258-1484, 6 main + 0 small comps -> 6 frames.
+p06-kindlit/attack: p06-kindlit-b.png rows [[38, 279], [309, 503], [530, 745]]
+  attack_s: y38-279, 6 main + 12 small comps -> 6 frames.
+  attack_e: y309-503, 6 main + 11 small comps -> 6 frames.
+  attack_n: y530-745, 6 main + 10 small comps -> 6 frames.
+p06-kindlit/hurt: p06-kindlit-b.png rows [[784, 1021], [1036, 1235], [1263, 1479]]
+  hurt_s: y784-1021, 6 main + 0 small comps -> 6 frames.
+  hurt_e: y1036-1235, 6 main + 0 small comps -> 6 frames.
+  hurt_n: y1263-1479, 6 main + 1 small comps -> 6 frames.
+  WARN attack_e: row scale 0.1119 is +9% off the image median, clamped
+  WARN hurt_e: row scale 0.1105 is +8% off the image median, clamped
+  idle_s: scale 0.1048, median frame height 24.0px (idle_s 24.0px)
+  idle_e: scale 0.1048, median frame height 21.4px (idle_e 21.4px)
+  idle_n: scale 0.1048, median frame height 21.9px (idle_n 21.9px)
+  trot_s: scale 0.1039, median frame height 24.0px (idle_s 24.0px)
+  trot_e: scale 0.1074, median frame height 21.4px (idle_e 21.4px)
+  trot_n: scale 0.0991, median frame height 21.9px (idle_n 21.9px)
+  attack_s: scale 0.1013, median frame height 23.3px (idle_s 24.0px)
+  attack_e: scale 0.1108, median frame height 20.9px (idle_e 21.4px)
+  attack_n: scale 0.1026, median frame height 21.2px (idle_n 21.9px)
+  hurt_s: scale 0.1021, median frame height 22.8px (idle_s 24.0px)
+  hurt_e: scale 0.1103, median frame height 21.0px (idle_e 21.4px)
+  hurt_n: scale 0.1016, median frame height 21.0px (idle_n 21.9px)
+  => cell 36x27, anchor 18,26, sheet 216x324, 12 rows

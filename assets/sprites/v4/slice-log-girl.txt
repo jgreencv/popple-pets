@@ -1,0 +1,49 @@
+girl/idle: girl-idle.png rows [[18, 303], [329, 603], [628, 895], [920, 1190], [1216, 1493]]
+  idle_s: y18-303, 4 main + 1 small comps -> 4 frames.
+  idle_se: y329-603, 4 main + 1 small comps -> 4 frames.
+    idle_se: mirrored (generator drew it facing the other way)
+  idle_e: y628-895, 4 main + 1 small comps -> 4 frames.
+  idle_ne: y920-1190, 4 main + 2 small comps -> 4 frames.
+  idle_n: y1216-1493, 4 main + 3 small comps -> 4 frames.
+girl/walk: girl-walk.png rows [[20, 316], [333, 600], [629, 876], [903, 1174], [1202, 1494]]
+  walk_s: y20-316, 8 main + 0 small comps -> 8 frames.
+  walk_se: y333-600, 8 main + 0 small comps -> 8 frames.
+    walk_se: mirrored (generator drew it facing the other way)
+  walk_e: y629-876, 8 main + 0 small comps -> 8 frames.
+  walk_ne: y903-1174, 8 main + 0 small comps -> 8 frames.
+  walk_n: y1202-1494, 8 main + 0 small comps -> 8 frames.
+girl/run: girl-run.png rows [[25, 313], [341, 600], [628, 881], [907, 1174], [1208, 1497]]
+  run_s: y25-313, 7 main + 2 small comps -> 7 frames. ONLY 7 frames (expected 8);
+  run_se: y341-600, 7 main + 8 small comps -> 7 frames. ONLY 7 frames (expected 8);
+    run_se: mirrored (generator drew it facing the other way)
+  run_e: y628-881, 7 main + 11 small comps -> 7 frames. ONLY 7 frames (expected 8);
+  run_ne: y907-1174, 7 main + 9 small comps -> 7 frames. ONLY 7 frames (expected 8);
+  run_n: y1208-1497, 7 main + 11 small comps -> 7 frames. ONLY 7 frames (expected 8);
+girl/roll: girl-roll.png rows [[44, 329], [356, 619], [649, 907], [939, 1200], [1229, 1499]]
+  roll_s: y44-329, 6 main + 0 small comps -> 6 frames.
+  roll_se: y356-619, 6 main + 2 small comps -> 6 frames.
+  roll_e: y649-907, 6 main + 0 small comps -> 6 frames.
+  roll_ne: y939-1200, 6 main + 1 small comps -> 6 frames.
+  roll_n: y1229-1499, 6 main + 1 small comps -> 6 frames.
+  WARN walk_e: row scale 0.2246 is +9% off the image median, clamped
+  idle_s: scale 0.2057, median frame height 58.0px (idle_s 58.0px)
+  idle_se: scale 0.2057, median frame height 56.0px (idle_se 56.0px)
+  idle_e: scale 0.2057, median frame height 54.8px (idle_e 54.8px)
+  idle_ne: scale 0.2057, median frame height 55.2px (idle_ne 55.2px)
+  idle_n: scale 0.2057, median frame height 57.0px (idle_n 57.0px)
+  walk_s: scale 0.1986, median frame height 58.0px (idle_s 58.0px)
+  walk_se: scale 0.2181, median frame height 56.0px (idle_se 56.0px)
+  walk_e: scale 0.2225, median frame height 54.3px (idle_e 54.8px)
+  walk_ne: scale 0.2061, median frame height 55.2px (idle_ne 55.2px)
+  walk_n: scale 0.1989, median frame height 57.0px (idle_n 57.0px)
+  run_s: scale 0.2028, median frame height 58.0px (idle_s 58.0px)
+  run_se: scale 0.2189, median frame height 56.0px (idle_se 56.0px)
+  run_e: scale 0.2192, median frame height 54.8px (idle_e 54.8px)
+  run_ne: scale 0.2100, median frame height 55.2px (idle_ne 55.2px)
+  run_n: scale 0.1978, median frame height 57.0px (idle_n 57.0px)
+  roll_s: scale 0.1811, median frame height 49.6px (idle_s 58.0px)
+  roll_se: scale 0.1840, median frame height 47.0px (idle_se 56.0px)
+  roll_e: scale 0.1838, median frame height 45.4px (idle_e 54.8px)
+  roll_ne: scale 0.1859, median frame height 46.5px (idle_ne 55.2px)
+  roll_n: scale 0.1856, median frame height 47.9px (idle_n 57.0px)
+  => cell 58x61, anchor 29,60, sheet 464x1220, 20 rows

@@ -1,0 +1,31 @@
+p03-dipdot/idle: p03-dipdot-a.png rows [[52, 283], [321, 533], [566, 767]]
+  idle_s: y52-283, 6 main + 0 small comps -> 6 frames.
+  idle_e: y321-533, 6 main + 0 small comps -> 6 frames.
+  idle_n: y566-767, 6 main + 0 small comps -> 6 frames.
+p03-dipdot/hop: p03-dipdot-a.png rows [[791, 1017], [1033, 1249], [1268, 1497]]
+  hop_s: y791-1017, 6 main + 1 small comps -> 6 frames.
+  hop_e: y1033-1249, 6 main + 2 small comps -> 6 frames.
+  hop_n: y1268-1497, 6 main + 1 small comps -> 6 frames.
+p03-dipdot/attack: p03-dipdot-b.png rows [[38, 290], [310, 543], [556, 783]]
+  attack_s: y38-290, 6 main + 5 small comps -> 6 frames.
+  attack_e: y310-543, 6 main + 3 small comps -> 6 frames.
+  attack_n: y556-783, 6 main + 4 small comps -> 6 frames.
+p03-dipdot/hurt: p03-dipdot-b.png rows [[821, 1036], [1051, 1261], [1282, 1503]]
+  hurt_s: y821-1036, 6 main + 0 small comps -> 6 frames.
+  hurt_e: y1051-1261, 6 main + 0 small comps -> 6 frames.
+  hurt_n: y1282-1503, 6 main + 0 small comps -> 6 frames.
+  WARN hop_n: row scale 0.0627 is -11% off the image median, clamped
+  WARN hurt_n: row scale 0.0598 is -14% off the image median, clamped
+  idle_s: scale 0.0656, median frame height 15.0px (idle_s 15.0px)
+  idle_e: scale 0.0656, median frame height 13.8px (idle_e 13.8px)
+  idle_n: scale 0.0656, median frame height 13.1px (idle_n 13.1px)
+  hop_s: scale 0.0718, median frame height 15.0px (idle_s 15.0px)
+  hop_e: scale 0.0702, median frame height 13.8px (idle_e 13.8px)
+  hop_n: scale 0.0645, median frame height 13.5px (idle_n 13.1px)
+  attack_s: scale 0.0645, median frame height 15.0px (idle_s 15.0px)
+  attack_e: scale 0.0655, median frame height 13.8px (idle_e 13.8px)
+  attack_n: scale 0.0605, median frame height 13.3px (idle_n 13.1px)
+  hurt_s: scale 0.0699, median frame height 14.7px (idle_s 15.0px)
+  hurt_e: scale 0.0700, median frame height 13.8px (idle_e 13.8px)
+  hurt_n: scale 0.0643, median frame height 14.0px (idle_n 13.1px)
+  => cell 24x18, anchor 12,17, sheet 144x216, 12 rows

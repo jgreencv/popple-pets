@@ -1,0 +1,30 @@
+foxkit/idle: foxkit-idle.png rows [[142, 482], [613, 917], [1043, 1390]]
+  idle_s: y142-482, 4 main + 0 small comps -> 4 frames.
+  idle_e: y613-917, 4 main + 0 small comps -> 4 frames.
+  idle_n: y1043-1390, 4 main + 0 small comps -> 4 frames.
+foxkit/trot: foxkit-trot.png rows [[122, 449], [617, 855], [1031, 1351]]
+  trot_s: y122-449, 6 main + 4 small comps -> 6 frames.
+  trot_e: y617-855, 6 main + 7 small comps -> 6 frames.
+  trot_n: y1031-1351, 6 main + 0 small comps -> 6 frames.
+foxkit/attack: foxkit-attack.png rows [[132, 467], [642, 907], [1076, 1396]]
+  attack_s: y132-467, 6 main + 0 small comps -> 6 frames.
+  attack_e: y642-907, 6 main + 1 small comps -> 6 frames.
+  attack_n: y1076-1396, 6 main + 0 small comps -> 6 frames.
+foxkit/hurt: foxkit-hurt.png rows [[119, 476], [592, 923], [1047, 1404]]
+  hurt_s: y119-476, 4 main + 5 small comps -> 4 frames.
+  hurt_e: y592-923, 4 main + 9 small comps -> 4 frames.
+  hurt_n: y1047-1404, 4 main + 0 small comps -> 4 frames.
+  WARN trot_e: row scale 0.0933 is +15% off the image median, clamped
+  idle_s: scale 0.0746, median frame height 25.0px (idle_s 25.0px)
+  idle_e: scale 0.0746, median frame height 22.0px (idle_e 22.0px)
+  idle_n: scale 0.0746, median frame height 25.7px (idle_n 25.7px)
+  trot_s: scale 0.0775, median frame height 25.0px (idle_s 25.0px)
+  trot_e: scale 0.0877, median frame height 20.7px (idle_e 22.0px)
+  trot_n: scale 0.0812, median frame height 25.7px (idle_n 25.7px)
+  attack_s: scale 0.0759, median frame height 24.7px (idle_s 25.0px)
+  attack_e: scale 0.0845, median frame height 20.7px (idle_e 22.0px)
+  attack_n: scale 0.0823, median frame height 25.4px (idle_n 25.7px)
+  hurt_s: scale 0.0729, median frame height 24.9px (idle_s 25.0px)
+  hurt_e: scale 0.0762, median frame height 22.9px (idle_e 22.0px)
+  hurt_n: scale 0.0783, median frame height 25.8px (idle_n 25.7px)
+  => cell 38x30, anchor 19,29, sheet 228x360, 12 rows

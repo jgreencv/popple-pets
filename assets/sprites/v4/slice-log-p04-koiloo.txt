@@ -1,0 +1,31 @@
+  (p04-koiloo-a.png: glow halo, alpha threshold raised to 170)
+p04-koiloo/idle: p04-koiloo-a.png rows [[26, 285], [291, 495], [513, 734]]
+  idle_s: y26-285, 6 main + 0 small comps -> 6 frames.
+  idle_e: y291-495, 6 main + 0 small comps -> 6 frames.
+  idle_n: y513-734, 6 main + 0 small comps -> 6 frames.
+  (p04-koiloo-a.png: glow halo, alpha threshold raised to 170)
+p04-koiloo/swim: p04-koiloo-a.png rows [[751, 1004], [1023, 1224], [1253, 1466]]
+  swim_s: y751-1004, 6 main + 0 small comps -> 6 frames.
+  swim_e: y1023-1224, 6 main + 0 small comps -> 6 frames.
+  swim_n: y1253-1466, 6 main + 0 small comps -> 6 frames.
+p04-koiloo/attack: p04-koiloo-b.png rows [[21, 271], [296, 494], [520, 732]]
+  attack_s: y21-271, 6 main + 0 small comps -> 6 frames.
+  attack_e: y296-494, 6 main + 0 small comps -> 6 frames.
+  attack_n: y520-732, 6 main + 0 small comps -> 6 frames.
+p04-koiloo/hurt: p04-koiloo-b.png rows [[772, 1018], [1055, 1249], [1278, 1478]]
+  hurt_s: y772-1018, 6 main + 0 small comps -> 6 frames.
+  hurt_e: y1055-1249, 6 main + 0 small comps -> 6 frames.
+  hurt_n: y1278-1478, 6 main + 0 small comps -> 6 frames.
+  idle_s: scale 0.0598, median frame height 15.0px (idle_s 15.0px)
+  idle_e: scale 0.0598, median frame height 11.7px (idle_e 11.7px)
+  idle_n: scale 0.0598, median frame height 12.7px (idle_n 12.7px)
+  swim_s: scale 0.0606, median frame height 15.0px (idle_s 15.0px)
+  swim_e: scale 0.0607, median frame height 11.7px (idle_e 11.7px)
+  swim_n: scale 0.0599, median frame height 12.7px (idle_n 12.7px)
+  attack_s: scale 0.0616, median frame height 15.1px (idle_s 15.0px)
+  attack_e: scale 0.0660, median frame height 12.3px (idle_e 11.7px)
+  attack_n: scale 0.0641, median frame height 13.0px (idle_n 12.7px)
+  hurt_s: scale 0.0619, median frame height 14.8px (idle_s 15.0px)
+  hurt_e: scale 0.0654, median frame height 11.8px (idle_e 11.7px)
+  hurt_n: scale 0.0635, median frame height 12.6px (idle_n 12.7px)
+  => cell 24x17, anchor 12,16, sheet 144x204, 12 rows

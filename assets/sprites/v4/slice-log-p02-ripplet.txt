@@ -1,0 +1,34 @@
+p02-ripplet/idle: p02-ripplet-a.png rows [[55, 283], [331, 513], [569, 759]]
+  idle_s: y55-283, 6 main + 6 small comps -> 6 frames.
+  idle_e: y331-513, 6 main + 6 small comps -> 6 frames.
+  idle_n: y569-759, 6 main + 6 small comps -> 6 frames.
+p02-ripplet/lope: p02-ripplet-a.png rows [[780, 1016], [1030, 1222], [1273, 1487]]
+  lope_s: y780-1016, 6 main + 6 small comps -> 6 frames.
+  lope_e: y1030-1222, 7 main + 6 small comps -> 6 frames.
+  lope_n: y1273-1487, 6 main + 6 small comps -> 6 frames.
+p02-ripplet/attack: p02-ripplet-b.png rows [[46, 279], [321, 517], [577, 786]]
+  attack_s: y46-279, 6 main + 13 small comps -> 6 frames.
+  attack_e: y321-517, 6 main + 14 small comps -> 6 frames.
+  attack_n: y577-786, 6 main + 12 small comps -> 6 frames.
+p02-ripplet/hurt: p02-ripplet-b.png rows [[835, 1040], [1064, 1247], [1301, 1499]]
+  hurt_s: y835-1040, 6 main + 5 small comps -> 6 frames.
+  hurt_e: y1064-1247, 6 main + 10 small comps -> 6 frames.
+  hurt_n: y1301-1499, 6 main + 10 small comps -> 6 frames.
+  WARN lope_n: row scale 0.0617 is -9% off the image median, clamped
+  WARN attack_s: row scale 0.0769 is +8% off the image median, clamped
+  WARN attack_n: row scale 0.0634 is -11% off the image median, clamped
+  WARN hurt_s: row scale 0.0813 is +13% off the image median, clamped
+  WARN hurt_n: row scale 0.0646 is -10% off the image median, clamped
+  idle_s: scale 0.0670, median frame height 15.0px (idle_s 15.0px)
+  idle_e: scale 0.0670, median frame height 12.1px (idle_e 12.1px)
+  idle_n: scale 0.0670, median frame height 12.6px (idle_n 12.6px)
+  lope_s: scale 0.0682, median frame height 15.0px (idle_s 15.0px)
+  lope_e: scale 0.0679, median frame height 12.1px (idle_e 12.1px)
+  lope_n: scale 0.0625, median frame height 12.7px (idle_n 12.6px)
+  attack_s: scale 0.0768, median frame height 15.4px (idle_s 15.0px)
+  attack_e: scale 0.0711, median frame height 12.2px (idle_e 12.1px)
+  attack_n: scale 0.0654, median frame height 13.0px (idle_n 12.6px)
+  hurt_s: scale 0.0777, median frame height 14.4px (idle_s 15.0px)
+  hurt_e: scale 0.0720, median frame height 12.1px (idle_e 12.1px)
+  hurt_n: scale 0.0662, median frame height 12.9px (idle_n 12.6px)
+  => cell 26x20, anchor 13,19, sheet 156x240, 12 rows

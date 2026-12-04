@@ -1,0 +1,29 @@
+p01-froggle/idle: p01-froggle-a.png rows [[52, 248], [300, 483], [533, 722]]
+  idle_s: y52-248, 6 main + 0 small comps -> 6 frames.
+  idle_e: y300-483, 6 main + 0 small comps -> 6 frames.
+  idle_n: y533-722, 6 main + 0 small comps -> 6 frames.
+p01-froggle/hop: p01-froggle-a.png rows [[771, 989], [1015, 1222], [1231, 1473]]
+  hop_s: y771-989, 8 main + 0 small comps -> 6 frames.
+  hop_e: y1015-1222, 8 main + 0 small comps -> 6 frames.
+  hop_n: y1231-1473, 8 main + 0 small comps -> 6 frames.
+p01-froggle/attack: p01-froggle-b.png rows [[55, 276], [299, 515], [545, 747]]
+  attack_s: y55-276, 6 main + 2 small comps -> 6 frames.
+  attack_e: y299-515, 6 main + 3 small comps -> 6 frames.
+  attack_n: y545-747, 6 main + 3 small comps -> 6 frames.
+p01-froggle/hurt: p01-froggle-b.png rows [[792, 987], [1010, 1214], [1271, 1464]]
+  hurt_s: y792-987, 6 main + 0 small comps -> 6 frames.
+  hurt_e: y1010-1214, 6 main + 0 small comps -> 6 frames.
+  hurt_n: y1271-1464, 6 main + 0 small comps -> 6 frames.
+  idle_s: scale 0.0798, median frame height 15.0px (idle_s 15.0px)
+  idle_e: scale 0.0798, median frame height 13.8px (idle_e 13.8px)
+  idle_n: scale 0.0798, median frame height 14.6px (idle_n 14.6px)
+  hop_s: scale 0.0798, median frame height 15.0px (idle_s 15.0px)
+  hop_e: scale 0.0754, median frame height 13.8px (idle_e 13.8px)
+  hop_n: scale 0.0751, median frame height 14.6px (idle_n 14.6px)
+  attack_s: scale 0.0847, median frame height 16.4px (idle_s 15.0px)
+  attack_e: scale 0.0814, median frame height 15.3px (idle_e 13.8px)
+  attack_n: scale 0.0888, median frame height 15.0px (idle_n 14.6px)
+  hurt_s: scale 0.0893, median frame height 15.1px (idle_s 15.0px)
+  hurt_e: scale 0.0814, median frame height 14.3px (idle_e 13.8px)
+  hurt_n: scale 0.0832, median frame height 14.6px (idle_n 14.6px)
+  => cell 26x21, anchor 13,20, sheet 156x252, 12 rows

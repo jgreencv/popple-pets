@@ -1,0 +1,325 @@
+{
+ "_meta": {
+  "tile": 32,
+  "image": "hunto-town1-tiles-32.png",
+  "size": [
+   512,
+   304
+  ],
+  "notes": {
+   "water_F_Q": "animated base water. F = frame 0..2 (loop at ~4 fps, 250 ms). Q = quadrant of a 2x2 macro block: a=(even col, even row) b=(odd col, even row) c=(even col, odd row) d=(odd col, odd row)",
+   "shore_*": "overlays drawn ON TOP of water; letter = side where land is. in_* = inner corner (land only diagonal). out_* = outer corner",
+   "lily_pad*, reeds, crate, fence*, red_lantern, lantern_post, stone_lantern, bamboo, boat, trees, bridge_arch, house_*": "transparent overlays/objects; y-sort objects by their bottom edge",
+   "house_*": "64x64 object, door centre at x=32 bottom; collision = bottom 2 tile rows except door",
+   "bridge_arch": "80x32 object; spans a 3-tile canal with one land tile each side; walkable along deck row (tile row 2)",
+   "dock_front": "southmost dock tile over water: planks + face beam + stilts"
+  },
+  "scale_note": "2x nearest of farm/design/world/hunto-town1-tiles.png"
+ },
+ "water_0_a": {
+  "x": 0,
+  "y": 0,
+  "w": 32,
+  "h": 32
+ },
+ "water_0_b": {
+  "x": 32,
+  "y": 0,
+  "w": 32,
+  "h": 32
+ },
+ "water_0_c": {
+  "x": 64,
+  "y": 0,
+  "w": 32,
+  "h": 32
+ },
+ "water_0_d": {
+  "x": 96,
+  "y": 0,
+  "w": 32,
+  "h": 32
+ },
+ "water_1_a": {
+  "x": 128,
+  "y": 0,
+  "w": 32,
+  "h": 32
+ },
+ "water_1_b": {
+  "x": 160,
+  "y": 0,
+  "w": 32,
+  "h": 32
+ },
+ "water_1_c": {
+  "x": 192,
+  "y": 0,
+  "w": 32,
+  "h": 32
+ },
+ "water_1_d": {
+  "x": 224,
+  "y": 0,
+  "w": 32,
+  "h": 32
+ },
+ "water_2_a": {
+  "x": 256,
+  "y": 0,
+  "w": 32,
+  "h": 32
+ },
+ "water_2_b": {
+  "x": 288,
+  "y": 0,
+  "w": 32,
+  "h": 32
+ },
+ "water_2_c": {
+  "x": 320,
+  "y": 0,
+  "w": 32,
+  "h": 32
+ },
+ "water_2_d": {
+  "x": 352,
+  "y": 0,
+  "w": 32,
+  "h": 32
+ },
+ "shore_n": {
+  "x": 384,
+  "y": 0,
+  "w": 32,
+  "h": 32
+ },
+ "shore_s": {
+  "x": 416,
+  "y": 0,
+  "w": 32,
+  "h": 32
+ },
+ "shore_w": {
+  "x": 448,
+  "y": 0,
+  "w": 32,
+  "h": 32
+ },
+ "shore_e": {
+  "x": 480,
+  "y": 0,
+  "w": 32,
+  "h": 32
+ },
+ "shore_in_nw": {
+  "x": 0,
+  "y": 32,
+  "w": 32,
+  "h": 32
+ },
+ "shore_in_ne": {
+  "x": 32,
+  "y": 32,
+  "w": 32,
+  "h": 32
+ },
+ "shore_in_sw": {
+  "x": 64,
+  "y": 32,
+  "w": 32,
+  "h": 32
+ },
+ "shore_in_se": {
+  "x": 96,
+  "y": 32,
+  "w": 32,
+  "h": 32
+ },
+ "shore_out_nw": {
+  "x": 128,
+  "y": 32,
+  "w": 32,
+  "h": 32
+ },
+ "shore_out_ne": {
+  "x": 160,
+  "y": 32,
+  "w": 32,
+  "h": 32
+ },
+ "shore_out_sw": {
+  "x": 192,
+  "y": 32,
+  "w": 32,
+  "h": 32
+ },
+ "shore_out_se": {
+  "x": 224,
+  "y": 32,
+  "w": 32,
+  "h": 32
+ },
+ "grass_0": {
+  "x": 256,
+  "y": 32,
+  "w": 32,
+  "h": 32
+ },
+ "grass_1": {
+  "x": 288,
+  "y": 32,
+  "w": 32,
+  "h": 32
+ },
+ "grass_2": {
+  "x": 320,
+  "y": 32,
+  "w": 32,
+  "h": 32
+ },
+ "stone_path": {
+  "x": 352,
+  "y": 32,
+  "w": 32,
+  "h": 32
+ },
+ "boardwalk_h": {
+  "x": 384,
+  "y": 32,
+  "w": 32,
+  "h": 32
+ },
+ "boardwalk_v": {
+  "x": 416,
+  "y": 32,
+  "w": 32,
+  "h": 32
+ },
+ "dock_front": {
+  "x": 448,
+  "y": 32,
+  "w": 32,
+  "h": 32
+ },
+ "lily_pad": {
+  "x": 480,
+  "y": 32,
+  "w": 32,
+  "h": 32
+ },
+ "lily_pad_lotus": {
+  "x": 0,
+  "y": 64,
+  "w": 32,
+  "h": 32
+ },
+ "reeds": {
+  "x": 32,
+  "y": 64,
+  "w": 32,
+  "h": 32
+ },
+ "crate": {
+  "x": 64,
+  "y": 64,
+  "w": 32,
+  "h": 32
+ },
+ "fence": {
+  "x": 96,
+  "y": 64,
+  "w": 32,
+  "h": 32
+ },
+ "fence_end": {
+  "x": 128,
+  "y": 64,
+  "w": 32,
+  "h": 32
+ },
+ "red_lantern": {
+  "x": 160,
+  "y": 64,
+  "w": 32,
+  "h": 32
+ },
+ "roof_teal": {
+  "x": 192,
+  "y": 64,
+  "w": 32,
+  "h": 32
+ },
+ "roof_red": {
+  "x": 224,
+  "y": 64,
+  "w": 32,
+  "h": 32
+ },
+ "wall_paper": {
+  "x": 256,
+  "y": 64,
+  "w": 32,
+  "h": 32
+ },
+ "boat": {
+  "x": 288,
+  "y": 64,
+  "w": 64,
+  "h": 32
+ },
+ "house_stilt_teal": {
+  "x": 0,
+  "y": 96,
+  "w": 128,
+  "h": 144
+ },
+ "house_teal": {
+  "x": 128,
+  "y": 96,
+  "w": 128,
+  "h": 128
+ },
+ "house_red": {
+  "x": 256,
+  "y": 96,
+  "w": 128,
+  "h": 128
+ },
+ "tree_cherry": {
+  "x": 384,
+  "y": 96,
+  "w": 64,
+  "h": 96
+ },
+ "tree_willow": {
+  "x": 448,
+  "y": 96,
+  "w": 64,
+  "h": 96
+ },
+ "lantern_post": {
+  "x": 0,
+  "y": 240,
+  "w": 32,
+  "h": 64
+ },
+ "stone_lantern": {
+  "x": 32,
+  "y": 240,
+  "w": 32,
+  "h": 64
+ },
+ "bamboo": {
+  "x": 64,
+  "y": 240,
+  "w": 32,
+  "h": 64
+ },
+ "bridge_arch": {
+  "x": 96,
+  "y": 240,
+  "w": 160,
+  "h": 64
+ }
+}

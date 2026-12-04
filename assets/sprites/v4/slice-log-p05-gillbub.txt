@@ -1,0 +1,29 @@
+p05-gillbub/idle: p05-gillbub-a.png rows [[61, 265], [318, 474], [538, 747]]
+  idle_s: y61-265, 6 main + 0 small comps -> 6 frames.
+  idle_e: y318-474, 6 main + 0 small comps -> 6 frames.
+  idle_n: y538-747, 6 main + 0 small comps -> 6 frames.
+p05-gillbub/crawl: p05-gillbub-a.png rows [[791, 996], [1032, 1197], [1258, 1481]]
+  crawl_s: y791-996, 6 main + 0 small comps -> 6 frames.
+  crawl_e: y1032-1197, 6 main + 0 small comps -> 6 frames.
+  crawl_n: y1258-1481, 6 main + 0 small comps -> 6 frames.
+p05-gillbub/attack: p05-gillbub-b.png rows [[55, 254], [311, 469], [529, 726]]
+  attack_s: y55-254, 6 main + 1 small comps -> 6 frames.
+  attack_e: y311-469, 6 main + 1 small comps -> 6 frames.
+  attack_n: y529-726, 6 main + 4 small comps -> 6 frames.
+p05-gillbub/hurt: p05-gillbub-b.png rows [[791, 979], [1035, 1199], [1264, 1460]]
+  hurt_s: y791-979, 6 main + 2 small comps -> 6 frames.
+  hurt_e: y1035-1199, 6 main + 0 small comps -> 6 frames.
+  hurt_n: y1264-1460, 6 main + 2 small comps -> 6 frames.
+  idle_s: scale 0.0553, median frame height 11.0px (idle_s 11.0px)
+  idle_e: scale 0.0553, median frame height 8.5px (idle_e 8.5px)
+  idle_n: scale 0.0553, median frame height 11.2px (idle_n 11.2px)
+  crawl_s: scale 0.0553, median frame height 11.0px (idle_s 11.0px)
+  crawl_e: scale 0.0553, median frame height 8.5px (idle_e 8.5px)
+  crawl_n: scale 0.0521, median frame height 11.2px (idle_n 11.2px)
+  attack_s: scale 0.0588, median frame height 10.1px (idle_s 11.0px)
+  attack_e: scale 0.0555, median frame height 8.4px (idle_e 8.5px)
+  attack_n: scale 0.0571, median frame height 10.0px (idle_n 11.2px)
+  hurt_s: scale 0.0601, median frame height 10.4px (idle_s 11.0px)
+  hurt_e: scale 0.0558, median frame height 8.7px (idle_e 8.5px)
+  hurt_n: scale 0.0571, median frame height 10.7px (idle_n 11.2px)
+  => cell 22x13, anchor 11,12, sheet 132x156, 12 rows
