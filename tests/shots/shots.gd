@@ -134,6 +134,8 @@ func _run() -> void:
 		await shot("field-girl-mist")
 		await press(&"scroll")
 		await wait(0.3)
+		await key(KEY_D)
+		await wait(0.1)
 		await shot("scroll-popples")
 		for i in 2:
 			await key(KEY_D)
@@ -215,7 +217,7 @@ func _run() -> void:
 		await shot("v0.3-stage3-accent")
 		await press(&"scroll")
 		await wait(0.3)
-		for i in 3:
+		for i in 4:
 			await key(KEY_D)
 		await wait(0.3)
 		await shot("v0.3-gear-tab")
@@ -385,6 +387,8 @@ func _run() -> void:
 			await wait(0.25)
 		await wait(0.5)
 		await shot("battle-victory")
+	if scenario in ["all", "v04", "board"]:
+		await _board(g)
 	if scenario in ["all", "v04", "hud"]:
 		await _hud(g)
 	if scenario in ["all", "v04", "mounts"]:
@@ -401,6 +405,101 @@ func hero_node() -> Node2D:
 func _hide_wilds() -> void:
 	for e in get_nodes_in_group(&"enemies"):
 		(e as Node2D).global_position += Vector2(0, 2000)
+
+
+func mouse_to(p: Vector2, held := false) -> void:
+	var e := InputEventMouseMotion.new()
+	e.position = p
+	e.global_position = p
+	e.button_mask = MOUSE_BUTTON_MASK_LEFT if held else 0
+	root.push_input(e)
+	await process_frame
+
+
+func mouse_button(p: Vector2, down: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.position = p
+	e.global_position = p
+	e.pressed = down
+	root.push_input(e)
+	await process_frame
+
+
+## Scroll-panel point (UI units) to window pixels.
+func panel_px(p: Vector2) -> Vector2:
+	return (Vector2(36, 18) + p) * 2.0
+
+
+## v0.4a Scroll: Hero card, skills board, drag-and-drop equip, evolve, loadout 2, level-up cards and milestones.
+func _board(g: Node) -> void:
+	g.choose_hero("boy")
+	g.hero_level = 5
+	g.hero_xp = 0
+	g.world_pos = Vector2(1180, 900)
+	g.has_world_pos = true
+	await goto(g.WORLD_SCENE)
+	await wait(0.4)
+	_hide_wilds()
+	var q: StringName = g.equipped[0]
+	g.skill_progress.uses[String(q)] = 18
+	g.skill_progress.uses[String(g.equipped[1])] = 9
+	# level 5 -> 6: learns Rising Cut, Q becomes ready to evolve
+	g.award_hero_xp(g.hero_xp_to_next() + 5)
+	g.get_node("/root/Events").emit_signal("levelups_ready")
+	await wait(0.5)
+	await shot("v0.4a-levelup")
+	await wait(3.3)
+	await press(&"scroll")
+	await wait(0.4)
+	await shot("v0.4a-hero-card")
+	for i in 3:
+		await key(KEY_D)
+	await wait(0.3)
+	await shot("v0.4a-skills-board")
+	# drag the newly learned card (board index 3) onto E
+	var menus: Node = current_scene.get("menus")
+	var from := panel_px(menus.call("_card_rect", 3).get_center())
+	var to := panel_px(menus.call("_slot_rect", 1).get_center())
+	await mouse_to(from)
+	await mouse_button(from, true)
+	for k in 8:
+		await mouse_to(from.lerp(to, (k + 1) / 8.0), true)
+	await wait(0.1)
+	await shot("v0.4a-drag-equip")
+	await mouse_button(to, false)
+	await wait(0.2)
+	await shot("v0.4a-drag-equipped")
+	# keyboard: select Q's card, J evolves it
+	await key(KEY_W)
+	await key(KEY_W)
+	await key(KEY_W)
+	await key(KEY_J)
+	await wait(0.2)
+	await shot("v0.4a-skill-evolved")
+	await key(KEY_2)
+	await wait(0.2)
+	await shot("v0.4a-loadout-2")
+	await key(KEY_1)
+	await key(KEY_ESCAPE)
+	await wait(0.3)
+	# 59 -> 60: Awakening and Final Form
+	g.hero_level = 59
+	g.hero_xp = 0
+	g.award_hero_xp(g.hero_xp_to_next() + 1)
+	g.get_node("/root/Events").emit_signal("levelups_ready")
+	await wait(0.5)
+	await shot("v0.4a-levelup-60")
+	await wait(3.3)
+	await press(&"scroll")
+	await wait(0.3)
+	await key(KEY_A)
+	await key(KEY_A)
+	await key(KEY_A)
+	await wait(0.3)
+	await shot("v0.4a-progression-milestones")
+	await key(KEY_ESCAPE)
+	await wait(0.2)
 
 
 ## v0.4a HUD strip (cooldown sweep, stage pips, evolve-ready pulse, combo callout) and the v6 Popples in the field.

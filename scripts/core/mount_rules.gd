@@ -36,6 +36,15 @@ static func display_name(id: String) -> String:
 	return String(info(id).get("name", id.capitalize()))
 
 
+## Popple dex number (#27 Akarima, #26 Whalesy), 0 when not numbered yet.
+static func num_of(id: String) -> int:
+	return int(info(id).get("number", 0))
+
+
+static func role_text(id: String) -> String:
+	return {"ride": "rides x%.1f", "swim": "swims x%.1f on water", "fly": "glides on stamina, x%.1f"}.get(role(id), "x%.1f") % speed_mult(id, role(id) == "fly")
+
+
 static func role(id: String) -> String:
 	return String(info(id).get("role", "ride"))
 

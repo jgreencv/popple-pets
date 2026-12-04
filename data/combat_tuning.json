@@ -6,36 +6,123 @@
   "steep_from": 60,
   "steep_mult": 1.35,
   "milestones": [
-   {"id": "awakening", "name": "Awakening", "level": 60, "text": "Your class awakens: a second skill system with its own set (data hook: ClassData.awakening_skills)."},
-   {"id": "final_form", "name": "Final Form", "level": 60, "text": "A field-wide finisher with your bonded Popples: it hits every foe on the field."},
-   {"id": "succession", "name": "Succession", "level": 65, "text": "Master your first class instead: its skills reach a final stage (data hook: ClassData.succession_skills)."}
+   {
+    "id": "awakening",
+    "name": "Awakening",
+    "level": 60,
+    "text": "Your class awakens: a second skill set of its own.",
+    "hook": "ClassData.awakening_skills"
+   },
+   {
+    "id": "final_form",
+    "name": "Final Form",
+    "level": 60,
+    "text": "A field-wide finisher with your bonded Popples that hits every foe.",
+    "hook": "none yet"
+   },
+   {
+    "id": "succession",
+    "name": "Succession",
+    "level": 65,
+    "text": "Master your first class: its skills reach a final stage.",
+    "hook": "ClassData.succession_skills"
+   }
   ]
  },
  "combo": {
   "buffer_window": 0.35,
   "note": "Inputs are buffered for buffer_window seconds. A combo matches the newest inputs in order; each step must come within max_gap of the one before.",
   "combos": [
-   {"id": "dash_strike", "name": "Dash Strike", "sequence": ["dodge", "attack"], "max_gap": 0.4, "power": 1.4, "note": "attack straight out of a dodge: a lunging strike"},
-   {"id": "finisher", "name": "Finisher", "sequence": ["attack", "attack", "attack", "skill"], "max_gap": 0.7, "power": 1.5, "note": "three swings then a skill: the skill lands with bonus power"},
-   {"id": "evasive_cast", "name": "Evasive Cast", "sequence": ["dodge", "skill"], "max_gap": 0.45, "power": 1.0, "buff": 1.25, "buff_time": 2.5, "note": "a skill straight after a dodge: +25% damage for 2.5 s"}
+   {
+    "id": "dash_strike",
+    "name": "Dash Strike",
+    "sequence": [
+     "dodge",
+     "attack"
+    ],
+    "max_gap": 0.4,
+    "power": 1.4,
+    "note": "attack straight out of a dodge: a lunging strike"
+   },
+   {
+    "id": "finisher",
+    "name": "Finisher",
+    "sequence": [
+     "attack",
+     "attack",
+     "attack",
+     "skill"
+    ],
+    "max_gap": 0.7,
+    "power": 1.5,
+    "note": "three swings then a skill: the skill lands with bonus power"
+   },
+   {
+    "id": "evasive_cast",
+    "name": "Evasive Cast",
+    "sequence": [
+     "dodge",
+     "skill"
+    ],
+    "max_gap": 0.45,
+    "power": 1.0,
+    "buff": 1.25,
+    "buff_time": 2.5,
+    "note": "a skill straight after a dodge: +25% damage for 2.5 s"
+   }
   ],
-  "charge": {"id": "charged", "name": "Charged Strike", "hold": 0.45, "full": 0.9, "power": 1.6, "power_full": 2.2, "radius": 34, "note": "hold attack: release for a 360 degree strike"}
+  "charge": {
+   "id": "charged",
+   "name": "Charged Strike",
+   "hold": 0.45,
+   "full": 0.9,
+   "power": 1.6,
+   "power_full": 2.2,
+   "radius": 34,
+   "note": "hold attack: release for a 360 degree strike"
+  }
  },
  "feel": {
-  "hit_stop": {"light": 0.04, "heavy": 0.08, "crit": 0.12, "time_scale": 0.05},
-  "shake": {"light": 1.0, "heavy": 2.5, "crit": 3.5, "decay": 18.0},
-  "battle_hit_stop": {"normal": 0.07, "crit": 0.12, "shake_px": 2.0}
+  "hit_stop": {
+   "light": 0.04,
+   "heavy": 0.08,
+   "crit": 0.12,
+   "time_scale": 0.05
+  },
+  "shake": {
+   "light": 1.0,
+   "heavy": 2.5,
+   "crit": 3.5,
+   "decay": 18.0
+  },
+  "battle_hit_stop": {
+   "normal": 0.07,
+   "crit": 0.12,
+   "shake_px": 2.0
+  }
  },
  "crowd": {
   "note": "Packs circle the hero and attack from several sides. Only `tokens` pack members may attack at once.",
-  "pack_size": [3, 4],
+  "pack_size": [
+   3,
+   4
+  ],
   "tokens": 2,
   "orbit_radius": 38,
   "orbit_speed": 1.1,
   "attack_range": 26,
   "token_cooldown": 0.8,
   "level": 4,
-  "zone": {"x": 1500, "y": 900, "r": 140},
-  "species": ["ripplet", "dipdot", "gillbub", "kindlit"]
+  "zone": {
+   "x": 1500,
+   "y": 900,
+   "r": 140
+  },
+  "species": [
+   "ripplet",
+   "dipdot",
+   "gillbub",
+   "kindlit"
+  ]
  }
 }

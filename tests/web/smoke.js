@@ -88,9 +88,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   if (!logs.some((t) => t.includes('[popple] resonance'))) errors.push('no Resonance gained (no "[popple] resonance" log)');
   await shot('resonance');
 
-  // 4. the Scroll's Gear tab (Popples, Bond, Skills, Gear), then the H controls overlay
+  // 4. the Scroll's Gear tab (Hero, Popples, Bond, Skills, Gear), then the H controls overlay
   await press('Tab', 500);
-  await press('KeyD', 150); await press('KeyD', 150); await press('KeyD', 400);
+  await press('KeyD', 150); await press('KeyD', 150); await press('KeyD', 150); await press('KeyD', 400);
   await shot('gear-tab');
   await press('Escape', 400);
   await press('KeyH', 400);

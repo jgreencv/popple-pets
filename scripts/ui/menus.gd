@@ -1,17 +1,18 @@
 class_name GameMenu
 extends CanvasLayer
 ## In-world menus that pause the field: the Popple Scroll (Tab), the bag (I) and the pause menu (Esc).
-## Scroll tabs: Popples, Bond, Skills, Gear, Dojos, Journey (SYSTEMS-v0.1 + the Phaser v4.1 ScrollMenu).
-## Skills (v0.3): the chosen class's Q / E / F skills from data; you can reorder them across the slots.
+## Scroll tabs: Hero, Popples, Bond, Skills, Gear, Dojos, Journey (SYSTEMS-v0.1 + the Phaser v4.1 ScrollMenu).
+## Hero (v0.4a): level, XP, class, race, output, Resonance, stats and the locked level-60+ milestone tiers.
+## Skills (v0.4): a board of skill cards (icon, element, cooldown, power, I-II-III evolution track). Drag a card
+## onto a Q / E / F slot with the mouse or finger; keyboard / pad: W / S pick a card, Q / E / F equip it, J evolves
+## a ready skill, 1 / 2 (pad: left trigger) swap between the two saved loadouts (out of combat only).
 ## Gear (v0.3): the equipped Resonance Gear set, per-element progress, free attuning, and switching to a carried
 ## set by feeding the equipped one into it.
-## Skills: Q / E / F pick a slot, W / S pick a learned skill, J / Space / Enter equips it (Kingdom Hearts-style deck:
-## a short list of slots on the left, the learned pool on the right, details below; structure only, original look).
 ## Keys: A / D change tab, W / S move, J / Space / Enter confirm, K / Esc / Tab close. Mouse and touch: tap.
 
 signal closed
 
-const TABS := ["Popples", "Bond", "Skills", "Gear", "Dojos", "Journey"]
+const TABS := ["Hero", "Popples", "Bond", "Skills", "Gear", "Dojos", "Journey"]
 const GEAR_ELEMENTS := [Elements.Type.WATER, Elements.Type.FIRE, Elements.Type.PLANT, Elements.Type.EARTH, Elements.Type.WIND,
 	Elements.Type.LIGHTNING, Elements.Type.FROST, Elements.Type.LIGHT, Elements.Type.SHADOW]
 const PAPER := Color("f3e2c0")
@@ -34,6 +35,14 @@ var _panel: Control
 var _content: Control
 var _msg := ""
 var _msg_t := 0.0
+## Skills board: mouse hover / drag-and-drop state
+var _hover := -1  ## card index under the mouse
+var _hover_slot := -1
+var _press_pos := Vector2.INF
+var _drag_id: StringName = &""
+var _drag_from := -1  ## slot the drag started on (-1 = a board card)
+var _dragging := false
+var _mouse := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -155,7 +164,7 @@ func _rebuild() -> void:
 						if s == null:
 							continue
 						var partner: bool = sp in ["foxkit", "froggle"]
-						var status := "PARTNER" if partner else ("CONTRACTED" if Game.contracted.has(sp) else ("SEEN" if Game.seen_species.has(sp) else "???"))
+						var status := "Partner" if partner else ("Contracted" if Game.contracted.has(sp) else ("Seen" if Game.seen_species.has(sp) else "???"))
 						var known: bool = Game.seen_species.has(sp) or partner
 						_rows.append({"text": (s.display_name if known else "???"), "sub": "%s   %s   knowledge %d%%" % [status, s.element_names() if known else "?", Game.knowledge.get_k(sp) if not partner else 100],
 							"color": INK if known else INK_SOFT})
@@ -163,18 +172,29 @@ func _rebuild() -> void:
 					for i in Game.party.members.size():
 						var p: Popple = Game.party.members[i]
 						var out := Game.party.is_out(p)
-						_rows.append({"text": "%s  Lv %d  %s" % [p.display_name(), p.level, "OUT" if out else "RESTING"],
+						_rows.append({"text": "%s  Lv %d  %s" % [p.display_name(), p.level, "Out" if out else "Resting"],
 							"sub": "bond %d  %s   HP %d/%d" % [int(p.bond), Contract.mood_of(p.bond), p.hp, p.max_hp()], "bond": p.bond,
 							"act": func() -> void:
 								Game.party.promote(p)
 								_say("%s is out with you." % p.display_name())
 								_rebuild()})
 					for p in Game.party.harvest:
-						_rows.append({"text": "%s  Lv %d  HARVEST" % [p.display_name(), p.level], "color": INK_SOFT})
+						_rows.append({"text": "%s  Lv %d  Harvest" % [p.display_name(), p.level], "color": INK_SOFT})
+					for p in Game.stable:
+						var mid := String(p.species.id)
+						var tag := "  (test)" if Game.test_mounts.has(mid) else ""
+						_rows.append({"text": "%s  Lv %d  Mount%s" % [p.display_name(), p.level, tag],
+							"sub": ("#%d  " % MountRules.num_of(mid) if MountRules.num_of(mid) > 0 else "") + "%s   M summons it" % MountRules.role_text(mid), "color": INK})
+				"Hero":
+					pass
 				"Skills":
-					for s in SkillDB.for_class(Game.hero_class):
-						var sd: SkillData = s
-						_rows.append({"text": sd.display_name, "skill": sd, "act": func() -> void: _equip(sd)})
+					for id in SkillProgress.board(Game.hero_class):
+						var sd := SkillDB.get_skill(id)
+						if sd == null:
+							continue
+						var lv := SkillProgress.learn_level(Game.hero_class, id)
+						_rows.append({"text": sd.display_name, "skill": sd, "locked": lv > Game.hero_level, "learn": lv,
+							"act": func() -> void: _card_confirm(sd)})
 				"Gear":
 					var g := Game.gear
 					_rows.append({"text": "Attune: auto", "gear_auto": true, "act": func() -> void:
@@ -225,13 +245,42 @@ func _after_item(who: String, n: int) -> void:
 	_rebuild()
 
 
-func _equip(sd: SkillData) -> void:
-	var cur := Game.equipped.find(sd.id)
-	if cur >= 0 and cur != slot:
-		Game.equipped[cur] = Game.equipped[slot]
-	Game.equipped[slot] = sd.id
+func _equip(sd: SkillData, to_slot: int = -1) -> void:
+	if to_slot >= 0:
+		slot = to_slot
+	var lv := SkillProgress.learn_level(Game.hero_class, sd.id)
+	if lv > Game.hero_level:
+		_say("%s is learned at Lv %d." % [sd.display_name, lv])
+		return
+	if not Game.equip_skill(slot, sd.id):
+		_say("Skills can only be changed out of combat.")
+		return
 	_say("%s set to %s." % [sd.display_name, ["Q", "E", "F"][slot]])
 	_rebuild()
+
+
+## J / Enter / a second tap on a card: evolve it when ready, otherwise equip it to the selected slot.
+func _card_confirm(sd: SkillData) -> void:
+	if Game.skill_progress.can_evolve(sd.id, Game.hero_level):
+		if Game.evolve_skill(sd.id):
+			_say("%s evolved to %s!" % [sd.display_name, SkillProgress.roman(Game.skill_progress.get_stage(sd.id))])
+		_rebuild()
+		return
+	_equip(sd)
+
+
+func _swap_loadout(i: int) -> void:
+	if i == Game.loadouts.active:
+		return
+	if Game.select_loadout(i):
+		_say("Loadout %d" % (i + 1))
+	else:
+		_say("Loadouts swap out of combat only.")
+	_rebuild()
+
+
+func _skills_tab() -> bool:
+	return mode == "scroll" and TABS[tab] == "Skills"
 
 
 # ---------- input ----------
@@ -240,6 +289,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not is_open() or not (event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion):
 		return
 	if not event.is_pressed() or event.is_echo():
+		return
+	if event is InputEventJoypadMotion and not (_skills_tab() and event.axis == JOY_AXIS_TRIGGER_LEFT):
 		return
 	var handled := true
 	if event.is_action_pressed(&"move_up") or event.is_action_pressed(&"ui_up"):
@@ -250,12 +301,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		_set_tab(tab - 1)
 	elif mode == "scroll" and (event.is_action_pressed(&"move_right") or event.is_action_pressed(&"ui_right")):
 		_set_tab(tab + 1)
-	elif mode == "scroll" and TABS[tab] == "Skills" and event.is_action_pressed(&"skill_1"):
-		slot = 0
-	elif mode == "scroll" and TABS[tab] == "Skills" and event.is_action_pressed(&"skill_2"):
-		slot = 1
-	elif mode == "scroll" and TABS[tab] == "Skills" and event.is_action_pressed(&"skill_3"):
-		slot = 2
+	elif _skills_tab() and (event.is_action_pressed(&"skill_1") or event.is_action_pressed(&"skill_2") or event.is_action_pressed(&"skill_3")):
+		var k := 0 if event.is_action_pressed(&"skill_1") else (1 if event.is_action_pressed(&"skill_2") else 2)
+		if sel < _rows.size():
+			_equip(_rows[sel]["skill"], k)
+		else:
+			slot = k
+	elif _skills_tab() and event is InputEventKey and (event.physical_keycode == KEY_1 or event.physical_keycode == KEY_2):
+		_swap_loadout(0 if event.physical_keycode == KEY_1 else 1)
+	elif _skills_tab() and event is InputEventJoypadMotion and event.axis == JOY_AXIS_TRIGGER_LEFT and event.axis_value > 0.6:
+		_swap_loadout(1 - Game.loadouts.active)
 	elif event.is_action_pressed(&"attack") or event.is_action_pressed(&"confirm"):
 		_activate(sel)
 	elif event.is_action_pressed(&"dodge") or event.is_action_pressed(&"cancel") or event.is_action_pressed(&"scroll") or event.is_action_pressed(&"bag"):
@@ -319,6 +374,8 @@ func _arrow_rect(up: bool) -> Rect2:
 
 
 func _on_panel_input(event: InputEvent) -> void:
+	if _skills_tab() and _skills_pointer(event):
+		return
 	if event is InputEventMouseButton and event.pressed and _is_gear_list():
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_scroll_list(-1)
@@ -362,8 +419,95 @@ func _on_panel_input(event: InputEvent) -> void:
 
 # ---------- layout / drawing ----------
 
+## Skills board pointer input: hover, tap to select, tap again to evolve / equip, drag a card (or a slot) onto
+## a slot. Mouse and touch share the path. Returns true when the event was used.
+func _skills_pointer(event: InputEvent) -> bool:
+	var p := Vector2.INF
+	if event is InputEventMouseMotion or event is InputEventScreenDrag:
+		p = event.position
+		_mouse = p
+		_hover = _card_at(p)
+		_hover_slot = _slot_at(p)
+		if _drag_id != &"" and not _dragging and p.distance_to(_press_pos) > 4.0:
+			_dragging = true
+		_content.queue_redraw()
+		return true
+	var down: bool = (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed) or (event is InputEventScreenTouch and event.pressed)
+	var up: bool = (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed) or (event is InputEventScreenTouch and not event.pressed)
+	if not down and not up:
+		return false
+	p = event.position
+	_mouse = p
+	if down:
+		for i in Loadouts.COUNT:
+			if _chip_rect(i).has_point(p):
+				_swap_loadout(i)
+				return true
+		var ci := _card_at(p)
+		var si := _slot_at(p)
+		if ci >= 0:
+			_press_pos = p
+			_drag_id = (_rows[ci]["skill"] as SkillData).id if not bool(_rows[ci].get("locked", false)) else &""
+			_drag_from = -1
+			if sel == ci and _drag_id == &"":
+				_activate(ci)
+			sel = ci
+			_content.queue_redraw()
+			return true
+		if si >= 0:
+			slot = si
+			_press_pos = p
+			var sd := Game.skill(si)
+			_drag_id = sd.id if sd else &""
+			_drag_from = si
+			_content.queue_redraw()
+			return true
+		return false  # tabs, close button
+	# release
+	var was_drag := _dragging
+	var id := _drag_id
+	var from := _drag_from
+	_dragging = false
+	_drag_id = &""
+	_drag_from = -1
+	if id == &"":
+		return false
+	var target := _slot_at(p)
+	if was_drag:
+		if target >= 0 and target != from:
+			_equip(SkillDB.get_skill(id), target)
+	else:
+		var ci2 := _card_at(p)
+		if ci2 >= 0 and ci2 == sel and _press_pos.distance_to(p) <= 4.0 and event is InputEventMouseButton and event.double_click:
+			_activate(ci2)
+	_content.queue_redraw()
+	return true
+
+
+func _card_at(p: Vector2) -> int:
+	for i in _rows.size():
+		if _card_rect(i).has_point(p):
+			return i
+	return -1
+
+
+func _slot_at(p: Vector2) -> int:
+	for i in 3:
+		if _slot_rect(i).has_point(p):
+			return i
+	return -1
+
+
+func _card_rect(i: int) -> Rect2:
+	return Rect2(142 + (i % 2) * 130, 40 + (i / 2) * 44, 126, 40)
+
+
+func _chip_rect(i: int) -> Rect2:
+	return Rect2(62 + i * 36, 26, 32, 11)
+
+
 func _tab_rect(i: int) -> Rect2:
-	return Rect2(14 + i * 64, 8, 60, 14)
+	return Rect2(10 + i * 56, 8, 54, 14)
 
 
 func _list_origin() -> Vector2:
@@ -394,7 +538,7 @@ func _row_rect(i: int) -> Rect2:
 
 
 func _slot_rect(i: int) -> Rect2:
-	return Rect2(16, 42 + i * 44, 120, 38)
+	return Rect2(10, 40 + i * 44, 124, 40)
 
 
 func _draw_panel() -> void:
@@ -430,7 +574,8 @@ func _draw_content() -> void:
 			c.draw_rect(r, Color(INK, 0.9) if on else Color(INK, 0.08))
 			_text(TABS[i], r.position + Vector2((r.size.x - UITheme.text_width(TABS[i])) / 2.0, 3), PAPER_HI if on else INK)
 		_text("X", Vector2(_panel.size.x - 16, 6), RED)
-		_text("A / D  TAB    W / S  PICK    J  SELECT    K  CLOSE", Vector2(20, _panel.size.y - 20), INK_SOFT)
+		if not _skills_tab() and TABS[tab] != "Hero":
+			_text("A / D  tab    W / S  pick    J  select    K  close", Vector2(20, _panel.size.y - 20), INK_SOFT)
 	else:
 		var title := "Bag" if mode == "bag" else "Paused"
 		if mode == "bag" and _bag_item != "":
@@ -440,6 +585,8 @@ func _draw_content() -> void:
 			_text("Petals %d" % Game.bag.petals, Vector2(260, 28), UITheme.XP, 1, false)
 	if mode == "scroll" and TABS[tab] == "Skills":
 		_draw_skills()
+	elif mode == "scroll" and TABS[tab] == "Hero":
+		_draw_hero()
 	elif mode == "scroll" and TABS[tab] == "Gear":
 		_draw_gear()
 	else:
@@ -582,51 +729,255 @@ func _draw_gear() -> void:
 		_text("to find gear, then feed this one in.", Vector2(o.x, o.y + _rows.size() * _row_h() + 12), INK_SOFT)
 
 
+# ---------- Skills board ----------
+
+func _el_col(sd: SkillData) -> Color:
+	return (Elements.COLORS.get(sd.element, sd.icon_color) as Color)
+
+
+func _key_chip(p: Vector2, k: String, on := true) -> void:
+	var r := Rect2(p, Vector2(10, 10))
+	_content.draw_rect(r, INK if on else Color(INK, 0.25))
+	_content.draw_string(UITheme.font(), Vector2(r.position.x + 5 - UITheme.text_width(k) / 2.0, r.position.y + 8), k, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)
+
+
+## The I - II - III track: boxes filled to the stage; the next box shows use progress; gold when ready.
+func _stage_track(p: Vector2, sd: SkillData, w: float = 54.0) -> void:
+	var c := _content
+	var sp := Game.skill_progress
+	var stage := sp.get_stage(sd.id)
+	var n := SkillProgress.max_stage()
+	var bw := (w - (n - 1) * 3.0) / n
+	var ready := sp.can_evolve(sd.id, Game.hero_level)
+	for k in n:
+		var r := Rect2(p.x + k * (bw + 3.0), p.y, bw, 8)
+		var label := SkillProgress.roman(k + 1)
+		if k < stage:
+			c.draw_rect(r, _el_col(sd).darkened(0.35))
+			c.draw_string(UITheme.font(), Vector2(r.get_center().x - UITheme.text_width(label) / 2.0, r.position.y + 7), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, PAPER_HI)
+		else:
+			c.draw_rect(r, Color(INK, 0.08))
+			if k == stage:
+				c.draw_rect(Rect2(r.position, Vector2(r.size.x * sp.use_progress(sd.id), r.size.y)), Color(UITheme.XP, 0.9) if ready else Color(INK, 0.22))
+			c.draw_rect(r, Color(INK, 0.35), false, 1.0)
+			_content.draw_string(UITheme.ink_font(), Vector2(r.get_center().x - UITheme.text_width(label) / 2.0, r.position.y + 7), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, INK if k == stage else Color(INK, 0.4))
+
+
 func _draw_skills() -> void:
 	var c := _content
-	_text("Equipped", Vector2(16, 30), INK_SOFT)
 	var keys := ["Q", "E", "F"]
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 170.0)
+	# loadout chips
+	_text("Loadout", Vector2(12, 27), INK_SOFT)
+	for i in Loadouts.COUNT:
+		var r := _chip_rect(i)
+		var on := i == Game.loadouts.active
+		c.draw_rect(r, INK if on else Color(INK, 0.08))
+		if r.has_point(_mouse) and not on:
+			c.draw_rect(r, Color(INK, 0.6), false, 1.0)
+		var t := "Set %d" % (i + 1)
+		_text(t, Vector2(r.position.x + (r.size.x - UITheme.text_width(t)) / 2.0, r.position.y + 1), PAPER_HI if on else INK, 1, true)
+	# equipped slots (drop targets)
 	for i in 3:
 		var r := _slot_rect(i)
-		var on := i == slot
-		c.draw_rect(r, Color(INK, 0.9) if on else Color(INK, 0.1))
-		c.draw_rect(Rect2(r.position + Vector2(1, 1), Vector2(r.size.x - 2, 1)), Color(UITheme.LANTERN, 0.8) if on else Color(INK, 0.2))
 		var sd := Game.skill(i)
-		var kc := r.position + Vector2(12, 19)
-		c.draw_circle(kc, 9, Color("2b2a55"))
+		var target := _dragging and _hover_slot == i
+		var on := i == slot
+		c.draw_rect(r, Color(INK, 0.88))
 		if sd:
-			SkillIcon.draw(c, sd.kind, kc, 6.0, sd.icon_color)
-			_text(sd.display_name, r.position + Vector2(26, 8), PAPER_HI if on else INK)
-		_text(keys[i], r.position + Vector2(26, 20), UITheme.GOLD if on else RED)
-	_text("%s skills" % Game.class_name_str(), Vector2(150, 24), INK_SOFT)
+			c.draw_rect(Rect2(r.position, Vector2(3, r.size.y)), _el_col(sd))
+			var ic := r.position + Vector2(20, 20)
+			c.draw_circle(ic, 11, Color("2b2a55"))
+			c.draw_arc(ic, 11, 0, TAU, 24, _el_col(sd), 1.0)
+			SkillIcon.draw(c, sd.kind, ic, 7.0, sd.icon_color)
+			_content.draw_string(UITheme.bold(), r.position + Vector2(36, 12), sd.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, PAPER_HI)
+			var cd := Game.skill_cooldown(sd)
+			_content.draw_string(UITheme.font(), r.position + Vector2(36, 23), "CD %.1fs   Pow %d" % [cd, int(round(sd.power * Game.skill_progress.power_mult(sd.id)))], HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.MUTED)
+			var st := SkillProgress.roman(Game.skill_progress.get_stage(sd.id))
+			_content.draw_string(UITheme.font(), r.position + Vector2(36, 34), "Stage " + st, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)
+		else:
+			_content.draw_string(UITheme.font(), r.position + Vector2(36, 23), "Empty: drag a skill here", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.MUTED)
+		# key badge on the slot's corner
+		var kb := Rect2(r.position + Vector2(r.size.x - 13, 3), Vector2(10, 10))
+		c.draw_rect(kb, UITheme.GOLD if on else Color(UITheme.GOLD, 0.25))
+		c.draw_string(UITheme.bold_ink(), Vector2(kb.position.x + 5 - UITheme.text_width(keys[i], UITheme.bold()) / 2.0, kb.position.y + 8), keys[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 9, INK)
+		if target:
+			c.draw_rect(r.grow(1), UITheme.FOCUS, false, 2.0)
+		elif on:
+			c.draw_rect(r, UITheme.LANTERN, false, 1.0)
+		elif _hover_slot == i:
+			c.draw_rect(r, Color(UITheme.HOVER, 0.6), false, 1.0)
+	# the board
+	_text("%s skills   %d / %d learned" % [Game.class_name_str(), Game.learned_skills().size(), _rows.size()], Vector2(142, 27), INK_SOFT)
 	for i in _rows.size():
-		var sd: SkillData = _rows[i]["skill"]
-		var r := _row_rect(i)
-		var on := i == sel
+		var row: Dictionary = _rows[i]
+		var sd: SkillData = row["skill"]
+		var r := _card_rect(i)
+		var locked := bool(row.get("locked", false))
 		var eq := Game.equipped.find(sd.id)
-		c.draw_rect(r, Color(INK, 0.14) if on else Color(INK, 0.04))
-		if on:
-			_text(">", r.position + Vector2(-8, 6), RED)
-		c.draw_circle(r.position + Vector2(10, 10), 8, Color("2b2a55"))
-		SkillIcon.draw(c, sd.kind, r.position + Vector2(10, 10), 5.5, sd.icon_color)
-		_text(sd.display_name, r.position + Vector2(24, 2), INK)
-		_text("CD %ds   SP %d" % [int(sd.cooldown), sd.sp_cost], r.position + Vector2(24, 11), INK_SOFT)
+		var ready := not locked and Game.skill_progress.can_evolve(sd.id, Game.hero_level)
+		var on := i == sel
+		c.draw_rect(r, Color(INK, 0.16) if eq >= 0 else Color(INK, 0.06))
+		c.draw_rect(Rect2(r.position, Vector2(3, r.size.y)), _el_col(sd) if not locked else Color(INK, 0.2))
+		var ic := r.position + Vector2(15, 14)
+		c.draw_circle(ic, 9, Color("2b2a55") if not locked else Color(INK, 0.25))
+		SkillIcon.draw(c, sd.kind, ic, 6.0, sd.icon_color if not locked else Color(PAPER, 0.5))
+		_content.draw_string(UITheme.bold_ink(), r.position + Vector2(28, 10), sd.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, INK if not locked else INK_SOFT)
+		if locked:
+			_text("Learn at Lv %d" % int(row["learn"]), r.position + Vector2(28, 13), RED)
+			_text(Elements.name_of(sd.element), r.position + Vector2(28, 24), INK_SOFT)
+			# padlock
+			var lp := r.position + Vector2(10, 28)
+			c.draw_arc(lp + Vector2(5, 0), 3, PI, TAU, 8, INK_SOFT, 1.0)
+			c.draw_rect(Rect2(lp + Vector2(1, 0), Vector2(8, 6)), INK_SOFT)
+		else:
+			_text("CD %.1fs  Pow %d" % [Game.skill_cooldown(sd), int(round(sd.power * Game.skill_progress.power_mult(sd.id)))], r.position + Vector2(28, 13), INK_SOFT)
+			_stage_track(r.position + Vector2(28, 27), sd, 56.0)
+			_text(Elements.name_of(sd.element), r.position + Vector2(90, 26), _el_col(sd).darkened(0.45))
 		if eq >= 0:
-			_text(keys[eq], r.position + Vector2(r.size.x - 12, 6), RED)
+			_key_chip(r.position + Vector2(r.size.x - 12, 2), keys[eq])
+		if ready:
+			var t := "Evolve"
+			var w := UITheme.text_width(t) + 6
+			var er := Rect2(r.position + Vector2(r.size.x - w - (14 if eq >= 0 else 2), 2), Vector2(w, 10))
+			c.draw_rect(er, Color(UITheme.XP, 0.55 + 0.45 * pulse))
+			_content.draw_string(UITheme.ink_font(), er.position + Vector2(3, 8), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, INK)
+		if on:
+			c.draw_rect(r.grow(1), RED, false, 1.0)
+			c.draw_rect(Rect2(r.position + Vector2(-1, -1), Vector2(4, 1)), UITheme.FOCUS)
+		elif i == _hover and not _dragging:
+			c.draw_rect(r, Color(INK, 0.55), false, 1.0)
+	# details of the selected card
 	if sel < _rows.size():
 		var sd: SkillData = _rows[sel]["skill"]
-		var box := Rect2(150, 36 + _rows.size() * 22 + 4, 240, 40)
-		c.draw_rect(box, Color(INK, 0.06))
-		var words := sd.description.split(" ")
+		var box := Rect2(142, 174, 256, 36)
+		c.draw_rect(box, Color(INK, 0.07))
+		var y := _wrap(sd.description.left(1).to_upper() + sd.description.substr(1), Vector2(box.position.x + 4, box.position.y + 2), box.size.x - 8, INK, 2)
+		var sp := Game.skill_progress
+		var nr := sp.next_req(sd.id)
 		var line := ""
-		var y := box.position.y + 3
-		for w in words:
-			if UITheme.text_width(line + " " + w) > box.size.x - 10:
-				_text(line, Vector2(box.position.x + 5, y), INK)
-				y += 10
-				line = w
-			else:
-				line = w if line == "" else line + " " + w
-		_text(line, Vector2(box.position.x + 5, y), INK)
-		_text(("Reuses v0.2 " + sd.reuses) if sd.reuses != "" else "Placeholder effect (v0.3)", Vector2(box.position.x + 5, y + 14), INK_SOFT)
-	_text("Q / E / F  SLOT    W / S  SKILL    J  EQUIP", Vector2(16, 178), INK_SOFT)
+		if bool(_rows[sel].get("locked", false)):
+			line = "Learned at hero Lv %d" % int(_rows[sel]["learn"])
+		elif nr.is_empty():
+			line = "Stage III: fully evolved"
+		else:
+			line = "Next %s: %d / %d uses, hero Lv %d   Pow x%.2f  CD x%.2f" % [String(nr["label"]), sp.get_uses(sd.id), int(nr["uses"]), int(nr["level"]), float(nr["power"]), float(nr["cooldown"])]
+		_text(line, Vector2(box.position.x + 4, maxf(y, box.position.y + 22)), RED if sp.can_evolve(sd.id, Game.hero_level) else INK_SOFT)
+	# milestone tiers (locked until 60 / 65)
+	var my := 173.0
+	_text("Beyond the board", Vector2(12, my), INK_SOFT)
+	for m in CombatTuning.milestones():
+		my += 10
+		var open := Game.hero_level >= int(m["level"])
+		_tier_lock(Vector2(13, my + 1), open)
+		_text("%s  Lv %d" % [String(m["name"]), int(m["level"])], Vector2(24, my), INK if open else Color(INK, 0.45))
+	_text("Drag a card to a slot    Q E F  equip    J  evolve    1 / 2  loadout    A / D  tab", Vector2(12, _panel.size.y - 20), INK_SOFT)
+	# the dragged card follows the pointer
+	if _dragging and _drag_id != &"":
+		var dsd := SkillDB.get_skill(_drag_id)
+		if dsd:
+			var gr := Rect2(_mouse - Vector2(40, 8), Vector2(84, 16))
+			c.draw_rect(gr, Color(UITheme.INK, 0.85))
+			c.draw_rect(gr, UITheme.FOCUS, false, 1.0)
+			SkillIcon.draw(c, dsd.kind, gr.position + Vector2(8, 8), 5.0, dsd.icon_color)
+			c.draw_string(UITheme.font(), gr.position + Vector2(17, 12), dsd.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER)
+
+
+func _tier_lock(p: Vector2, open: bool) -> void:
+	var col := RED if open else Color(INK, 0.45)
+	_content.draw_arc(p + Vector2(4, 1), 2.5, PI, TAU if not open else PI * 1.6, 8, col, 1.0)
+	_content.draw_rect(Rect2(p + Vector2(1, 1), Vector2(6, 5)), col)
+
+
+# ---------- Hero card ----------
+
+func _draw_hero() -> void:
+	var c := _content
+	var card := Rect2(12, 28, 186, 182)
+	c.draw_rect(card, Color(INK, 0.88))
+	c.draw_rect(Rect2(card.position, Vector2(card.size.x, 2)), UITheme.LANTERN)
+	var x := card.position.x + 8
+	c.draw_string(UITheme.bold(), Vector2(x, card.position.y + 20), Game.hero_name(), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UITheme.GOLD)
+	c.draw_string(UITheme.font(), Vector2(x, card.position.y + 32), "%s %s" % [Game.race_name(), Game.class_name_str()], HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER)
+	var cap := CombatTuning.hero_cap()
+	var lv := "Lv %d" % Game.hero_level
+	c.draw_string(UITheme.bold(), Vector2(card.end.x - 8 - UITheme.text_width(lv, UITheme.bold(), 18), card.position.y + 20), lv, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UITheme.PAPER)
+	c.draw_string(UITheme.font(), Vector2(card.end.x - 8 - UITheme.text_width("of %d" % cap), card.position.y + 32), "of %d" % cap, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.MUTED)
+	# XP bar
+	var need := Game.hero_xp_to_next()
+	var at_cap := Game.hero_level >= cap
+	var bar := Rect2(x, card.position.y + 40, card.size.x - 16, 6)
+	c.draw_rect(bar, Color("2b2440"))
+	c.draw_rect(Rect2(bar.position, Vector2(bar.size.x * (1.0 if at_cap else float(Game.hero_xp) / maxf(1, need)), bar.size.y)), UITheme.XP)
+	c.draw_rect(Rect2(bar.position, Vector2(bar.size.x * (1.0 if at_cap else float(Game.hero_xp) / maxf(1, need)), 1)), UITheme.XP.lightened(0.4))
+	var xt := "Max level" if at_cap else "XP %d / %d" % [Game.hero_xp, need]
+	c.draw_string(UITheme.font(), Vector2(x, bar.end.y + 10), xt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.XP)
+	if Game.hero_level >= int(CombatTuning.section("hero_level").get("steep_from", 60)) and not at_cap:
+		c.draw_string(UITheme.font(), Vector2(bar.end.x - UITheme.text_width("steep climb"), bar.end.y + 10), "steep climb", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.FOE)
+	# output + resonance
+	var y := bar.end.y + 24
+	var out := Game.hero_output()
+	c.draw_string(UITheme.font(), Vector2(x, y), "Output", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.MUTED)
+	c.draw_string(UITheme.bold(), Vector2(x + 56, y), "%d%%" % int(round(out * 100.0)), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.FOE if out < 1.0 else UITheme.HP)
+	y += 12
+	c.draw_string(UITheme.font(), Vector2(x, y), "Resonance", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.MUTED)
+	var g := Game.gear
+	if g and g.active_element() != GearSet.AUTO:
+		var el := g.active_element()
+		var st := g.stage(el)
+		var col: Color = Elements.COLORS[el]
+		c.draw_string(UITheme.bold(), Vector2(x + 56, y), "%s  stage %d" % [Elements.name_of(el), st], HORIZONTAL_ALIGNMENT_LEFT, -1, 9, col)
+		for k in 3:
+			c.draw_rect(Rect2(x + 150 + k * 7, y - 6, 5, 5), col if st > k else Color(col, 0.2))
+	else:
+		c.draw_string(UITheme.font(), Vector2(x + 56, y), "not attuned yet", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER)
+	y += 12
+	c.draw_string(UITheme.font(), Vector2(x, y), "Gear", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.MUTED)
+	c.draw_string(UITheme.font(), Vector2(x + 56, y), g.display_name if g else "-", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER)
+	# stats
+	y += 16
+	var s := Game.hero_stats()
+	var names := ["HP", "Pow", "Grd", "Spr", "Spd"]
+	var vals := [s.hp, s.pwr, s.grd, s.spr, s.spd]
+	for k in 5:
+		var cx := x + k * 34
+		c.draw_rect(Rect2(cx, y - 8, 31, 24), Color(UITheme.PANEL, 0.8))
+		c.draw_string(UITheme.font(), Vector2(cx + 16 - UITheme.text_width(names[k]) / 2.0, y + 1), names[k], HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.MUTED)
+		var v := str(vals[k])
+		c.draw_string(UITheme.bold(), Vector2(cx + 16 - UITheme.text_width(v, UITheme.bold()) / 2.0, y + 12), v, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER)
+	y += 30
+	var nxt := ""
+	for e in SkillProgress.learn_list(Game.hero_class):
+		if int(e["level"]) > Game.hero_level:
+			var sd := SkillDB.get_skill(e["skill"])
+			nxt = "Next skill: %s at Lv %d" % [sd.display_name if sd else String(e["skill"]), int(e["level"])]
+			break
+	c.draw_string(UITheme.font(), Vector2(x, y), nxt if nxt != "" else "Every class skill learned", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)
+	# right: the road to 70 and the milestone tiers
+	var rx := 208.0
+	_text("The road to Lv %d" % cap, Vector2(rx, 27), INK_SOFT)
+	var track := Rect2(rx + 2, 44, 186, 6)
+	c.draw_rect(track, Color(INK, 0.12))
+	var steep := int(CombatTuning.section("hero_level").get("steep_from", 60))
+	var sx := track.position.x + track.size.x * float(steep - 1) / float(cap - 1)
+	c.draw_rect(Rect2(sx, track.position.y, track.end.x - sx, track.size.y), Color(RED, 0.18))
+	c.draw_rect(Rect2(track.position, Vector2(track.size.x * float(Game.hero_level - 1) / float(cap - 1), track.size.y)), Color(UITheme.XP).darkened(0.15))
+	c.draw_rect(track, INK, false, 1.0)
+	for lvl in [1, 20, 40, 60, 70]:
+		var tx := track.position.x + track.size.x * float(lvl - 1) / float(cap - 1)
+		c.draw_rect(Rect2(tx, track.end.y, 1, 3), INK)
+		_text(str(lvl), Vector2(tx - UITheme.text_width(str(lvl)) / 2.0, track.end.y + 2), INK_SOFT)
+	_text("steep", Vector2(sx + 2, track.position.y - 10), RED)
+	var ty := 70.0
+	for m in CombatTuning.milestones():
+		var open := Game.hero_level >= int(m["level"])
+		var r := Rect2(rx, ty, 190, 42)
+		c.draw_rect(r, Color(INK, 0.1) if not open else Color(UITheme.XP, 0.35))
+		c.draw_rect(Rect2(r.position, Vector2(3, r.size.y)), RED if open else Color(INK, 0.3))
+		_tier_lock(r.position + Vector2(8, 4), open)
+		_content.draw_string(UITheme.bold_ink(), r.position + Vector2(20, 10), String(m["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, INK if open else Color(INK, 0.6))
+		var tag := "Reached: coming soon" if open else "Lv %d  (%d to go)" % [int(m["level"]), int(m["level"]) - Game.hero_level]
+		_text(tag, Vector2(r.end.x - 4 - UITheme.text_width(tag), r.position.y + 2), RED if open else INK_SOFT)
+		_wrap(String(m["text"]), r.position + Vector2(8, 14), r.size.x - 12, INK_SOFT if not open else INK, 2)
+		ty += 46
+	_text("A / D  tab    K  close", Vector2(20, _panel.size.y - 20), INK_SOFT)

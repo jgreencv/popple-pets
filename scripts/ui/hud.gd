@@ -178,7 +178,11 @@ func _process(delta: float) -> void:
 		_card.modulate.a = 0.0
 		_card.scale = Vector2(1, 1)
 		create_tween().tween_property(_card, "modulate:a", 1.0, 0.15)
-		_card_t = 2.6
+		_card_t = 3.2
+		(func() -> void:
+			if is_instance_valid(_card):
+				_card.reset_size()
+				_card.position.x = roundf((480 - _card.size.x) / 2.0)).call_deferred()
 		_refresh_party()
 	if _card != null:
 		_card_t -= delta

@@ -1,6 +1,7 @@
 class_name LevelUpCard
 extends PanelContainer
-## "LEVEL UP!" card: name, Lv from > to, stat gains, with a gold flash and sparkles.
+## "Level up!" card: name, Lv from > to, stat gains, then (v0.4) new skills learned, skills ready to evolve and
+## level milestones reached, with a gold flash and sparkles.
 ## Used by the field HUD (after a wild Popple goes down) and the dojo victory card.
 
 var entry: Dictionary
@@ -27,6 +28,7 @@ func _ready() -> void:
 	v.add_child(nm)
 	var grid := GridContainer.new()
 	grid.columns = 5
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	grid.add_theme_constant_override("h_separation", 8)
 	v.add_child(grid)
 	var gains: Dictionary = entry["gains"]
@@ -40,6 +42,26 @@ func _ready() -> void:
 		b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cell.add_child(b)
 		grid.add_child(cell)
+	var extra := [
+		["New skill", entry.get("unlocks", []), UITheme.GOLD],
+		["Can evolve", entry.get("evo_ready", []), UITheme.XP],
+		["Milestone", entry.get("milestones", []), UITheme.LANTERN],
+	]
+	for e in extra:
+		var names: Array = e[1]
+		if names.is_empty():
+			continue
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 6)
+		h.alignment = BoxContainer.ALIGNMENT_CENTER
+		var tag := UITheme.label(String(e[0]), UITheme.MUTED)
+		h.add_child(tag)
+		h.add_child(UITheme.label(", ".join(PackedStringArray(names.map(func(x: Variant) -> String: return String(x)))), e[2], 1, true))
+		v.add_child(h)
+	if not (entry.get("evo_ready", []) as Array).is_empty() or not (entry.get("unlocks", []) as Array).is_empty():
+		var hint := UITheme.label("Scroll > Skills", UITheme.MUTED)
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(hint)
 
 
 func _process(delta: float) -> void:

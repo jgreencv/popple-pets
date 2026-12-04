@@ -59,7 +59,7 @@ func _draw_rings() -> void:
 		var cd := hero.skill_cd[i]
 		SkillIcon.draw(_rings, sd.kind, c, 7.0, sd.icon_color if cd <= 0.0 else Color(sd.icon_color, 0.35))
 		if cd > 0.0:
-			var frac := 1.0 - cd / maxf(0.01, sd.cooldown)
+			var frac := 1.0 - cd / maxf(0.01, Game.skill_cooldown(sd))
 			_rings.draw_arc(c, 12.0, -PI / 2.0, -PI / 2.0 + TAU * frac, 24, UITheme.PAPER, 2.0)
 		else:
 			_rings.draw_arc(c, 12.0, 0, TAU, 24, Color(sd.icon_color, 0.9), 1.0)
