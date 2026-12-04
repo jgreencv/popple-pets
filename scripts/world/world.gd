@@ -27,6 +27,8 @@ var _pack: Array = []
 var _pack_cd := 0.0
 var _shake := 0.0
 var _cam: Camera2D
+## Review fix (v0.5): the last walkable spot the hero stood on unmounted, so a save while riding lands on ground.
+var last_ground := Vector2.INF
 
 @onready var actors: Node2D = $Actors
 
@@ -61,6 +63,7 @@ func _ready() -> void:
 	carry.position = Vector2(0, -16)
 	hero.add_child(carry)
 	trail.reset(spawn)
+	last_ground = spawn
 	_spawn_companions(spawn)
 	for m in $WildSpawns.get_children():
 		_spawn_wild(m.get_meta(&"species", &"ripplet"), (m as Marker2D).position)
@@ -168,6 +171,8 @@ func _setup_exploration(size: Vector2) -> void:
 func _physics_process(delta: float) -> void:
 	_t += delta
 	trail.push(hero.global_position)
+	if not hero.is_mounted() and not hero.is_hopping() and MountRules.is_ground(terrain_at(hero.global_position)):
+		last_ground = hero.global_position
 	Game.tick_bond(delta)
 	Game.exploration.visit(hero.global_position.x, hero.global_position.y)
 	if not hero.input_locked:
@@ -293,7 +298,7 @@ func save_snapshot() -> void:
 	if hero == null:
 		return
 	if not Game.returning_from_battle:
-		Game.world_pos = hero.global_position
+		Game.world_pos = MountRules.save_position(hero.is_mounted() or hero.is_hopping(), hero.global_position, last_ground)
 	Game.has_world_pos = true
 	Game.hero_hp = hero.hp
 

@@ -20,6 +20,7 @@ boot_splash/show_image=false
 [autoload]
 
 Events="*res://scripts/autoload/events.gd"
+Layout="*res://scripts/autoload/layout.gd"
 Game="*res://scripts/autoload/game_state.gd"
 Help="*res://scripts/ui/controls_overlay.gd"
 
@@ -32,6 +33,7 @@ window/size/window_height_override=1080
 window/stretch/mode="canvas_items"
 window/stretch/scale=2.0
 window/stretch/scale_mode="integer"
+window/handheld/orientation=6
 
 [gui]
 

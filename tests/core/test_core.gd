@@ -70,6 +70,7 @@ func _init() -> void:
 	_v03_tests(db)
 	_v04_tests(db)
 	_v04b_tests(db)
+	_v05_tests()
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
 
@@ -493,3 +494,35 @@ func _v04b_tests(db: SpeciesDB) -> void:
 
 func _ids(a: Array) -> Array:
 	return a.map(func(x: Variant) -> String: return String(x))
+
+
+## v0.5 mobile: layout-mode selection, UI sizes per mode, safe-area insets, the orientation option; review fix:
+## a save while mounted keeps the last walkable ground.
+func _v05_tests() -> void:
+	print("v0.5 mobile layout")
+	var L: GDScript = load("res://scripts/autoload/layout.gd")
+	check(L.pick_mode(Vector2(1920, 1080)) == "landscape", "desktop 1920x1080 is landscape")
+	check(L.pick_mode(Vector2(1170, 2532)) == "portrait", "iPhone 13 portrait (1170x2532) is portrait")
+	check(L.pick_mode(Vector2(2532, 1170), "portrait") == "landscape", "turned sideways flips to landscape")
+	check(L.pick_mode(Vector2(1000, 1020), "portrait") == "portrait" and L.pick_mode(Vector2(1000, 1020), "landscape") == "landscape", "near square keeps the current mode")
+	check(L.pick_mode(Vector2.ZERO, "portrait") == "portrait", "a zero window keeps the mode")
+	check(L.base_for("portrait") == Vector2i(540, 960) and L.base_for("landscape") == Vector2i(960, 540), "bases 540x960 / 960x540")
+	check(L.ui_size_for(Vector2(1920, 1080), "landscape", true) == Vector2(480, 270), "desktop landscape stays 480x270 UI units")
+	check(L.ui_size_for(Vector2(540, 960), "portrait", true) == Vector2(270, 480), "540x960 window: 270x480 UI units")
+	var ip: Vector2 = L.ui_size_for(Vector2(1170, 2532), "portrait", false)
+	check(ip.x == 270 and ip.y >= 580, "tall phone portrait: 270 wide, taller than 480 (got %s)" % ip)
+	var tab: Vector2 = L.ui_size_for(Vector2(1536, 2048), "portrait", false)
+	check(tab.x > 270 and tab.y == 480, "4:3 tablet portrait widens instead (got %s)" % tab)
+	check(L.ui_size_for(Vector2(2532, 1170), "landscape", false) == Vector2(480, 270), "phone landscape keeps 480x270 (letterboxed)")
+	var ins: Rect2 = L.insets_for(Vector2(1170, 2532), Rect2(0, 141, 1170, 2532 - 141 - 102), Vector2(270, 584))
+	check(ins.position.y == 33 and ins.size.y == 24 and ins.position.x == 0, "notch + home bar insets in UI units (got %s)" % ins)
+	check(L.insets_for(Vector2(100, 100), Rect2(), Vector2(50, 50)) == Rect2(), "no safe area: no insets")
+	check(L.next_orientation("auto") == "portrait" and L.next_orientation("portrait") == "landscape" and L.next_orientation("landscape") == "auto", "orientation option cycles")
+	check(L.TARGET_BIG * 2.0 >= 88.0, "ATK target is at least 88 px at the 2x base")
+	# review fix: saving while mounted
+	var water := Vector2(900, 300)
+	var shore := Vector2(880, 340)
+	check(MountRules.save_position(true, water, shore) == shore, "mounted save keeps the last walkable ground")
+	check(MountRules.save_position(false, water, shore) == water, "on foot the save keeps where the hero stands")
+	check(MountRules.save_position(true, water, Vector2.INF) == water, "no known ground: the current spot")
+	check(MountRules.is_ground("land") and MountRules.is_ground("bridge") and not MountRules.is_ground("water"), "land and bridges are ground, water is not")

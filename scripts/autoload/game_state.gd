@@ -729,14 +729,10 @@ func load_game() -> bool:
 
 # ---------- platform helpers ----------
 
-## True when running in a browser and the URL has ?touch=1, or on a touchscreen device.
+## True when the touch UI should show (see Layout: touch seen, a mobile device or browser, or ?touch=1;
+## a physical key press hides it again on desktop).
 func wants_touch() -> bool:
-	if DisplayServer.is_touchscreen_available():
-		return true
-	if OS.has_feature("web"):
-		var q: Variant = JavaScriptBridge.eval("window.location.search", true)
-		return q != null and String(q).contains("touch=1")
-	return false
+	return Layout.touch_ui
 
 
 ## URL query helper for web smoke tests (e.g. ?hero=girl&scene=battle).

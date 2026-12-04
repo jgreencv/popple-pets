@@ -32,6 +32,20 @@ static func num(key: String, fallback: float) -> float:
 	return float(data().get(key, fallback))
 
 
+## Where a save puts the hero (review fix, v0.5): mounted (swimming on Whalesy, gliding, or mid-hop) the hero stands
+## over water or props, so the save keeps the last walkable ground the hero stood on instead. `last_ground` is
+## Vector2.INF when none is known yet (then the current spot is the best there is).
+static func save_position(mounted: bool, pos: Vector2, last_ground: Vector2) -> Vector2:
+	if mounted and last_ground != Vector2.INF:
+		return last_ground
+	return pos
+
+
+## True when a terrain kind (World.terrain_at) is safe ground to stand on unmounted.
+static func is_ground(terrain: String) -> bool:
+	return terrain == "land" or terrain == "bridge"
+
+
 static func display_name(id: String) -> String:
 	return String(info(id).get("name", id.capitalize()))
 

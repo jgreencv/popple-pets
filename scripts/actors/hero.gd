@@ -1437,6 +1437,11 @@ func is_mounted() -> bool:
 	return mount_id != ""
 
 
+## True during the 0.3 s sideways hop off a mount (the hero is still over the mount's spot).
+func is_hopping() -> bool:
+	return _hop
+
+
 # ---------- damage ----------
 
 func hurt(amount: int, from: Vector2) -> void:
