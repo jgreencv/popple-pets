@@ -54,6 +54,8 @@ func _ready() -> void:
 	_box.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_box.mouse_filter = Control.MOUSE_FILTER_STOP
 	_box.visible = false
+	Layout.changed.connect(func(_m: String) -> void: Layout.fit_landscape(self))
+	Layout.fit_landscape.call_deferred(self)
 	_box.draw.connect(_draw_box)
 	_box.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed:

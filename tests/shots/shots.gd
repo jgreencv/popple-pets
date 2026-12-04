@@ -863,6 +863,13 @@ func _mobile(g: Node, part: String) -> void:
 		for id in [&"ripplet", &"dipdot"]:
 			if g.db.has(id):
 				g.party.add(Popple.create(g.db.get_species(id), 5))
+		await goto(g.ENTRANCE_SCENE)
+		await wait(2.5)
+		await shot("mobile-portrait-entrance-talk")
+		await wait(3.0)
+		await key(KEY_SPACE)
+		await wait(0.5)
+		await shot("mobile-portrait-entrance-pick")
 		await goto(g.BATTLE_SCENE)
 		var b: Node = current_scene
 		for i in 160:

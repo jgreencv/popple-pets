@@ -73,8 +73,30 @@ func _ready() -> void:
 	_pick.draw.connect(_draw_pick)
 	_pick.gui_input.connect(_on_pick_input)
 	root.add_child(_pick)
+	# v0.5: no portrait layout here yet; in portrait the 480x270 scene is scaled to the width (letterboxed)
+	var cam := Camera2D.new()
+	cam.position = Vector2(240, 135)
+	add_child(cam)
+	cam.make_current()
+	_fit(cam)
+	Layout.changed.connect(func(_m: String) -> void: _fit(cam))
 	for i in Game.party.members.size():
 		_picked.append(i < PICK_MAX)
+
+
+## v0.5 portrait: the hall is zoomed to the screen width; the dialogue box spans the width at the bottom and the
+## Popple pick (200 wide) is centred at full size, so the text stays readable.
+func _fit(cam: Camera2D) -> void:
+	var vs := Layout.size()
+	var fit_ui := CanvasLayer.new()  # only used to compute the zoom; the UI itself is not scaled
+	Layout.fit_landscape(fit_ui, cam)
+	fit_ui.free()
+	_skip.position = Vector2(vs.x - 6 - UITheme.text_width(_skip.text), 4)
+	_pick.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_pick.size = Vector2(480, 270)
+	_pick.position = ((vs - Vector2(480, 270)) / 2.0).round()
+	_box.queue_redraw()
+	_pick.queue_redraw()
 
 
 func _actor(sheet: Variant, pos: Vector2, bases: Array, d: String) -> AnimatedSprite2D:
@@ -223,7 +245,7 @@ func _draw_pick() -> void:
 	var f := UITheme.font()
 	var n := _picked.size()
 	var h := 54 + (n + 2) * 22 + 10
-	c.draw_rect(Rect2(0, 0, 480, 270), Color(UITheme.INK, 0.45))
+	c.draw_rect(Rect2(-600, -600, 1680, 1470), Color(UITheme.INK, 0.45))
 	c.draw_style_box(UITheme.card(UITheme.LANTERN, 0.96), Rect2(128, 18, 224, h - 10))
 	c.draw_string(f, Vector2(140, 34), "WHO FIGHTS BESIDE YOU?", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)
 	c.draw_string(f, Vector2(140, 46), "PICK UP TO %d   (%d / %d)" % [PICK_MAX, _count(), mini(PICK_MAX, n)], HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.MUTED)
@@ -302,17 +324,21 @@ func _draw_box() -> void:
 		return
 	var c := _box
 	var f := UITheme.font()
-	c.draw_style_box(UITheme.card(UITheme.LANTERN, 0.94), Rect2(12, 204, 456, 58))
-	c.draw_rect(Rect2(20, 196, 70, 12), Color("1a1220", 0.95))
-	c.draw_rect(Rect2(20, 196, 70, 12), Color(UITheme.LANTERN, 0.8), false, 1.0)
+	var vs := Layout.size()
+	var port := Layout.is_portrait()
+	var by := vs.y - (100.0 if port else 66.0)  # box top (204 on 480x270)
+	var bh := 82.0 if port else 58.0
+	c.draw_style_box(UITheme.card(UITheme.LANTERN, 0.94), Rect2(12, by, vs.x - 24, bh))
+	c.draw_rect(Rect2(20, by - 8, 70, 12), Color("1a1220", 0.95))
+	c.draw_rect(Rect2(20, by - 8, 70, 12), Color(UITheme.LANTERN, 0.8), false, 1.0)
 	var who: String = ENTRANCE_LINES[_line][0]
-	c.draw_string(f, Vector2(26, 206), who, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD if who == "KAITO" else Color("bfe8ff"))
-	var lines := _wrap(String(ENTRANCE_LINES[_line][1]), 432)
+	c.draw_string(f, Vector2(26, by + 2), who, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD if who == "KAITO" else Color("bfe8ff"))
+	var lines := _wrap(String(ENTRANCE_LINES[_line][1]), int(vs.x - 48))
 	var left := int(_shown)
 	for j in lines.size():
 		var s := lines[j].substr(0, maxi(0, left))
 		left -= lines[j].length()
-		c.draw_string(f, Vector2(24, 222 + j * 12), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER)
+		c.draw_string(f, Vector2(24, by + 18 + j * 12), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER)
 
 
 # ---------- the hall, painted in code at 1:1 ----------

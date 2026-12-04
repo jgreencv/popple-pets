@@ -37,6 +37,8 @@ func _ready() -> void:
 func open(w: WildPopple) -> void:
 	_w = w
 	_open = true
+	# v0.5: centred on the visible rect (portrait is 270 wide, so the 260 card nearly fills it)
+	_panel.position = Vector2(roundf((Layout.size().x - 260.0) / 2.0), Layout.safe().position.y + (90.0 if Layout.is_portrait() else 52.0))
 	_busy = false
 	var nm := w.popple.display_name() if w.popple else String(w.species_id).capitalize()
 	var sp: PoppleSpecies = w.popple.species if w.popple else Game.db.get_species(w.species_id)

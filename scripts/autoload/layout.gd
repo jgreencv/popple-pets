@@ -115,6 +115,26 @@ func safe() -> Rect2:
 	return Rect2(ins.position, s - ins.position - ins.size)
 
 
+## Fallback for screens without a portrait layout (dojo entrance cutscene, the H controls overlay): in portrait
+## the 480x270 design is scaled down to the screen width and centred vertically (letterboxed); in landscape the
+## layer is reset. `cam` (optional) gets the matching zoom for a world drawn at 0..480 x 0..270.
+func fit_landscape(layer: CanvasLayer, cam: Camera2D = null) -> void:
+	var vs := size()
+	if is_portrait():
+		var z := vs.x / 480.0
+		layer.transform = Transform2D(0.0, Vector2(z, z), 0.0, Vector2(0, roundf((vs.y - 270.0 * z) / 2.0)))
+		if cam:
+			cam.zoom = Vector2(z, z)
+			cam.position = Vector2(240, 135)
+			cam.enabled = true
+			cam.make_current()
+	else:
+		layer.transform = Transform2D.IDENTITY
+		if cam:
+			cam.zoom = Vector2.ONE
+			cam.position = Vector2(240, 135)
+
+
 func set_force_mode(m: String) -> void:
 	force_mode = m
 	_on_size_changed()
