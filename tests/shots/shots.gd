@@ -525,6 +525,10 @@ func _hud(g: Node) -> void:
 	current_scene.get_node("/root/Events").emit_signal("combo", "finisher", "Finisher")
 	await wait(0.15)
 	await shot("v0.4a-hud")
+	await key(KEY_H)
+	await wait(0.2)
+	await shot("v0.4a-controls")
+	await key(KEY_H)
 
 
 ## v0.4 mounts: Akarima on land, Whalesy in the bay and the town canal, Kazetsuru from the launch tile, the wheel.

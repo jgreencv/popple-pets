@@ -14,7 +14,15 @@ const FIELD := [
 	["Popple Scroll", ["scroll"]],
 	["Bag", ["bag"]],
 	["Pause menu (save / load)", ["pause"]],
-	["This help", ["help"]],
+	["Mount / get off (by spot)", ["mount"]],
+	["Mount wheel", "hold M"],
+	["Kazetsuru take off / land", "Space"],
+]
+const COMBOS := [
+	["Dash Strike", "dodge > attack"],
+	["Finisher (skill +50%)", "attack x3 > skill"],
+	["Evasive Cast (+25%)", "dodge > skill"],
+	["Charged Strike (360)", "hold attack"],
 ]
 const BATTLE := [
 	["Pick an action", "1-6 or click"],
@@ -28,7 +36,10 @@ const MENUS := [
 	["Change tabs", "A / D"],
 	["Move", "W / S"],
 	["Confirm / close", "J or Space / K or Esc"],
-	["Skills tab: slot", "Q / E / F"],
+	["Skills: equip a card", "drag or Q / E / F"],
+	["Skills: evolve", "J"],
+	["Skills: loadout 1 / 2", "1 / 2 or LT"],
+	["Crowd pack (dev)", "F3"],
 ]
 
 var _box: Control
@@ -77,7 +88,9 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()  # the game underneath gets nothing while help is up
 
 
-static func field_keys(actions: Array) -> String:
+static func field_keys(actions: Variant) -> String:
+	if actions is String:
+		return actions
 	if actions.size() == 4:
 		return "WASD / arrows"
 	var parts: PackedStringArray = []
@@ -98,32 +111,37 @@ func _draw_box() -> void:
 	_box.draw_rect(r, Color(UITheme.PANEL, 0.97))
 	_box.draw_rect(r, UITheme.GOLD, false, 1.0)
 	_box.draw_rect(r.grow(-3), UITheme.EDGE, false, 1.0)
-	var title := "CONTROLS"
+	var title := "Controls"
 	_box.draw_string(f, Vector2((vs.x - UITheme.text_width(title) * 2) / 2.0, r.position.y + 20), title, HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FONT_BIG, UITheme.GOLD)
 	var lx := r.position.x + 14
 	var rx := r.position.x + r.size.x / 2.0 + 8
 	var colw := r.size.x / 2.0 - 22
 	var y := r.position.y + 38
-	_box.draw_string(f, Vector2(lx, y), "FIELD", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.LANTERN)
+	_box.draw_string(UITheme.bold(), Vector2(lx, y), "Field", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.LANTERN)
 	y += 12
 	for row in FIELD:
 		y = _row(f, lx, y, colw, row[0], field_keys(row[1]))
+	y += 6
+	_box.draw_string(UITheme.bold(), Vector2(lx, y), "Combos", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.LANTERN)
+	y += 12
+	for row in COMBOS:
+		y = _row(f, lx, y, colw, row[0], row[1])
 	var ry := r.position.y + 38
-	_box.draw_string(f, Vector2(rx, ry), "BATTLE", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.LANTERN)
+	_box.draw_string(UITheme.bold(), Vector2(rx, ry), "Battle", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.LANTERN)
 	ry += 12
 	for row in BATTLE:
 		ry = _row(f, rx, ry, colw, row[0], row[1])
 	ry += 6
-	_box.draw_string(f, Vector2(rx, ry), "MENUS", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.LANTERN)
+	_box.draw_string(UITheme.bold(), Vector2(rx, ry), "Menus", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.LANTERN)
 	ry += 12
 	for row in MENUS:
 		ry = _row(f, rx, ry, colw, row[0], row[1])
-	var foot := "H / ESC / K  CLOSE      GAMEPAD: START > CONTROLS"
-	_box.draw_string(f, Vector2((vs.x - UITheme.text_width(foot)) / 2.0, r.end.y - 8), foot, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.MUTED)
+	var foot := "H / Esc / K  close    Pad: Start > Controls"
+	_box.draw_string(f, Vector2(r.end.x - 14 - UITheme.text_width(foot), r.end.y - 8), foot, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.MUTED)
 
 
 func _row(f: Font, x: float, y: float, w: float, what: String, keys: String) -> float:
 	_box.draw_string(f, Vector2(x, y), what, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER)
 	var kw := UITheme.text_width(keys)
 	_box.draw_string(f, Vector2(x + w - kw, y), keys, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)
-	return y + 11.0
+	return y + 10.0

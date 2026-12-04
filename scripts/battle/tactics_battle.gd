@@ -231,7 +231,7 @@ func _build_ui() -> void:
 	_tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tip.draw.connect(_draw_tip)
 	_uiroot.add_child(_tip)
-	var help := UITheme.label("1-6  ACTION\nCLICK TARGET\nBLUE = MOVE\nESC  BACK\nF2   AUTO", UITheme.MUTED)
+	var help := UITheme.label("1-6  action\nclick  target\nblue = move\nEsc  back\nF2   auto", UITheme.MUTED)
 	help.position = Vector2(PANEL_X + 2, 196)
 	help.modulate.a = 0.8
 	_uiroot.add_child(help)
@@ -343,7 +343,7 @@ func _draw_panel() -> void:
 	if UITheme.text_width(nm) > 44:
 		nm = nm.split(" ")[-1] if nm.contains(" ") else nm.substr(0, 7)
 	c.draw_string(f, Vector2(39, 14), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)
-	c.draw_string(f, Vector2(39, 25), "LV %d" % u.level, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER)
+	c.draw_string(f, Vector2(39, 25), "Lv %d" % u.level, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER)
 	var el := Elements.name_of(int(u.types[0])) if not u.types.is_empty() else ""
 	c.draw_string(f, Vector2(39, 36), el.substr(0, 7), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Elements.COLORS.get(int(u.types[0]) if not u.types.is_empty() else 0, UITheme.MUTED))
 	c.draw_string(f, Vector2(4, 48), "HP", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.MUTED)
@@ -365,18 +365,25 @@ func _draw_panel() -> void:
 		elif hov and ok:
 			bg = Color("2b2a55")
 		c.draw_rect(r, bg)
-		c.draw_rect(Rect2(r.position, Vector2(2, r.size.y)), a["color"] if ok else Color(UITheme.MUTED, 0.4))
+		# v0.4 card style: element strip, key badge, icon, bold name, stage pips (hero skills), SP / CD note
+		c.draw_rect(Rect2(r.position, Vector2(3, r.size.y)), a["color"] if ok else Color(UITheme.MUTED, 0.4))
+		c.draw_rect(Rect2(r.position + Vector2(3, 0), Vector2(r.size.x - 3, 1)), Color(a["color"], 0.25) if ok else Color(0, 0, 0, 0))
 		if on:
-			c.draw_rect(r, UITheme.GOLD, false, 1.0)
-		# key hint
-		c.draw_rect(Rect2(r.position + Vector2(4, 3), Vector2(10, 11)), Color("1a1220"))
-		c.draw_rect(Rect2(r.position + Vector2(4, 3), Vector2(10, 11)), Color(UITheme.EDGE, 0.9), false, 1.0)
-		c.draw_string(f, r.position + Vector2(7, 12), a["key"], HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD if ok else UITheme.MUTED)
-		SkillIcon.draw(c, a["icon"], r.position + Vector2(22, 8.5), 6.0, a["color"] if ok else Color(a["color"], 0.35))
+			c.draw_rect(r, UITheme.FOCUS, false, 1.0)
+		elif hov and ok:
+			c.draw_rect(r, Color(UITheme.HOVER, 0.5), false, 1.0)
+		var kb := Rect2(r.position + Vector2(5, 3), Vector2(10, 11))
+		c.draw_rect(kb, UITheme.GOLD if ok else Color(UITheme.MUTED, 0.3))
+		c.draw_string(UITheme.bold_ink(), Vector2(kb.position.x + 5 - UITheme.text_width(a["key"], UITheme.bold()) / 2.0, kb.position.y + 9), a["key"], HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.INK)
+		SkillIcon.draw(c, a["icon"], r.position + Vector2(23, 8.5), 6.0, a["color"] if ok else Color(a["color"], 0.35))
 		var label: String = a["name"]
-		if UITheme.text_width(label) > 38:
+		if UITheme.text_width(label, UITheme.bold()) > 36:
 			label = label.split(" ")[0].substr(0, 7)
-		c.draw_string(f, r.position + Vector2(30, 12), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER if ok else UITheme.MUTED)
+		c.draw_string(UITheme.bold(), r.position + Vector2(31, 11), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER if ok else UITheme.MUTED)
+		if a.has("skill"):
+			var st := Game.skill_progress.get_stage((a["skill"] as SkillData).id)
+			for k in SkillProgress.max_stage():
+				c.draw_rect(Rect2(r.position.x + 31 + k * 5, r.end.y - 3, 4, 1), UITheme.GOLD if k < st else Color(UITheme.MUTED, 0.3))
 		var note: String = a.get("note", "")
 		if note != "":
 			c.draw_string(f, r.position + Vector2(84 - 3 - UITheme.text_width(note), 12), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.SP if ok else UITheme.MUTED)
@@ -618,7 +625,7 @@ func _levelup_row(e: Dictionary) -> Control:
 		if UITheme.text_width(nm) > 58:
 			nm = nm.substr(0, 9)
 		row.draw_string(f, Vector2(3, 9), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER)
-		row.draw_string(f, Vector2(64, 9), "LV %d>%d" % [e["from"], e["to"]], HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)
+		row.draw_string(f, Vector2(64, 9), "Lv %d>%d" % [e["from"], e["to"]], HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)
 		var x := 112.0
 		var gains: Dictionary = e["gains"]
 		for k in ["HP", "POW", "GRD", "SPR", "SPD"]:
@@ -705,7 +712,7 @@ func _eval_action(a: Dictionary) -> void:
 		a["ok"] = false
 	if cd > 0:
 		a["ok"] = false
-		a["note"] = "CD%d" % cd
+		a["note"] = "CD %d" % cd
 	elif int(a["sp"]) > 0:
 		a["note"] = "%d" % int(a["sp"])
 		if u.sp < int(a["sp"]):
@@ -1026,6 +1033,8 @@ func _spend(u: BattleUnit, a: Dictionary) -> void:
 
 func _execute(u: BattleUnit, a: Dictionary, c: Vector2i) -> void:
 	_spend(u, a)
+	if u.is_hero and a.has("skill"):
+		Game.on_skill_used(a["skill"])  # v0.4: battle uses count toward evolution too
 	var t := unit_at(c)
 	var kind: String = _battle_kind(a)
 	match String(a["target"]):
