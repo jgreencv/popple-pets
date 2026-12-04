@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"tide_guard"
+display_name = "Tide Guard"
+hero_class = "swordsman"
+kind = "guard"
+element = 1
+move_kind = 0
+icon_color = Color(0.5412, 0.8314, 1, 1)
+description = "Raise a ring of water. Blocks the next hit and counters with a tide slash."
+cooldown = 6.0
+power = 55
+range_px = 34.0
+duration = 0.7
+amount = 0.0
+battle_power = 0
+range_min = 0
+range_max = 0
+sp_cost = 2
+battle_cd = 3
+battle_target = "self"

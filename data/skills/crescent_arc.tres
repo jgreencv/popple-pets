@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"crescent_arc"
+display_name = "Crescent Arc"
+hero_class = "swordsman"
+kind = "spin_slash"
+element = 5
+move_kind = 0
+icon_color = Color(0.8118, 0.9098, 0.8784, 1)
+description = "A full spinning cut that hits all around you."
+cooldown = 6.0
+power = 48
+range_px = 34.0
+duration = 0.3
+amount = 0.0
+battle_power = 44
+range_min = 1
+range_max = 1
+sp_cost = 3
+battle_cd = 2
+battle_target = "enemy"

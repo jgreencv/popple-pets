@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"ember_orb"
+display_name = "Ember Orb"
+hero_class = "wizard"
+kind = "ember_orb"
+element = 2
+move_kind = 1
+icon_color = Color(1, 0.5412, 0.2275, 1)
+description = "Lob an arcing fireball that bursts where it lands."
+cooldown = 4.0
+power = 58
+range_px = 96.0
+duration = 0.55
+amount = 26.0
+battle_power = 52
+range_min = 2
+range_max = 4
+sp_cost = 3
+battle_cd = 2
+battle_target = "enemy"
