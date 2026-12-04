@@ -1,0 +1,84 @@
+[gd_resource type="Resource" script_class="PoppleSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="1_5trag"]
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="2_88raq"]
+[ext_resource type="Script" path="res://scripts/core/evolution_stage.gd" id="3_bqlmv"]
+[ext_resource type="Script" path="res://scripts/core/field_skill.gd" id="4_a1tbe"]
+[ext_resource type="Script" path="res://scripts/core/popple_species.gd" id="5_8otki"]
+
+[sub_resource type="Resource" id="Resource_511aa"]
+script = ExtResource("1_5trag")
+hp = 72
+pwr = 78
+grd = 57
+spr = 69
+spd = 76
+
+[sub_resource type="Resource" id="Resource_ryte2"]
+script = ExtResource("2_88raq")
+id = &"tackle"
+display_name = "Tackle"
+power = 30
+field_range_px = 64.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_awd8b"]
+script = ExtResource("2_88raq")
+id = &"flare_fan"
+display_name = "Flare Fan"
+element = 2
+kind = 1
+power = 70
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "fans the tail to burn every adjacent enemy"
+
+[sub_resource type="Resource" id="Resource_b4hn6"]
+script = ExtResource("3_bqlmv")
+species_id = &"kinpip"
+display_name = "Kinpip"
+required_flags = PackedStringArray()
+note = "Speckled chick; a faint warm glow on its tail stub"
+
+[sub_resource type="Resource" id="Resource_mhnr3"]
+script = ExtResource("3_bqlmv")
+stage = 2
+species_id = &"kinplume"
+display_name = "Kinplume"
+min_level = 16
+min_bond_tier = 3
+required_flags = PackedStringArray()
+note = "Longer young bird; ember-orange tips on its tail feathers"
+
+[sub_resource type="Resource" id="Resource_iksfc"]
+script = ExtResource("3_bqlmv")
+stage = 3
+species_id = &"kinflare"
+display_name = "Kinflare"
+min_level = 32
+min_bond_tier = 5
+required_flags = PackedStringArray()
+note = "Adult with a gold crest and long tail; the tail tips glow with tiny embers"
+
+[sub_resource type="Resource" id="Resource_ejgn6"]
+script = ExtResource("4_a1tbe")
+id = &"lighting_and_smoking"
+display_name = "Lighting and smoking"
+life_skill = &"smokehouse_worker"
+world_effect = "dries and smokes fish and tea leaves over its warm tail"
+
+[resource]
+script = ExtResource("5_8otki")
+id = &"kinflare"
+display_name = "Kinflare"
+elements = PackedInt32Array(2)
+role = 1
+base_stats = SubResource("Resource_511aa")
+basic_move = SubResource("Resource_ryte2")
+combat_skill = SubResource("Resource_awd8b")
+field_skill = SubResource("Resource_ejgn6")
+evolution = Array[ExtResource("3_bqlmv")]([SubResource("Resource_b4hn6"), SubResource("Resource_mhnr3"), SubResource("Resource_iksfc")])
+height_px = 30
+description = "Golden pheasant · Fire. Trait: Ember tips on the tail feathers. Adult with a gold crest and long tail; the tail tips glow with tiny embers Habitat: Bamboo slopes and terraced hill farms"

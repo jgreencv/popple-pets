@@ -1,0 +1,84 @@
+[gd_resource type="Resource" script_class="PoppleSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="1_xk2hd"]
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="2_sgi2m"]
+[ext_resource type="Script" path="res://scripts/core/evolution_stage.gd" id="3_s7qf8"]
+[ext_resource type="Script" path="res://scripts/core/field_skill.gd" id="4_drunv"]
+[ext_resource type="Script" path="res://scripts/core/popple_species.gd" id="5_scujn"]
+
+[sub_resource type="Resource" id="Resource_es43m"]
+script = ExtResource("1_xk2hd")
+hp = 72
+pwr = 78
+grd = 57
+spr = 69
+spd = 76
+
+[sub_resource type="Resource" id="Resource_icxet"]
+script = ExtResource("2_sgi2m")
+id = &"tackle"
+display_name = "Tackle"
+power = 30
+field_range_px = 64.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_axk64"]
+script = ExtResource("2_sgi2m")
+id = &"dive_lance"
+display_name = "Dive Lance"
+element = 1
+kind = 1
+power = 70
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "a diving beak strike that ignores one tile of cover"
+
+[sub_resource type="Resource" id="Resource_jyh0j"]
+script = ExtResource("3_s7qf8")
+species_id = &"dipdot"
+display_name = "Dipdot"
+required_flags = PackedStringArray()
+note = "Fluffy chick with a single water bead on its beak tip"
+
+[sub_resource type="Resource" id="Resource_p8gr4"]
+script = ExtResource("3_s7qf8")
+stage = 2
+species_id = &"dippity"
+display_name = "Dippity"
+min_level = 16
+min_bond_tier = 3
+required_flags = PackedStringArray()
+note = "Slimmer, longer-billed young bird; a short water stream trails from the beak"
+
+[sub_resource type="Resource" id="Resource_xxel5"]
+script = ExtResource("3_s7qf8")
+stage = 3
+species_id = &"riverdart"
+display_name = "Riverdart"
+min_level = 32
+min_bond_tier = 5
+required_flags = PackedStringArray()
+note = "Adult kingfisher; a slender water spear shimmers along the bill"
+
+[sub_resource type="Resource" id="Resource_7ts7e"]
+script = ExtResource("4_drunv")
+id = &"fish_spotting"
+display_name = "Fish spotting"
+life_skill = &"fishing_scout"
+world_effect = "marks the best fishing spots on a river from above"
+
+[resource]
+script = ExtResource("5_scujn")
+id = &"riverdart"
+display_name = "Riverdart"
+elements = PackedInt32Array(1)
+role = 1
+base_stats = SubResource("Resource_es43m")
+basic_move = SubResource("Resource_icxet")
+combat_skill = SubResource("Resource_axk64")
+field_skill = SubResource("Resource_7ts7e")
+evolution = Array[ExtResource("3_s7qf8")]([SubResource("Resource_jyh0j"), SubResource("Resource_p8gr4"), SubResource("Resource_xxel5")])
+height_px = 30
+description = "Common kingfisher · Water. Trait: A bead of water at the beak tip that grows into a short water lance. Adult kingfisher; a slender water spear shimmers along the bill Habitat: Riverbanks, mill races and willow-lined streams"

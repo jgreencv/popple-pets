@@ -1,0 +1,83 @@
+[gd_resource type="Resource" script_class="PoppleSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="1_0hfox"]
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="2_rh0em"]
+[ext_resource type="Script" path="res://scripts/core/evolution_stage.gd" id="3_htpfi"]
+[ext_resource type="Script" path="res://scripts/core/field_skill.gd" id="4_vn0yv"]
+[ext_resource type="Script" path="res://scripts/core/popple_species.gd" id="5_fcdm6"]
+
+[sub_resource type="Resource" id="Resource_ponjp"]
+script = ExtResource("1_0hfox")
+hp = 46
+pwr = 30
+grd = 38
+spr = 64
+spd = 54
+
+[sub_resource type="Resource" id="Resource_f2872"]
+script = ExtResource("2_rh0em")
+id = &"tackle"
+display_name = "Tackle"
+power = 30
+field_range_px = 64.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_8iirc"]
+script = ExtResource("2_rh0em")
+id = &"frost_nip"
+display_name = "Frost Nip"
+element = 7
+kind = 1
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "a fast bite that lowers the target's speed"
+
+[sub_resource type="Resource" id="Resource_28q8b"]
+script = ExtResource("3_htpfi")
+species_id = &"nivlet"
+display_name = "Nivlet"
+required_flags = PackedStringArray()
+note = "Small kit; a few ice crystals on its tail tip"
+
+[sub_resource type="Resource" id="Resource_38vx2"]
+script = ExtResource("3_htpfi")
+stage = 2
+species_id = &"nivslink"
+display_name = "Nivslink"
+min_level = 16
+min_bond_tier = 3
+required_flags = PackedStringArray()
+note = "Longer, slimmer body; a frosted, icy tail tip"
+
+[sub_resource type="Resource" id="Resource_qih4y"]
+script = ExtResource("3_htpfi")
+stage = 3
+species_id = &"nivfrost"
+display_name = "Nivfrost"
+min_level = 32
+min_bond_tier = 5
+required_flags = PackedStringArray()
+note = "Sleek white adult; the black tail tip is frosted with ice crystals"
+
+[sub_resource type="Resource" id="Resource_etkh4"]
+script = ExtResource("4_vn0yv")
+id = &"foraging_in_snow"
+display_name = "Foraging in snow"
+life_skill = &"pantry_guard"
+world_effect = "sniffs out buried food and items under snow; keeps pests out of stores"
+
+[resource]
+script = ExtResource("5_fcdm6")
+id = &"nivlet"
+display_name = "Nivlet"
+elements = PackedInt32Array(7)
+role = 3
+base_stats = SubResource("Resource_ponjp")
+basic_move = SubResource("Resource_f2872")
+combat_skill = SubResource("Resource_8iirc")
+field_skill = SubResource("Resource_etkh4")
+evolution = Array[ExtResource("3_htpfi")]([SubResource("Resource_28q8b"), SubResource("Resource_38vx2"), SubResource("Resource_qih4y")])
+height_px = 15
+description = "Stoat (ermine, winter coat) · Frost. Trait: Ice crystals on the black tail tip. Small kit; a few ice crystals on its tail tip Habitat: Snowfields and the rice storehouses of the high villages"

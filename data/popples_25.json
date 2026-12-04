@@ -1,0 +1,950 @@
+{
+  "title": "Popple Pets: the first 25 Popples (Hunto)",
+  "status": "PROPOSAL for Jerome's review, not canon",
+  "date": "2026-12-04",
+  "rule": "Real animal + 5-7% deviation: one trait (a proportion shift or one small element trait) that grows across baby, juvenile, adult.",
+  "element_counts": {
+    "Water": 3,
+    "Light": 3,
+    "Earth": 3,
+    "Fire": 3,
+    "Lightning": 3,
+    "Plant": 2,
+    "Shadow": 2,
+    "Wind": 3,
+    "Frost": 3
+  },
+  "mounts": [
+    "Uribun",
+    "Tufflet",
+    "Mudlet",
+    "Dapplit"
+  ],
+  "popples": [
+    {
+      "number": 1,
+      "name": "Froggle",
+      "base_animal": "Japanese tree frog (mint-green, Jerome's canon design)",
+      "element": "Water",
+      "trait": "Lavender-white cloud puff on the back that grows into a small rain cloud",
+      "stages": [
+        {
+          "stage": 1,
+          "label": "baby",
+          "name": "Froggle",
+          "change": "Knee-high froglet, mint skin, cream belly, pink cheeks, a small cloud puff on his back"
+        },
+        {
+          "stage": 2,
+          "label": "juvenile",
+          "name": "Nimbuffle",
+          "change": "Rounder, heavier body; the puff fills out into a full fluffy cloud"
+        },
+        {
+          "stage": 3,
+          "label": "adult",
+          "name": "Kumoroak",
+          "change": "Grown frog; the cloud turns into a plump little rain cloud that drips a few drops"
+        }
+      ],
+      "field_skill": "Watering: rains on a row of crops each morning; strong swimmer",
+      "combat_skill": "Drizzle Bop: the cloud bonks a target and leaves a rain tile that heals allies standing on it",
+      "habitat": "Canals, lily ponds and rice paddies of the starting water town",
+      "worker_job": "Gardener (waters crops)",
+      "mount_at_stage_3": false,
+      "art": {
+        "sheet": "sheets/evo-sheet-1.png",
+        "row": 1,
+        "strip": "strips/01-froggle.png"
+      }
+    },
+    {
+      "number": 2,
+      "name": "Ripplet",
+      "base_animal": "Eurasian river otter",
+      "element": "Water",
+      "trait": "A water swirl at the tail",
+      "stages": [
+        {
+          "stage": 1,
+          "label": "baby",
+          "name": "Ripplet",
+          "change": "Fluffy dark pup; one droplet floats beside its tail"
+        },
+        {
+          "stage": 2,
+          "label": "juvenile",
+          "name": "Eddywhisk",
+          "change": "Longer, sleeker body; a small swirl curls round the tail tip"
+        },
+        {
+          "stage": 3,
+          "label": "adult",
+          "name": "Swirlwake",
+          "change": "Adult otter; a clear water ribbon circles the tail"
+        }
+      ],
+      "field_skill": "Fishing: dives and brings up fish, shells and lost items",
+      "combat_skill": "Whirl Slap: a spinning tail strike that pulls the target one tile closer",
+      "habitat": "Town canals, river mouths and dock pilings",
+      "worker_job": "Fisher",
+      "mount_at_stage_3": false,
+      "art": {
+        "sheet": "sheets/evo-sheet-1.png",
+        "row": 2,
+        "strip": "strips/02-ripplet.png"
+      }
+    },
+    {
+      "number": 3,
+      "name": "Dipdot",
+      "base_animal": "Common kingfisher",
+      "element": "Water",
+      "trait": "A bead of water at the beak tip that grows into a short water lance",
+      "stages": [
+        {
+          "stage": 1,
+          "label": "baby",
+          "name": "Dipdot",
+          "change": "Fluffy chick with a single water bead on its beak tip"
+        },
+        {
+          "stage": 2,
+          "label": "juvenile",
+          "name": "Dippity",
+          "change": "Slimmer, longer-billed young bird; a short water stream trails from the beak"
+        },
+        {
+          "stage": 3,
+          "label": "adult",
+          "name": "Riverdart",
+          "change": "Adult kingfisher; a slender water spear shimmers along the bill"
+        }
+      ],
+      "field_skill": "Fish spotting: marks the best fishing spots on a river from above",
+      "combat_skill": "Dive Lance: a diving beak strike that ignores one tile of cover",
+      "habitat": "Riverbanks, mill races and willow-lined streams",
+      "worker_job": "Fishing scout",
+      "mount_at_stage_3": false,
+      "art": {
+        "sheet": "sheets/evo-sheet-1.png",
+        "row": 3,
+        "strip": "strips/03-dipdot.png"
+      }
+    },
+    {
+      "number": 4,
+      "name": "Koiloo",
+      "base_animal": "Kohaku koi carp",
+      "element": "Light",
+      "trait": "Fin edges lit with soft moonlight",
+      "stages": [
+        {
+          "stage": 1,
+          "label": "baby",
+          "name": "Koiloo",
+          "change": "Tiny fry with faintly glowing fin edges"
+        },
+        {
+          "stage": 2,
+          "label": "juvenile",
+          "name": "Lanternfin",
+          "change": "Longer young koi; fin edges glow like moonlight"
+        },
+        {
+          "stage": 3,
+          "label": "adult",
+          "name": "Tsukigoi",
+          "change": "Great koi (old koi really grow huge); long fins edged in pale light and a small crescent mark on the head"
+        }
+      ],
+      "field_skill": "Towing and night light: lights up dark water and tows a small boat through canals",
+      "combat_skill": "Moon Veil: a light flash that blinds one row of enemies for a turn",
+      "habitat": "Temple moats, garden ponds and the lantern canal",
+      "worker_job": "Ferry tow and pond keeper",
+      "mount_at_stage_3": false,
+      "art": {
+        "sheet": "sheets/evo-sheet-1.png",
+        "row": 4,
+        "strip": "strips/04-koiloo.png"
+      }
+    },
+    {
+      "number": 5,
+      "name": "Gillbub",
+      "base_animal": "Japanese giant salamander",
+      "element": "Earth",
+      "trait": "River pebbles set along the back that grow into a low stone ridge",
+      "stages": [
+        {
+          "stage": 1,
+          "label": "baby",
+          "name": "Gillbub",
+          "change": "Larva with feathery external gills and two pebbles on its back"
+        },
+        {
+          "stage": 2,
+          "label": "juvenile",
+          "name": "Pebblub",
+          "change": "Longer body; a short line of pebbles along the spine"
+        },
+        {
+          "stage": 3,
+          "label": "adult",
+          "name": "Hanzamaru",
+          "change": "Big elder salamander; a low ridge of smooth river stones along its spine"
+        }
+      ],
+      "field_skill": "River prospecting: digs gems and ore out of riverbeds",
+      "combat_skill": "Stone Roll: a slow body slam that cannot be pushed back",
+      "habitat": "Cold mountain rivers above the falls",
+      "worker_job": "Prospector",
+      "mount_at_stage_3": false,
+      "art": {
+        "sheet": "sheets/evo-sheet-1.png",
+        "row": 5,
+        "strip": "strips/05-gillbub.png"
+      }
+    },
+    {
+      "number": 6,
+      "name": "Kindlit",
+      "base_animal": "Red fox",
+      "element": "Fire",
+      "trait": "An ember at the white tail tip",
+      "stages": [
+        {
+          "stage": 1,
+          "label": "baby",
+          "name": "Kindlit",
+          "change": "Fluffy kit; a faint warm glow at its tail tip"
+        },
+        {
+          "stage": 2,
+          "label": "juvenile",
+          "name": "Flickbrush",
+          "change": "Bigger body, smaller head; a tiny ember flame at the tail tip"
+        },
+        {
+          "stage": 3,
+          "label": "adult",
+          "name": "Kitsubi",
+          "change": "Adult fox; a small steady flame at the tail tip with drifting sparks"
+        }
+      ],
+      "field_skill": "Lighting: lights lanterns, campfires, kilns and cooking fires",
+      "combat_skill": "Ember Flick: a tail swipe that leaves a burn for 2 turns",
+      "habitat": "Shrine woods and lantern streets at the forest edge",
+      "worker_job": "Cook and kiln-lighter",
+      "mount_at_stage_3": false,
+      "art": {
+        "sheet": "sheets/evo-sheet-2.png",
+        "row": 1,
+        "strip": "strips/06-kindlit.png"
+      }
+    },
+    {
+      "number": 7,
+      "name": "Nukko",
+      "base_animal": "Raccoon dog (tanuki)",
+      "element": "Lightning",
+      "trait": "Static that crackles along the fur",
+      "stages": [
+        {
+          "stage": 1,
+          "label": "baby",
+          "name": "Nukko",
+          "change": "Round, fluffy pup with a single spark in its coat"
+        },
+        {
+          "stage": 2,
+          "label": "juvenile",
+          "name": "Nukkle",
+          "change": "Longer, lower body; a thin static streak runs along its back"
+        },
+        {
+          "stage": 3,
+          "label": "adult",
+          "name": "Boltanu",
+          "change": "Thick-coated adult; small lightning lines crackle through its fur"
+        }
+      ],
+      "field_skill": "Foraging: shakes nuts and fruit down from trees with a static jolt; finds buried items",
+      "combat_skill": "Static Bump: a tackle that paralyses for one turn",
+      "habitat": "Woodland edges, farms and village rubbish heaps",
+      "worker_job": "Forager and handyman",
+      "mount_at_stage_3": false,
+      "art": {
+        "sheet": "sheets/evo-sheet-2.png",
+        "row": 2,
+        "strip": "strips/07-nukko.png"
+      }
+    },
+    {
+      "number": 8,
+      "name": "Pandle",
+      "base_animal": "Red panda",
+      "element": "Plant",
+      "trait": "Maple-leaf marks in the tail rings that become real maple leaves",
+      "stages": [
+        {
+          "stage": 1,
+          "label": "baby",
+          "name": "Pandle",
+          "change": "Cub; faint leaf-shaped marks in its tail rings"
+        },
+        {
+          "stage": 2,
+          "label": "juvenile",
+          "name": "Pandleaf",
+          "change": "Chunkier body; clear maple-leaf marks in its tail rings"
+        },
+        {
+          "stage": 3,
+          "label": "adult",
+          "name": "Momijin",
+          "change": "Adult; two small real maple leaves grow from the tail fur"
+        }
+      ],
+      "field_skill": "Foraging: finds herbs, berries, mushrooms and tea leaves",
+      "combat_skill": "Leaf Swirl: whirls leaves that cut and lower the target's accuracy",
+      "habitat": "Bamboo and maple forests on the mountain road",
+      "worker_job": "Herbalist (tea and herbs)",
+      "mount_at_stage_3": false,
+      "art": {
+        "sheet": "sheets/evo-sheet-2.png",
+        "row": 3,
+        "strip": "strips/08-pandle.png"
+      }
+    },
+    {
+      "number": 9,
+      "name": "Uribun",
+      "base_animal": "Wild boar",
+      "element": "Fire",
+      "trait": "Ember tips on the spine bristles",
+      "stages": [
+        {
+          "stage": 1,
+          "label": "baby",
+          "name": "Uribun",
+          "change": "Striped piglet; a faint warm glow along its back"
+        },
+        {
+          "stage": 2,
+          "label": "juvenile",
+          "name": "Tuskindle",
+          "change": "Stockier, bigger body, smaller head; a line of ember-orange bristle tips"
+        },
+        {
+          "stage": 3,
+          "label": "adult",
+          "name": "Kilnboar",
+          "change": "Big adult boar with tusks; a glowing ember ridge along its spine"
+        }
+      ],
+      "field_skill": "Mount: ground mount that charges through brush and rock. Also digs up roots and truffles",
+      "combat_skill": "Kiln Charge: a straight-line charge that pushes the front line back one tile",
+      "habitat": "Oak hills and mountain farms",
+      "worker_job": "Digger and ground clearer",
+      "mount_at_stage_3": true,
+      "art": {
+        "sheet": "sheets/evo-sheet-2.png",
+        "row": 4,
+        "strip": "strips/09-uribun.png"
+      }
+    },
+    {
+      "number": 10,
+      "name": "Tenni",
+      "base_animal": "Japanese marten",
+      "element": "Shadow",
+      "trait": "A wisp of shadow smoke at the tail tip",
+      "stages": [
+        {
+          "stage": 1,
+          "label": "baby",
+          "name": "Tenni",
+          "change": "Small kit; a thin wisp of dark smoke at the tail tip"
+        },
+        {
+          "stage": 2,
+          "label": "juvenile",
+          "name": "Smokeslink",
+          "change": "Longer, slimmer body; a shadow wisp trails from the tail"
+        },
+        {
+          "stage": 3,
+          "label": "adult",
+          "name": "Kageten",
+          "change": "Sleek adult; a soft curl of shadow smoke flows from the tail"
+        }
+      ],
+      "field_skill": "Night foraging: climbs and gathers honey and high fruit unseen; finds hidden paths",
+      "combat_skill": "Shade Pounce: hides in shadow for a turn, then strikes first",
+      "habitat": "Old forests, shrine rooftops and castle ruins",
+      "worker_job": "Night courier",
+      "mount_at_stage_3": false,
+      "art": {
+        "sheet": "sheets/evo-sheet-2.png",
+        "row": 5,
+        "strip": "strips/10-tenni.png"
+      }
+    },
+    {
+      "number": 11,
+      "name": "Tufflet",
+      "base_animal": "Red-crowned crane",
+      "element": "Wind",
+      "trait": "Wind ribbons that trail from the wingtips",
+      "stages": [
+        {
+          "stage": 1,
+          "label": "baby",
+          "name": "Tufflet",
+          "change": "Downy tawny chick; a tiny wind curl at the wing"
+        },
+        {
+          "stage": 2,
+          "label": "juvenile",
+          "name": "Stiltwing",
+          "change": "Taller, longer-legged grey-brown juvenile; thin wind ribbons at the wingtips"
+        },
+        {
+          "stage": 3,
+          "label": "adult",
+          "name": "Kazetsuru",
+          "change": "Tall white adult with black neck and red crown; flowing wind ribbons from the wingtips"
+        }
+      ],
+      "field_skill": "Mount: glide mount (short hops at first, longer glides later). Also carries messages between towns",
+      "combat_skill": "Gale Wing: a wing gust that pushes a whole row back one tile",
+      "habitat": "Marsh flats, rice fields and river deltas",
+      "worker_job": "Courier and glide ferry",
+      "mount_at_stage_3": true,
+      "art": {
+        "sheet": "sheets/evo-sheet-3.png",
+        "row": 1,
+        "strip": "strips/11-tufflet.png"
+      }
+    },
+    {
+      "number": 12,
+      "name": "Dabbit",
+      "base_animal": "Mandarin duck",
+      "element": "Wind",
+      "trait": "The sail feathers catch a small wind ribbon",
+      "stages": [
+        {
+          "stage": 1,
+          "label": "baby",
+          "name": "Dabbit",
+          "change": "Fluffy brown duckling; a tiny breeze curl by its tail"
+        },
+        {
+          "stage": 2,
+          "label": "juvenile",
+          "name": "Saildrake",
+          "change": "Rounder, plain-coloured young duck; a small wind eddy at the wings"
+        },
+        {
+          "stage": 3,
+          "label": "adult",
+          "name": "Breezedrake",
+          "change": "Full-colour drake; orange sail feathers carry a visible wind ribbon"
+        }
+      ],
+      "field_skill": "Sowing and swimming: scatters seed over fields on a breeze; ferries small items across ponds",
+      "combat_skill": "Sail Gust: a gust that clears status effects from one ally",
+      "habitat": "Quiet ponds and shrine streams",
+      "worker_job": "Sower",
+      "mount_at_stage_3": false,
+      "art": {
+        "sheet": "sheets/evo-sheet-3.png",
+        "row": 2,
+        "strip": "strips/12-dabbit.png"
+      }
+    },
+    {
+      "number": 13,
+      "name": "Kinpip",
+      "base_animal": "Golden pheasant",
+      "element": "Fire",
+      "trait": "Ember tips on the tail feathers",
+      "stages": [
+        {
+          "stage": 1,
+          "label": "baby",
+          "name": "Kinpip",
+          "change": "Speckled chick; a faint warm glow on its tail stub"
+        },
+        {
+          "stage": 2,
+          "label": "juvenile",
+          "name": "Kinplume",
+          "change": "Longer young bird; ember-orange tips on its tail feathers"
+        },
+        {
+          "stage": 3,
+          "label": "adult",
+          "name": "Kinflare",
+          "change": "Adult with a gold crest and long tail; the tail tips glow with tiny embers"
+        }
+      ],
+      "field_skill": "Lighting and smoking: dries and smokes fish and tea leaves over its warm tail",
+      "combat_skill": "Flare Fan: fans the tail to burn every adjacent enemy",
+      "habitat": "Bamboo slopes and terraced hill farms",
+      "worker_job": "Smokehouse worker",
+      "mount_at_stage_3": false,
+      "art": {
+        "sheet": "sheets/evo-sheet-3.png",
+        "row": 3,
+        "strip": "strips/13-kinpip.png"
+      }
+    },
+    {
+      "number": 14,
+      "name": "Fukumi",
+      "base_animal": "Ural owl",
+      "element": "Shadow",
+      "trait": "Shadow mist that trails from the wingtips (silent flight)",
+      "stages": [
+        {
+          "stage": 1,
+          "label": "baby",
+          "name": "Fukumi",
+          "change": "Fluffy white owlet; a faint dark wisp at the wing"
+        },
+        {
+          "stage": 2,
+          "label": "juvenile",
+          "name": "Hushwing",
+          "change": "Rounder young owl; dark shadow wisps at the wingtips"
+        },
+        {
+          "stage": 3,
+          "label": "adult",
+          "name": "Umbrowl",
+          "change": "Adult owl; soft shadow mist trails from the wingtip feathers"
+        }
+      ],
+      "field_skill": "Night scouting: finds lost items and hidden chests after dark and shows them on the map",
+      "combat_skill": "Hush Dive: a silent attack that the target cannot dodge",
+      "habitat": "Cedar forests and temple bell towers",
+      "worker_job": "Night watch",
+      "mount_at_stage_3": false,
+      "art": {
+        "sheet": "sheets/evo-sheet-3.png",
+        "row": 4,
+        "strip": "strips/14-fukumi.png"
+      }
+    },
+    {
+      "number": 15,
+      "name": "Glidekin",
+      "base_animal": "Japanese dwarf flying squirrel",
+      "element": "Wind",
+      "trait": "A small wind current under the gliding membrane (proportion shift: the membrane gets wider)",
+      "stages": [
+        {
+          "stage": 1,
+          "label": "baby",
+          "name": "Glidekin",
+          "change": "Tiny squirrel; a small air swirl under its tail"
+        },
+        {
+          "stage": 2,
+          "label": "juvenile",
+          "name": "Driftmo",
+          "change": "Wider gliding membrane; a small wind swirl beneath it"
+        },
+        {
+          "stage": 3,
+          "label": "adult",
+          "name": "Kazamomo",
+          "change": "Broad gliding membrane; a gentle wind current swirls under it"
+        }
+      ],
+      "field_skill": "Harvesting: glides between treetops to pick fruit, nuts and resin",
+      "combat_skill": "Drift Strike: glides over one tile and strikes from behind",
+      "habitat": "Tall cedar and beech forests",
+      "worker_job": "Orchard picker",
+      "mount_at_stage_3": false,
+      "art": {
+        "sheet": "sheets/evo-sheet-3.png",
+        "row": 5,
+        "strip": "strips/15-glidekin.png"
+      }
+    },
+    {
+      "number": 16,
+      "name": "Mudlet",
+      "base_animal": "Asian water buffalo",
+      "element": "Earth",
+      "trait": "Stone bands that ring the horns",
+      "stages": [
+        {
+          "stage": 1,
+          "label": "baby",
+          "name": "Mudlet",
+          "change": "Calf; tiny horn buds crusted with a little stone"
+        },
+        {
+          "stage": 2,
+          "label": "juvenile",
+          "name": "Clayhorn",
+          "change": "Bigger, heavier body; short horns ringed with stone bands"
+        },
+        {
+          "stage": 3,
+          "label": "adult",
+          "name": "Paddyhorn",
+          "change": "Large adult; wide swept horns ringed with smooth grey stone"
+        }
+      ],
+      "field_skill": "Mount: heavy ground mount that can carry two and wade rivers. Also ploughs and hauls carts",
+      "combat_skill": "Stone Horn: a horn ram that breaks enemy guard",
+      "habitat": "Rice paddies and river flats around the water town",
+      "worker_job": "Plougher and hauler",
+      "mount_at_stage_3": true,
+      "art": {
+        "sheet": "sheets/evo-sheet-4.png",
+        "row": 1,
+        "strip": "strips/16-mudlet.png"
+      }
+    },
+    {
+      "number": 17,
+      "name": "Dapplit",
+      "base_animal": "Sika deer",
+      "element": "Light",
+      "trait": "White spots that glow softly like fireflies",
+      "stages": [
+        {
+          "stage": 1,
+          "label": "baby",
+          "name": "Dapplit",
+          "change": "Spotted fawn; its spots glow very faintly"
+        },
+        {
+          "stage": 2,
+          "label": "juvenile",
+          "name": "Spikelet",
+          "change": "Yearling with spike antlers; spots glow softly"
+        },
+        {
+          "stage": 3,
+          "label": "adult",
+          "name": "Hoshika",
+          "change": "Stag with branched antlers; spots glow gently like fireflies at dusk"
+        }
+      ],
+      "field_skill": "Mount: fast ground mount that lights dark forest paths at night",
+      "combat_skill": "Star Dapple: a light burst that heals allies in a small circle",
+      "habitat": "Forest glades and temple deer parks",
+      "worker_job": "Night guide and lamplighter",
+      "mount_at_stage_3": true,
+      "art": {
+        "sheet": "sheets/evo-sheet-4.png",
+        "row": 2,
+        "strip": "strips/17-dapplit.png"
+      }
+    },
+    {
+      "number": 18,
+      "name": "Hopsy",
+      "base_animal": "Japanese serow",
+      "element": "Frost",
+      "trait": "Frost on the beard that never melts",
+      "stages": [
+        {
+          "stage": 1,
+          "label": "baby",
+          "name": "Hopsy",
+          "change": "Fluffy kid; a little frost on its chin"
+        },
+        {
+          "stage": 2,
+          "label": "juvenile",
+          "name": "Cragbeard",
+          "change": "Stockier young serow; a frosty beard"
+        },
+        {
+          "stage": 3,
+          "label": "adult",
+          "name": "Rimehorn",
+          "change": "Sturdy adult with short horns; an icy frost-crystal beard"
+        }
+      ],
+      "field_skill": "Climbing: finds safe paths up cliffs and carries packs on mountain trails",
+      "combat_skill": "Rime Butt: a head butt that slows the target",
+      "habitat": "High cliffs and mountain passes",
+      "worker_job": "Mountain porter",
+      "mount_at_stage_3": false,
+      "art": {
+        "sheet": "sheets/evo-sheet-4.png",
+        "row": 3,
+        "strip": "strips/18-hopsy.png"
+      }
+    },
+    {
+      "number": 19,
+      "name": "Yukip",
+      "base_animal": "Japanese macaque (snow monkey)",
+      "element": "Frost",
+      "trait": "Frost breath",
+      "stages": [
+        {
+          "stage": 1,
+          "label": "baby",
+          "name": "Yukip",
+          "change": "Tiny infant; a small puff of frosty breath"
+        },
+        {
+          "stage": 2,
+          "label": "juvenile",
+          "name": "Rimetuft",
+          "change": "Rounder, fluffier young monkey; a short frost mist"
+        },
+        {
+          "stage": 3,
+          "label": "adult",
+          "name": "Frostsage",
+          "change": "Big-furred adult; a cold breath with tiny ice sparkles"
+        }
+      ],
+      "field_skill": "Chilling: keeps the icehouse cold and food fresh; makes ice for teahouses",
+      "combat_skill": "Frost Breath: a cone breath that freezes a target in place for a turn",
+      "habitat": "Mountain hot springs and snowy villages",
+      "worker_job": "Icehouse keeper",
+      "mount_at_stage_3": false,
+      "art": {
+        "sheet": "sheets/evo-sheet-4.png",
+        "row": 4,
+        "strip": "strips/19-yukip.png"
+      }
+    },
+    {
+      "number": 20,
+      "name": "Nivlet",
+      "base_animal": "Stoat (ermine, winter coat)",
+      "element": "Frost",
+      "trait": "Ice crystals on the black tail tip",
+      "stages": [
+        {
+          "stage": 1,
+          "label": "baby",
+          "name": "Nivlet",
+          "change": "Small kit; a few ice crystals on its tail tip"
+        },
+        {
+          "stage": 2,
+          "label": "juvenile",
+          "name": "Nivslink",
+          "change": "Longer, slimmer body; a frosted, icy tail tip"
+        },
+        {
+          "stage": 3,
+          "label": "adult",
+          "name": "Nivfrost",
+          "change": "Sleek white adult; the black tail tip is frosted with ice crystals"
+        }
+      ],
+      "field_skill": "Foraging in snow: sniffs out buried food and items under snow; keeps pests out of stores",
+      "combat_skill": "Frost Nip: a fast bite that lowers the target's speed",
+      "habitat": "Snowfields and the rice storehouses of the high villages",
+      "worker_job": "Pantry guard",
+      "mount_at_stage_3": false,
+      "art": {
+        "sheet": "sheets/evo-sheet-4.png",
+        "row": 5,
+        "strip": "strips/20-nivlet.png"
+      }
+    },
+    {
+      "number": 21,
+      "name": "Prickit",
+      "base_animal": "Amur hedgehog",
+      "element": "Lightning",
+      "trait": "Lightning-tipped spines",
+      "stages": [
+        {
+          "stage": 1,
+          "label": "baby",
+          "name": "Prickit",
+          "change": "Hoglet with soft pale spines and one tiny spark"
+        },
+        {
+          "stage": 2,
+          "label": "juvenile",
+          "name": "Zipine",
+          "change": "Rounder, chubbier body; a few lightning-tipped spines"
+        },
+        {
+          "stage": 3,
+          "label": "adult",
+          "name": "Stormburr",
+          "change": "Adult; many spine tips crackle with small yellow lightning"
+        }
+      ],
+      "field_skill": "Mining: powers stone drills and lights mine carts; finds metal ore by its spark",
+      "combat_skill": "Spark Burr: rolls into a ball and shocks anyone who hits it",
+      "habitat": "Hedgerows, gardens and the old mine road",
+      "worker_job": "Miner's helper",
+      "mount_at_stage_3": false,
+      "art": {
+        "sheet": "sheets/evo-sheet-5.png",
+        "row": 1,
+        "strip": "strips/21-prickit.png"
+      }
+    },
+    {
+      "number": 22,
+      "name": "Grubbo",
+      "base_animal": "Japanese rhinoceros beetle",
+      "element": "Lightning",
+      "trait": "A spark at the horn tip",
+      "stages": [
+        {
+          "stage": 1,
+          "label": "baby",
+          "name": "Grubbo",
+          "change": "Plump white larva with a tiny spark at its head"
+        },
+        {
+          "stage": 2,
+          "label": "juvenile",
+          "name": "Shellspark",
+          "change": "Young pale-brown beetle with a small horn and a faint spark"
+        },
+        {
+          "stage": 3,
+          "label": "adult",
+          "name": "Volthorn",
+          "change": "Glossy adult with a big forked horn whose tip crackles with lightning"
+        }
+      ],
+      "field_skill": "Carrying: lifts and moves heavy logs and stones many times its size",
+      "combat_skill": "Horn Toss: flips a target over one tile and shocks it",
+      "habitat": "Oak woods and sap trees in summer",
+      "worker_job": "Lumber hauler",
+      "mount_at_stage_3": false,
+      "art": {
+        "sheet": "sheets/evo-sheet-5.png",
+        "row": 2,
+        "strip": "strips/22-grubbo.png"
+      }
+    },
+    {
+      "number": 23,
+      "name": "Glimby",
+      "base_animal": "Genji firefly",
+      "element": "Light",
+      "trait": "A warm amber light that leaves a short trail",
+      "stages": [
+        {
+          "stage": 1,
+          "label": "baby",
+          "name": "Glimby",
+          "change": "Small aquatic larva with a tiny amber glow spot"
+        },
+        {
+          "stage": 2,
+          "label": "juvenile",
+          "name": "Flickwing",
+          "change": "Young firefly with soft wings and a warm glowing abdomen"
+        },
+        {
+          "stage": 3,
+          "label": "adult",
+          "name": "Lumawick",
+          "change": "Adult; a warm amber lantern abdomen that leaves a short light trail"
+        }
+      ],
+      "field_skill": "Lighting: lights caves, mines and night paths; draws fish at night",
+      "combat_skill": "Glow Trail: lays a light path that raises allies' accuracy",
+      "habitat": "Canal banks and paddies at dusk",
+      "worker_job": "Lamplighter",
+      "mount_at_stage_3": false,
+      "art": {
+        "sheet": "sheets/evo-sheet-5.png",
+        "row": 3,
+        "strip": "strips/23-glimby.png"
+      }
+    },
+    {
+      "number": 24,
+      "name": "Mossbit",
+      "base_animal": "Reeves's pond turtle",
+      "element": "Plant",
+      "trait": "Moss on the shell that grows into a tiny garden",
+      "stages": [
+        {
+          "stage": 1,
+          "label": "baby",
+          "name": "Mossbit",
+          "change": "Hatchling with a dot of moss on its shell"
+        },
+        {
+          "stage": 2,
+          "label": "juvenile",
+          "name": "Sproutle",
+          "change": "Rounder body; a moss patch and one small sprout on its shell"
+        },
+        {
+          "stage": 3,
+          "label": "adult",
+          "name": "Bonshell",
+          "change": "Adult; a mossy shell top with a tiny flowering sprout, like a little bonsai"
+        }
+      ],
+      "field_skill": "Farming: speeds up crop growth in the field it sits in; grows seedlings on its shell",
+      "combat_skill": "Root Guard: roots in place, cannot be pushed, and heals a little each turn",
+      "habitat": "Lotus ponds and temple gardens",
+      "worker_job": "Farmhand and nursery",
+      "mount_at_stage_3": false,
+      "art": {
+        "sheet": "sheets/evo-sheet-5.png",
+        "row": 4,
+        "strip": "strips/24-mossbit.png"
+      }
+    },
+    {
+      "number": 25,
+      "name": "Scalbie",
+      "base_animal": "Chinese pangolin",
+      "element": "Earth",
+      "trait": "Back scales edged in stone",
+      "stages": [
+        {
+          "stage": 1,
+          "label": "baby",
+          "name": "Scalbie",
+          "change": "Tiny pup with soft scales and a few stone-grey scale tips"
+        },
+        {
+          "stage": 2,
+          "label": "juvenile",
+          "name": "Rumblin",
+          "change": "Rounder, bigger body; stone-hard edges on its back scales"
+        },
+        {
+          "stage": 3,
+          "label": "adult",
+          "name": "Boulderoll",
+          "change": "Adult; back scales edged in smooth grey stone"
+        }
+      ],
+      "field_skill": "Mining: digs tunnels and breaks ore veins; rolls safely down slopes",
+      "combat_skill": "Boulder Roll: rolls through a line of enemies, damaging each",
+      "habitat": "Hill forests and termite mounds near the mines",
+      "worker_job": "Miner",
+      "mount_at_stage_3": false,
+      "art": {
+        "sheet": "sheets/evo-sheet-5.png",
+        "row": 5,
+        "strip": "strips/25-scalbie.png"
+      }
+    }
+  ]
+}

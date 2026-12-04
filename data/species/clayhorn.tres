@@ -1,0 +1,82 @@
+[gd_resource type="Resource" script_class="PoppleSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="1_cnbbd"]
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="2_nigah"]
+[ext_resource type="Script" path="res://scripts/core/evolution_stage.gd" id="3_shug4"]
+[ext_resource type="Script" path="res://scripts/core/field_skill.gd" id="4_c04i8"]
+[ext_resource type="Script" path="res://scripts/core/popple_species.gd" id="5_d72ry"]
+
+[sub_resource type="Resource" id="Resource_2p5fq"]
+script = ExtResource("1_cnbbd")
+hp = 80
+pwr = 70
+grd = 67
+spr = 37
+spd = 44
+
+[sub_resource type="Resource" id="Resource_4p0q6"]
+script = ExtResource("2_nigah")
+id = &"tackle"
+display_name = "Tackle"
+power = 30
+field_range_px = 64.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_islrk"]
+script = ExtResource("2_nigah")
+id = &"stone_horn"
+display_name = "Stone Horn"
+element = 4
+power = 55
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "a horn ram that breaks enemy guard"
+
+[sub_resource type="Resource" id="Resource_3eimq"]
+script = ExtResource("3_shug4")
+species_id = &"mudlet"
+display_name = "Mudlet"
+required_flags = PackedStringArray()
+note = "Calf; tiny horn buds crusted with a little stone"
+
+[sub_resource type="Resource" id="Resource_r8gq4"]
+script = ExtResource("3_shug4")
+stage = 2
+species_id = &"clayhorn"
+display_name = "Clayhorn"
+min_level = 16
+min_bond_tier = 3
+required_flags = PackedStringArray()
+note = "Bigger, heavier body; short horns ringed with stone bands"
+
+[sub_resource type="Resource" id="Resource_nd7ws"]
+script = ExtResource("3_shug4")
+stage = 3
+species_id = &"paddyhorn"
+display_name = "Paddyhorn"
+min_level = 32
+min_bond_tier = 5
+required_flags = PackedStringArray()
+note = "Large adult; wide swept horns ringed with smooth grey stone"
+
+[sub_resource type="Resource" id="Resource_y1ewv"]
+script = ExtResource("4_c04i8")
+id = &"mount"
+display_name = "Mount"
+life_skill = &"plougher_and_hauler"
+world_effect = "heavy ground mount that can carry two and wade rivers. Also ploughs and hauls carts"
+
+[resource]
+script = ExtResource("5_d72ry")
+id = &"clayhorn"
+display_name = "Clayhorn"
+elements = PackedInt32Array(4)
+base_stats = SubResource("Resource_2p5fq")
+basic_move = SubResource("Resource_4p0q6")
+combat_skill = SubResource("Resource_islrk")
+field_skill = SubResource("Resource_y1ewv")
+evolution = Array[ExtResource("3_shug4")]([SubResource("Resource_3eimq"), SubResource("Resource_r8gq4"), SubResource("Resource_nd7ws")])
+height_px = 22
+description = "Asian water buffalo · Earth. Trait: Stone bands that ring the horns. Bigger, heavier body; short horns ringed with stone bands Habitat: Rice paddies and river flats around the water town"

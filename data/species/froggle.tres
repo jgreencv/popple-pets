@@ -1,0 +1,96 @@
+[gd_resource type="Resource" script_class="PoppleSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="1_0moq7"]
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="2_rmm7s"]
+[ext_resource type="Script" path="res://scripts/core/evolution_stage.gd" id="3_0dpep"]
+[ext_resource type="Script" path="res://scripts/core/field_skill.gd" id="4_s7dsg"]
+[ext_resource type="Script" path="res://scripts/core/popple_species.gd" id="5_2x4el"]
+
+[sub_resource type="Resource" id="Resource_0moq7"]
+script = ExtResource("1_0moq7")
+hp = 50
+grd = 38
+spr = 55
+spd = 62
+
+[sub_resource type="Resource" id="Resource_rmm7s"]
+script = ExtResource("2_rmm7s")
+id = &"tongue_snap"
+display_name = "Tongue Snap"
+power = 25
+range_cells = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_0dpep"]
+script = ExtResource("2_rmm7s")
+id = &"drizzle_bop"
+display_name = "Drizzle Bop"
+element = 1
+kind = 1
+range_cells = 3
+min_range = 2
+cooldown = 2
+field_range_px = 90.0
+tags = PackedStringArray("splash")
+description = "The cloud bonks a target and leaves a rain tile that heals allies standing on it (popples-25)."
+
+[sub_resource type="Resource" id="Resource_s7dsg"]
+script = ExtResource("3_0dpep")
+species_id = &"froggle"
+display_name = "Froggle"
+required_flags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_2x4el"]
+script = ExtResource("3_0dpep")
+stage = 2
+species_id = &"nimbuffle"
+display_name = "Nimbuffle"
+min_bond_tier = 3
+required_flags = PackedStringArray("learned_rain_skill")
+note = "From Froggle at Bond 3 once Froggle has learned a rain skill (popples.json)."
+
+[sub_resource type="Resource" id="Resource_exe3w"]
+script = ExtResource("3_0dpep")
+stage = 3
+species_id = &"kumoroak"
+display_name = "Kumoroak"
+min_bond_tier = 6
+required_flags = PackedStringArray("beat_water_dojo")
+note = "At max Bond after beating the first water dojo."
+
+[sub_resource type="Resource" id="Resource_mki3e"]
+script = ExtResource("2_rmm7s")
+id = &"bubble_pop"
+display_name = "Bubble Pop"
+element = 1
+kind = 1
+range_cells = 3
+min_range = 2
+cooldown = 2
+field_range_px = 112.0
+tags = PackedStringArray("splash")
+
+[sub_resource type="Resource" id="Resource_jtbdu"]
+script = ExtResource("4_s7dsg")
+id = &"watering"
+display_name = "Watering"
+life_skill = &"gardening"
+world_effect = "Rains on a row of crops each morning; strong swimmer."
+
+[resource]
+script = ExtResource("5_2x4el")
+id = &"froggle"
+display_name = "Froggle"
+canon = true
+elements = PackedInt32Array(1)
+role = 1
+base_stats = SubResource("Resource_0moq7")
+basic_move = SubResource("Resource_rmm7s")
+combat_skill = SubResource("Resource_0dpep")
+extra_moves = Array[ExtResource("2_rmm7s")]([SubResource("Resource_mki3e")])
+field_skill = SubResource("Resource_jtbdu")
+evolution = Array[ExtResource("3_0dpep")]([SubResource("Resource_s7dsg"), SubResource("Resource_2x4el"), SubResource("Resource_exe3w")])
+sprite_sheet = "res://assets/sprites/v4/p01-froggle.png"
+height_px = 15
+description = "Japanese tree frog, mint, with a lavender cloud puff that grows into a rain cloud (popples-25 #1, canon)."

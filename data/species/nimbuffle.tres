@@ -1,0 +1,85 @@
+[gd_resource type="Resource" script_class="PoppleSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="1_hfe8k"]
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="2_pxsga"]
+[ext_resource type="Script" path="res://scripts/core/evolution_stage.gd" id="3_rq5rx"]
+[ext_resource type="Script" path="res://scripts/core/field_skill.gd" id="4_b7r11"]
+[ext_resource type="Script" path="res://scripts/core/popple_species.gd" id="5_be5yg"]
+
+[sub_resource type="Resource" id="Resource_tmo4i"]
+script = ExtResource("1_hfe8k")
+hp = 60
+pwr = 65
+grd = 47
+spr = 57
+spd = 70
+
+[sub_resource type="Resource" id="Resource_lehy3"]
+script = ExtResource("2_pxsga")
+id = &"tackle"
+display_name = "Tackle"
+power = 30
+field_range_px = 64.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_uanq4"]
+script = ExtResource("2_pxsga")
+id = &"drizzle_bop"
+display_name = "Drizzle Bop"
+element = 1
+kind = 1
+power = 55
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "the cloud bonks a target and leaves a rain tile that heals allies standing on it"
+
+[sub_resource type="Resource" id="Resource_wwngm"]
+script = ExtResource("3_rq5rx")
+species_id = &"froggle"
+display_name = "Froggle"
+required_flags = PackedStringArray()
+note = "Knee-high froglet, mint skin, cream belly, pink cheeks, a small cloud puff on his back"
+
+[sub_resource type="Resource" id="Resource_uiv0k"]
+script = ExtResource("3_rq5rx")
+stage = 2
+species_id = &"nimbuffle"
+display_name = "Nimbuffle"
+min_level = 16
+min_bond_tier = 3
+required_flags = PackedStringArray()
+note = "Rounder, heavier body; the puff fills out into a full fluffy cloud"
+
+[sub_resource type="Resource" id="Resource_8bx85"]
+script = ExtResource("3_rq5rx")
+stage = 3
+species_id = &"kumoroak"
+display_name = "Kumoroak"
+min_level = 32
+min_bond_tier = 5
+required_flags = PackedStringArray()
+note = "Grown frog; the cloud turns into a plump little rain cloud that drips a few drops"
+
+[sub_resource type="Resource" id="Resource_rp5j8"]
+script = ExtResource("4_b7r11")
+id = &"watering"
+display_name = "Watering"
+life_skill = &"gardener"
+world_effect = "rains on a row of crops each morning; strong swimmer"
+
+[resource]
+script = ExtResource("5_be5yg")
+id = &"nimbuffle"
+display_name = "Nimbuffle"
+canon = true
+elements = PackedInt32Array(1)
+role = 1
+base_stats = SubResource("Resource_tmo4i")
+basic_move = SubResource("Resource_lehy3")
+combat_skill = SubResource("Resource_uanq4")
+field_skill = SubResource("Resource_rp5j8")
+evolution = Array[ExtResource("3_rq5rx")]([SubResource("Resource_wwngm"), SubResource("Resource_uiv0k"), SubResource("Resource_8bx85")])
+height_px = 22
+description = "Japanese tree frog (mint-green, Jerome's canon design) · Water. Trait: Lavender-white cloud puff on the back that grows into a small rain cloud. Rounder, heavier body; the puff fills out into a full fluffy cloud Habitat: Canals, lily ponds and rice paddies of the starting water town"

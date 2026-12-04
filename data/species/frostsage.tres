@@ -1,0 +1,84 @@
+[gd_resource type="Resource" script_class="PoppleSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="1_6u4y3"]
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="2_6hb2l"]
+[ext_resource type="Script" path="res://scripts/core/evolution_stage.gd" id="3_i74f0"]
+[ext_resource type="Script" path="res://scripts/core/field_skill.gd" id="4_1cnny"]
+[ext_resource type="Script" path="res://scripts/core/popple_species.gd" id="5_8shn3"]
+
+[sub_resource type="Resource" id="Resource_cu1rk"]
+script = ExtResource("1_6u4y3")
+hp = 69
+pwr = 45
+grd = 57
+spr = 96
+spd = 64
+
+[sub_resource type="Resource" id="Resource_t62va"]
+script = ExtResource("2_6hb2l")
+id = &"tackle"
+display_name = "Tackle"
+power = 30
+field_range_px = 64.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_bi3ec"]
+script = ExtResource("2_6hb2l")
+id = &"frost_breath"
+display_name = "Frost Breath"
+element = 7
+kind = 1
+power = 70
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "a cone breath that freezes a target in place for a turn"
+
+[sub_resource type="Resource" id="Resource_r6flv"]
+script = ExtResource("3_i74f0")
+species_id = &"yukip"
+display_name = "Yukip"
+required_flags = PackedStringArray()
+note = "Tiny infant; a small puff of frosty breath"
+
+[sub_resource type="Resource" id="Resource_7c1kj"]
+script = ExtResource("3_i74f0")
+stage = 2
+species_id = &"rimetuft"
+display_name = "Rimetuft"
+min_level = 16
+min_bond_tier = 3
+required_flags = PackedStringArray()
+note = "Rounder, fluffier young monkey; a short frost mist"
+
+[sub_resource type="Resource" id="Resource_k7g0m"]
+script = ExtResource("3_i74f0")
+stage = 3
+species_id = &"frostsage"
+display_name = "Frostsage"
+min_level = 32
+min_bond_tier = 5
+required_flags = PackedStringArray()
+note = "Big-furred adult; a cold breath with tiny ice sparkles"
+
+[sub_resource type="Resource" id="Resource_bnida"]
+script = ExtResource("4_1cnny")
+id = &"chilling"
+display_name = "Chilling"
+life_skill = &"icehouse_keeper"
+world_effect = "keeps the icehouse cold and food fresh; makes ice for teahouses"
+
+[resource]
+script = ExtResource("5_8shn3")
+id = &"frostsage"
+display_name = "Frostsage"
+elements = PackedInt32Array(7)
+role = 3
+base_stats = SubResource("Resource_cu1rk")
+basic_move = SubResource("Resource_t62va")
+combat_skill = SubResource("Resource_bi3ec")
+field_skill = SubResource("Resource_bnida")
+evolution = Array[ExtResource("3_i74f0")]([SubResource("Resource_r6flv"), SubResource("Resource_7c1kj"), SubResource("Resource_k7g0m")])
+height_px = 30
+description = "Japanese macaque (snow monkey) · Frost. Trait: Frost breath. Big-furred adult; a cold breath with tiny ice sparkles Habitat: Mountain hot springs and snowy villages"

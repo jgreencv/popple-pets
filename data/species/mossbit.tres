@@ -1,0 +1,82 @@
+[gd_resource type="Resource" script_class="PoppleSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="1_ykoc4"]
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="2_aqfdx"]
+[ext_resource type="Script" path="res://scripts/core/evolution_stage.gd" id="3_oc1n7"]
+[ext_resource type="Script" path="res://scripts/core/field_skill.gd" id="4_ij7ho"]
+[ext_resource type="Script" path="res://scripts/core/popple_species.gd" id="5_bo086"]
+
+[sub_resource type="Resource" id="Resource_r2jbx"]
+script = ExtResource("1_ykoc4")
+hp = 52
+pwr = 32
+grd = 44
+spr = 58
+
+[sub_resource type="Resource" id="Resource_iq7qs"]
+script = ExtResource("2_aqfdx")
+id = &"tackle"
+display_name = "Tackle"
+power = 30
+field_range_px = 64.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_6v4qc"]
+script = ExtResource("2_aqfdx")
+id = &"root_guard"
+display_name = "Root Guard"
+element = 3
+kind = 1
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "roots in place, cannot be pushed, and heals a little each turn"
+
+[sub_resource type="Resource" id="Resource_2rh03"]
+script = ExtResource("3_oc1n7")
+species_id = &"mossbit"
+display_name = "Mossbit"
+required_flags = PackedStringArray()
+note = "Hatchling with a dot of moss on its shell"
+
+[sub_resource type="Resource" id="Resource_n0f8a"]
+script = ExtResource("3_oc1n7")
+stage = 2
+species_id = &"sproutle"
+display_name = "Sproutle"
+min_level = 16
+min_bond_tier = 3
+required_flags = PackedStringArray()
+note = "Rounder body; a moss patch and one small sprout on its shell"
+
+[sub_resource type="Resource" id="Resource_qkluk"]
+script = ExtResource("3_oc1n7")
+stage = 3
+species_id = &"bonshell"
+display_name = "Bonshell"
+min_level = 32
+min_bond_tier = 5
+required_flags = PackedStringArray()
+note = "Adult; a mossy shell top with a tiny flowering sprout, like a little bonsai"
+
+[sub_resource type="Resource" id="Resource_k3phr"]
+script = ExtResource("4_ij7ho")
+id = &"farming"
+display_name = "Farming"
+life_skill = &"farmhand_and_nursery"
+world_effect = "speeds up crop growth in the field it sits in; grows seedlings on its shell"
+
+[resource]
+script = ExtResource("5_bo086")
+id = &"mossbit"
+display_name = "Mossbit"
+elements = PackedInt32Array(3)
+role = 2
+base_stats = SubResource("Resource_r2jbx")
+basic_move = SubResource("Resource_iq7qs")
+combat_skill = SubResource("Resource_6v4qc")
+field_skill = SubResource("Resource_k3phr")
+evolution = Array[ExtResource("3_oc1n7")]([SubResource("Resource_2rh03"), SubResource("Resource_n0f8a"), SubResource("Resource_qkluk")])
+height_px = 15
+description = "Reeves's pond turtle · Plant. Trait: Moss on the shell that grows into a tiny garden. Hatchling with a dot of moss on its shell Habitat: Lotus ponds and temple gardens"

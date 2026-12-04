@@ -1,0 +1,84 @@
+[gd_resource type="Resource" script_class="PoppleSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="1_ulg6e"]
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="2_mvcqe"]
+[ext_resource type="Script" path="res://scripts/core/evolution_stage.gd" id="3_ardki"]
+[ext_resource type="Script" path="res://scripts/core/field_skill.gd" id="4_oykfo"]
+[ext_resource type="Script" path="res://scripts/core/popple_species.gd" id="5_xti8l"]
+
+[sub_resource type="Resource" id="Resource_jd26k"]
+script = ExtResource("1_ulg6e")
+hp = 60
+pwr = 65
+grd = 47
+spr = 57
+spd = 70
+
+[sub_resource type="Resource" id="Resource_iu8p1"]
+script = ExtResource("2_mvcqe")
+id = &"tackle"
+display_name = "Tackle"
+power = 30
+field_range_px = 64.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_a2nmo"]
+script = ExtResource("2_mvcqe")
+id = &"whirl_slap"
+display_name = "Whirl Slap"
+element = 1
+kind = 1
+power = 55
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "a spinning tail strike that pulls the target one tile closer"
+
+[sub_resource type="Resource" id="Resource_8ktya"]
+script = ExtResource("3_ardki")
+species_id = &"ripplet"
+display_name = "Ripplet"
+required_flags = PackedStringArray()
+note = "Fluffy dark pup; one droplet floats beside its tail"
+
+[sub_resource type="Resource" id="Resource_gjoc2"]
+script = ExtResource("3_ardki")
+stage = 2
+species_id = &"eddywhisk"
+display_name = "Eddywhisk"
+min_level = 16
+min_bond_tier = 3
+required_flags = PackedStringArray()
+note = "Longer, sleeker body; a small swirl curls round the tail tip"
+
+[sub_resource type="Resource" id="Resource_5o5us"]
+script = ExtResource("3_ardki")
+stage = 3
+species_id = &"swirlwake"
+display_name = "Swirlwake"
+min_level = 32
+min_bond_tier = 5
+required_flags = PackedStringArray()
+note = "Adult otter; a clear water ribbon circles the tail"
+
+[sub_resource type="Resource" id="Resource_xjs10"]
+script = ExtResource("4_oykfo")
+id = &"fishing"
+display_name = "Fishing"
+life_skill = &"fisher"
+world_effect = "dives and brings up fish, shells and lost items"
+
+[resource]
+script = ExtResource("5_xti8l")
+id = &"eddywhisk"
+display_name = "Eddywhisk"
+elements = PackedInt32Array(1)
+role = 1
+base_stats = SubResource("Resource_jd26k")
+basic_move = SubResource("Resource_iu8p1")
+combat_skill = SubResource("Resource_a2nmo")
+field_skill = SubResource("Resource_xjs10")
+evolution = Array[ExtResource("3_ardki")]([SubResource("Resource_8ktya"), SubResource("Resource_gjoc2"), SubResource("Resource_5o5us")])
+height_px = 22
+description = "Eurasian river otter · Water. Trait: A water swirl at the tail. Longer, sleeker body; a small swirl curls round the tail tip Habitat: Town canals, river mouths and dock pilings"

@@ -1,0 +1,83 @@
+[gd_resource type="Resource" script_class="PoppleSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="1_tg15u"]
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="2_ntdtn"]
+[ext_resource type="Script" path="res://scripts/core/evolution_stage.gd" id="3_lkqua"]
+[ext_resource type="Script" path="res://scripts/core/field_skill.gd" id="4_0j6ql"]
+[ext_resource type="Script" path="res://scripts/core/popple_species.gd" id="5_24q6f"]
+
+[sub_resource type="Resource" id="Resource_r7a51"]
+script = ExtResource("1_tg15u")
+hp = 46
+pwr = 30
+grd = 38
+spr = 64
+spd = 54
+
+[sub_resource type="Resource" id="Resource_er5f7"]
+script = ExtResource("2_ntdtn")
+id = &"tackle"
+display_name = "Tackle"
+power = 30
+field_range_px = 64.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_s8wli"]
+script = ExtResource("2_ntdtn")
+id = &"static_bump"
+display_name = "Static Bump"
+element = 6
+kind = 1
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "a tackle that paralyses for one turn"
+
+[sub_resource type="Resource" id="Resource_uwl81"]
+script = ExtResource("3_lkqua")
+species_id = &"nukko"
+display_name = "Nukko"
+required_flags = PackedStringArray()
+note = "Round, fluffy pup with a single spark in its coat"
+
+[sub_resource type="Resource" id="Resource_rjaph"]
+script = ExtResource("3_lkqua")
+stage = 2
+species_id = &"nukkle"
+display_name = "Nukkle"
+min_level = 16
+min_bond_tier = 3
+required_flags = PackedStringArray()
+note = "Longer, lower body; a thin static streak runs along its back"
+
+[sub_resource type="Resource" id="Resource_6hnp7"]
+script = ExtResource("3_lkqua")
+stage = 3
+species_id = &"boltanu"
+display_name = "Boltanu"
+min_level = 32
+min_bond_tier = 5
+required_flags = PackedStringArray()
+note = "Thick-coated adult; small lightning lines crackle through its fur"
+
+[sub_resource type="Resource" id="Resource_8xfug"]
+script = ExtResource("4_0j6ql")
+id = &"foraging"
+display_name = "Foraging"
+life_skill = &"forager_and_handyman"
+world_effect = "shakes nuts and fruit down from trees with a static jolt; finds buried items"
+
+[resource]
+script = ExtResource("5_24q6f")
+id = &"nukko"
+display_name = "Nukko"
+elements = PackedInt32Array(6)
+role = 3
+base_stats = SubResource("Resource_r7a51")
+basic_move = SubResource("Resource_er5f7")
+combat_skill = SubResource("Resource_s8wli")
+field_skill = SubResource("Resource_8xfug")
+evolution = Array[ExtResource("3_lkqua")]([SubResource("Resource_uwl81"), SubResource("Resource_rjaph"), SubResource("Resource_6hnp7")])
+height_px = 15
+description = "Raccoon dog (tanuki) · Lightning. Trait: Static that crackles along the fur. Round, fluffy pup with a single spark in its coat Habitat: Woodland edges, farms and village rubbish heaps"

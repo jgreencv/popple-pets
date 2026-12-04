@@ -1,0 +1,36 @@
+{
+  "_note": "Hand-tuned species. Imported AFTER data/popples_25.json, so these entries override it. Froggle base stats: farm/development/combat/combat.md 2.1; skill names: popples-25 (Drizzle Bop, Watering) and combat.md (Bubble Pop, Tongue Snap); numbers match the Phaser lane core (src/core/data.ts). Fox Kit is not in popples-25 (Kindlit #6 is the fox line); its stats and line are PROPOSALS [TBD: design]. Re-run tools/import_popples.gd after editing.",
+  "popples": [
+    {
+      "id": "froggle", "name": "Froggle", "canon": true, "types": ["Water"], "role": "Flank",
+      "stats": {"hp": 50, "pow": 40, "grd": 38, "spr": 55, "spd": 62},
+      "basic_move": {"id": "tongue_snap", "name": "Tongue Snap", "element": "Neutral", "kind": "physical", "power": 25, "range": [1, 2]},
+      "combat_skill": {"id": "drizzle_bop", "name": "Drizzle Bop", "element": "Water", "kind": "spirit", "power": 40, "range": [2, 3], "cooldown": 2, "field_range_px": 90, "tags": ["splash"], "description": "The cloud bonks a target and leaves a rain tile that heals allies standing on it (popples-25)."},
+      "extra_moves": [
+        {"id": "bubble_pop", "name": "Bubble Pop", "element": "Water", "kind": "spirit", "power": 40, "range": [2, 3], "cooldown": 2, "tags": ["splash"]}
+      ],
+      "field_skill": {"id": "watering", "name": "Watering", "life_skill": "gardening", "world_effect": "Rains on a row of crops each morning; strong swimmer."},
+      "evolution": [
+        {"species_id": "froggle", "name": "Froggle", "stage": 1},
+        {"species_id": "nimbuffle", "name": "Nimbuffle", "stage": 2, "min_bond_tier": 3, "flags": ["learned_rain_skill"], "note": "From Froggle at Bond 3 once Froggle has learned a rain skill (popples.json)."},
+        {"species_id": "kumoroak", "name": "Kumoroak", "stage": 3, "min_bond_tier": 6, "flags": ["beat_water_dojo"], "note": "At max Bond after beating the first water dojo."}
+      ],
+      "sprite_sheet": "res://assets/sprites/v4/p01-froggle.png", "height_px": 15,
+      "description": "Japanese tree frog, mint, with a lavender cloud puff that grows into a rain cloud (popples-25 #1, canon)."
+    },
+    {
+      "id": "foxkit", "name": "Fox Kit", "canon": false, "types": ["Fire"], "role": "Flank",
+      "stats": {"hp": 44, "pow": 46, "grd": 36, "spr": 50, "spd": 60},
+      "basic_move": {"id": "nip", "name": "Nip", "element": "Neutral", "kind": "physical", "power": 30, "range": [1, 1]},
+      "combat_skill": {"id": "ember_breath", "name": "Ember Breath", "element": "Fire", "kind": "spirit", "power": 45, "range": [1, 2], "cooldown": 2, "field_range_px": 70, "tags": ["ember"], "description": "A short puff of lantern fire."},
+      "field_skill": {"id": "kindle", "name": "Kindle", "life_skill": "cooking", "world_effect": "Lights lanterns, hearths and kilns; lights dark paths at night. Proposal."},
+      "evolution": [
+        {"species_id": "foxkit", "name": "Fox Kit", "stage": 1},
+        {"species_id": "foxkit_stage2", "name": "[TBD: design]", "stage": 2, "min_level": 16, "min_bond_tier": 3, "note": "Proposal: bigger body, smaller head, ember tail tip (Jerome 9:20 PM deviation note)."},
+        {"species_id": "foxkit_stage3", "name": "[TBD: design]", "stage": 3, "min_level": 32, "min_bond_tier": 5}
+      ],
+      "sprite_sheet": "res://assets/sprites/v4/foxkit.png", "height_px": 25,
+      "description": "Knee-high fox Popple with a flame-tip tail (v3 / v4 sheet, sf-4, sf-10)."
+    }
+  ]
+}

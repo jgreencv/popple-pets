@@ -1,0 +1,83 @@
+[gd_resource type="Resource" script_class="PoppleSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="1_alspb"]
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="2_axa13"]
+[ext_resource type="Script" path="res://scripts/core/evolution_stage.gd" id="3_1m8lt"]
+[ext_resource type="Script" path="res://scripts/core/field_skill.gd" id="4_iaeqg"]
+[ext_resource type="Script" path="res://scripts/core/popple_species.gd" id="5_er34l"]
+
+[sub_resource type="Resource" id="Resource_0h60d"]
+script = ExtResource("1_alspb")
+hp = 46
+pwr = 30
+grd = 38
+spr = 64
+spd = 54
+
+[sub_resource type="Resource" id="Resource_dvrtt"]
+script = ExtResource("2_axa13")
+id = &"tackle"
+display_name = "Tackle"
+power = 30
+field_range_px = 64.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_paoq7"]
+script = ExtResource("2_axa13")
+id = &"horn_toss"
+display_name = "Horn Toss"
+element = 6
+kind = 1
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "flips a target over one tile and shocks it"
+
+[sub_resource type="Resource" id="Resource_qk8g0"]
+script = ExtResource("3_1m8lt")
+species_id = &"grubbo"
+display_name = "Grubbo"
+required_flags = PackedStringArray()
+note = "Plump white larva with a tiny spark at its head"
+
+[sub_resource type="Resource" id="Resource_6xuhw"]
+script = ExtResource("3_1m8lt")
+stage = 2
+species_id = &"shellspark"
+display_name = "Shellspark"
+min_level = 16
+min_bond_tier = 3
+required_flags = PackedStringArray()
+note = "Young pale-brown beetle with a small horn and a faint spark"
+
+[sub_resource type="Resource" id="Resource_70n8i"]
+script = ExtResource("3_1m8lt")
+stage = 3
+species_id = &"volthorn"
+display_name = "Volthorn"
+min_level = 32
+min_bond_tier = 5
+required_flags = PackedStringArray()
+note = "Glossy adult with a big forked horn whose tip crackles with lightning"
+
+[sub_resource type="Resource" id="Resource_n5t70"]
+script = ExtResource("4_iaeqg")
+id = &"carrying"
+display_name = "Carrying"
+life_skill = &"lumber_hauler"
+world_effect = "lifts and moves heavy logs and stones many times its size"
+
+[resource]
+script = ExtResource("5_er34l")
+id = &"grubbo"
+display_name = "Grubbo"
+elements = PackedInt32Array(6)
+role = 3
+base_stats = SubResource("Resource_0h60d")
+basic_move = SubResource("Resource_dvrtt")
+combat_skill = SubResource("Resource_paoq7")
+field_skill = SubResource("Resource_n5t70")
+evolution = Array[ExtResource("3_1m8lt")]([SubResource("Resource_qk8g0"), SubResource("Resource_6xuhw"), SubResource("Resource_70n8i")])
+height_px = 15
+description = "Japanese rhinoceros beetle · Lightning. Trait: A spark at the horn tip. Plump white larva with a tiny spark at its head Habitat: Oak woods and sap trees in summer"

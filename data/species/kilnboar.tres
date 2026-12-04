@@ -1,0 +1,84 @@
+[gd_resource type="Resource" script_class="PoppleSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="1_leo8t"]
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="2_my1jh"]
+[ext_resource type="Script" path="res://scripts/core/evolution_stage.gd" id="3_o5cxr"]
+[ext_resource type="Script" path="res://scripts/core/field_skill.gd" id="4_yf7hl"]
+[ext_resource type="Script" path="res://scripts/core/popple_species.gd" id="5_rjong"]
+
+[sub_resource type="Resource" id="Resource_4me08"]
+script = ExtResource("1_leo8t")
+hp = 72
+pwr = 78
+grd = 57
+spr = 69
+spd = 76
+
+[sub_resource type="Resource" id="Resource_e424c"]
+script = ExtResource("2_my1jh")
+id = &"tackle"
+display_name = "Tackle"
+power = 30
+field_range_px = 64.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_1u0u7"]
+script = ExtResource("2_my1jh")
+id = &"kiln_charge"
+display_name = "Kiln Charge"
+element = 2
+kind = 1
+power = 70
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "a straight-line charge that pushes the front line back one tile"
+
+[sub_resource type="Resource" id="Resource_y6cjw"]
+script = ExtResource("3_o5cxr")
+species_id = &"uribun"
+display_name = "Uribun"
+required_flags = PackedStringArray()
+note = "Striped piglet; a faint warm glow along its back"
+
+[sub_resource type="Resource" id="Resource_vu4af"]
+script = ExtResource("3_o5cxr")
+stage = 2
+species_id = &"tuskindle"
+display_name = "Tuskindle"
+min_level = 16
+min_bond_tier = 3
+required_flags = PackedStringArray()
+note = "Stockier, bigger body, smaller head; a line of ember-orange bristle tips"
+
+[sub_resource type="Resource" id="Resource_6hyk0"]
+script = ExtResource("3_o5cxr")
+stage = 3
+species_id = &"kilnboar"
+display_name = "Kilnboar"
+min_level = 32
+min_bond_tier = 5
+required_flags = PackedStringArray()
+note = "Big adult boar with tusks; a glowing ember ridge along its spine"
+
+[sub_resource type="Resource" id="Resource_rt3vb"]
+script = ExtResource("4_yf7hl")
+id = &"mount"
+display_name = "Mount"
+life_skill = &"digger_and_ground_clearer"
+world_effect = "ground mount that charges through brush and rock. Also digs up roots and truffles"
+
+[resource]
+script = ExtResource("5_rjong")
+id = &"kilnboar"
+display_name = "Kilnboar"
+elements = PackedInt32Array(2)
+role = 1
+base_stats = SubResource("Resource_4me08")
+basic_move = SubResource("Resource_e424c")
+combat_skill = SubResource("Resource_1u0u7")
+field_skill = SubResource("Resource_rt3vb")
+evolution = Array[ExtResource("3_o5cxr")]([SubResource("Resource_y6cjw"), SubResource("Resource_vu4af"), SubResource("Resource_6hyk0")])
+height_px = 30
+description = "Wild boar · Fire. Trait: Ember tips on the spine bristles. Big adult boar with tusks; a glowing ember ridge along its spine Habitat: Oak hills and mountain farms"

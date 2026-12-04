@@ -1,0 +1,83 @@
+[gd_resource type="Resource" script_class="PoppleSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="1_e2fkh"]
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="2_bkrpa"]
+[ext_resource type="Script" path="res://scripts/core/evolution_stage.gd" id="3_8d124"]
+[ext_resource type="Script" path="res://scripts/core/field_skill.gd" id="4_1cuog"]
+[ext_resource type="Script" path="res://scripts/core/popple_species.gd" id="5_ubevg"]
+
+[sub_resource type="Resource" id="Resource_bmiw2"]
+script = ExtResource("1_e2fkh")
+hp = 48
+pwr = 52
+grd = 38
+spr = 46
+spd = 64
+
+[sub_resource type="Resource" id="Resource_kfxvb"]
+script = ExtResource("2_bkrpa")
+id = &"tackle"
+display_name = "Tackle"
+power = 30
+field_range_px = 64.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_5p4an"]
+script = ExtResource("2_bkrpa")
+id = &"gale_wing"
+display_name = "Gale Wing"
+element = 5
+kind = 1
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "a wing gust that pushes a whole row back one tile"
+
+[sub_resource type="Resource" id="Resource_b3weq"]
+script = ExtResource("3_8d124")
+species_id = &"tufflet"
+display_name = "Tufflet"
+required_flags = PackedStringArray()
+note = "Downy tawny chick; a tiny wind curl at the wing"
+
+[sub_resource type="Resource" id="Resource_wpprd"]
+script = ExtResource("3_8d124")
+stage = 2
+species_id = &"stiltwing"
+display_name = "Stiltwing"
+min_level = 16
+min_bond_tier = 3
+required_flags = PackedStringArray()
+note = "Taller, longer-legged grey-brown juvenile; thin wind ribbons at the wingtips"
+
+[sub_resource type="Resource" id="Resource_xxt85"]
+script = ExtResource("3_8d124")
+stage = 3
+species_id = &"kazetsuru"
+display_name = "Kazetsuru"
+min_level = 32
+min_bond_tier = 5
+required_flags = PackedStringArray()
+note = "Tall white adult with black neck and red crown; flowing wind ribbons from the wingtips"
+
+[sub_resource type="Resource" id="Resource_q2fg7"]
+script = ExtResource("4_1cuog")
+id = &"mount"
+display_name = "Mount"
+life_skill = &"courier_and_glide_ferry"
+world_effect = "glide mount (short hops at first, longer glides later). Also carries messages between towns"
+
+[resource]
+script = ExtResource("5_ubevg")
+id = &"tufflet"
+display_name = "Tufflet"
+elements = PackedInt32Array(5)
+role = 1
+base_stats = SubResource("Resource_bmiw2")
+basic_move = SubResource("Resource_kfxvb")
+combat_skill = SubResource("Resource_5p4an")
+field_skill = SubResource("Resource_q2fg7")
+evolution = Array[ExtResource("3_8d124")]([SubResource("Resource_b3weq"), SubResource("Resource_wpprd"), SubResource("Resource_xxt85")])
+height_px = 15
+description = "Red-crowned crane · Wind. Trait: Wind ribbons that trail from the wingtips. Downy tawny chick; a tiny wind curl at the wing Habitat: Marsh flats, rice fields and river deltas"

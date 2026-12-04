@@ -1,0 +1,84 @@
+[gd_resource type="Resource" script_class="PoppleSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="1_qlkbx"]
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="2_ttqlm"]
+[ext_resource type="Script" path="res://scripts/core/evolution_stage.gd" id="3_jdjvp"]
+[ext_resource type="Script" path="res://scripts/core/field_skill.gd" id="4_psi4b"]
+[ext_resource type="Script" path="res://scripts/core/popple_species.gd" id="5_xttjh"]
+
+[sub_resource type="Resource" id="Resource_apms1"]
+script = ExtResource("1_qlkbx")
+hp = 69
+pwr = 45
+grd = 57
+spr = 96
+spd = 64
+
+[sub_resource type="Resource" id="Resource_vbee5"]
+script = ExtResource("2_ttqlm")
+id = &"tackle"
+display_name = "Tackle"
+power = 30
+field_range_px = 64.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_cs6uf"]
+script = ExtResource("2_ttqlm")
+id = &"spark_burr"
+display_name = "Spark Burr"
+element = 6
+kind = 1
+power = 70
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "rolls into a ball and shocks anyone who hits it"
+
+[sub_resource type="Resource" id="Resource_srsmf"]
+script = ExtResource("3_jdjvp")
+species_id = &"prickit"
+display_name = "Prickit"
+required_flags = PackedStringArray()
+note = "Hoglet with soft pale spines and one tiny spark"
+
+[sub_resource type="Resource" id="Resource_f2gd1"]
+script = ExtResource("3_jdjvp")
+stage = 2
+species_id = &"zipine"
+display_name = "Zipine"
+min_level = 16
+min_bond_tier = 3
+required_flags = PackedStringArray()
+note = "Rounder, chubbier body; a few lightning-tipped spines"
+
+[sub_resource type="Resource" id="Resource_leouj"]
+script = ExtResource("3_jdjvp")
+stage = 3
+species_id = &"stormburr"
+display_name = "Stormburr"
+min_level = 32
+min_bond_tier = 5
+required_flags = PackedStringArray()
+note = "Adult; many spine tips crackle with small yellow lightning"
+
+[sub_resource type="Resource" id="Resource_qgy7u"]
+script = ExtResource("4_psi4b")
+id = &"mining"
+display_name = "Mining"
+life_skill = &"miner_s_helper"
+world_effect = "powers stone drills and lights mine carts; finds metal ore by its spark"
+
+[resource]
+script = ExtResource("5_xttjh")
+id = &"stormburr"
+display_name = "Stormburr"
+elements = PackedInt32Array(6)
+role = 3
+base_stats = SubResource("Resource_apms1")
+basic_move = SubResource("Resource_vbee5")
+combat_skill = SubResource("Resource_cs6uf")
+field_skill = SubResource("Resource_qgy7u")
+evolution = Array[ExtResource("3_jdjvp")]([SubResource("Resource_srsmf"), SubResource("Resource_f2gd1"), SubResource("Resource_leouj")])
+height_px = 30
+description = "Amur hedgehog · Lightning. Trait: Lightning-tipped spines. Adult; many spine tips crackle with small yellow lightning Habitat: Hedgerows, gardens and the old mine road"

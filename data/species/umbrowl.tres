@@ -1,0 +1,84 @@
+[gd_resource type="Resource" script_class="PoppleSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="1_g03lt"]
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="2_0ncpt"]
+[ext_resource type="Script" path="res://scripts/core/evolution_stage.gd" id="3_1jxjn"]
+[ext_resource type="Script" path="res://scripts/core/field_skill.gd" id="4_jiw20"]
+[ext_resource type="Script" path="res://scripts/core/popple_species.gd" id="5_jyt33"]
+
+[sub_resource type="Resource" id="Resource_54uyr"]
+script = ExtResource("1_g03lt")
+hp = 69
+pwr = 45
+grd = 57
+spr = 96
+spd = 64
+
+[sub_resource type="Resource" id="Resource_n3vud"]
+script = ExtResource("2_0ncpt")
+id = &"tackle"
+display_name = "Tackle"
+power = 30
+field_range_px = 64.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_5kc3f"]
+script = ExtResource("2_0ncpt")
+id = &"hush_dive"
+display_name = "Hush Dive"
+element = 9
+kind = 1
+power = 70
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "a silent attack that the target cannot dodge"
+
+[sub_resource type="Resource" id="Resource_m7iku"]
+script = ExtResource("3_1jxjn")
+species_id = &"fukumi"
+display_name = "Fukumi"
+required_flags = PackedStringArray()
+note = "Fluffy white owlet; a faint dark wisp at the wing"
+
+[sub_resource type="Resource" id="Resource_w07eo"]
+script = ExtResource("3_1jxjn")
+stage = 2
+species_id = &"hushwing"
+display_name = "Hushwing"
+min_level = 16
+min_bond_tier = 3
+required_flags = PackedStringArray()
+note = "Rounder young owl; dark shadow wisps at the wingtips"
+
+[sub_resource type="Resource" id="Resource_e6fej"]
+script = ExtResource("3_1jxjn")
+stage = 3
+species_id = &"umbrowl"
+display_name = "Umbrowl"
+min_level = 32
+min_bond_tier = 5
+required_flags = PackedStringArray()
+note = "Adult owl; soft shadow mist trails from the wingtip feathers"
+
+[sub_resource type="Resource" id="Resource_70l0r"]
+script = ExtResource("4_jiw20")
+id = &"night_scouting"
+display_name = "Night scouting"
+life_skill = &"night_watch"
+world_effect = "finds lost items and hidden chests after dark and shows them on the map"
+
+[resource]
+script = ExtResource("5_jyt33")
+id = &"umbrowl"
+display_name = "Umbrowl"
+elements = PackedInt32Array(9)
+role = 3
+base_stats = SubResource("Resource_54uyr")
+basic_move = SubResource("Resource_n3vud")
+combat_skill = SubResource("Resource_5kc3f")
+field_skill = SubResource("Resource_70l0r")
+evolution = Array[ExtResource("3_1jxjn")]([SubResource("Resource_m7iku"), SubResource("Resource_w07eo"), SubResource("Resource_e6fej")])
+height_px = 30
+description = "Ural owl · Shadow. Trait: Shadow mist that trails from the wingtips (silent flight). Adult owl; soft shadow mist trails from the wingtip feathers Habitat: Cedar forests and temple bell towers"

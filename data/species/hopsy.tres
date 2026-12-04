@@ -1,0 +1,83 @@
+[gd_resource type="Resource" script_class="PoppleSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="1_m2nvb"]
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="2_luc0k"]
+[ext_resource type="Script" path="res://scripts/core/evolution_stage.gd" id="3_stt6x"]
+[ext_resource type="Script" path="res://scripts/core/field_skill.gd" id="4_dh64e"]
+[ext_resource type="Script" path="res://scripts/core/popple_species.gd" id="5_c2brm"]
+
+[sub_resource type="Resource" id="Resource_iy345"]
+script = ExtResource("1_m2nvb")
+hp = 46
+pwr = 30
+grd = 38
+spr = 64
+spd = 54
+
+[sub_resource type="Resource" id="Resource_gwfsa"]
+script = ExtResource("2_luc0k")
+id = &"tackle"
+display_name = "Tackle"
+power = 30
+field_range_px = 64.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_m48qf"]
+script = ExtResource("2_luc0k")
+id = &"rime_butt"
+display_name = "Rime Butt"
+element = 7
+kind = 1
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "a head butt that slows the target"
+
+[sub_resource type="Resource" id="Resource_juf7r"]
+script = ExtResource("3_stt6x")
+species_id = &"hopsy"
+display_name = "Hopsy"
+required_flags = PackedStringArray()
+note = "Fluffy kid; a little frost on its chin"
+
+[sub_resource type="Resource" id="Resource_icdkd"]
+script = ExtResource("3_stt6x")
+stage = 2
+species_id = &"cragbeard"
+display_name = "Cragbeard"
+min_level = 16
+min_bond_tier = 3
+required_flags = PackedStringArray()
+note = "Stockier young serow; a frosty beard"
+
+[sub_resource type="Resource" id="Resource_utmac"]
+script = ExtResource("3_stt6x")
+stage = 3
+species_id = &"rimehorn"
+display_name = "Rimehorn"
+min_level = 32
+min_bond_tier = 5
+required_flags = PackedStringArray()
+note = "Sturdy adult with short horns; an icy frost-crystal beard"
+
+[sub_resource type="Resource" id="Resource_qmmqk"]
+script = ExtResource("4_dh64e")
+id = &"climbing"
+display_name = "Climbing"
+life_skill = &"mountain_porter"
+world_effect = "finds safe paths up cliffs and carries packs on mountain trails"
+
+[resource]
+script = ExtResource("5_c2brm")
+id = &"hopsy"
+display_name = "Hopsy"
+elements = PackedInt32Array(7)
+role = 3
+base_stats = SubResource("Resource_iy345")
+basic_move = SubResource("Resource_gwfsa")
+combat_skill = SubResource("Resource_m48qf")
+field_skill = SubResource("Resource_qmmqk")
+evolution = Array[ExtResource("3_stt6x")]([SubResource("Resource_juf7r"), SubResource("Resource_icdkd"), SubResource("Resource_utmac")])
+height_px = 15
+description = "Japanese serow · Frost. Trait: Frost on the beard that never melts. Fluffy kid; a little frost on its chin Habitat: High cliffs and mountain passes"

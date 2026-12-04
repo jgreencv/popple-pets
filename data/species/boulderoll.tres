@@ -1,0 +1,82 @@
+[gd_resource type="Resource" script_class="PoppleSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="1_0dikx"]
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="2_2q3hs"]
+[ext_resource type="Script" path="res://scripts/core/evolution_stage.gd" id="3_dl87n"]
+[ext_resource type="Script" path="res://scripts/core/field_skill.gd" id="4_2bqy2"]
+[ext_resource type="Script" path="res://scripts/core/popple_species.gd" id="5_fjbni"]
+
+[sub_resource type="Resource" id="Resource_a4mqq"]
+script = ExtResource("1_0dikx")
+hp = 96
+pwr = 84
+grd = 81
+spr = 45
+spd = 48
+
+[sub_resource type="Resource" id="Resource_ieoef"]
+script = ExtResource("2_2q3hs")
+id = &"tackle"
+display_name = "Tackle"
+power = 30
+field_range_px = 64.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_unkj5"]
+script = ExtResource("2_2q3hs")
+id = &"boulder_roll"
+display_name = "Boulder Roll"
+element = 4
+power = 70
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "rolls through a line of enemies, damaging each"
+
+[sub_resource type="Resource" id="Resource_72o6s"]
+script = ExtResource("3_dl87n")
+species_id = &"scalbie"
+display_name = "Scalbie"
+required_flags = PackedStringArray()
+note = "Tiny pup with soft scales and a few stone-grey scale tips"
+
+[sub_resource type="Resource" id="Resource_rcch2"]
+script = ExtResource("3_dl87n")
+stage = 2
+species_id = &"rumblin"
+display_name = "Rumblin"
+min_level = 16
+min_bond_tier = 3
+required_flags = PackedStringArray()
+note = "Rounder, bigger body; stone-hard edges on its back scales"
+
+[sub_resource type="Resource" id="Resource_ne7e0"]
+script = ExtResource("3_dl87n")
+stage = 3
+species_id = &"boulderoll"
+display_name = "Boulderoll"
+min_level = 32
+min_bond_tier = 5
+required_flags = PackedStringArray()
+note = "Adult; back scales edged in smooth grey stone"
+
+[sub_resource type="Resource" id="Resource_a16bv"]
+script = ExtResource("4_2bqy2")
+id = &"mining"
+display_name = "Mining"
+life_skill = &"miner"
+world_effect = "digs tunnels and breaks ore veins; rolls safely down slopes"
+
+[resource]
+script = ExtResource("5_fjbni")
+id = &"boulderoll"
+display_name = "Boulderoll"
+elements = PackedInt32Array(4)
+base_stats = SubResource("Resource_a4mqq")
+basic_move = SubResource("Resource_ieoef")
+combat_skill = SubResource("Resource_unkj5")
+field_skill = SubResource("Resource_a16bv")
+evolution = Array[ExtResource("3_dl87n")]([SubResource("Resource_72o6s"), SubResource("Resource_rcch2"), SubResource("Resource_ne7e0")])
+height_px = 30
+description = "Chinese pangolin · Earth. Trait: Back scales edged in stone. Adult; back scales edged in smooth grey stone Habitat: Hill forests and termite mounds near the mines"

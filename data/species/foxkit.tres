@@ -1,0 +1,83 @@
+[gd_resource type="Resource" script_class="PoppleSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="1_mh8ax"]
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="2_85yxo"]
+[ext_resource type="Script" path="res://scripts/core/evolution_stage.gd" id="3_grsin"]
+[ext_resource type="Script" path="res://scripts/core/field_skill.gd" id="4_uhd7p"]
+[ext_resource type="Script" path="res://scripts/core/popple_species.gd" id="5_3jwml"]
+
+[sub_resource type="Resource" id="Resource_y0te5"]
+script = ExtResource("1_mh8ax")
+hp = 44
+pwr = 46
+grd = 36
+spr = 50
+spd = 60
+
+[sub_resource type="Resource" id="Resource_8jy2a"]
+script = ExtResource("2_85yxo")
+id = &"nip"
+display_name = "Nip"
+power = 30
+field_range_px = 64.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_l6rui"]
+script = ExtResource("2_85yxo")
+id = &"ember_breath"
+display_name = "Ember Breath"
+element = 2
+kind = 1
+power = 45
+range_cells = 2
+cooldown = 2
+field_range_px = 70.0
+tags = PackedStringArray("ember")
+description = "A short puff of lantern fire."
+
+[sub_resource type="Resource" id="Resource_hprjj"]
+script = ExtResource("3_grsin")
+species_id = &"foxkit"
+display_name = "Fox Kit"
+required_flags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_wawdn"]
+script = ExtResource("3_grsin")
+stage = 2
+species_id = &"foxkit_stage2"
+display_name = "[TBD: design]"
+min_level = 16
+min_bond_tier = 3
+required_flags = PackedStringArray()
+note = "Proposal: bigger body, smaller head, ember tail tip (Jerome 9:20 PM deviation note)."
+
+[sub_resource type="Resource" id="Resource_se44a"]
+script = ExtResource("3_grsin")
+stage = 3
+species_id = &"foxkit_stage3"
+display_name = "[TBD: design]"
+min_level = 32
+min_bond_tier = 5
+required_flags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_sntto"]
+script = ExtResource("4_uhd7p")
+id = &"kindle"
+display_name = "Kindle"
+life_skill = &"cooking"
+world_effect = "Lights lanterns, hearths and kilns; lights dark paths at night. Proposal."
+
+[resource]
+script = ExtResource("5_3jwml")
+id = &"foxkit"
+display_name = "Fox Kit"
+elements = PackedInt32Array(2)
+role = 1
+base_stats = SubResource("Resource_y0te5")
+basic_move = SubResource("Resource_8jy2a")
+combat_skill = SubResource("Resource_l6rui")
+field_skill = SubResource("Resource_sntto")
+evolution = Array[ExtResource("3_grsin")]([SubResource("Resource_hprjj"), SubResource("Resource_wawdn"), SubResource("Resource_se44a")])
+sprite_sheet = "res://assets/sprites/v4/foxkit.png"
+height_px = 25
+description = "Knee-high fox Popple with a flame-tip tail (v3 / v4 sheet, sf-4, sf-10)."

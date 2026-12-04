@@ -1,0 +1,83 @@
+[gd_resource type="Resource" script_class="PoppleSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="1_malxp"]
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="2_vnxda"]
+[ext_resource type="Script" path="res://scripts/core/evolution_stage.gd" id="3_qtnbw"]
+[ext_resource type="Script" path="res://scripts/core/field_skill.gd" id="4_g756n"]
+[ext_resource type="Script" path="res://scripts/core/popple_species.gd" id="5_lcmvu"]
+
+[sub_resource type="Resource" id="Resource_82kv2"]
+script = ExtResource("1_malxp")
+hp = 65
+grd = 55
+spr = 72
+spd = 55
+
+[sub_resource type="Resource" id="Resource_q45j3"]
+script = ExtResource("2_vnxda")
+id = &"tackle"
+display_name = "Tackle"
+power = 30
+field_range_px = 64.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_gmgc0"]
+script = ExtResource("2_vnxda")
+id = &"glow_trail"
+display_name = "Glow Trail"
+element = 8
+kind = 1
+power = 55
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "lays a light path that raises allies' accuracy"
+
+[sub_resource type="Resource" id="Resource_gvwlm"]
+script = ExtResource("3_qtnbw")
+species_id = &"glimby"
+display_name = "Glimby"
+required_flags = PackedStringArray()
+note = "Small aquatic larva with a tiny amber glow spot"
+
+[sub_resource type="Resource" id="Resource_qv2by"]
+script = ExtResource("3_qtnbw")
+stage = 2
+species_id = &"flickwing"
+display_name = "Flickwing"
+min_level = 16
+min_bond_tier = 3
+required_flags = PackedStringArray()
+note = "Young firefly with soft wings and a warm glowing abdomen"
+
+[sub_resource type="Resource" id="Resource_842xy"]
+script = ExtResource("3_qtnbw")
+stage = 3
+species_id = &"lumawick"
+display_name = "Lumawick"
+min_level = 32
+min_bond_tier = 5
+required_flags = PackedStringArray()
+note = "Adult; a warm amber lantern abdomen that leaves a short light trail"
+
+[sub_resource type="Resource" id="Resource_etymd"]
+script = ExtResource("4_g756n")
+id = &"lighting"
+display_name = "Lighting"
+life_skill = &"lamplighter"
+world_effect = "lights caves, mines and night paths; draws fish at night"
+
+[resource]
+script = ExtResource("5_lcmvu")
+id = &"flickwing"
+display_name = "Flickwing"
+elements = PackedInt32Array(8)
+role = 2
+base_stats = SubResource("Resource_82kv2")
+basic_move = SubResource("Resource_q45j3")
+combat_skill = SubResource("Resource_gmgc0")
+field_skill = SubResource("Resource_etymd")
+evolution = Array[ExtResource("3_qtnbw")]([SubResource("Resource_gvwlm"), SubResource("Resource_qv2by"), SubResource("Resource_842xy")])
+height_px = 22
+description = "Genji firefly · Light. Trait: A warm amber light that leaves a short trail. Young firefly with soft wings and a warm glowing abdomen Habitat: Canal banks and paddies at dusk"

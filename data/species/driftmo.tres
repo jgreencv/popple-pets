@@ -1,0 +1,84 @@
+[gd_resource type="Resource" script_class="PoppleSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="1_5pliu"]
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="2_eh1ru"]
+[ext_resource type="Script" path="res://scripts/core/evolution_stage.gd" id="3_cwdak"]
+[ext_resource type="Script" path="res://scripts/core/field_skill.gd" id="4_evw7c"]
+[ext_resource type="Script" path="res://scripts/core/popple_species.gd" id="5_0sfa2"]
+
+[sub_resource type="Resource" id="Resource_utev2"]
+script = ExtResource("1_5pliu")
+hp = 60
+pwr = 65
+grd = 47
+spr = 57
+spd = 70
+
+[sub_resource type="Resource" id="Resource_8vp5w"]
+script = ExtResource("2_eh1ru")
+id = &"tackle"
+display_name = "Tackle"
+power = 30
+field_range_px = 64.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_2csml"]
+script = ExtResource("2_eh1ru")
+id = &"drift_strike"
+display_name = "Drift Strike"
+element = 5
+kind = 1
+power = 55
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "glides over one tile and strikes from behind"
+
+[sub_resource type="Resource" id="Resource_flg3w"]
+script = ExtResource("3_cwdak")
+species_id = &"glidekin"
+display_name = "Glidekin"
+required_flags = PackedStringArray()
+note = "Tiny squirrel; a small air swirl under its tail"
+
+[sub_resource type="Resource" id="Resource_ub012"]
+script = ExtResource("3_cwdak")
+stage = 2
+species_id = &"driftmo"
+display_name = "Driftmo"
+min_level = 16
+min_bond_tier = 3
+required_flags = PackedStringArray()
+note = "Wider gliding membrane; a small wind swirl beneath it"
+
+[sub_resource type="Resource" id="Resource_lpi75"]
+script = ExtResource("3_cwdak")
+stage = 3
+species_id = &"kazamomo"
+display_name = "Kazamomo"
+min_level = 32
+min_bond_tier = 5
+required_flags = PackedStringArray()
+note = "Broad gliding membrane; a gentle wind current swirls under it"
+
+[sub_resource type="Resource" id="Resource_efe41"]
+script = ExtResource("4_evw7c")
+id = &"harvesting"
+display_name = "Harvesting"
+life_skill = &"orchard_picker"
+world_effect = "glides between treetops to pick fruit, nuts and resin"
+
+[resource]
+script = ExtResource("5_0sfa2")
+id = &"driftmo"
+display_name = "Driftmo"
+elements = PackedInt32Array(5)
+role = 1
+base_stats = SubResource("Resource_utev2")
+basic_move = SubResource("Resource_8vp5w")
+combat_skill = SubResource("Resource_2csml")
+field_skill = SubResource("Resource_efe41")
+evolution = Array[ExtResource("3_cwdak")]([SubResource("Resource_flg3w"), SubResource("Resource_ub012"), SubResource("Resource_lpi75")])
+height_px = 22
+description = "Japanese dwarf flying squirrel · Wind. Trait: A small wind current under the gliding membrane (proportion shift: the membrane gets wider). Wider gliding membrane; a small wind swirl beneath it Habitat: Tall cedar and beech forests"

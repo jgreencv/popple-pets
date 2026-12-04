@@ -1,0 +1,84 @@
+[gd_resource type="Resource" script_class="PoppleSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="1_bfpy0"]
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="2_58enw"]
+[ext_resource type="Script" path="res://scripts/core/evolution_stage.gd" id="3_w3bfo"]
+[ext_resource type="Script" path="res://scripts/core/field_skill.gd" id="4_lrak1"]
+[ext_resource type="Script" path="res://scripts/core/popple_species.gd" id="5_lpa46"]
+
+[sub_resource type="Resource" id="Resource_bq2wu"]
+script = ExtResource("1_bfpy0")
+hp = 60
+pwr = 65
+grd = 47
+spr = 57
+spd = 70
+
+[sub_resource type="Resource" id="Resource_tb7gq"]
+script = ExtResource("2_58enw")
+id = &"tackle"
+display_name = "Tackle"
+power = 30
+field_range_px = 64.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_kqns3"]
+script = ExtResource("2_58enw")
+id = &"ember_flick"
+display_name = "Ember Flick"
+element = 2
+kind = 1
+power = 55
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "a tail swipe that leaves a burn for 2 turns"
+
+[sub_resource type="Resource" id="Resource_q1xtn"]
+script = ExtResource("3_w3bfo")
+species_id = &"kindlit"
+display_name = "Kindlit"
+required_flags = PackedStringArray()
+note = "Fluffy kit; a faint warm glow at its tail tip"
+
+[sub_resource type="Resource" id="Resource_n72uc"]
+script = ExtResource("3_w3bfo")
+stage = 2
+species_id = &"flickbrush"
+display_name = "Flickbrush"
+min_level = 16
+min_bond_tier = 3
+required_flags = PackedStringArray()
+note = "Bigger body, smaller head; a tiny ember flame at the tail tip"
+
+[sub_resource type="Resource" id="Resource_2julh"]
+script = ExtResource("3_w3bfo")
+stage = 3
+species_id = &"kitsubi"
+display_name = "Kitsubi"
+min_level = 32
+min_bond_tier = 5
+required_flags = PackedStringArray()
+note = "Adult fox; a small steady flame at the tail tip with drifting sparks"
+
+[sub_resource type="Resource" id="Resource_gjm0x"]
+script = ExtResource("4_lrak1")
+id = &"lighting"
+display_name = "Lighting"
+life_skill = &"cook_and_kiln_lighter"
+world_effect = "lights lanterns, campfires, kilns and cooking fires"
+
+[resource]
+script = ExtResource("5_lpa46")
+id = &"flickbrush"
+display_name = "Flickbrush"
+elements = PackedInt32Array(2)
+role = 1
+base_stats = SubResource("Resource_bq2wu")
+basic_move = SubResource("Resource_tb7gq")
+combat_skill = SubResource("Resource_kqns3")
+field_skill = SubResource("Resource_gjm0x")
+evolution = Array[ExtResource("3_w3bfo")]([SubResource("Resource_q1xtn"), SubResource("Resource_n72uc"), SubResource("Resource_2julh")])
+height_px = 22
+description = "Red fox · Fire. Trait: An ember at the white tail tip. Bigger body, smaller head; a tiny ember flame at the tail tip Habitat: Shrine woods and lantern streets at the forest edge"

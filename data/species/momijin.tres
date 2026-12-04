@@ -1,0 +1,84 @@
+[gd_resource type="Resource" script_class="PoppleSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="1_xmkq1"]
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="2_n7q4i"]
+[ext_resource type="Script" path="res://scripts/core/evolution_stage.gd" id="3_hhwjf"]
+[ext_resource type="Script" path="res://scripts/core/field_skill.gd" id="4_jajgq"]
+[ext_resource type="Script" path="res://scripts/core/popple_species.gd" id="5_3lns5"]
+
+[sub_resource type="Resource" id="Resource_gvt5q"]
+script = ExtResource("1_xmkq1")
+hp = 78
+pwr = 48
+grd = 66
+spr = 87
+spd = 60
+
+[sub_resource type="Resource" id="Resource_poufo"]
+script = ExtResource("2_n7q4i")
+id = &"tackle"
+display_name = "Tackle"
+power = 30
+field_range_px = 64.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_q8pwd"]
+script = ExtResource("2_n7q4i")
+id = &"leaf_swirl"
+display_name = "Leaf Swirl"
+element = 3
+kind = 1
+power = 70
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "whirls leaves that cut and lower the target's accuracy"
+
+[sub_resource type="Resource" id="Resource_x0d6g"]
+script = ExtResource("3_hhwjf")
+species_id = &"pandle"
+display_name = "Pandle"
+required_flags = PackedStringArray()
+note = "Cub; faint leaf-shaped marks in its tail rings"
+
+[sub_resource type="Resource" id="Resource_g6xtw"]
+script = ExtResource("3_hhwjf")
+stage = 2
+species_id = &"pandleaf"
+display_name = "Pandleaf"
+min_level = 16
+min_bond_tier = 3
+required_flags = PackedStringArray()
+note = "Chunkier body; clear maple-leaf marks in its tail rings"
+
+[sub_resource type="Resource" id="Resource_7p352"]
+script = ExtResource("3_hhwjf")
+stage = 3
+species_id = &"momijin"
+display_name = "Momijin"
+min_level = 32
+min_bond_tier = 5
+required_flags = PackedStringArray()
+note = "Adult; two small real maple leaves grow from the tail fur"
+
+[sub_resource type="Resource" id="Resource_ww7fn"]
+script = ExtResource("4_jajgq")
+id = &"foraging"
+display_name = "Foraging"
+life_skill = &"herbalist"
+world_effect = "finds herbs, berries, mushrooms and tea leaves"
+
+[resource]
+script = ExtResource("5_3lns5")
+id = &"momijin"
+display_name = "Momijin"
+elements = PackedInt32Array(3)
+role = 2
+base_stats = SubResource("Resource_gvt5q")
+basic_move = SubResource("Resource_poufo")
+combat_skill = SubResource("Resource_q8pwd")
+field_skill = SubResource("Resource_ww7fn")
+evolution = Array[ExtResource("3_hhwjf")]([SubResource("Resource_x0d6g"), SubResource("Resource_g6xtw"), SubResource("Resource_7p352")])
+height_px = 30
+description = "Red panda · Plant. Trait: Maple-leaf marks in the tail rings that become real maple leaves. Adult; two small real maple leaves grow from the tail fur Habitat: Bamboo and maple forests on the mountain road"

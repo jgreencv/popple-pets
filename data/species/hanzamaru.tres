@@ -1,0 +1,82 @@
+[gd_resource type="Resource" script_class="PoppleSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="1_fiwo2"]
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="2_cchh4"]
+[ext_resource type="Script" path="res://scripts/core/evolution_stage.gd" id="3_b58oe"]
+[ext_resource type="Script" path="res://scripts/core/field_skill.gd" id="4_fu6lm"]
+[ext_resource type="Script" path="res://scripts/core/popple_species.gd" id="5_pcd0s"]
+
+[sub_resource type="Resource" id="Resource_v25h3"]
+script = ExtResource("1_fiwo2")
+hp = 96
+pwr = 84
+grd = 81
+spr = 45
+spd = 48
+
+[sub_resource type="Resource" id="Resource_1ltt1"]
+script = ExtResource("2_cchh4")
+id = &"tackle"
+display_name = "Tackle"
+power = 30
+field_range_px = 64.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_i5pgc"]
+script = ExtResource("2_cchh4")
+id = &"stone_roll"
+display_name = "Stone Roll"
+element = 4
+power = 70
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "a slow body slam that cannot be pushed back"
+
+[sub_resource type="Resource" id="Resource_wxg18"]
+script = ExtResource("3_b58oe")
+species_id = &"gillbub"
+display_name = "Gillbub"
+required_flags = PackedStringArray()
+note = "Larva with feathery external gills and two pebbles on its back"
+
+[sub_resource type="Resource" id="Resource_wgrak"]
+script = ExtResource("3_b58oe")
+stage = 2
+species_id = &"pebblub"
+display_name = "Pebblub"
+min_level = 16
+min_bond_tier = 3
+required_flags = PackedStringArray()
+note = "Longer body; a short line of pebbles along the spine"
+
+[sub_resource type="Resource" id="Resource_mn4pq"]
+script = ExtResource("3_b58oe")
+stage = 3
+species_id = &"hanzamaru"
+display_name = "Hanzamaru"
+min_level = 32
+min_bond_tier = 5
+required_flags = PackedStringArray()
+note = "Big elder salamander; a low ridge of smooth river stones along its spine"
+
+[sub_resource type="Resource" id="Resource_t0xrf"]
+script = ExtResource("4_fu6lm")
+id = &"river_prospecting"
+display_name = "River prospecting"
+life_skill = &"prospector"
+world_effect = "digs gems and ore out of riverbeds"
+
+[resource]
+script = ExtResource("5_pcd0s")
+id = &"hanzamaru"
+display_name = "Hanzamaru"
+elements = PackedInt32Array(4)
+base_stats = SubResource("Resource_v25h3")
+basic_move = SubResource("Resource_1ltt1")
+combat_skill = SubResource("Resource_i5pgc")
+field_skill = SubResource("Resource_t0xrf")
+evolution = Array[ExtResource("3_b58oe")]([SubResource("Resource_wxg18"), SubResource("Resource_wgrak"), SubResource("Resource_mn4pq")])
+height_px = 30
+description = "Japanese giant salamander · Earth. Trait: River pebbles set along the back that grow into a low stone ridge. Big elder salamander; a low ridge of smooth river stones along its spine Habitat: Cold mountain rivers above the falls"

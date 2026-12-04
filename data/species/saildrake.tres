@@ -1,0 +1,84 @@
+[gd_resource type="Resource" script_class="PoppleSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="1_dfp0h"]
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="2_axfa1"]
+[ext_resource type="Script" path="res://scripts/core/evolution_stage.gd" id="3_jcu8k"]
+[ext_resource type="Script" path="res://scripts/core/field_skill.gd" id="4_ryfj8"]
+[ext_resource type="Script" path="res://scripts/core/popple_species.gd" id="5_apty8"]
+
+[sub_resource type="Resource" id="Resource_d2byn"]
+script = ExtResource("1_dfp0h")
+hp = 60
+pwr = 65
+grd = 47
+spr = 57
+spd = 70
+
+[sub_resource type="Resource" id="Resource_s8q6s"]
+script = ExtResource("2_axfa1")
+id = &"tackle"
+display_name = "Tackle"
+power = 30
+field_range_px = 64.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_1q3ic"]
+script = ExtResource("2_axfa1")
+id = &"sail_gust"
+display_name = "Sail Gust"
+element = 5
+kind = 1
+power = 55
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "a gust that clears status effects from one ally"
+
+[sub_resource type="Resource" id="Resource_5dnpr"]
+script = ExtResource("3_jcu8k")
+species_id = &"dabbit"
+display_name = "Dabbit"
+required_flags = PackedStringArray()
+note = "Fluffy brown duckling; a tiny breeze curl by its tail"
+
+[sub_resource type="Resource" id="Resource_d01xd"]
+script = ExtResource("3_jcu8k")
+stage = 2
+species_id = &"saildrake"
+display_name = "Saildrake"
+min_level = 16
+min_bond_tier = 3
+required_flags = PackedStringArray()
+note = "Rounder, plain-coloured young duck; a small wind eddy at the wings"
+
+[sub_resource type="Resource" id="Resource_357u6"]
+script = ExtResource("3_jcu8k")
+stage = 3
+species_id = &"breezedrake"
+display_name = "Breezedrake"
+min_level = 32
+min_bond_tier = 5
+required_flags = PackedStringArray()
+note = "Full-colour drake; orange sail feathers carry a visible wind ribbon"
+
+[sub_resource type="Resource" id="Resource_yp0ou"]
+script = ExtResource("4_ryfj8")
+id = &"sowing_and_swimming"
+display_name = "Sowing and swimming"
+life_skill = &"sower"
+world_effect = "scatters seed over fields on a breeze; ferries small items across ponds"
+
+[resource]
+script = ExtResource("5_apty8")
+id = &"saildrake"
+display_name = "Saildrake"
+elements = PackedInt32Array(5)
+role = 1
+base_stats = SubResource("Resource_d2byn")
+basic_move = SubResource("Resource_s8q6s")
+combat_skill = SubResource("Resource_1q3ic")
+field_skill = SubResource("Resource_yp0ou")
+evolution = Array[ExtResource("3_jcu8k")]([SubResource("Resource_5dnpr"), SubResource("Resource_d01xd"), SubResource("Resource_357u6")])
+height_px = 22
+description = "Mandarin duck · Wind. Trait: The sail feathers catch a small wind ribbon. Rounder, plain-coloured young duck; a small wind eddy at the wings Habitat: Quiet ponds and shrine streams"

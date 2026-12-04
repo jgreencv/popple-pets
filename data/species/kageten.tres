@@ -1,0 +1,84 @@
+[gd_resource type="Resource" script_class="PoppleSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="1_t6svd"]
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="2_b06nr"]
+[ext_resource type="Script" path="res://scripts/core/evolution_stage.gd" id="3_qjgl6"]
+[ext_resource type="Script" path="res://scripts/core/field_skill.gd" id="4_iy12m"]
+[ext_resource type="Script" path="res://scripts/core/popple_species.gd" id="5_jlrry"]
+
+[sub_resource type="Resource" id="Resource_53qbr"]
+script = ExtResource("1_t6svd")
+hp = 69
+pwr = 45
+grd = 57
+spr = 96
+spd = 64
+
+[sub_resource type="Resource" id="Resource_oetv4"]
+script = ExtResource("2_b06nr")
+id = &"tackle"
+display_name = "Tackle"
+power = 30
+field_range_px = 64.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_6clit"]
+script = ExtResource("2_b06nr")
+id = &"shade_pounce"
+display_name = "Shade Pounce"
+element = 9
+kind = 1
+power = 70
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "hides in shadow for a turn, then strikes first"
+
+[sub_resource type="Resource" id="Resource_8go0s"]
+script = ExtResource("3_qjgl6")
+species_id = &"tenni"
+display_name = "Tenni"
+required_flags = PackedStringArray()
+note = "Small kit; a thin wisp of dark smoke at the tail tip"
+
+[sub_resource type="Resource" id="Resource_o3txn"]
+script = ExtResource("3_qjgl6")
+stage = 2
+species_id = &"smokeslink"
+display_name = "Smokeslink"
+min_level = 16
+min_bond_tier = 3
+required_flags = PackedStringArray()
+note = "Longer, slimmer body; a shadow wisp trails from the tail"
+
+[sub_resource type="Resource" id="Resource_smc1o"]
+script = ExtResource("3_qjgl6")
+stage = 3
+species_id = &"kageten"
+display_name = "Kageten"
+min_level = 32
+min_bond_tier = 5
+required_flags = PackedStringArray()
+note = "Sleek adult; a soft curl of shadow smoke flows from the tail"
+
+[sub_resource type="Resource" id="Resource_nhe4l"]
+script = ExtResource("4_iy12m")
+id = &"night_foraging"
+display_name = "Night foraging"
+life_skill = &"night_courier"
+world_effect = "climbs and gathers honey and high fruit unseen; finds hidden paths"
+
+[resource]
+script = ExtResource("5_jlrry")
+id = &"kageten"
+display_name = "Kageten"
+elements = PackedInt32Array(9)
+role = 3
+base_stats = SubResource("Resource_53qbr")
+basic_move = SubResource("Resource_oetv4")
+combat_skill = SubResource("Resource_6clit")
+field_skill = SubResource("Resource_nhe4l")
+evolution = Array[ExtResource("3_qjgl6")]([SubResource("Resource_8go0s"), SubResource("Resource_o3txn"), SubResource("Resource_smc1o")])
+height_px = 30
+description = "Japanese marten · Shadow. Trait: A wisp of shadow smoke at the tail tip. Sleek adult; a soft curl of shadow smoke flows from the tail Habitat: Old forests, shrine rooftops and castle ruins"

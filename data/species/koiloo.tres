@@ -1,0 +1,83 @@
+[gd_resource type="Resource" script_class="PoppleSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="1_igonv"]
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="2_j66gi"]
+[ext_resource type="Script" path="res://scripts/core/evolution_stage.gd" id="3_b61xt"]
+[ext_resource type="Script" path="res://scripts/core/field_skill.gd" id="4_u5gx7"]
+[ext_resource type="Script" path="res://scripts/core/popple_species.gd" id="5_uh2ec"]
+
+[sub_resource type="Resource" id="Resource_odunl"]
+script = ExtResource("1_igonv")
+hp = 52
+pwr = 32
+grd = 44
+spr = 58
+
+[sub_resource type="Resource" id="Resource_kadr0"]
+script = ExtResource("2_j66gi")
+id = &"tackle"
+display_name = "Tackle"
+power = 30
+field_range_px = 64.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_lgan1"]
+script = ExtResource("2_j66gi")
+id = &"moon_veil"
+display_name = "Moon Veil"
+element = 8
+kind = 1
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "a light flash that blinds one row of enemies for a turn"
+
+[sub_resource type="Resource" id="Resource_8dl3u"]
+script = ExtResource("3_b61xt")
+species_id = &"koiloo"
+display_name = "Koiloo"
+required_flags = PackedStringArray()
+note = "Tiny fry with faintly glowing fin edges"
+
+[sub_resource type="Resource" id="Resource_yq8tg"]
+script = ExtResource("3_b61xt")
+stage = 2
+species_id = &"lanternfin"
+display_name = "Lanternfin"
+min_level = 16
+min_bond_tier = 3
+required_flags = PackedStringArray()
+note = "Longer young koi; fin edges glow like moonlight"
+
+[sub_resource type="Resource" id="Resource_qihsi"]
+script = ExtResource("3_b61xt")
+stage = 3
+species_id = &"tsukigoi"
+display_name = "Tsukigoi"
+min_level = 32
+min_bond_tier = 5
+required_flags = PackedStringArray()
+note = "Great koi (old koi really grow huge); long fins edged in pale light and a small crescent mark on the head"
+
+[sub_resource type="Resource" id="Resource_85ykc"]
+script = ExtResource("4_u5gx7")
+id = &"towing_and_night_light"
+display_name = "Towing and night light"
+life_skill = &"ferry_tow_and_pond_keeper"
+world_effect = "lights up dark water and tows a small boat through canals"
+
+[resource]
+script = ExtResource("5_uh2ec")
+id = &"koiloo"
+display_name = "Koiloo"
+elements = PackedInt32Array(8)
+role = 2
+base_stats = SubResource("Resource_odunl")
+basic_move = SubResource("Resource_kadr0")
+combat_skill = SubResource("Resource_lgan1")
+field_skill = SubResource("Resource_85ykc")
+evolution = Array[ExtResource("3_b61xt")]([SubResource("Resource_8dl3u"), SubResource("Resource_yq8tg"), SubResource("Resource_qihsi")])
+sprite_sheet = "res://assets/sprites/v4/p04-koiloo.png"
+height_px = 15
+description = "Kohaku koi carp · Light. Trait: Fin edges lit with soft moonlight. Tiny fry with faintly glowing fin edges Habitat: Temple moats, garden ponds and the lantern canal"
