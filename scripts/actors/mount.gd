@@ -111,7 +111,7 @@ func _process(delta: float) -> void:
 		_lift = maxf(0.0, _lift - delta * 90.0)
 	sprite.position.y = _lift
 	_shadow.scale = Vector2.ONE * (0.75 if airborne else 1.0)
-	_bar.position = Vector2(0, -(62.0 if airborne else 50.0) - (0.0 if not airborne else 50.0) + _lift)
+	_bar.position = Vector2(0, -(78.0 if airborne else 50.0) + _lift)  # just above the rider's head
 	_bar.queue_redraw()
 
 
