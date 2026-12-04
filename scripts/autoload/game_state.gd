@@ -8,7 +8,7 @@ const WORLD_SCENE := "res://scenes/world/suiren_docks.tscn"
 const ENTRANCE_SCENE := "res://scenes/battle/dojo_entrance.tscn"
 const BATTLE_SCENE := "res://scenes/battle/tactics_battle.tscn"
 const SAVE_PATH := "user://save.json"
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3  ## v3 (v0.3): race, class, Resonance Gear. v2 saves load with defaults.
 
 ## Character sheets (merged by SheetLoader). Heroes: v4 production sheets re-sliced to 44 px (v4.1 hero test,
 ## sprites/v4/hero44) with the v0.2 8-direction attack rows in the same sheet (tools/slice4.py).
@@ -23,7 +23,14 @@ const HERO_HEIGHT := 44
 const HERO_NAMES := {"boy": "Ren", "girl": "Mika"}  ## placeholder names [TBD: Jerome]
 
 var hero: String = "boy"
+var race: String = "hunfolk"
 var hero_class: String = "swordsman"
+var gear: GearSet  ## the equipped Resonance Gear set
+var gear_bag: Array[GearSet] = []  ## sets you carry (drops); switching feeds the old set into the new one
+var weather := ""  ## Rain Dance
+var weather_t := 0.0
+var focus_mult := 1.0  ## Still Water: the next hit's power multiplier
+var _harvest_t := 0.0
 var hero_level: int = 5
 var hero_xp: int = 0
 var hero_hp: int = -1  ## -1 = full
@@ -83,11 +90,29 @@ func _process(delta: float) -> void:
 	pet_buff_t = maxf(0.0, pet_buff_t - delta)
 	if pet_buff_t <= 0.0:
 		pet_buff = 1.0
+	weather_t = maxf(0.0, weather_t - delta)
+	if weather_t <= 0.0:
+		weather = ""
+	# Harvest tick: worker Popples (the first N in the Harvest list) feed Resonance of their element
+	_harvest_t += delta
+	if _harvest_t >= RES["harvest_every"]:
+		_harvest_t = 0.0
+		var slots := PoppleAffinity.harvest_slots(race_data())
+		for i in mini(slots, party.harvest.size()):
+			add_resonance(PoppleAffinity.primary_element(party.harvest[i].species), RES["harvest_tick"], "harvest")
 
 
 ## A fresh run with the current hero: starters fox kit + Froggle (bond 60), 3 Healing Tea, default skills.
 func reset_run() -> void:
-	hero_class = HeroClass.for_hero(hero)
+	if RaceClassDB.race(race) == null:
+		race = "hunfolk"
+	if RaceClassDB.cls(hero_class) == null or not ClassRules.can_take(race_data(), hero_class):
+		hero_class = default_class(hero, race)
+	gear = GearSet.starter(class_data())
+	gear_bag.clear()
+	weather = ""
+	weather_t = 0.0
+	focus_mult = 1.0
 	hero_level = 5
 	hero_xp = 0
 	hero_hp = -1
@@ -118,16 +143,194 @@ func reset_run() -> void:
 
 
 func default_loadout() -> Array[StringName]:
-	var out: Array[StringName] = []
-	for id in SkillDB.DEFAULT_LOADOUT.get(hero_class, []):
-		out.append(id)
-	return out
+	return SkillDB.default_loadout(hero_class)
 
 
+## v0.2 behaviour (boy = Swordsman, girl = Wizard) for Hunfolk; other races start as their doc start class.
+func default_class(h: String, r: String) -> String:
+	if r == "hunfolk":
+		return HeroClass.for_hero(h)
+	var rd := RaceClassDB.race(r)
+	if rd and not rd.start_classes.is_empty():
+		return rd.start_classes[0]
+	var valid := ClassRules.valid_classes(rd)
+	return valid[0] if not valid.is_empty() else "swordsman"
+
+
+## Quick start (test hooks, v0.2 callers): Hunfolk with the hero's v0.2 class.
 func choose_hero(h: String) -> void:
+	create_character(h, "hunfolk", HeroClass.for_hero(h))
+
+
+## Character creation (after the intro): boy or girl, race, starting class. Starts a fresh run.
+func create_character(h: String, r: String, c: String) -> void:
 	hero = h
+	race = r if RaceClassDB.race(r) != null else "hunfolk"
+	hero_class = c
 	reset_run()
+	print("[popple] created %s %s %s" % [hero, race, hero_class])
 	Events.hero_chosen.emit(h)
+
+
+func race_data() -> RaceData:
+	return RaceClassDB.race(race)
+
+
+func class_data() -> ClassData:
+	return RaceClassDB.cls(hero_class)
+
+
+func class_name_str() -> String:
+	return RaceClassDB.class_name_of(hero_class)
+
+
+func race_name() -> String:
+	var rd := race_data()
+	return rd.display_name if rd else race.capitalize()
+
+
+## The hero's sprite set (HeroVisual seam): sheets picked by hero, race and class.
+func hero_visual(h: String = "") -> SpriteSet:
+	return HeroVisual.resolve(h if h != "" else hero, race, hero_class)
+
+
+func hero_sheets(h: String = "") -> Array:
+	var sv := hero_visual(h)
+	return Array(sv.sheets) if sv else SHEETS.get(h if h != "" else hero, SHEETS["boy"])
+
+
+func hero_height() -> int:
+	var sv := hero_visual()
+	return sv.height_px if sv else HERO_HEIGHT
+
+
+# ---------- class output, Resonance ----------
+
+## Resonance per event (proposal, docs/V03-NUMBERS.md).
+const RES := {"popple_hit": 1.0, "hero_hit": 0.5, "calm": 6.0, "battle_ko": 6.0, "harvest_tick": 1.0, "harvest_every": 20.0}
+## Gear drops: chance per calmed wild Popple; rarity weights Common..Mythical.
+const GEAR_DROP_CHANCE := 0.15
+const GEAR_RARITY_WEIGHTS := [600, 250, 100, 40, 9, 1]
+
+
+## Hero output (ClassRules): race x class affinity, plus the Hunfolk catch-up from Resonance stage and bond.
+func hero_output() -> float:
+	return ClassRules.output(race_data(), hero_class, gear.active_stage() if gear else 0, ClassRules.avg_bond(party.members))
+
+
+func skill_mult(sd: SkillData) -> float:
+	return hero_output() * (gear.skill_power_mult(sd.element) if gear else 1.0)
+
+
+## Field / battle versions of a skill's move with the output multiplier baked into its power.
+func skill_move(sd: SkillData, battle := false) -> MoveData:
+	var m := sd.battle_move() if battle else sd.to_move()
+	m.power = int(round(m.power * skill_mult(sd)))
+	return m
+
+
+func attack_move() -> MoveData:
+	var cd := class_data()
+	var m: MoveData = (cd.attack_move.duplicate() if cd and cd.attack_move else HeroClass.move(HeroClass.for_hero(hero), "attack"))
+	m.power = int(round(m.power * hero_output()))
+	return m
+
+
+func first_contract_element() -> int:
+	if contracted.is_empty():
+		return -1
+	var sp := db.get_species(StringName(contracted[0]))
+	return PoppleAffinity.primary_element(sp) if sp else -1
+
+
+## Adds Resonance to the equipped set (race fast elements x1.25). Emits a stage-up when a stage is reached.
+func add_resonance(el: int, base: float, why: String = "") -> void:
+	if gear == null or el == Elements.Type.NEUTRAL or el < 0:
+		return
+	var rate := PoppleAffinity.resonance_rate(race_data(), el, first_contract_element())
+	var up := gear.add(el, base, rate)
+	Events.resonance_gained.emit(el, gear.amount(el))
+	print("[popple] resonance %s +%.1f (%s) = %.1f" % [Elements.name_of(el), base * rate, why, gear.amount(el)])
+	if up > 0:
+		print("[popple] resonance stage %s %d" % [Elements.name_of(el), up])
+		Events.resonance_stage_up.emit(el, up)
+
+
+func on_popple_hit(p: Popple) -> void:
+	if p == null:
+		return
+	add_resonance(PoppleAffinity.primary_element(p.species), RES["popple_hit"], "hit")
+	p.add_bond(PoppleAffinity.bond_gain(race_data(), p, Contract.BOND["hit_gain"] * 0.25, gear))
+
+
+## A hero hit while Popples are out: half a point to the lead Popple's element.
+func on_hero_hit() -> void:
+	var lead := party.lead()
+	if lead:
+		add_resonance(PoppleAffinity.primary_element(lead.species), RES["hero_hit"], "hero hit")
+
+
+## A wild Popple calmed (the field "kill"): every Popple out with you resonates; maybe a gear drop.
+func on_calm() -> void:
+	for p in party.team:
+		add_resonance(PoppleAffinity.primary_element(p.species), RES["calm"], "calm")
+	if rng.randf() < GEAR_DROP_CHANCE:
+		drop_gear()
+
+
+## Only the starter sets drop for now: your class's set, with a rolled rarity.
+func drop_gear() -> GearSet:
+	var total := 0
+	for w in GEAR_RARITY_WEIGHTS:
+		total += w
+	var roll := rng.randi_range(1, total)
+	var r := 0
+	for i in GEAR_RARITY_WEIGHTS.size():
+		roll -= GEAR_RARITY_WEIGHTS[i]
+		if roll <= 0:
+			r = i
+			break
+	var g := GearSet.starter(class_data(), r)
+	gear_bag.append(g)
+	Events.toast.emit("Found gear: %s %s" % [g.rarity_name(), g.display_name])
+	return g
+
+
+## Switch to a carried set, feeding the equipped one into it (races-classes.md 7b). Returns {element: gained}.
+func switch_gear(i: int) -> Dictionary:
+	if i < 0 or i >= gear_bag.size():
+		return {}
+	var nw: GearSet = gear_bag[i]
+	var gained := nw.feed_from(gear)
+	gear_bag.remove_at(i)
+	gear = nw
+	Events.gear_changed.emit()
+	return gained
+
+
+func knowledge_mult(watching := true) -> float:
+	return PoppleAffinity.knowledge_mult(race_data(), hero_class, watching)
+
+
+## The Suiren slice is always at dusk: it counts as night for Yomayu.
+func is_night() -> bool:
+	return true
+
+
+func compat_mult(sp: PoppleSpecies) -> float:
+	return PoppleAffinity.compat_mult(race_data(), sp, gear, is_night(), flags.has("harvest_suiren"))
+
+
+## Popple attack multiplier in the field: Banner Shout / Rally Cry, Rain Dance.
+func popple_attack_mult(p: Popple) -> float:
+	var m := pet_buff
+	if weather == "rain" and p != null:
+		var el := PoppleAffinity.primary_element(p.species)
+		if el == Elements.Type.WATER:
+			m *= 1.2
+		elif el == Elements.Type.FIRE:
+			m *= 0.8
+	return m
 
 
 func hero_name() -> String:
@@ -139,7 +342,7 @@ func other_hero() -> String:
 
 
 func hero_stats() -> Stats:
-	return HeroClass.base_stats(hero_class).at_level(hero_level)
+	return ClassRules.hero_stats(race_data(), class_data(), hero_level)
 
 
 func hero_max_hp() -> int:
@@ -165,8 +368,14 @@ func award_hero_xp(amount: int) -> int:
 	if r["gained"] > 0:
 		hero_hp = -1
 		pending_levelups.append({"name": hero_name(), "from": from, "to": hero_level,
-			"gains": Progression.gains(HeroClass.base_stats(hero_class), from, hero_level), "hero": true})
+			"gains": _hero_gains(from, hero_level), "hero": true})
 	return r["gained"]
+
+
+func _hero_gains(a: int, b: int) -> Dictionary:
+	var x := ClassRules.hero_stats(race_data(), class_data(), a)
+	var y := ClassRules.hero_stats(race_data(), class_data(), b)
+	return {"HP": y.hp - x.hp, "POW": y.pwr - x.pwr, "GRD": y.grd - x.grd, "SPR": y.spr - x.spr, "SPD": y.spd - x.spd}
 
 
 func award_popple_xp(p: Popple, amount: int) -> int:
@@ -182,8 +391,9 @@ func award_popple_xp(p: Popple, amount: int) -> int:
 func tick_bond(dt: float) -> void:
 	var out := party.team
 	add_essence(Contract.ESSENCE["per_popple_per_sec"] * out.size() * dt)
+	var rd := race_data()
 	for p in party.members:
-		p.add_bond((Contract.BOND["out_per_sec"] if out.has(p) else Contract.BOND["bench_per_sec"]) * dt)
+		p.bond = PoppleAffinity.tick_bond(rd, p, out.has(p), dt, gear)
 	region_time += dt
 
 
@@ -253,7 +463,8 @@ func to_dict() -> Dictionary:
 		"version": SAVE_VERSION, "saved_at": Time.get_datetime_string_from_system(),
 		"scene": current_scene if current_scene != "" else WORLD_SCENE,
 		"pos": [world_pos.x, world_pos.y], "has_pos": has_world_pos,
-		"hero": hero, "hero_level": hero_level, "hero_xp": hero_xp, "hero_hp": hero_hp,
+		"hero": hero, "race": race, "class": hero_class, "gear": gear.to_dict() if gear else {},
+		"gear_bag": gear_bag.map(func(g: GearSet) -> Dictionary: return g.to_dict()), "hero_level": hero_level, "hero_xp": hero_xp, "hero_hp": hero_hp,
 		"party": members, "harvest": harvest, "bag": bag.to_dict(), "flags": Array(flags),
 		"equipped": eq, "knowledge": knowledge.value.duplicate(),
 		"explored": Marshalls.raw_to_base64(exploration.visited) if not exploration.visited.is_empty() else "", "essence": essence,
@@ -264,7 +475,15 @@ func to_dict() -> Dictionary:
 
 func from_dict(d: Dictionary) -> void:
 	hero = String(d.get("hero", "boy"))
+	# v2 saves have no race or class: Hunfolk with the hero's v0.2 class (boy Swordsman, girl Wizard)
+	race = String(d.get("race", "hunfolk"))
+	hero_class = String(d.get("class", HeroClass.for_hero(hero)))
 	reset_run()
+	if d.get("gear") is Dictionary and not (d["gear"] as Dictionary).is_empty():
+		gear = GearSet.from_dict(d["gear"])
+	for gd in d.get("gear_bag", []):
+		if gd is Dictionary:
+			gear_bag.append(GearSet.from_dict(gd))
 	hero_level = int(d.get("hero_level", 5))
 	hero_xp = int(d.get("hero_xp", 0))
 	hero_hp = int(d.get("hero_hp", -1))
@@ -281,8 +500,8 @@ func from_dict(d: Dictionary) -> void:
 	flags = PackedStringArray(d.get("flags", []))
 	var eq: Array[StringName] = []
 	for e in d.get("equipped", []):
-		if SkillDB.get_skill(StringName(e)) != null:
-			eq.append(StringName(e))
+		if default_loadout().has(StringName(e)) and not eq.has(StringName(e)):
+			eq.append(StringName(e))  # v2 saves hold v0.2 skill ids: they fall back to the class's Q / E / F
 	equipped = eq if eq.size() == 3 else default_loadout()
 	knowledge = Contract.Knowledge.new()
 	var kv: Dictionary = d.get("knowledge", {})
@@ -325,7 +544,7 @@ func load_game() -> bool:
 		return false
 	from_dict(d)
 	returning_from_battle = false
-	print("[popple] loaded save: %s Lv %d, %d Popples" % [hero, hero_level, party.members.size()])
+	print("[popple] loaded save: %s %s %s Lv %d, %d Popples, save v%d" % [hero, race, hero_class, hero_level, party.members.size(), int(d.get("version", 1))])
 	goto_scene(WORLD_SCENE, false)
 	return true
 

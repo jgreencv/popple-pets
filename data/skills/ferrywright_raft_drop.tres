@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_5bfx7"]
+
+[resource]
+script = ExtResource("1_5bfx7")
+id = &"ferrywright_raft_drop"
+display_name = "Raft Drop"
+hero_class = "ferrywright"
+slot = "Q"
+kind = "zone"
+effect = "aura"
+element = 1
+move_kind = 1
+icon_color = Color(0.627451, 0.47058824, 0.2901961, 1)
+description = "place a raft tile on water."
+cooldown = 10.0
+power = 0
+range_px = 30.0
+duration = 8.0
+amount = 0.6
+battle_power = 0
+range_min = 0
+range_max = 0
+battle_cd = 3
+battle_target = "self"
+battle_effect = ""

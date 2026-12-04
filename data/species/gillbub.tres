@@ -79,4 +79,5 @@ field_skill = SubResource("Resource_l644y")
 evolution = Array[ExtResource("3_amxg0")]([SubResource("Resource_wxg18"), SubResource("Resource_wgrak"), SubResource("Resource_mn4pq")])
 sprite_sheet = "res://assets/sprites/v4/p05-gillbub.png"
 height_px = 11
+habitat = "Cold mountain rivers above the falls"
 description = "Japanese giant salamander · Earth. Trait: River pebbles set along the back that grow into a low stone ridge. Larva with feathery external gills and two pebbles on its back Habitat: Cold mountain rivers above the falls"

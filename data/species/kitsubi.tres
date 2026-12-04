@@ -81,4 +81,5 @@ combat_skill = SubResource("Resource_b6x8l")
 field_skill = SubResource("Resource_yk2ha")
 evolution = Array[ExtResource("3_hpfj4")]([SubResource("Resource_q1xtn"), SubResource("Resource_n72uc"), SubResource("Resource_2julh")])
 height_px = 30
+habitat = "Shrine woods and lantern streets at the forest edge"
 description = "Red fox · Fire. Trait: An ember at the white tail tip. Adult fox; a small steady flame at the tail tip with drifting sparks Habitat: Shrine woods and lantern streets at the forest edge"

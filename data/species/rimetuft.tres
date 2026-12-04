@@ -81,4 +81,5 @@ combat_skill = SubResource("Resource_p63au")
 field_skill = SubResource("Resource_x7kxt")
 evolution = Array[ExtResource("3_x178d")]([SubResource("Resource_r6flv"), SubResource("Resource_7c1kj"), SubResource("Resource_k7g0m")])
 height_px = 22
+habitat = "Mountain hot springs and snowy villages"
 description = "Japanese macaque (snow monkey) · Frost. Trait: Frost breath. Rounder, fluffier young monkey; a short frost mist Habitat: Mountain hot springs and snowy villages"

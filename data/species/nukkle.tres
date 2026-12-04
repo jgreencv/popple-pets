@@ -81,4 +81,5 @@ combat_skill = SubResource("Resource_85y4u")
 field_skill = SubResource("Resource_jqhi5")
 evolution = Array[ExtResource("3_113la")]([SubResource("Resource_uwl81"), SubResource("Resource_rjaph"), SubResource("Resource_6hnp7")])
 height_px = 22
+habitat = "Woodland edges, farms and village rubbish heaps"
 description = "Raccoon dog (tanuki) · Lightning. Trait: Static that crackles along the fur. Longer, lower body; a thin static streak runs along its back Habitat: Woodland edges, farms and village rubbish heaps"

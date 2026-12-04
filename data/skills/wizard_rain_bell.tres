@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_6h2jx"]
+
+[resource]
+script = ExtResource("1_6h2jx")
+id = &"wizard_rain_bell"
+display_name = "Rain Bell"
+hero_class = "wizard"
+slot = "E"
+kind = "zone"
+effect = "rain"
+element = 1
+move_kind = 1
+icon_color = Color(0.6039216, 0.83137256, 0.95686275, 1)
+description = "a rain circle that wets tiles, slows enemies and heals Water Popples."
+cooldown = 9.0
+power = 0
+range_px = 40.0
+duration = 4.0
+amount = 0.06
+battle_power = 25
+range_min = 0
+range_max = 0
+sp_cost = 4
+battle_cd = 3
+battle_target = "allies"
+battle_effect = "heal"

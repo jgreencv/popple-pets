@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_btjrk"]
+
+[resource]
+script = ExtResource("1_btjrk")
+id = &"storm_caller_rain_dance"
+display_name = "Rain Dance"
+hero_class = "storm_caller"
+slot = "F"
+kind = "weather"
+effect = "rain"
+element = 1
+icon_color = Color(0.6039216, 0.83137256, 0.95686275, 1)
+description = "the whole field is rainy for 3 turns (Water up, Fire down)."
+cooldown = 20.0
+power = 0
+range_px = 0.0
+duration = 10.0
+amount = 1.2
+battle_power = 0
+range_min = 0
+range_max = 0
+sp_cost = 4
+battle_cd = 4
+battle_target = "allies"

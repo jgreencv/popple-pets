@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_wjuh8"]
+
+[resource]
+script = ExtResource("1_wjuh8")
+id = &"ferrywright_ferry_bell"
+display_name = "Ferry Bell"
+hero_class = "ferrywright"
+slot = "F"
+kind = "command"
+effect = "pets"
+element = 8
+icon_color = Color(1, 0.9529412, 0.78431374, 1)
+description = "every Popple dashes to the tile you mark."
+cooldown = 9.0
+power = 0
+range_px = 0.0
+battle_power = 0
+range_min = 0
+range_max = 0
+battle_cd = 3
+battle_target = "allies"

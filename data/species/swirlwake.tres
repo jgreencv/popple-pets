@@ -81,4 +81,5 @@ combat_skill = SubResource("Resource_mwmu6")
 field_skill = SubResource("Resource_ge6gc")
 evolution = Array[ExtResource("3_ph61x")]([SubResource("Resource_8ktya"), SubResource("Resource_gjoc2"), SubResource("Resource_5o5us")])
 height_px = 30
+habitat = "Town canals, river mouths and dock pilings"
 description = "Eurasian river otter · Water. Trait: A water swirl at the tail. Adult otter; a clear water ribbon circles the tail Habitat: Town canals, river mouths and dock pilings"

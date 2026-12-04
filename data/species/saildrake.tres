@@ -81,4 +81,5 @@ combat_skill = SubResource("Resource_1q3ic")
 field_skill = SubResource("Resource_yp0ou")
 evolution = Array[ExtResource("3_jcu8k")]([SubResource("Resource_5dnpr"), SubResource("Resource_d01xd"), SubResource("Resource_357u6")])
 height_px = 22
+habitat = "Quiet ponds and shrine streams"
 description = "Mandarin duck · Wind. Trait: The sail feathers catch a small wind ribbon. Rounder, plain-coloured young duck; a small wind eddy at the wings Habitat: Quiet ponds and shrine streams"

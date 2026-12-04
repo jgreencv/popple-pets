@@ -93,4 +93,5 @@ field_skill = SubResource("Resource_jtbdu")
 evolution = Array[ExtResource("3_0dpep")]([SubResource("Resource_s7dsg"), SubResource("Resource_2x4el"), SubResource("Resource_exe3w")])
 sprite_sheet = "res://assets/sprites/v4/p01-froggle.png"
 height_px = 15
+habitat = "Canals, lily ponds and rice paddies of the starting water town"
 description = "Japanese tree frog, mint, with a lavender cloud puff that grows into a rain cloud (popples-25 #1, canon)."

@@ -1,12 +1,8 @@
 class_name SkillDB
 extends RefCounted
-## Loads every SkillData in data/skills/. Classes learn skills by `hero_class`.
+## Loads every SkillData in data/skills/. A class's skills are listed in its ClassData (data/classes/).
 
 const DIR := "res://data/skills/"
-const DEFAULT_LOADOUT := {
-	"swordsman": [&"rising_cut", &"tide_guard", &"banner_shout"],
-	"wizard": [&"ember_orb", &"mist_step", &"ink_bind"],
-}
 
 static var _by_id: Dictionary = {}
 
@@ -28,15 +24,21 @@ static func get_skill(id: StringName) -> SkillData:
 	return _by_id.get(id) as SkillData
 
 
-## Skills a class knows, in a stable order (default loadout first).
+## The class's Q / E / F skills from its ClassData (v0.3: a class has exactly three, wired to the slots by data).
+static func default_loadout(cls: String) -> Array[StringName]:
+	var out: Array[StringName] = []
+	var cd := RaceClassDB.cls(cls)
+	if cd:
+		for id in cd.skill_ids:
+			out.append(id)
+	return out
+
+
+## Skills a class knows, in slot order. v0.2's skills are "legacy" now (their effects are reused by class skills).
 static func for_class(cls: String) -> Array[SkillData]:
 	load_all()
 	var out: Array[SkillData] = []
-	for id in DEFAULT_LOADOUT.get(cls, []):
+	for id in default_loadout(cls):
 		if _by_id.has(id):
 			out.append(_by_id[id])
-	var rest: Array = _by_id.values().filter(func(s: SkillData) -> bool: return s.hero_class == cls and not out.has(s))
-	rest.sort_custom(func(a: SkillData, b: SkillData) -> bool: return String(a.id) < String(b.id))
-	for s in rest:
-		out.append(s)
 	return out

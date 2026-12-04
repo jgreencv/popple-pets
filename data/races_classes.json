@@ -1,0 +1,1672 @@
+{
+  "rarity": [
+    {
+      "tier": "Common",
+      "trim": "#c6cce2",
+      "was": "v0.1 Plain"
+    },
+    {
+      "tier": "Uncommon",
+      "trim": "#84d28a",
+      "was": "v0.1 Fine"
+    },
+    {
+      "tier": "Rare",
+      "trim": "#6a8fd8",
+      "was": "v0.1 Lacquered"
+    },
+    {
+      "tier": "Epic",
+      "trim": "#b8a2e8",
+      "was": "v0.1 Festival"
+    },
+    {
+      "tier": "Legendary",
+      "trim": "#e8b84a",
+      "was": "v0.1 Heirloom"
+    },
+    {
+      "tier": "Mythical",
+      "trim": "#ff9fb8 + soft shimmer on the trim only",
+      "was": "new top tier"
+    }
+  ],
+  "resonance_rules": {
+    "reattune": "anytime; progress saved per element in the set",
+    "switch_sets": "feed old gear into new set for a small level-up; new set still grows with use",
+    "rarity": "Common to Mythical",
+    "launch_scope": "one starter set per class, race variants of each"
+  },
+  "starter_sets": {
+    "swordsman": {
+      "name": "Reedmouth Guard",
+      "pieces": [
+        "Crescent Dao",
+        "Lacquer Buckler",
+        "Madder Hachimaki",
+        "Pauldron Gambeson (teal lacquer pauldron + quilted vest)",
+        "Patched Baggy Trousers",
+        "Puddle Boots",
+        "Koi Knot sash charm"
+      ],
+      "race": {
+        "hunfolk": "As drawn: pauldron on the left shoulder, wide ochre trousers.",
+        "rillkin": "Pauldron cut as a river-turtle-shell plate, headband tied between the ears, trousers rolled above bare webbed feet, tail slit."
+      }
+    },
+    "wizard": {
+      "name": "Lantern Kasa Vestments",
+      "pieces": [
+        "Paper Lantern Staff",
+        "Charm Book",
+        "Lantern Kasa",
+        "Cloud-Fur Coat",
+        "Mint Band Bloomers",
+        "Plum Slippers",
+        "Plum Blossom hat charm"
+      ],
+      "race": {
+        "hunfolk": "As drawn (v0.1 + sf-2 girl).",
+        "sagiri": "Tall narrow kasa with a plume slot through the crown; coat worn knee-length over stilt sandals.",
+        "yomayu": "Kasa with antenna slits; the coat sits under the wing cloak, the fur collar merges with the ruff."
+      }
+    },
+    "archer": {
+      "name": "Marsh Watcher",
+      "pieces": [
+        "Reed Longbow",
+        "Feather Quiver",
+        "Wader's Hood",
+        "Wing-Fold Cape Coat",
+        "Wading Wraps",
+        "Reed Sandals",
+        "Spotter's Bead"
+      ],
+      "race": {
+        "sagiri": "Cape folds like a closed wing, fletching from shed heron feathers, wraps run down to the stilts.",
+        "yomayu": "The wing cloak is cut to a waist capelet, and the quiver becomes a lantern-quiver that glows amber."
+      }
+    },
+    "tender": {
+      "name": "Mori Keeper",
+      "pieces": [
+        "Bell Crook",
+        "Treat Pouch",
+        "Wide Straw Hat",
+        "Keeper's Apron Robe",
+        "Gathered Trousers",
+        "Soft Field Boots",
+        "Cocoon Bell"
+      ],
+      "race": {
+        "yomayu": "A silk-cocoon lantern hangs from the crook; the wing cloak is pinned back to the knee.",
+        "iwabe": "A driftwood crook twice as thick, an apron sized for the mound shape, flowers tucked into the moss."
+      }
+    },
+    "brawler": {
+      "name": "Dojo Stone",
+      "pieces": [
+        "Stone-Ring Bracers",
+        "Fist Wraps",
+        "Dojo Bandana",
+        "Sleeveless Quilted Top",
+        "Wide Hakama",
+        "Rope Sandals",
+        "Paper Streamer Belt"
+      ],
+      "race": {
+        "iwabe": "Bracers are carved granite rings, the top is skipped so the moss mantle shows, and the belt is shimenawa rope.",
+        "rillkin": "Round padded wraps that look like river stones, a bandana between the ears, bare webbed feet."
+      }
+    },
+    "tinker": {
+      "name": "Karakuri Kit",
+      "pieces": [
+        "Brass Wrench",
+        "Umbrella Toolbox Pack",
+        "Brass Goggles",
+        "Oilcloth Work Jacket",
+        "Rolled Work Trousers",
+        "Split-Toe Sandals",
+        "Gear Charm"
+      ],
+      "race": {
+        "rillkin": "As drawn: a pack nearly as big as the wearer, an umbrella over it, a tail slit in the jacket."
+      }
+    },
+    "banner_knight": {
+      "name": "Koi Standard",
+      "pieces": [
+        "Koi Banner Spear",
+        "Twin Back Banners",
+        "Crest Helm",
+        "Lacquer Cuirass",
+        "Plated Hakama",
+        "Greave Boots",
+        "Standard Tassel"
+      ],
+      "race": {
+        "hunfolk": "Teal lacquer cuirass with gold koi; cloth banners to the ankles.",
+        "iwabe": "The banner pole is a whole bamboo trunk, banners are woven rope and moss with stone-ring weights, and a round stone shield replaces the spear offhand."
+      }
+    },
+    "wave_duelist": {
+      "name": "Riptide Pair",
+      "pieces": [
+        "Twin River Daos",
+        "(none: twin blades)",
+        "Fin Hood",
+        "Cropped Duelist Vest",
+        "Wave-Print Trousers",
+        "Grip Sandals",
+        "Long Sash Tails"
+      ],
+      "race": {
+        "rillkin": "As drawn: the sash tails echo the otter tail, and the fin hood fits over the round ears."
+      }
+    },
+    "saddle_knight": {
+      "name": "Courier's Charge",
+      "pieces": [
+        "Pennant Lance",
+        "Lilypad Saddle",
+        "Hat-Helm",
+        "Split-Tail Riding Coat",
+        "Riding Breeches",
+        "Tall Stirrup Boots",
+        "Mount Bell"
+      ],
+      "race": {
+        "hunfolk": "Long teal-and-red riding coat, gold-crested hat-helm.",
+        "iwabe": "Straw rain cape over plates, stone stirrups, a heavier saddle for the Paddyhorn line."
+      }
+    },
+    "ink_sage": {
+      "name": "Thousand Charms",
+      "pieces": [
+        "Great Brush Staff",
+        "Charm Scroll Case",
+        "Charm-Strip Hood",
+        "Ink-Swirl Coat",
+        "Hemmed Under-Robe",
+        "Scholar Slippers",
+        "Ink Stone"
+      ],
+      "race": {
+        "hunfolk": "Plum hood, black ink swirls on a cream coat.",
+        "yomayu": "Lavender hood with antenna slits; the wing eyespots are repainted as ink swirls instead of a separate coat."
+      }
+    },
+    "storm_caller": {
+      "name": "Bell Squall",
+      "pieces": [
+        "Thunder Bell Staff",
+        "Wind Fan",
+        "Bell-Ring Kasa",
+        "Cloud Cape Robe",
+        "Storm-Blue Trousers",
+        "Cloud Sandals",
+        "Rain Chime"
+      ],
+      "race": {
+        "sagiri": "As drawn: the plumes pass through the kasa, and the cloud cape billows like heron wings in rain."
+      }
+    },
+    "reedlancer": {
+      "name": "Heron Reach",
+      "pieces": [
+        "Reed-Steel Spear",
+        "Javelin Bundle",
+        "Plume Crest Band",
+        "Split Wing Mantle + ochre chest plate",
+        "Knee Wading Coat",
+        "Brass-Banded Stilts",
+        "Still-Water Bead"
+      ],
+      "race": {
+        "sagiri": "As drawn. The stilts are part of the set: they show its rarity trim."
+      }
+    },
+    "lantern_warden": {
+      "name": "Hundred Lights",
+      "pieces": [
+        "Lantern Yoke",
+        "Cocoon Lantern",
+        "Glow Ribbon Band",
+        "Double Wing Mantle",
+        "Lantern Robe",
+        "Felt Night Boots",
+        "Firefly Jar"
+      ],
+      "race": {
+        "yomayu": "As drawn: the set layers a second wing over the race's own cloak, and the eyespots glow."
+      }
+    },
+    "spring_monk": {
+      "name": "Wellspring Path",
+      "pieces": [
+        "Spring Bo Staff",
+        "Stone Prayer Beads",
+        "(none: the moss garden is the head piece)",
+        "Monk Sash Robe",
+        "Wide Monk Hakama",
+        "Wooden Geta",
+        "Spring Gourd"
+      ],
+      "race": {
+        "iwabe": "The set's 'head' slot is the shoulder garden: a tiny pine and a trickle of spring water planted in the race's moss."
+      }
+    },
+    "ferrywright": {
+      "name": "River Crew",
+      "pieces": [
+        "Brass Boat-Hook",
+        "Cabin Pack",
+        "Boat-Roof Hat",
+        "Straw Mino Cape",
+        "Oilcloth Trousers",
+        "Deck Sandals",
+        "Tow Rope Coil"
+      ],
+      "race": {
+        "rillkin": "As drawn: the pack is a tiny boat cabin with a lantern, and the mino cape covers the tail."
+      }
+    }
+  },
+  "version": "0.3-proposal",
+  "date": "2026-12-04",
+  "lane": "races-classes",
+  "status": "PROPOSAL for Jerome. Extends farm/classes v0.1 (Lantern Court); nothing there is removed.",
+  "extends": "farm/classes/classes.json (v0.1)",
+  "popple_elements": [
+    "water",
+    "fire",
+    "earth",
+    "wind",
+    "lightning",
+    "plant",
+    "frost",
+    "light",
+    "shadow"
+  ],
+  "races": [
+    {
+      "id": "hunfolk",
+      "name": "Hunfolk",
+      "identity": "The canal-town humans of Hunto: boat-builders, shopkeepers and the kids who set out with their Popples. Good at everything, best at people.",
+      "homeland": "Suiren and the lower canal towns [TBD: Jerome, town names are still working names]",
+      "grounding": "Human villagers. The two approved heroes (sf-2) are Hunfolk.",
+      "silhouette": "Medium height (the 1.0 reference for every other race). Big layered capes, baggy trousers, laced boots. Reads as a triangle of cloth on two chunky boots.",
+      "palette": "Approved sf-2 palette: madder red, warm cream, plum, ochre, teal accents, gold trim.",
+      "height": 1.0,
+      "stat_lean": {
+        "summary": "Balanced, small SP lean",
+        "growth": {
+          "hp": 1.0,
+          "sp": 1.05,
+          "atk": 1.0,
+          "def": 1.0,
+          "mag": 1.0,
+          "res": 1.0,
+          "spd": 1.0
+        },
+        "move": 0,
+        "jump": 0
+      },
+      "popple_affinity": {
+        "headline": "Hearthkeepers: the bond holds",
+        "bond": "Essence drops 50% slower for every Popple. A neglected Popple takes twice as long to start refusing commands.",
+        "work": "+1 Harvest worker slot (Hunfolk organize crews). Hired NPC workers paired with a Popple gain +10% output.",
+        "combat": "Start every grid battle with +1 Rally.",
+        "contract": "Time-in-region counts 1.25x toward Light Contract compatibility in any town that has a Harvest you built."
+      },
+      "body": {
+        "male": "The approved boy: curly brown hair, open cape, hands in pockets stance.",
+        "female": "The approved girl: long wavy auburn hair, bow and gold ornament, longer cape and balloon trousers.",
+        "notes": "Boy and girl share the outfit pieces; the girl's cut runs longer (bell coats, culottes) as in class-look.md."
+      },
+      "classAffinities": [
+        {
+          "class": "swordsman",
+          "name": "Swordsman",
+          "level": "strong"
+        },
+        {
+          "class": "wizard",
+          "name": "Wizard",
+          "level": "strong"
+        },
+        {
+          "class": "banner_knight",
+          "name": "Banner Knight",
+          "level": "strong"
+        },
+        {
+          "class": "saddle_knight",
+          "name": "Saddle Knight",
+          "level": "normal"
+        },
+        {
+          "class": "ink_sage",
+          "name": "Ink Sage",
+          "level": "normal"
+        }
+      ],
+      "startClasses": [
+        "swordsman",
+        "wizard"
+      ],
+      "resonance": {
+        "fast": [
+          "the element of your first contracted Popple",
+          "light"
+        ],
+        "rate": 1.25,
+        "why": "Canal-town lantern folk who bond with whoever they meet first."
+      }
+    },
+    {
+      "id": "sagiri",
+      "name": "Sagiri",
+      "identity": "Heron-like stilt people of the reed marshes: tall, patient, silent watchers who wade where others swim.",
+      "homeland": "Mirror Lake reed beds and the Paddy Mirror Causeway [TBD: Jerome]",
+      "grounding": "Grey heron (Ardea cinerea): eye stripe, black nuchal plumes, long legs, the still hunting pose. Human faces, never bird heads.",
+      "silhouette": "Tallest race (about 1.3x Hunfolk). A thin vertical line: long neck, narrow shoulders, two black plumes trailing back from the head, and very tall single-tooth stilt sandals. Their capes fold like closed wings.",
+      "palette": "Heron grey #9aa7b8, white #f4f2ec, plume black #2a2a36, ochre-yellow #e3b54a (eyes, sash), slate blue #5f7190.",
+      "height": 1.3,
+      "stat_lean": {
+        "summary": "Fast and far-reaching, fragile",
+        "growth": {
+          "hp": 0.9,
+          "sp": 1.0,
+          "atk": 1.0,
+          "def": 0.85,
+          "mag": 1.05,
+          "res": 1.0,
+          "spd": 1.15
+        },
+        "move": 0,
+        "jump": 1
+      },
+      "popple_affinity": {
+        "headline": "Watchers: knowledge first",
+        "bond": "Bond with bird Popples (Dipdot, Tufflet, Dabbit, Kinpip, Fukumi lines) grows 20% faster.",
+        "work": "Fishing and courier jobs +20%. Popples sent to scout bring back 1 extra knowledge entry.",
+        "combat": "Focus! has +1 range, and a Popple that Focuses on a target the Sagiri hit this round gets +10% crit.",
+        "contract": "Watching a wild Popple (standing still near it) builds knowledge 1.5x faster. +15% Light Contract compatibility in marsh, lake and paddy habitats."
+      },
+      "body": {
+        "male": "Shorter single plume crest, broader wing-cape, coat cut straight.",
+        "female": "Two long plumes, narrower shoulders, wrap skirt over the leg wraps.",
+        "notes": "Both sexes are tall; the stilt sandals are part of the race look and stay on in every class (they get taller and brass-banded in advanced classes)."
+      },
+      "classAffinities": [
+        {
+          "class": "archer",
+          "name": "Archer",
+          "level": "strong"
+        },
+        {
+          "class": "reedlancer",
+          "name": "Reedlancer",
+          "level": "strong"
+        },
+        {
+          "class": "storm_caller",
+          "name": "Storm Caller",
+          "level": "strong"
+        },
+        {
+          "class": "wizard",
+          "name": "Wizard",
+          "level": "normal"
+        }
+      ],
+      "startClasses": [
+        "archer"
+      ],
+      "resonance": {
+        "fast": [
+          "wind",
+          "water",
+          "lightning"
+        ],
+        "rate": 1.25,
+        "why": "Marsh weather: wind over water, summer storms."
+      }
+    },
+    {
+      "id": "rillkin",
+      "name": "Rillkin",
+      "identity": "Small otter-kin river folk who live on houseboats, run the ferries and fix everything that floats.",
+      "homeland": "The houseboat flotillas of the river mouth and the Lantern Hall of the River docks [TBD: Jerome]",
+      "grounding": "Eurasian river otter: sleek fur, cream chest, round ears, whiskers, webbed hands, thick tapering tail. Tool-users like real otters with stones.",
+      "silhouette": "Smallest race (about 0.6x Hunfolk). Round body, big head, and a thick tail sweeping behind: a pear on a comma. Big backpacks and hats make them read wider than tall.",
+      "palette": "Otter brown #7a5238, cream #f1dfc0, oilcloth teal #3f9a90, persimmon #ef8a4a, brass #d6a548.",
+      "height": 0.6,
+      "stat_lean": {
+        "summary": "Quick, nimble, low reach",
+        "growth": {
+          "hp": 0.95,
+          "sp": 1.0,
+          "atk": 0.95,
+          "def": 0.95,
+          "mag": 0.95,
+          "res": 1.0,
+          "spd": 1.15
+        },
+        "move": 1,
+        "jump": 0
+      },
+      "popple_affinity": {
+        "headline": "River crews: Popples as shipmates",
+        "bond": "Water Popples gain bond 25% faster. Water Popples never drop below bond 1 while in the party.",
+        "work": "Town-to-town delivery and ferry routes are 20% faster with a Popple on the crew. Fishing jobs +1 catch.",
+        "combat": "Once per battle, Combo! with a Water Popple costs 0 Rally. Rillkin move through water tiles at no cost.",
+        "contract": "+10% compatibility with river and canal Popples. Rillkin can swim alongside any Water Popple before the dive unlock."
+      },
+      "body": {
+        "male": "Stockier, bigger tail, cap or hat.",
+        "female": "A fur tuft on top tied with a ribbon, slightly slimmer tail, aprons and pocket jackets.",
+        "notes": "All clothing must leave a tail opening; trousers end above the webbed feet, which stay bare or in split sandals."
+      },
+      "classAffinities": [
+        {
+          "class": "tinker",
+          "name": "Tinker",
+          "level": "strong"
+        },
+        {
+          "class": "ferrywright",
+          "name": "Ferrywright",
+          "level": "strong"
+        },
+        {
+          "class": "wave_duelist",
+          "name": "Wave Duelist",
+          "level": "strong"
+        },
+        {
+          "class": "brawler",
+          "name": "Brawler",
+          "level": "normal"
+        },
+        {
+          "class": "swordsman",
+          "name": "Swordsman",
+          "level": "normal"
+        }
+      ],
+      "startClasses": [
+        "tinker"
+      ],
+      "resonance": {
+        "fast": [
+          "water",
+          "earth"
+        ],
+        "rate": 1.25,
+        "why": "River and riverbed."
+      }
+    },
+    {
+      "id": "iwabe",
+      "name": "Iwabe",
+      "identity": "Stone-and-moss mountain people who keep the springs at the heads of Hunto's rivers. Slow to move, impossible to push over, kind.",
+      "homeland": "The spring terraces of Cedar Ridge and the Sky Stair of the Needle [TBD: Jerome]",
+      "grounding": "Moss-covered river stones and mountain springs. Their moss is real moss (with ferns, and flowers in spring), so their look changes with the seasons. No horns, fins or tusks.",
+      "silhouette": "Wide and low (about 1.1x Hunfolk height, 1.8x width). A mound shape: a moss mantle over the shoulders, a heavy straw rope belt, wide hakama, small head set low.",
+      "palette": "Granite #8b93a3 / #5f6676, moss #7fae6a / #4f7d48, straw #d9be7a, rust red #b5523b, paper white #f6f1e4.",
+      "height": 1.1,
+      "stat_lean": {
+        "summary": "Tough and steady, slow",
+        "growth": {
+          "hp": 1.2,
+          "sp": 0.9,
+          "atk": 1.05,
+          "def": 1.2,
+          "mag": 0.85,
+          "res": 1.0,
+          "spd": 0.8
+        },
+        "move": -1,
+        "jump": -1
+      },
+      "popple_affinity": {
+        "headline": "Spring keepers: steady work",
+        "bond": "Earth and Plant Popples gain bond 20% faster. Heavy mounts (Paddyhorn, Kilnboar lines) gain mount bond 25% faster.",
+        "work": "Mining and Farming jobs +25%. Popples working beside an Iwabe in the Harvest never lose mood from heavy work.",
+        "combat": "Hold! costs 0 Rally for Earth Popples. Popples adjacent to an Iwabe get +2 DEF.",
+        "contract": "+15% compatibility in mountain and spring habitats."
+      },
+      "body": {
+        "male": "Moss beard, moss mantle over both shoulders, very broad.",
+        "female": "Moss hair in two heavy looped braids, moss shawl with small white flowers, slightly narrower.",
+        "notes": "Moss is a living race feature, not clothing: classes add to it (the Spring Monk grows a tiny pine) but never cover it fully."
+      },
+      "classAffinities": [
+        {
+          "class": "brawler",
+          "name": "Brawler",
+          "level": "strong"
+        },
+        {
+          "class": "spring_monk",
+          "name": "Spring Monk",
+          "level": "strong"
+        },
+        {
+          "class": "banner_knight",
+          "name": "Banner Knight",
+          "level": "strong"
+        },
+        {
+          "class": "tender",
+          "name": "Tender",
+          "level": "normal"
+        },
+        {
+          "class": "saddle_knight",
+          "name": "Saddle Knight",
+          "level": "normal"
+        }
+      ],
+      "startClasses": [
+        "brawler"
+      ],
+      "resonance": {
+        "fast": [
+          "earth",
+          "plant",
+          "frost"
+        ],
+        "rate": 1.25,
+        "why": "Stone, moss and the snow on the spring terraces."
+      }
+    },
+    {
+      "id": "yomayu",
+      "name": "Yomayu",
+      "identity": "Lantern-moth night people who tend the lights along the rivers. Gentle healers who see best after dusk.",
+      "homeland": "The mulberry groves and lantern shrines of Kirimori and the Bamboo Cathedral [TBD: Jerome]",
+      "grounding": "Silk moth and luna-type moths: feathery antennae, a white fur ruff, soft wings with eyespots. Their wings never fly; they are worn folded as a cloak.",
+      "silhouette": "Slender, Hunfolk height. Two feathery antennae above the head, a big fluffy ruff, then a long bell-shaped wing cloak to the ankles: a lantern shape.",
+      "palette": "Moon cream #f6efdc, dusty lavender #b8a2d8, peach #f3b79a, night blue #3e4a7a, amber glow #ffc85a.",
+      "height": 1.0,
+      "stat_lean": {
+        "summary": "Magic and resistance, frail",
+        "growth": {
+          "hp": 0.85,
+          "sp": 1.15,
+          "atk": 0.85,
+          "def": 0.9,
+          "mag": 1.15,
+          "res": 1.15,
+          "spd": 1.0
+        },
+        "move": 0,
+        "jump": 0
+      },
+      "popple_affinity": {
+        "headline": "Lightbearers: mend and rekindle",
+        "bond": "A Popple whose Essence has dropped recovers it 2x faster with a Yomayu ('rekindling'). Light and Shadow Popples gain bond 20% faster.",
+        "work": "Popples can work night shifts (lamplighter, night watch, night courier) without fatigue. Harvest night output +15%.",
+        "combat": "Popples within 2 tiles of a Yomayu regain 3% HP at the start of each turn.",
+        "contract": "+20% Light Contract compatibility at night and with Light and Shadow Popples. The contract's light shows them the Popple's mood."
+      },
+      "body": {
+        "male": "Broad, flat antennae, a straight cloak hem, cooler moonlight-blue wings.",
+        "female": "Long, curled antennae, a scalloped cloak hem, lavender and peach wings.",
+        "notes": "The wing cloak is a race feature: classes cut it shorter (Archer) or layer it (Lantern Warden) but never remove it."
+      },
+      "classAffinities": [
+        {
+          "class": "tender",
+          "name": "Tender",
+          "level": "strong"
+        },
+        {
+          "class": "lantern_warden",
+          "name": "Lantern Warden",
+          "level": "strong"
+        },
+        {
+          "class": "ink_sage",
+          "name": "Ink Sage",
+          "level": "strong"
+        },
+        {
+          "class": "wizard",
+          "name": "Wizard",
+          "level": "normal"
+        },
+        {
+          "class": "archer",
+          "name": "Archer",
+          "level": "normal"
+        }
+      ],
+      "startClasses": [
+        "tender"
+      ],
+      "resonance": {
+        "fast": [
+          "light",
+          "shadow"
+        ],
+        "rate": 1.25,
+        "why": "Night lanterns and the dark around them."
+      }
+    }
+  ],
+  "classes": [
+    {
+      "id": "swordsman",
+      "name": "Swordsman",
+      "house": "Kenshi-ya",
+      "tier": "base",
+      "unlock": "start choice",
+      "v01": true,
+      "field": "Close-range melee. 3-hit combo, dash-cut, hits in all 4 directions. The easiest class to play in the field.",
+      "grid": "Vanguard: pushes the front forward on kills and knockbacks. Move 4, Jump 2.",
+      "skills": {
+        "Q": "Lotus Cut: a 180-degree arc slash in front.",
+        "E": "Koi Leap: leap to a target and land behind it.",
+        "F": "Rally Cry: Popples within 3 tiles get +15% ATK for 3 turns; +1 Rally on the grid."
+      },
+      "popples": {
+        "harvest": "Woodcutting and path-clearing crews +15%. Popples on those jobs carry +1.",
+        "fight": "Combo! adds +1 knockback. Guard Swap: swap places with an adjacent Popple as a free move once per turn."
+      },
+      "equipment": "Sword, dao, longsword; buckler; light or medium armor; headbands.",
+      "looks": {
+        "hunfolk": "Hero piece: the teal lacquer pauldron (v0.1) with a madder hachimaki. Evolves into Banner Knight (pauldron grows into a cuirass, koi banners) or Saddle Knight (split riding coat, hat-helm).",
+        "rillkin": "Hero piece: a small lacquer shoulder plate shaped like a river-turtle shell, headband tied between the ears, short broad dao. Evolves into Wave Duelist (fin hood, long sash tails, twin blades)."
+      },
+      "from": [],
+      "races": {
+        "hunfolk": "strong",
+        "rillkin": "normal"
+      },
+      "starterSet": {
+        "name": "Reedmouth Guard",
+        "pieces": [
+          "Crescent Dao",
+          "Lacquer Buckler",
+          "Madder Hachimaki",
+          "Pauldron Gambeson (teal lacquer pauldron + quilted vest)",
+          "Patched Baggy Trousers",
+          "Puddle Boots",
+          "Koi Knot sash charm"
+        ],
+        "race": {
+          "hunfolk": "As drawn: pauldron on the left shoulder, wide ochre trousers.",
+          "rillkin": "Pauldron cut as a river-turtle-shell plate, headband tied between the ears, trousers rolled above bare webbed feet, tail slit."
+        }
+      },
+      "attunement": {
+        "fire": {
+          "stage1": "ember-vein lines on the dao",
+          "stage2": "pauldron turns vermilion lacquer with glowing charcoal cracks",
+          "stage3": "fox-fur cape trim with ember tips, burning headband tails, spark arc on swings"
+        },
+        "water": {
+          "stage1": "ripple-pattern sash",
+          "stage2": "pauldron becomes mint lily-pad lacquer with a pearl stud",
+          "stage3": "a small rain-cloud puff over the shoulder, water-swirl sash tails, a water film on the blade"
+        }
+      }
+    },
+    {
+      "id": "wizard",
+      "name": "Wizard",
+      "house": "Fuda-shi",
+      "tier": "base",
+      "unlock": "start choice",
+      "v01": true,
+      "field": "Ranged charm-casting. Ground-targeted bursts, a slow walk while casting.",
+      "grid": "Caster behind the front. Channel: cast through an adjacent Popple of a matching element for +25% from the Popple's tile. Move 3, Jump 1.",
+      "skills": {
+        "Q": "Ember Charm: a thrown paper charm that bursts into fire.",
+        "E": "Rain Bell: a rain circle that wets tiles, slows enemies and heals Water Popples.",
+        "F": "Paper Fan Gust: a cone that pushes enemies back 2."
+      },
+      "popples": {
+        "harvest": "Brewing +1 potion per batch. Popples on brewing or enchanting jobs earn element XP.",
+        "fight": "Channel (+25% through a matching Popple). Popples hit by your Rain Bell get +10% SPD."
+      },
+      "equipment": "Staff, rod, charm book; robes; kasa hats.",
+      "looks": {
+        "hunfolk": "Hero piece: the lantern kasa (v0.1) with the cloud-fur collar, on the approved girl's cape. Evolves into Ink Sage (tall charm-strip hood, brush staff).",
+        "sagiri": "Hero piece: a tall narrow kasa with the plumes passing through the crown, slim lantern staff. Evolves into Storm Caller (bell-ringed brim, cloud cape like wings in rain).",
+        "yomayu": "Hero piece: a straw kasa with slits for the antennae. Evolves into Ink Sage (lavender hood, ink-swirl eyespots)."
+      },
+      "from": [],
+      "races": {
+        "hunfolk": "strong",
+        "sagiri": "normal",
+        "yomayu": "normal"
+      },
+      "starterSet": {
+        "name": "Lantern Kasa Vestments",
+        "pieces": [
+          "Paper Lantern Staff",
+          "Charm Book",
+          "Lantern Kasa",
+          "Cloud-Fur Coat",
+          "Mint Band Bloomers",
+          "Plum Slippers",
+          "Plum Blossom hat charm"
+        ],
+        "race": {
+          "hunfolk": "As drawn (v0.1 + sf-2 girl).",
+          "sagiri": "Tall narrow kasa with a plume slot through the crown; coat worn knee-length over stilt sandals.",
+          "yomayu": "Kasa with antenna slits; the coat sits under the wing cloak, the fur collar merges with the ruff."
+        }
+      },
+      "attunement": {
+        "fire": {
+          "stage1": "the staff lantern burns orange",
+          "stage2": "the coat hem smoulders with ember embroidery",
+          "stage3": "a lantern-flame crown piece on the kasa"
+        },
+        "frost": {
+          "stage1": "rime on the kasa brim",
+          "stage2": "the cloud collar becomes frost-white fur with ice beads",
+          "stage3": "an icicle fringe on the brim and a snow-globe lantern"
+        }
+      }
+    },
+    {
+      "id": "archer",
+      "name": "Archer",
+      "house": "Yumi-ya",
+      "tier": "base",
+      "unlock": "Swordsman or Wizard rank 2, or start choice for Sagiri [TBD: Jerome]",
+      "v01": true,
+      "field": "Kiting. Hold to charge a shot; a backward roll that fires.",
+      "grid": "Range 4-6, +1 range per height step. Move 4, Jump 2.",
+      "skills": {
+        "Q": "Reed Shot: a charged arrow that pierces in a line.",
+        "E": "Duck Dive: roll back 2 tiles and fire a quick shot.",
+        "F": "Spotter's Mark: the marked enemy takes +20% damage from Popples for 3 turns."
+      },
+      "popples": {
+        "harvest": "Popples on fishing and scouting jobs bring rarer catches and reveal wild Popples on the map (knowledge for Light Contracts).",
+        "fight": "Focus! costs 0 Rally against a marked target. Wind Popples get +1 range."
+      },
+      "equipment": "Shortbow, longbow, slingshot; quivers; light armor.",
+      "looks": {
+        "sagiri": "Hero piece: a quiver fletched with heron feathers and a cape folded like a closed wing. Evolves into Reedlancer (split wing-mantle, giant reed spear, taller stilts).",
+        "yomayu": "Hero piece: a glowing amber lantern-quiver at the hip, the wing cloak cut short. No advanced class for Yomayu in v0.3."
+      },
+      "from": [],
+      "races": {
+        "sagiri": "strong",
+        "yomayu": "normal"
+      },
+      "starterSet": {
+        "name": "Marsh Watcher",
+        "pieces": [
+          "Reed Longbow",
+          "Feather Quiver",
+          "Wader's Hood",
+          "Wing-Fold Cape Coat",
+          "Wading Wraps",
+          "Reed Sandals",
+          "Spotter's Bead"
+        ],
+        "race": {
+          "sagiri": "Cape folds like a closed wing, fletching from shed heron feathers, wraps run down to the stilts.",
+          "yomayu": "The wing cloak is cut to a waist capelet, and the quiver becomes a lantern-quiver that glows amber."
+        }
+      },
+      "attunement": {
+        "wind": {
+          "stage1": "ribbon fletching",
+          "stage2": "the wing cape grows long ribbon tails",
+          "stage3": "wind-ribbon streamers on the bow tips; arrows leave ribbon trails"
+        },
+        "lightning": {
+          "stage1": "a copper bowstring",
+          "stage2": "the quiver crackles, spark-tipped arrows",
+          "stage3": "a hedgehog-spine crest of tiny lightning rods on the hood"
+        }
+      }
+    },
+    {
+      "id": "tender",
+      "name": "Tender",
+      "house": "Mori-bito",
+      "tier": "base",
+      "unlock": "any Popple at bond 2 (v0.1 also asked for Wizard rank 1; dropped so Iwabe can reach it), or start choice for Yomayu [TBD: Jerome]",
+      "v01": true,
+      "field": "Support. Heals and buffs Popples, recalls a downed Popple to the bench.",
+      "grid": "Support: keeps the front from breaking. All Popple commands cost 1 less Rally (minimum 1). Move 4, Jump 1.",
+      "skills": {
+        "Q": "Mend Song: heals all Popples in a circle.",
+        "E": "Treat Toss: a thrown treat gives a Popple +SPD and clears fear and refusal.",
+        "F": "Call Home: recall a Popple and send in a fresh one from the 6 at once."
+      },
+      "popples": {
+        "harvest": "Ranching: Popple happiness +1 a day. Popples in the Harvest gain bond 1.5x.",
+        "fight": "Commands -1 Rally. Low-bond Popples refuse commands half as often."
+      },
+      "equipment": "Crook, bell, treat pouch; robes or light armor; wide straw hats.",
+      "looks": {
+        "yomayu": "Hero piece: a crook with a hanging silk-cocoon lantern. Evolves into Lantern Warden (double wing cloak with glowing eyespots, lantern yoke).",
+        "iwabe": "Hero piece: a huge driftwood crook with a bell, wide straw hat, cream apron. Evolves into Saddle Knight (straw cape over plates, stone stirrups)."
+      },
+      "from": [],
+      "races": {
+        "iwabe": "normal",
+        "yomayu": "strong"
+      },
+      "starterSet": {
+        "name": "Mori Keeper",
+        "pieces": [
+          "Bell Crook",
+          "Treat Pouch",
+          "Wide Straw Hat",
+          "Keeper's Apron Robe",
+          "Gathered Trousers",
+          "Soft Field Boots",
+          "Cocoon Bell"
+        ],
+        "race": {
+          "yomayu": "A silk-cocoon lantern hangs from the crook; the wing cloak is pinned back to the knee.",
+          "iwabe": "A driftwood crook twice as thick, an apron sized for the mound shape, flowers tucked into the moss."
+        }
+      },
+      "attunement": {
+        "plant": {
+          "stage1": "leaves sprout on the crook",
+          "stage2": "the apron becomes embroidered moss cloth",
+          "stage3": "a living maple-leaf hat brim and a flowering crook"
+        },
+        "light": {
+          "stage1": "the bell glows",
+          "stage2": "the hat band becomes a firefly ribbon",
+          "stage3": "a halo of firefly lights around the hat"
+        }
+      }
+    },
+    {
+      "id": "brawler",
+      "name": "Brawler",
+      "house": "Dojo-ko",
+      "tier": "base",
+      "unlock": "1 dojo seal, or start choice for Iwabe [TBD: Jerome]",
+      "v01": true,
+      "field": "Fast fists, grabs and throws. Throws enemies into walls and water.",
+      "grid": "Vanguard: bumps enemies into walls, water and other enemies. Move 4, Jump 3.",
+      "skills": {
+        "Q": "Palm Wave: a short shockwave palm strike.",
+        "E": "Shoulder Charge: dash 3 tiles and knock back the first enemy hit.",
+        "F": "Stone Stance: a counter stance for 2 seconds (field) or one enemy turn (grid)."
+      },
+      "popples": {
+        "harvest": "Mining +15%, +2 carry. Popple haulers work 20% faster beside a Brawler.",
+        "fight": "Combo! +20% damage. Earth Popples double wall-bump damage."
+      },
+      "equipment": "Gauntlets, bo pole, fist wraps; light armor.",
+      "looks": {
+        "iwabe": "Hero piece: carved stone-ring bracers on bare moss shoulders. Evolves into Spring Monk (shoulder garden, stone prayer beads) or Banner Knight.",
+        "rillkin": "Hero piece: round padded fist wraps like river stones and a bandana. No Brawler advanced class for Rillkin in v0.3."
+      },
+      "from": [],
+      "races": {
+        "rillkin": "normal",
+        "iwabe": "strong"
+      },
+      "starterSet": {
+        "name": "Dojo Stone",
+        "pieces": [
+          "Stone-Ring Bracers",
+          "Fist Wraps",
+          "Dojo Bandana",
+          "Sleeveless Quilted Top",
+          "Wide Hakama",
+          "Rope Sandals",
+          "Paper Streamer Belt"
+        ],
+        "race": {
+          "iwabe": "Bracers are carved granite rings, the top is skipped so the moss mantle shows, and the belt is shimenawa rope.",
+          "rillkin": "Round padded wraps that look like river stones, a bandana between the ears, bare webbed feet."
+        }
+      },
+      "attunement": {
+        "earth": {
+          "stage1": "pebble studs on the wraps",
+          "stage2": "the bracers or wraps turn to banded stone",
+          "stage3": "stone-plate gauntlets with a ridge like a salamander's back"
+        },
+        "lightning": {
+          "stage1": "static in the hair",
+          "stage2": "the wraps become copper-banded",
+          "stage3": "a beetle-horn brow guard with a spark at the tip"
+        }
+      }
+    },
+    {
+      "id": "tinker",
+      "name": "Tinker",
+      "house": "Karakuri-ya",
+      "tier": "base",
+      "unlock": "2 workers hired, or start choice for Rillkin [TBD: Jerome]",
+      "v01": true,
+      "field": "Gadgets. Places traps and a wind-up decoy; hits with a wrench.",
+      "grid": "Builder: places cover, ladders and traps. Move 3, Jump 1.",
+      "skills": {
+        "Q": "Spring Trap: a trap that launches the first enemy to step on it.",
+        "E": "Plank Wall: 2 tiles of cover.",
+        "F": "Wind-up Helper: a karakuri doll that draws aggro for 3 turns."
+      },
+      "popples": {
+        "harvest": "Workers build +15%. Crafting costs -10%. One Popple gets an extra Harness slot.",
+        "fight": "Harness Tune: a Popple wearing a harness gets +1 Move."
+      },
+      "equipment": "Wrench, slingshot, pole; toolbox; light or medium armor.",
+      "looks": {
+        "rillkin": "Hero piece: a big wooden backpack toolbox with a folded umbrella, brass goggles. Evolves into Ferrywright (straw mino, boat-roof hat, cabin pack)."
+      },
+      "from": [],
+      "races": {
+        "rillkin": "strong"
+      },
+      "starterSet": {
+        "name": "Karakuri Kit",
+        "pieces": [
+          "Brass Wrench",
+          "Umbrella Toolbox Pack",
+          "Brass Goggles",
+          "Oilcloth Work Jacket",
+          "Rolled Work Trousers",
+          "Split-Toe Sandals",
+          "Gear Charm"
+        ],
+        "race": {
+          "rillkin": "As drawn: a pack nearly as big as the wearer, an umbrella over it, a tail slit in the jacket."
+        }
+      },
+      "attunement": {
+        "water": {
+          "stage1": "a brass water gauge on the pack",
+          "stage2": "the pack gets a paddle-wheel",
+          "stage3": "a working water-wheel pack that sprays mist"
+        },
+        "fire": {
+          "stage1": "a lit kiln-pipe on the pack",
+          "stage2": "bronze fittings glowing warm",
+          "stage3": "a small kiln chimney that puffs sparks"
+        }
+      }
+    },
+    {
+      "id": "banner_knight",
+      "name": "Banner Knight",
+      "tier": "advanced",
+      "unlock": "Swordsman or Brawler mastered + any Popple at bond 2 + 1 dojo seal",
+      "v01": true,
+      "field": "Slow, heavy. Plants a banner that makes an aura zone.",
+      "grid": "Anchor of the front. Auras and guard. Move 3, Jump 1.",
+      "skills": {
+        "Q": "Banner Plant: plant a banner; allies and Popples in a 2-tile radius get +DEF.",
+        "E": "Shield Sweep: a wide guard-bash that pushes enemies back 1.",
+        "F": "Koi Banner: every Popple refunds 1 Rally and is cured of refusal."
+      },
+      "popples": {
+        "harvest": "Foreman: all Harvest Popples +10% output while you're home.",
+        "fight": "Popples inside the banner zone never refuse commands."
+      },
+      "equipment": "Spear, longsword, banner offhand, buckler; medium or heavy armor.",
+      "looks": {
+        "hunfolk": "Hero piece: the pauldron grows into a teal lacquer cuirass; two koi banners hang to the ankles.",
+        "iwabe": "Hero piece: a whole bamboo trunk banner pole with woven rope-and-moss banners weighted by stone rings, a round stone shield."
+      },
+      "from": [
+        "swordsman",
+        "brawler"
+      ],
+      "races": {
+        "hunfolk": "strong",
+        "iwabe": "strong"
+      },
+      "starterSet": {
+        "name": "Koi Standard",
+        "pieces": [
+          "Koi Banner Spear",
+          "Twin Back Banners",
+          "Crest Helm",
+          "Lacquer Cuirass",
+          "Plated Hakama",
+          "Greave Boots",
+          "Standard Tassel"
+        ],
+        "race": {
+          "hunfolk": "Teal lacquer cuirass with gold koi; cloth banners to the ankles.",
+          "iwabe": "The banner pole is a whole bamboo trunk, banners are woven rope and moss with stone-ring weights, and a round stone shield replaces the spear offhand."
+        }
+      },
+      "attunement": {
+        "fire": {
+          "stage1": "the koi on the banners turn to flame-koi",
+          "stage2": "the cuirass gets ember inlay",
+          "stage3": "banners burn at the edges without being consumed"
+        },
+        "earth": {
+          "stage1": "stone ring weights on the banners",
+          "stage2": "the cuirass becomes granite-lacquer",
+          "stage3": "a standing stone banner base that roots the zone"
+        }
+      }
+    },
+    {
+      "id": "wave_duelist",
+      "name": "Wave Duelist",
+      "tier": "advanced",
+      "unlock": "Swordsman or Brawler rank 4 + a Water Popple at bond 2",
+      "v01": true,
+      "field": "Dash combos with twin blades; dodges leave a water trail that slows enemies.",
+      "grid": "Skirmisher. Bonus damage and +1 Move on water tiles. Move 5, Jump 2.",
+      "skills": {
+        "Q": "Undertow: pull an enemy in and slash.",
+        "E": "Spray Step: a dash that wets every tile it crosses.",
+        "F": "Riptide Pair: you and a Water Popple strike together."
+      },
+      "popples": {
+        "harvest": "Fishing and ferry jobs +15%. You can wade shallow water on foot.",
+        "fight": "Water Popples adjacent to you get +SPD. Combo! with a Water Popple costs 1 Rally."
+      },
+      "equipment": "Twin blades, dao; light armor.",
+      "looks": {
+        "rillkin": "Hero piece: a fin-shaped hood and very long sash tails that echo the otter tail; twin short daos, wave-pattern trousers."
+      },
+      "from": [
+        "swordsman",
+        "brawler"
+      ],
+      "races": {
+        "rillkin": "strong"
+      },
+      "starterSet": {
+        "name": "Riptide Pair",
+        "pieces": [
+          "Twin River Daos",
+          "(none: twin blades)",
+          "Fin Hood",
+          "Cropped Duelist Vest",
+          "Wave-Print Trousers",
+          "Grip Sandals",
+          "Long Sash Tails"
+        ],
+        "race": {
+          "rillkin": "As drawn: the sash tails echo the otter tail, and the fin hood fits over the round ears."
+        }
+      },
+      "attunement": {
+        "water": {
+          "stage1": "the fin hood gains a ripple trim",
+          "stage2": "twin blades become clear blue-steel",
+          "stage3": "water-swirl tails on hood and sash, blades leave water arcs"
+        },
+        "frost": {
+          "stage1": "frost on the blade edges",
+          "stage2": "the hood becomes ice-blue with rime",
+          "stage3": "ice-crystal fins and frozen spray on dashes"
+        }
+      }
+    },
+    {
+      "id": "saddle_knight",
+      "name": "Saddle Knight",
+      "tier": "advanced",
+      "unlock": "Swordsman or Tender rank 3 + mount bond 3",
+      "v01": true,
+      "field": "Rides a mount Popple. Charge lines and speed.",
+      "grid": "High Move; charge damage grows with distance. Move 6 mounted, Jump 1.",
+      "skills": {
+        "Q": "Lance Charge: a straight charge that hits everything in the line.",
+        "E": "Rear Up: the mount rears and stuns in a cone.",
+        "F": "Leap Down: dismount; the mount Popple takes a free action."
+      },
+      "popples": {
+        "harvest": "Town-to-town courier routes 25% faster with a mount. Mount Popples gain bond while ridden.",
+        "fight": "Mount stamina +25%. The mount Popple shares your buffs."
+      },
+      "equipment": "Lance, spear, saddle; medium armor.",
+      "looks": {
+        "hunfolk": "Hero piece: a long split-tail riding coat and a lacquered hat-helm with a gold crest.",
+        "iwabe": "Hero piece: a straw rain cape over lacquer plates and stone stirrups; pairs with the Paddyhorn line."
+      },
+      "from": [
+        "swordsman",
+        "tender"
+      ],
+      "races": {
+        "hunfolk": "normal",
+        "iwabe": "normal"
+      },
+      "starterSet": {
+        "name": "Courier's Charge",
+        "pieces": [
+          "Pennant Lance",
+          "Lilypad Saddle",
+          "Hat-Helm",
+          "Split-Tail Riding Coat",
+          "Riding Breeches",
+          "Tall Stirrup Boots",
+          "Mount Bell"
+        ],
+        "race": {
+          "hunfolk": "Long teal-and-red riding coat, gold-crested hat-helm.",
+          "iwabe": "Straw rain cape over plates, stone stirrups, a heavier saddle for the Paddyhorn line."
+        }
+      },
+      "attunement": {
+        "earth": {
+          "stage1": "stone stirrups",
+          "stage2": "the hat-helm gets buffalo-horn bands",
+          "stage3": "a stone-banded lance and a matching mount barding piece"
+        },
+        "light": {
+          "stage1": "a glowing pennant",
+          "stage2": "the coat tails get star spots like a sika deer",
+          "stage3": "a lantern lance and glowing mount spots"
+        }
+      }
+    },
+    {
+      "id": "ink_sage",
+      "name": "Ink Sage",
+      "tier": "advanced",
+      "unlock": "Wizard mastered + any Popple at bond 2 + 1 dojo seal",
+      "v01": true,
+      "field": "Draws glyph lines on the ground with a brush; zone control.",
+      "grid": "Control: seals tiles and freezes targets. Move 3, Jump 1.",
+      "skills": {
+        "Q": "Brush Line: paint a line; enemies who cross it are slowed.",
+        "E": "Ink Stillness: freeze one target for a turn.",
+        "F": "Thousand Charms: a storm of paper charms over an area."
+      },
+      "popples": {
+        "harvest": "Reads shrine tablets. Popple knowledge entries you write are worth +25% (Light Contract compatibility).",
+        "fight": "Inscribe: paint a glyph on a Popple; its element damage goes up one step for 3 turns."
+      },
+      "equipment": "Brush staff, charm book; robes.",
+      "looks": {
+        "hunfolk": "Hero piece: the kasa becomes a tall plum hood hung with paper charm strips; giant calligraphy brush.",
+        "yomayu": "Hero piece: a lavender hood with charm strips; the cloak eyespots are repainted as ink swirls."
+      },
+      "from": [
+        "wizard"
+      ],
+      "races": {
+        "hunfolk": "normal",
+        "yomayu": "strong"
+      },
+      "starterSet": {
+        "name": "Thousand Charms",
+        "pieces": [
+          "Great Brush Staff",
+          "Charm Scroll Case",
+          "Charm-Strip Hood",
+          "Ink-Swirl Coat",
+          "Hemmed Under-Robe",
+          "Scholar Slippers",
+          "Ink Stone"
+        ],
+        "race": {
+          "hunfolk": "Plum hood, black ink swirls on a cream coat.",
+          "yomayu": "Lavender hood with antenna slits; the wing eyespots are repainted as ink swirls instead of a separate coat."
+        }
+      },
+      "attunement": {
+        "shadow": {
+          "stage1": "the ink drips darker",
+          "stage2": "the hood strips turn to smoke ribbons",
+          "stage3": "shadow-ink charms that orbit and trail mist"
+        },
+        "light": {
+          "stage1": "gold ink",
+          "stage2": "the hood strips glow like paper lanterns",
+          "stage3": "a halo of floating lit charms"
+        }
+      }
+    },
+    {
+      "id": "storm_caller",
+      "name": "Storm Caller",
+      "tier": "advanced",
+      "unlock": "Wizard rank 4 + a Wind Popple + 2 dojo seals",
+      "v01": true,
+      "field": "Big weather AoE and lightning strikes.",
+      "grid": "Changes the field's weather and tiles. Move 3, Jump 1.",
+      "skills": {
+        "Q": "Thunder Drum: lightning strikes 3 random tiles in an area.",
+        "E": "Cloud Step: blink 3 tiles on a puff of cloud.",
+        "F": "Rain Dance: the whole field is rainy for 3 turns (Water up, Fire down)."
+      },
+      "popples": {
+        "harvest": "Rain Dance waters every crop once a day.",
+        "fight": "Wind and Lightning Popples +20% damage while it's stormy."
+      },
+      "equipment": "Rod, bell staff, fan; robes.",
+      "looks": {
+        "sagiri": "Hero piece: a wide kasa ringed with brass bells and a slate cloud cape that billows like heron wings in rain."
+      },
+      "from": [
+        "wizard"
+      ],
+      "races": {
+        "sagiri": "strong"
+      },
+      "starterSet": {
+        "name": "Bell Squall",
+        "pieces": [
+          "Thunder Bell Staff",
+          "Wind Fan",
+          "Bell-Ring Kasa",
+          "Cloud Cape Robe",
+          "Storm-Blue Trousers",
+          "Cloud Sandals",
+          "Rain Chime"
+        ],
+        "race": {
+          "sagiri": "As drawn: the plumes pass through the kasa, and the cloud cape billows like heron wings in rain."
+        }
+      },
+      "attunement": {
+        "lightning": {
+          "stage1": "copper bells",
+          "stage2": "the cloud cape crackles at the hem",
+          "stage3": "a ring of spark-bells on the brim and arcing lightning between them"
+        },
+        "wind": {
+          "stage1": "ribbon bell pulls",
+          "stage2": "the cape grows wind-ribbon tails",
+          "stage3": "the brim spins slowly with a small whirlwind under it"
+        }
+      }
+    },
+    {
+      "id": "reedlancer",
+      "name": "Reedlancer",
+      "tier": "advanced",
+      "unlock": "Archer rank 3 + 1 dojo seal",
+      "v01": false,
+      "field": "Long reach pokes and a pole vault. Fast in and out.",
+      "grid": "Range-2 spear strikes; vaults over a unit or a gap and attacks from above. Move 4, Jump 4.",
+      "skills": {
+        "Q": "Heron Strike: a fast lunge at range 2.",
+        "E": "Pole Vault: vault 2 tiles, over enemies and obstacles.",
+        "F": "Still Water: stand still for a beat (or a turn); your next hit is a guaranteed critical."
+      },
+      "popples": {
+        "harvest": "Spear-fishing and reed cutting +20%. Bird Popples on courier jobs carry +1.",
+        "fight": "Popples standing in reed or water tiles get +15% evasion."
+      },
+      "equipment": "Spear, javelins, longbow; light armor.",
+      "looks": {
+        "sagiri": "Hero piece: a reed-and-steel spear taller than the wielder; the wing cape splits into a long mantle and the stilt sandals get brass bands."
+      },
+      "from": [
+        "archer"
+      ],
+      "races": {
+        "sagiri": "strong"
+      },
+      "starterSet": {
+        "name": "Heron Reach",
+        "pieces": [
+          "Reed-Steel Spear",
+          "Javelin Bundle",
+          "Plume Crest Band",
+          "Split Wing Mantle + ochre chest plate",
+          "Knee Wading Coat",
+          "Brass-Banded Stilts",
+          "Still-Water Bead"
+        ],
+        "race": {
+          "sagiri": "As drawn. The stilts are part of the set: they show its rarity trim."
+        }
+      },
+      "attunement": {
+        "water": {
+          "stage1": "a kingfisher-blue spear tassel",
+          "stage2": "the spearhead gains a water bead",
+          "stage3": "a water-lance tip and a splash ring on each vault"
+        },
+        "wind": {
+          "stage1": "feather tassels",
+          "stage2": "the mantle splits into ribbon feathers",
+          "stage3": "stilts trail wind ribbons, the spear sings"
+        }
+      }
+    },
+    {
+      "id": "lantern_warden",
+      "name": "Lantern Warden",
+      "tier": "advanced",
+      "unlock": "Tender rank 3 + a Light Popple at bond 2",
+      "v01": false,
+      "field": "Places lanterns that heal and reveal hidden enemies.",
+      "grid": "Support. Lit tiles heal Popples and remove darkness. Move 4, Jump 1.",
+      "skills": {
+        "Q": "Hang Lantern: place a lantern that heals Popples in a 2-tile radius.",
+        "E": "Moth Flare: a burst of light that blinds enemies.",
+        "F": "Lantern Procession: every Popple regroups beside you and gains a shield."
+      },
+      "popples": {
+        "harvest": "Popples can work night shifts. Lamplighter and night-watch jobs +25%.",
+        "fight": "Popples in lantern light never refuse commands and regain Essence during the fight."
+      },
+      "equipment": "Lantern staff, lantern yoke, crook, bell; robes.",
+      "looks": {
+        "yomayu": "Hero piece: a double wing cloak with eyespots that glow like lanterns, and a yoke of small paper lanterns across the shoulders."
+      },
+      "from": [
+        "tender"
+      ],
+      "races": {
+        "yomayu": "strong"
+      },
+      "starterSet": {
+        "name": "Hundred Lights",
+        "pieces": [
+          "Lantern Yoke",
+          "Cocoon Lantern",
+          "Glow Ribbon Band",
+          "Double Wing Mantle",
+          "Lantern Robe",
+          "Felt Night Boots",
+          "Firefly Jar"
+        ],
+        "race": {
+          "yomayu": "As drawn: the set layers a second wing over the race's own cloak, and the eyespots glow."
+        }
+      },
+      "attunement": {
+        "light": {
+          "stage1": "one lantern turns firefly-amber",
+          "stage2": "all yoke lanterns become firefly glass",
+          "stage3": "wing eyespots glow and drift as firefly lights"
+        },
+        "shadow": {
+          "stage1": "a smoked-glass lantern",
+          "stage2": "the cloak deepens to night-blue",
+          "stage3": "owl-feather mist trails from the cloak hem; lanterns burn violet"
+        }
+      }
+    },
+    {
+      "id": "spring_monk",
+      "name": "Spring Monk",
+      "tier": "advanced",
+      "unlock": "Brawler mastered + 1 dojo seal",
+      "v01": false,
+      "field": "Switches stances. Ground slams raise water geysers.",
+      "grid": "Counter-fighter and terrain maker: creates spring tiles that heal. Move 3, Jump 2.",
+      "skills": {
+        "Q": "Geyser Palm: a slam that raises a geyser and launches the target.",
+        "E": "Stone Skin: take half damage for 2 turns, can't move.",
+        "F": "Wellspring: create a spring tile; a Popple standing on it heals each turn."
+      },
+      "popples": {
+        "harvest": "Hot-spring rest stations restore Popple mood 2x.",
+        "fight": "Earth Popples Hold! for 0 Rally. Popples next to you regenerate HP."
+      },
+      "equipment": "Gauntlets, bo staff, stone prayer beads; light armor.",
+      "looks": {
+        "iwabe": "Hero piece: the moss mantle grows into a shoulder garden with a tiny pine and a trickle of water; giant stone prayer beads."
+      },
+      "from": [
+        "brawler"
+      ],
+      "races": {
+        "iwabe": "strong"
+      },
+      "starterSet": {
+        "name": "Wellspring Path",
+        "pieces": [
+          "Spring Bo Staff",
+          "Stone Prayer Beads",
+          "(none: the moss garden is the head piece)",
+          "Monk Sash Robe",
+          "Wide Monk Hakama",
+          "Wooden Geta",
+          "Spring Gourd"
+        ],
+        "race": {
+          "iwabe": "The set's 'head' slot is the shoulder garden: a tiny pine and a trickle of spring water planted in the race's moss."
+        }
+      },
+      "attunement": {
+        "earth": {
+          "stage1": "pebble prayer beads",
+          "stage2": "the shoulder garden gets a stone lantern",
+          "stage3": "a small standing-stone ridge across the shoulders"
+        },
+        "frost": {
+          "stage1": "rime on the moss",
+          "stage2": "the spring water on the shoulder freezes into a tiny ice fall",
+          "stage3": "frost-breath mist and ice prayer beads"
+        }
+      }
+    },
+    {
+      "id": "ferrywright",
+      "name": "Ferrywright",
+      "tier": "advanced",
+      "unlock": "Tinker rank 3 + 2 workers hired",
+      "v01": false,
+      "field": "Builds rafts and bridges, tows allies with a boat-hook.",
+      "grid": "Terrain builder: bridges water tiles and moves allies. Move 4, Jump 1.",
+      "skills": {
+        "Q": "Raft Drop: place a raft tile on water.",
+        "E": "Tow Line: hook an ally or Popple and pull it to you.",
+        "F": "Ferry Bell: every Popple dashes to the tile you mark."
+      },
+      "popples": {
+        "harvest": "Town-to-town delivery routes get +1 slot and run 25% faster. Workers paired with Popples never lose cargo.",
+        "fight": "Popples on rafts or bridges you built get +1 Move."
+      },
+      "equipment": "Boat-hook, pole, wrench; toolbox; medium armor.",
+      "looks": {
+        "rillkin": "Hero piece: a straw mino rain cape, a boat-roof hat, and a backpack that has become a tiny cabin with a lantern."
+      },
+      "from": [
+        "tinker"
+      ],
+      "races": {
+        "rillkin": "strong"
+      },
+      "starterSet": {
+        "name": "River Crew",
+        "pieces": [
+          "Brass Boat-Hook",
+          "Cabin Pack",
+          "Boat-Roof Hat",
+          "Straw Mino Cape",
+          "Oilcloth Trousers",
+          "Deck Sandals",
+          "Tow Rope Coil"
+        ],
+        "race": {
+          "rillkin": "As drawn: the pack is a tiny boat cabin with a lantern, and the mino cape covers the tail."
+        }
+      },
+      "attunement": {
+        "water": {
+          "stage1": "a blue lantern on the cabin",
+          "stage2": "the mino cape gets otter-sleek oilcloth panels",
+          "stage3": "a swirl-tail rudder on the pack and spray on every tow"
+        },
+        "light": {
+          "stage1": "a koi-lantern on the hook",
+          "stage2": "the cabin windows glow moonlight",
+          "stage3": "koi-fin lights along the boat-hook"
+        }
+      }
+    }
+  ],
+  "affinity_matrix": {
+    "hunfolk": {
+      "swordsman": "strong",
+      "wizard": "strong",
+      "archer": "-",
+      "tender": "-",
+      "brawler": "-",
+      "tinker": "-",
+      "banner_knight": "strong",
+      "wave_duelist": "-",
+      "saddle_knight": "normal",
+      "ink_sage": "normal",
+      "storm_caller": "-",
+      "reedlancer": "-",
+      "lantern_warden": "-",
+      "spring_monk": "-",
+      "ferrywright": "-"
+    },
+    "sagiri": {
+      "swordsman": "-",
+      "wizard": "normal",
+      "archer": "strong",
+      "tender": "-",
+      "brawler": "-",
+      "tinker": "-",
+      "banner_knight": "-",
+      "wave_duelist": "-",
+      "saddle_knight": "-",
+      "ink_sage": "-",
+      "storm_caller": "strong",
+      "reedlancer": "strong",
+      "lantern_warden": "-",
+      "spring_monk": "-",
+      "ferrywright": "-"
+    },
+    "rillkin": {
+      "swordsman": "normal",
+      "wizard": "-",
+      "archer": "-",
+      "tender": "-",
+      "brawler": "normal",
+      "tinker": "strong",
+      "banner_knight": "-",
+      "wave_duelist": "strong",
+      "saddle_knight": "-",
+      "ink_sage": "-",
+      "storm_caller": "-",
+      "reedlancer": "-",
+      "lantern_warden": "-",
+      "spring_monk": "-",
+      "ferrywright": "strong"
+    },
+    "iwabe": {
+      "swordsman": "-",
+      "wizard": "-",
+      "archer": "-",
+      "tender": "normal",
+      "brawler": "strong",
+      "tinker": "-",
+      "banner_knight": "strong",
+      "wave_duelist": "-",
+      "saddle_knight": "normal",
+      "ink_sage": "-",
+      "storm_caller": "-",
+      "reedlancer": "-",
+      "lantern_warden": "-",
+      "spring_monk": "strong",
+      "ferrywright": "-"
+    },
+    "yomayu": {
+      "swordsman": "-",
+      "wizard": "normal",
+      "archer": "normal",
+      "tender": "strong",
+      "brawler": "-",
+      "tinker": "-",
+      "banner_knight": "-",
+      "wave_duelist": "-",
+      "saddle_knight": "-",
+      "ink_sage": "strong",
+      "storm_caller": "-",
+      "reedlancer": "-",
+      "lantern_warden": "strong",
+      "spring_monk": "-",
+      "ferrywright": "-"
+    }
+  },
+  "masters_region2": [
+    {
+      "id": "tidewarden",
+      "name": "Tidewarden",
+      "v01": true,
+      "note": "v0.1 needed BOTH; no v0.3 race has both, so proposal: EITHER mastered + 4 seals + bond 4. Region 2.",
+      "from": [
+        "banner_knight",
+        "wave_duelist"
+      ]
+    },
+    {
+      "id": "starweaver",
+      "name": "Starweaver",
+      "v01": true,
+      "note": "Same change: EITHER mastered + 4 seals + bond 4. Region 2.",
+      "from": [
+        "ink_sage",
+        "storm_caller"
+      ]
+    },
+    {
+      "id": "popple_sage",
+      "name": "Popple Sage",
+      "v01": true,
+      "note": "Was Tender + Saddle Knight; now Lantern Warden or Saddle Knight mastered + bond 5 + 3 seals. Region 2.",
+      "from": [
+        "lantern_warden",
+        "saddle_knight"
+      ]
+    }
+  ],
+  "reserve": [
+    {
+      "id": "brushblade",
+      "name": "Brushblade",
+      "v01": true,
+      "note": "Swordsman + Wizard hybrid from v0.1. Parked: no race has both. Could return as a Hunfolk-only option [TBD: Jerome]."
+    }
+  ],
+  "art": {
+    "race_lineup_a": "art/01-race-lineup-a.png",
+    "race_lineup_b": "art/02-race-lineup-b.png",
+    "classes": {
+      "hunfolk": "art/03-classes-hunfolk.png",
+      "sagiri": "art/04-classes-sagiri.png",
+      "rillkin": "art/05-classes-rillkin.png",
+      "iwabe": "art/06-classes-iwabe.png",
+      "yomayu": "art/07-classes-yomayu.png"
+    },
+    "sprites": {
+      "hunfolk_swordsman_boy": "art/08-sprite-hunfolk-swordsman-boy.png",
+      "hunfolk_wizard_girl": "art/09-sprite-hunfolk-wizard-girl.png"
+    },
+    "sprites_snapped": "art/snapped/ (1/8 nearest-neighbor downsample = real pixel grid, ~180 px tall strips; plus 4x previews)",
+    "contact": "races-classes-contact.png",
+    "resonance_concept": "art/10-resonance-swordsman-fire-water.png"
+  },
+  "open_questions_for_jerome": [
+    "Race lock: can a race take a class outside its 3-5 affinities at all (proposal: no, hard lock, like FFTA and Dofus), or at a penalty?",
+    "Strong vs normal: proposal = strong gives +10% Knack and +5% growth on that class's main stats, plus the race's signature costume variant. Normal = no bonus.",
+    "Starting classes per race (proposal in the matrix: Hunfolk Swordsman/Wizard, Sagiri Archer, Rillkin Tinker, Iwabe Brawler, Yomayu Tender).",
+    "Are the two approved heroes locked as Hunfolk, or can the player's boy/girl be any race (the story kids stay Hunfolk, the player picks)?",
+    "A 6th race? Reserve pitch: Paddyhorn buffalo-folk of the rice terraces, for region 2.",
+    "Tinker and Wave Duelist each have only one race (Rillkin). OK as a Rillkin identity, or widen?",
+    "Masters (Tidewarden, Starweaver, Popple Sage) now unlock from EITHER parent, since no race has both v0.1 parents. OK?",
+    "Brushblade (v0.1 Swordsman+Wizard hybrid) is parked. Bring back as Hunfolk-only?",
+    "Town and homeland names (Suiren, Kirimori, Mirror Lake, Cedar Ridge...) are still working names from the world lane.",
+    "Resonance Gear: DECIDED (Jerome, Dec 4): re-attune anytime, progress per element is saved in the set, switching sets means feeding old gear into the new set for a small level-up, rarity runs Common to Mythical. Still open: do two strong elements make a hybrid stage 3?",
+    "Feed-in level-up size: proposal = the new set gains 1 stage-progress tier per 2 stages of the fed set, capped at stage 1 complete.",
+    "Race names Hunfolk, Sagiri, Rillkin, Iwabe, Yomayu are first-pass."
+  ]
+}

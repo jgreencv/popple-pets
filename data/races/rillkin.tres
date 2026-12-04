@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="RaceData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/race_data.gd" id="1_5h5wk"]
+
+[resource]
+script = ExtResource("1_5h5wk")
+id = &"rillkin"
+display_name = "Rillkin"
+identity = "Small otter-kin river folk who live on houseboats, run the ferries and fix everything that floats."
+one_line = "Otter-kin river folk who run the ferries and fix what floats."
+homeland = "The houseboat flotillas of the river mouth and the Lantern Hall of the River docks [TBD: Jerome]"
+silhouette = "Smallest race (about 0.6x Hunfolk). Round body, big head, and a thick tail sweeping behind: a pear on a comma. Big backpacks and hats make them read wider than tall."
+height = 0.6
+growth = {
+"atk": 0.95,
+"def": 0.95,
+"hp": 0.95,
+"mag": 0.95,
+"res": 1.0,
+"sp": 1.0,
+"spd": 1.15
+}
+stat_summary = "Quick, nimble, low reach"
+move_bonus = 1
+class_affinities = {
+"brawler": "normal",
+"ferrywright": "strong",
+"swordsman": "normal",
+"tinker": "strong",
+"wave_duelist": "strong"
+}
+start_classes = PackedStringArray("tinker")
+popple_headline = "River crews: Popples as shipmates"
+popple_short = "Water Popples bond 25% faster and never drop below 20."
+popple_bond = "Water Popples gain bond 25% faster. Water Popples never drop below bond 1 while in the party."
+popple_work = "Town-to-town delivery and ferry routes are 20% faster with a Popple on the crew. Fishing jobs +1 catch."
+popple_combat = "Once per battle, Combo! with a Water Popple costs 0 Rally. Rillkin move through water tiles at no cost."
+popple_contract = "+10% compatibility with river and canal Popples. Rillkin can swim alongside any Water Popple before the dive unlock."
+bond_elements = {
+1: 1.25
+}
+water_bond_floor = 20.0
+compat_habitats = {
+"canal": 1.1,
+"river": 1.1
+}
+resonance_fast = PackedInt32Array(1, 4)
+resonance_why = "River and riverbed."
+tint = Color(0.6901961, 0.47058824, 0.3137255, 1)
+tint_strength = 0.5
+body_male = "Stockier, bigger tail, cap or hat."
+body_female = "A fur tuft on top tied with a ribbon, slightly slimmer tail, aprons and pocket jackets."

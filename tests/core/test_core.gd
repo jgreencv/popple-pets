@@ -60,8 +60,9 @@ func _init() -> void:
 	check(Elements.from_name("Tide") == Elements.Type.WATER and Elements.from_name("Frost") == Elements.Type.FROST, "element names + aliases")
 	var p25 := db.get_species(&"ripplet")
 	check(p25 != null and p25.evolution.size() == 3, "popples-25 imported (Ripplet has 3 stages)")
-	print("failures: ", failures)
 	_v02_tests(db)
+	_v03_tests(db)
+	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
 
 
@@ -134,11 +135,11 @@ func _v02_tests(db: SpeciesDB) -> void:
 	var ids := []
 	for sd in SkillDB.for_class("swordsman"):
 		ids.append(String(sd.id))
-	check(ids.has("rising_cut") and ids.has("tide_guard") and ids.has("banner_shout"), "swordsman skills: Rising Cut, Tide Guard, Banner Shout")
+	check(ids == ["swordsman_lotus_cut", "swordsman_koi_leap", "swordsman_rally_cry"], "swordsman Q/E/F from class data: Lotus Cut, Koi Leap, Rally Cry")
 	ids.clear()
 	for sd in SkillDB.for_class("wizard"):
 		ids.append(String(sd.id))
-	check(ids.has("ember_orb") and ids.has("mist_step") and ids.has("ink_bind"), "wizard skills: Ember Orb, Mist Step, Ink Bind")
+	check(ids == ["wizard_ember_charm", "wizard_rain_bell", "wizard_paper_fan_gust"], "wizard Q/E/F from class data: Ember Charm, Rain Bell, Paper Fan Gust")
 	var ember := SkillDB.get_skill(&"ember_orb")
 	check(ember.cooldown > 0.0 and ember.battle_move() != null and ember.battle_move().range_cells >= 2, "a skill has a field cooldown and a battle move")
 	# popple save round-trip
@@ -149,3 +150,123 @@ func _v02_tests(db: SpeciesDB) -> void:
 	check(back.species.id == &"foxkit" and back.level == 7 and is_equal_approx(back.bond, 42.5) and back.hp == 9, "Popple round-trips through a dict")
 	# dojo roster scales with the party
 	check(BattleRules.rival_count(1) == 1 and BattleRules.rival_count(2) == 1 and BattleRules.rival_count(4) == 2 and BattleRules.rival_count(6) == 4, "Kaito's roster scales with the party")
+
+
+## v0.3: races, classes, Resonance Gear, race Popple bonuses (farm/races-classes, DECISIONS.md).
+func _v03_tests(db: SpeciesDB) -> void:
+	print("v0.3 races and classes")
+	var races := RaceClassDB.races()
+	var classes := RaceClassDB.classes()
+	check(races.size() == 5 and classes.size() == 15, "5 races and 15 classes imported (%d, %d)" % [races.size(), classes.size()])
+	var hun := RaceClassDB.race("hunfolk")
+	var sag := RaceClassDB.race("sagiri")
+	var ril := RaceClassDB.race("rillkin")
+	var iwa := RaceClassDB.race("iwabe")
+	var yom := RaceClassDB.race("yomayu")
+	check(is_equal_approx(sag.growth_of("spd"), 1.15) and is_equal_approx(iwa.growth_of("def"), 1.2), "stat leans imported (Sagiri SPD 1.15, Iwabe DEF 1.2)")
+	check(ril.affinity("tinker") == "strong" and ril.affinity("swordsman") == "normal" and ril.affinity("wizard") == "", "affinities imported (Rillkin: Tinker strong, Swordsman normal, no Wizard)")
+	check(yom.popple_headline.begins_with("Lightbearers") and not yom.popple_bond.is_empty(), "Popple affinity text imported")
+	var all_skills := true
+	for cd in classes:
+		all_skills = all_skills and cd.skill_ids.size() == 3 and cd.starter_set_name != "" and cd.base_stats != null
+		for id in cd.skill_ids:
+			var sd := SkillDB.get_skill(id)
+			all_skills = all_skills and sd != null and sd.hero_class == String(cd.id) and sd.cooldown > 0.0
+	check(all_skills, "every class has 3 skills (Q/E/F), a starter set and a stat line")
+	check(RaceClassDB.cls("reedlancer").grid_move == 4 and RaceClassDB.cls("reedlancer").grid_jump == 4, "grid Move/Jump parsed from the doc (Reedlancer 4/4)")
+	# race locks
+	check(not ClassRules.can_take(ril, "wizard") and not ClassRules.can_take(sag, "swordsman") and ClassRules.can_take(sag, "archer"), "non-human races are locked to their list")
+	var any := true
+	for cd in classes:
+		any = any and ClassRules.can_take(hun, String(cd.id))
+	check(any and ClassRules.valid_classes(hun).size() == 15, "the story boy and girl (Hunfolk) can take ANY class")
+	check(ClassRules.valid_classes(iwa) == ["brawler", "banner_knight", "spring_monk", "tender", "saddle_knight"], "valid list: strong first, then normal (Iwabe)")
+	# output
+	check(is_equal_approx(ClassRules.output(ril, "tinker"), 1.10), "strong affinity: +10% output (Rillkin Tinker 1.10)")
+	check(is_equal_approx(ClassRules.output(ril, "swordsman"), 1.0), "normal affinity: no bonus (Rillkin Swordsman 1.00)")
+	check(ClassRules.output(ril, "wizard") == 0.0, "locked class: no output")
+	check(is_equal_approx(ClassRules.output(hun, "archer"), 0.90), "Hunfolk off their list: lower base (0.90)")
+	check(ClassRules.output(hun, "swordsman") < ClassRules.output(ril, "tinker"), "an aligned race out-performs a fresh Hunfolk hero")
+	check(is_equal_approx(ClassRules.catchup_bonus(ril, 3, 100.0), 0.0), "catch-up is for the boy and girl only")
+	var half := ClassRules.output(hun, "archer", 1, 30.0)
+	check(half > 0.90 and half < 1.10, "catch-up grows with Resonance stage and bond (%.3f)" % half)
+	check(ClassRules.output(hun, "archer", 2, 50.0) > half, "more stage and bond, more output")
+	check(is_equal_approx(ClassRules.output(hun, "archer", 3, 75.0), ClassRules.output(sag, "archer")), "well-geared (stage 3), well-bonded (75) human matches an aligned race")
+	check(is_equal_approx(ClassRules.output(hun, "swordsman", 3, 100.0), ClassRules.STRONG_OUTPUT), "catch-up never goes above the aligned output")
+	# growth
+	var tk := RaceClassDB.cls("tinker")
+	check(is_equal_approx(ClassRules.growth_mult(ril, tk, "grd"), 0.95 * ClassRules.STRONG_GROWTH), "strong: +5% growth on main stats (Rillkin Tinker GRD 0.95 x 1.05)")
+	check(is_equal_approx(ClassRules.growth_mult(ril, tk, "spd"), 1.15), "non-main stats get the race lean only")
+	var s_ril := ClassRules.hero_stats(ril, tk, 20)
+	var s_hun := ClassRules.hero_stats(hun, tk, 20)
+	check(s_ril.spd > s_hun.spd and s_ril.hp < s_hun.hp, "race lean shows in hero stats (Rillkin faster, frailer)")
+	# Resonance Gear
+	var g := GearSet.starter(RaceClassDB.cls("swordsman"))
+	check(g.display_name == "Reedmouth Guard" and g.rarity_name() == "Common" and g.active_stage() == 0, "starter set: Reedmouth Guard, Common, stage 0")
+	check(g.add(Elements.Type.NEUTRAL, 50.0) == 0 and g.progress.is_empty(), "Neutral never resonates")
+	var up := 0
+	for i in 39:
+		up = maxi(up, g.add(Elements.Type.WATER, 1.0))
+	check(up == 0 and g.stage(Elements.Type.WATER) == 0, "39 Resonance: still stage 0")
+	check(g.add(Elements.Type.WATER, 1.0) == 1 and g.active_element() == Elements.Type.WATER, "40: stage 1 (water is auto-attuned)")
+	g.add(Elements.Type.WATER, 110.0)
+	check(g.stage(Elements.Type.WATER) == 2, "150: stage 2")
+	check(g.add(Elements.Type.WATER, 250.0) == 3, "400: stage 3")
+	g.add(Elements.Type.FIRE, 50.0)
+	g.attune(Elements.Type.FIRE)
+	check(g.active_stage() == 1 and is_equal_approx(g.amount(Elements.Type.WATER), 400.0), "re-attune is free; water progress is kept")
+	g.attune(Elements.Type.WATER)
+	check(g.active_stage() == 3, "attune back: resumes where it was")
+	check(is_equal_approx(g.skill_power_mult(Elements.Type.WATER), 1.05) and is_equal_approx(g.skill_power_mult(Elements.Type.FIRE), 1.0), "stage 1 passive: +5% skill power of that element")
+	check(is_equal_approx(g.bond_mult(Elements.Type.WATER), 1.10) and is_equal_approx(g.compat_mult(Elements.Type.WATER), 1.10), "stage 2 / 3 passives: +10% bond, +10% compatibility")
+	var rare := GearSet.starter(RaceClassDB.cls("swordsman"), 2)
+	rare.add(Elements.Type.FIRE, 10.0)
+	check(is_equal_approx(rare.amount(Elements.Type.FIRE), 11.0), "rarity adds a small gain bonus (Rare x1.10)")
+	var back := GearSet.from_dict(g.to_dict())
+	check(is_equal_approx(back.amount(Elements.Type.WATER), 400.0) and back.attuned == Elements.Type.WATER and back.display_name == g.display_name, "gear round-trips through a dict")
+	# feeding old gear into new
+	var nw := GearSet.starter(RaceClassDB.cls("swordsman"), 1)
+	var gained := nw.feed_from(g)
+	check(is_equal_approx(nw.amount(Elements.Type.WATER), GearSet.THRESHOLDS[1]), "feeding a stage 3 set: capped at stage 1 complete")
+	check(nw.stage(Elements.Type.WATER) == 1 and nw.stage(Elements.Type.WATER) < g.stage(Elements.Type.WATER), "the new set still needs use time to grow")
+	check(is_equal_approx(float(gained[Elements.Type.FIRE]), 0.5 * GearSet.stage_units(50.0) * GearSet.THRESHOLDS[1]), "feeding transfers a fraction (1 tier per 2 stages, prorated)")
+	check(is_equal_approx(GearSet.feed_amount(0.0, 0.0), 0.0) and is_equal_approx(GearSet.feed_amount(150.0, 0.0), 40.0) and is_equal_approx(GearSet.feed_amount(40.0, 0.0), 20.0), "feed: stage 1 -> half a tier, stage 2 -> one tier")
+	# Popple affinity hooks
+	var frog := Popple.create(db.get_species(&"froggle"), 5)
+	var dip := Popple.create(db.get_species(&"dipdot"), 5)
+	var kin := Popple.create(db.get_species(&"kindlit"), 5)
+	check(is_equal_approx(PoppleAffinity.bond_mult(ril, frog.species), 1.25) and is_equal_approx(PoppleAffinity.bond_mult(ril, kin.species), 1.0), "Rillkin: Water Popples bond 25% faster")
+	check(is_equal_approx(PoppleAffinity.bond_mult(sag, dip.species), 1.2), "Sagiri: bird lines (Dipdot) bond 20% faster")
+	check(is_equal_approx(PoppleAffinity.bond_mult(iwa, db.get_species(&"pandle")), 1.2), "Iwabe: Plant Popples bond 20% faster")
+	kin.bond = 50.0
+	var drift_h := 50.0 - PoppleAffinity.tick_bond(hun, kin, false, 10.0)
+	var drift_s := 50.0 - PoppleAffinity.tick_bond(sag, kin, false, 10.0)
+	check(drift_h > 0.0 and is_equal_approx(drift_h * 2.0, drift_s), "Hunfolk: a benched Popple's Essence drops 50% slower")
+	kin.bond = 10.0
+	var g_y := PoppleAffinity.tick_bond(yom, kin, true, 10.0) - 10.0
+	var g_s := PoppleAffinity.tick_bond(sag, kin, true, 10.0) - 10.0
+	check(is_equal_approx(g_y, g_s * 2.0), "Yomayu: a low-bond Popple rekindles 2x")
+	frog.bond = 20.5
+	check(PoppleAffinity.tick_bond(ril, frog, false, 100.0) >= 20.0 and PoppleAffinity.tick_bond(sag, frog, false, 100.0) < 20.0, "Rillkin: Water Popples never drop below 20 in the party")
+	var gw := GearSet.starter(RaceClassDB.cls("swordsman"))
+	gw.add(Elements.Type.WATER, 150.0)
+	check(is_equal_approx(PoppleAffinity.bond_mult(ril, frog.species, gw), 1.25 * 1.10), "gear stage 2 stacks with the race bond bonus")
+	check(is_equal_approx(PoppleAffinity.knowledge_mult(sag), 1.5) and is_equal_approx(PoppleAffinity.knowledge_mult(hun), 1.0) and is_equal_approx(PoppleAffinity.knowledge_mult(hun, "ink_sage"), 1.25), "knowledge: Sagiri watching 1.5x, Ink Sage +25%")
+	var kn := Contract.Knowledge.new()
+	check(kn.see("ripplet", 1, 1.5) == 15, "knowledge gain uses the multiplier (see 10 x 1.5)")
+	var ripplet := db.get_species(&"ripplet")
+	var tufflet := db.get_species(&"tufflet")
+	check(is_equal_approx(PoppleAffinity.compat_mult(ril, ripplet), 1.1) and is_equal_approx(PoppleAffinity.compat_mult(sag, tufflet), 1.15) \
+		and is_equal_approx(PoppleAffinity.compat_mult(hun, ripplet), 1.0), "compatibility: Rillkin river/canal +10%, Sagiri marsh +15%")
+	check(is_equal_approx(PoppleAffinity.compat_mult(yom, db.get_species(&"koiloo"), null, true), 1.2 * 1.2), "Yomayu: Light Popples +20% and night +20%")
+	check(is_equal_approx(PoppleAffinity.compat_mult(hun, ripplet, null, false, true), 1.25), "Hunfolk: 1.25x in a town with your Harvest")
+	var c1: Dictionary = Contract.check("Ripplet", 50, 0.2, 50)
+	var c2: Dictionary = Contract.check("Ripplet", 50, 0.2, 50, "Suiren", 1.1)
+	check(int(c2["compat"]) == int(round(int(c1["compat"]) * 1.1)) and Contract.check("x", 100, 0.4, 50, "Suiren", 1.5)["compat"] == 100, "contract applies the bonus, capped at 100")
+	check(PoppleAffinity.harvest_slots(hun) == PoppleAffinity.HARVEST_SLOTS + 1 and PoppleAffinity.harvest_slots(sag) == PoppleAffinity.HARVEST_SLOTS, "Hunfolk: +1 Harvest worker slot")
+	check(is_equal_approx(PoppleAffinity.resonance_rate(sag, Elements.Type.WIND), 1.25) and is_equal_approx(PoppleAffinity.resonance_rate(sag, Elements.Type.FIRE), 1.0) \
+		and is_equal_approx(PoppleAffinity.resonance_rate(hun, Elements.Type.FIRE, Elements.Type.FIRE), 1.25), "race fast elements resonate x1.25 (Hunfolk: first contract's element)")
+	# hero visual seam
+	var sv := HeroVisual.resolve("boy", "rillkin", "tinker")
+	check(sv != null and sv.sheets.size() >= 1 and sv.tint_strength > 0.0, "HeroVisual: a non-Hunfolk hero gets the placeholder tint")
+	check(HeroVisual.resolve("girl", "hunfolk", "wizard").tint_strength == 0.0, "HeroVisual: Hunfolk uses the drawn sheet as is")

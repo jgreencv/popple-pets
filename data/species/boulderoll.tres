@@ -79,4 +79,5 @@ combat_skill = SubResource("Resource_unkj5")
 field_skill = SubResource("Resource_a16bv")
 evolution = Array[ExtResource("3_dl87n")]([SubResource("Resource_72o6s"), SubResource("Resource_rcch2"), SubResource("Resource_ne7e0")])
 height_px = 30
+habitat = "Hill forests and termite mounds near the mines"
 description = "Chinese pangolin · Earth. Trait: Back scales edged in stone. Adult; back scales edged in smooth grey stone Habitat: Hill forests and termite mounds near the mines"

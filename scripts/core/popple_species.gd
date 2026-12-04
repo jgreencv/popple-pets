@@ -19,6 +19,8 @@ extends Resource
 @export var evolution: Array[EvolutionStage] = []
 @export_file("*.png") var sprite_sheet: String = ""
 @export var height_px: int = 16
+## Where it lives (popples-25 "habitat"). Race Light Contract bonuses match keywords in it (PoppleAffinity).
+@export var habitat: String = ""
 @export_multiline var description: String = ""
 
 

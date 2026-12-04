@@ -6,7 +6,7 @@
 script = ExtResource("1_skill")
 id = &"rising_cut"
 display_name = "Rising Cut"
-hero_class = "swordsman"
+hero_class = "legacy"
 kind = "dash_slash"
 element = 0
 move_kind = 0

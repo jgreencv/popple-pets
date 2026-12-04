@@ -1,0 +1,33 @@
+class_name SpriteSet
+extends Resource
+## One character's sprite sheets, picked by data (HeroVisual). Swapping art generations (44 px v4.1 heroes ->
+## 64x96 v5 heroes) is a data change: point `sheets` at the new files and change HeroVisual.GENERATION.
+##
+## v5 (sprites/v5/README.md) ships two sheets per hero with the SAME feet anchor and pixel scale: a 64x96
+## movement sheet (idle/walk/run) and a 112x120 action sheet (roll/hurt/slash/cast). SheetLoader merges any
+## number of sheets into one SpriteFrames and lines every sheet's anchor up on the feet, so `sheets` simply lists both.
+
+@export var id: StringName = &""
+@export var generation: String = "hero44"
+@export var hero: String = "boy"  ## boy | girl | any
+@export var race: String = ""  ## "" = any race (placeholder: recoloured with the race tint)
+@export var class_id: String = ""  ## "" = any class
+## Sheet PNGs (each with a .json beside it), merged in order. Movement sheet first, then the action sheet.
+@export var sheets: PackedStringArray = PackedStringArray()
+@export var cells: Array[Vector2i] = []  ## informational: cell size per sheet (v5: 64x96, 112x120)
+@export var height_px: int = 44  ## standing height, for UI and battle placement
+## Gameplay animation -> sheet animation candidates (first that exists wins). Lets hero.gd ask for "attack"
+## while v5 calls it slash1 / cast, etc.
+@export var anims: Dictionary = {}
+## Placeholder recolour (flash.gdshader recolor) when this set is drawn for a race it was not drawn for.
+@export var tint: Color = Color.WHITE
+@export var tint_strength: float = 0.0
+## Frame hints from the sheet JSON (hit_frame, iframes, release_frame), keyed by animation name.
+@export var events: Dictionary = {}
+
+
+func anim(name: String) -> Array:
+	var a: Variant = anims.get(name)
+	if a is Array and not (a as Array).is_empty():
+		return a
+	return [name]

@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="ClassData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="1_wkvqr"]
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="2_b3115"]
+[ext_resource type="Script" path="res://scripts/core/class_data.gd" id="3_d0atk"]
+
+[sub_resource type="Resource" id="Resource_ydjdn"]
+script = ExtResource("1_wkvqr")
+id = &"blade"
+display_name = "Strike"
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_bpw07"]
+script = ExtResource("2_b3115")
+hp = 56
+pwr = 50
+grd = 52
+spr = 32
+spd = 40
+
+[resource]
+script = ExtResource("3_d0atk")
+id = &"banner_knight"
+display_name = "Banner Knight"
+tier = "advanced"
+unlock = "Swordsman or Brawler mastered + any Popple at bond 2 + 1 dojo seal"
+field_text = "Slow, heavy. Plants a banner that makes an aura zone."
+grid_text = "Anchor of the front. Auras and guard. Move 3, Jump 1."
+equipment = "Spear, longsword, banner offhand, buckler; medium or heavy armor."
+popples_harvest = "Foreman: all Harvest Popples +10% output while you're home."
+popples_fight = "Popples inside the banner zone never refuse commands."
+from_classes = PackedStringArray("swordsman", "brawler")
+races = {
+"hunfolk": "strong",
+"iwabe": "strong"
+}
+skill_ids = Array[StringName]([&"banner_knight_banner_plant", &"banner_knight_shield_sweep", &"banner_knight_koi_banner"])
+base_stats = SubResource("Resource_bpw07")
+main_stats = PackedStringArray("grd", "hp")
+attack_move = SubResource("Resource_ydjdn")
+grid_move = 3
+grid_jump = 1
+color = Color(1, 0.7058824, 0.4, 1)
+starter_set_name = "Koi Standard"
+starter_pieces = PackedStringArray("Koi Banner Spear", "Twin Back Banners", "Crest Helm", "Lacquer Cuirass", "Plated Hakama", "Greave Boots", "Standard Tassel")
+starter_race_variants = {
+"hunfolk": "Teal lacquer cuirass with gold koi; cloth banners to the ankles.",
+"iwabe": "The banner pole is a whole bamboo trunk, banners are woven rope and moss with stone-ring weights, and a round stone shield replaces the spear offhand."
+}
+attunement = {
+"earth": ["stone ring weights on the banners", "the cuirass becomes granite-lacquer", "a standing stone banner base that roots the zone"],
+"fire": ["the koi on the banners turn to flame-koi", "the cuirass gets ember inlay", "banners burn at the edges without being consumed"]
+}
+looks = {
+"hunfolk": "Hero piece: the pauldron grows into a teal lacquer cuirass; two koi banners hang to the ankles.",
+"iwabe": "Hero piece: a whole bamboo trunk banner pole with woven rope-and-moss banners weighted by stone rings, a round stone shield."
+}

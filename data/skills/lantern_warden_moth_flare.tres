@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_0ryu1"]
+
+[resource]
+script = ExtResource("1_0ryu1")
+id = &"lantern_warden_moth_flare"
+display_name = "Moth Flare"
+hero_class = "lantern_warden"
+slot = "E"
+kind = "spin_slash"
+reuses = "Crescent Arc (+ root)"
+element = 8
+icon_color = Color(1, 0.9529412, 0.78431374, 1)
+description = "a burst of light that blinds enemies."
+cooldown = 6.0
+power = 30
+duration = 1.5
+battle_power = 30
+range_max = 2
+battle_fx = "bind"
+battle_effect = ""

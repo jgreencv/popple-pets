@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="RaceData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/race_data.gd" id="1_f15c2"]
+
+[resource]
+script = ExtResource("1_f15c2")
+id = &"iwabe"
+display_name = "Iwabe"
+identity = "Stone-and-moss mountain people who keep the springs at the heads of Hunto's rivers. Slow to move, impossible to push over, kind."
+one_line = "Stone-and-moss spring keepers. Slow, steady, impossible to push."
+homeland = "The spring terraces of Cedar Ridge and the Sky Stair of the Needle [TBD: Jerome]"
+silhouette = "Wide and low (about 1.1x Hunfolk height, 1.8x width). A mound shape: a moss mantle over the shoulders, a heavy straw rope belt, wide hakama, small head set low."
+height = 1.1
+growth = {
+"atk": 1.05,
+"def": 1.2,
+"hp": 1.2,
+"mag": 0.85,
+"res": 1.0,
+"sp": 0.9,
+"spd": 0.8
+}
+stat_summary = "Tough and steady, slow"
+move_bonus = -1
+jump_bonus = -1
+class_affinities = {
+"banner_knight": "strong",
+"brawler": "strong",
+"saddle_knight": "normal",
+"spring_monk": "strong",
+"tender": "normal"
+}
+start_classes = PackedStringArray("brawler")
+popple_headline = "Spring keepers: steady work"
+popple_short = "Earth and Plant Popples bond 20% faster."
+popple_bond = "Earth and Plant Popples gain bond 20% faster. Heavy mounts (Paddyhorn, Kilnboar lines) gain mount bond 25% faster."
+popple_work = "Mining and Farming jobs +25%. Popples working beside an Iwabe in the Harvest never lose mood from heavy work."
+popple_combat = "Hold! costs 0 Rally for Earth Popples. Popples adjacent to an Iwabe get +2 DEF."
+popple_contract = "+15% compatibility in mountain and spring habitats."
+bond_elements = {
+3: 1.2,
+4: 1.2
+}
+compat_habitats = {
+"mountain": 1.15,
+"spring": 1.15
+}
+resonance_fast = PackedInt32Array(4, 3, 7)
+resonance_why = "Stone, moss and the snow on the spring terraces."
+tint = Color(0.56078434, 0.7490196, 0.47058824, 1)
+tint_strength = 0.5
+body_male = "Moss beard, moss mantle over both shoulders, very broad."
+body_female = "Moss hair in two heavy looped braids, moss shawl with small white flowers, slightly narrower."

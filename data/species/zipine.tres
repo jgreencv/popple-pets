@@ -81,4 +81,5 @@ combat_skill = SubResource("Resource_5b8vs")
 field_skill = SubResource("Resource_soxe7")
 evolution = Array[ExtResource("3_rboss")]([SubResource("Resource_srsmf"), SubResource("Resource_f2gd1"), SubResource("Resource_leouj")])
 height_px = 22
+habitat = "Hedgerows, gardens and the old mine road"
 description = "Amur hedgehog · Lightning. Trait: Lightning-tipped spines. Rounder, chubbier body; a few lightning-tipped spines Habitat: Hedgerows, gardens and the old mine road"

@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="ClassData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="1_1le6r"]
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="2_a8aq7"]
+[ext_resource type="Script" path="res://scripts/core/class_data.gd" id="3_ikqcs"]
+
+[sub_resource type="Resource" id="Resource_sv48q"]
+script = ExtResource("1_1le6r")
+id = &"blade"
+display_name = "Strike"
+power = 42
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_8k7yg"]
+script = ExtResource("2_a8aq7")
+hp = 44
+pwr = 54
+grd = 36
+spr = 34
+spd = 56
+
+[resource]
+script = ExtResource("3_ikqcs")
+id = &"reedlancer"
+display_name = "Reedlancer"
+tier = "advanced"
+unlock = "Archer rank 3 + 1 dojo seal"
+field_text = "Long reach pokes and a pole vault. Fast in and out."
+grid_text = "Range-2 spear strikes; vaults over a unit or a gap and attacks from above. Move 4, Jump 4."
+equipment = "Spear, javelins, longbow; light armor."
+popples_harvest = "Spear-fishing and reed cutting +20%. Bird Popples on courier jobs carry +1."
+popples_fight = "Popples standing in reed or water tiles get +15% evasion."
+from_classes = PackedStringArray("archer")
+races = {
+"sagiri": "strong"
+}
+skill_ids = Array[StringName]([&"reedlancer_heron_strike", &"reedlancer_pole_vault", &"reedlancer_still_water"])
+base_stats = SubResource("Resource_8k7yg")
+main_stats = PackedStringArray("pwr", "spd")
+attack_move = SubResource("Resource_sv48q")
+grid_jump = 4
+color = Color(0.6039216, 0.83137256, 0.95686275, 1)
+starter_set_name = "Heron Reach"
+starter_pieces = PackedStringArray("Reed-Steel Spear", "Javelin Bundle", "Plume Crest Band", "Split Wing Mantle + ochre chest plate", "Knee Wading Coat", "Brass-Banded Stilts", "Still-Water Bead")
+starter_race_variants = {
+"sagiri": "As drawn. The stilts are part of the set: they show its rarity trim."
+}
+attunement = {
+"water": ["a kingfisher-blue spear tassel", "the spearhead gains a water bead", "a water-lance tip and a splash ring on each vault"],
+"wind": ["feather tassels", "the mantle splits into ribbon feathers", "stilts trail wind ribbons, the spear sings"]
+}
+looks = {
+"sagiri": "Hero piece: a reed-and-steel spear taller than the wielder; the wing cape splits into a long mantle and the stilt sandals get brass bands."
+}

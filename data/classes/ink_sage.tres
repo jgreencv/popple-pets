@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="ClassData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="1_js545"]
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="2_pgfq2"]
+[ext_resource type="Script" path="res://scripts/core/class_data.gd" id="3_x6lwe"]
+
+[sub_resource type="Resource" id="Resource_4bic4"]
+script = ExtResource("1_js545")
+id = &"orb"
+display_name = "Orb"
+element = 9
+kind = 1
+power = 32
+range_cells = 3
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_pb015"]
+script = ExtResource("2_pgfq2")
+hp = 42
+pwr = 30
+grd = 36
+spr = 60
+spd = 48
+
+[resource]
+script = ExtResource("3_x6lwe")
+id = &"ink_sage"
+display_name = "Ink Sage"
+tier = "advanced"
+unlock = "Wizard mastered + any Popple at bond 2 + 1 dojo seal"
+field_text = "Draws glyph lines on the ground with a brush; zone control."
+grid_text = "Control: seals tiles and freezes targets. Move 3, Jump 1."
+equipment = "Brush staff, charm book; robes."
+popples_harvest = "Reads shrine tablets. Popple knowledge entries you write are worth +25% (Light Contract compatibility)."
+popples_fight = "Inscribe: paint a glyph on a Popple; its element damage goes up one step for 3 turns."
+from_classes = PackedStringArray("wizard")
+races = {
+"hunfolk": "normal",
+"yomayu": "strong"
+}
+skill_ids = Array[StringName]([&"ink_sage_brush_line", &"ink_sage_ink_stillness", &"ink_sage_thousand_charms"])
+base_stats = SubResource("Resource_pb015")
+main_stats = PackedStringArray("spr")
+attack_move = SubResource("Resource_4bic4")
+attack_style = "orb"
+element = 9
+grid_move = 3
+grid_jump = 1
+color = Color(0.65882355, 0.59607846, 0.78431374, 1)
+starter_set_name = "Thousand Charms"
+starter_pieces = PackedStringArray("Great Brush Staff", "Charm Scroll Case", "Charm-Strip Hood", "Ink-Swirl Coat", "Hemmed Under-Robe", "Scholar Slippers", "Ink Stone")
+starter_race_variants = {
+"hunfolk": "Plum hood, black ink swirls on a cream coat.",
+"yomayu": "Lavender hood with antenna slits; the wing eyespots are repainted as ink swirls instead of a separate coat."
+}
+attunement = {
+"light": ["gold ink", "the hood strips glow like paper lanterns", "a halo of floating lit charms"],
+"shadow": ["the ink drips darker", "the hood strips turn to smoke ribbons", "shadow-ink charms that orbit and trail mist"]
+}
+looks = {
+"hunfolk": "Hero piece: the kasa becomes a tall plum hood hung with paper charm strips; giant calligraphy brush.",
+"yomayu": "Hero piece: a lavender hood with charm strips; the cloak eyespots are repainted as ink swirls."
+}

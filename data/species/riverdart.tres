@@ -81,4 +81,5 @@ combat_skill = SubResource("Resource_axk64")
 field_skill = SubResource("Resource_7ts7e")
 evolution = Array[ExtResource("3_s7qf8")]([SubResource("Resource_jyh0j"), SubResource("Resource_p8gr4"), SubResource("Resource_xxel5")])
 height_px = 30
+habitat = "Riverbanks, mill races and willow-lined streams"
 description = "Common kingfisher · Water. Trait: A bead of water at the beak tip that grows into a short water lance. Adult kingfisher; a slender water spear shimmers along the bill Habitat: Riverbanks, mill races and willow-lined streams"

@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="RaceData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/race_data.gd" id="1_g4bs2"]
+
+[resource]
+script = ExtResource("1_g4bs2")
+id = &"yomayu"
+display_name = "Yomayu"
+identity = "Lantern-moth night people who tend the lights along the rivers. Gentle healers who see best after dusk."
+one_line = "Lantern-moth night folk. Gentle healers who see best after dusk."
+homeland = "The mulberry groves and lantern shrines of Kirimori and the Bamboo Cathedral [TBD: Jerome]"
+silhouette = "Slender, Hunfolk height. Two feathery antennae above the head, a big fluffy ruff, then a long bell-shaped wing cloak to the ankles: a lantern shape."
+growth = {
+"atk": 0.85,
+"def": 0.9,
+"hp": 0.85,
+"mag": 1.15,
+"res": 1.15,
+"sp": 1.15,
+"spd": 1.0
+}
+stat_summary = "Magic and resistance, frail"
+class_affinities = {
+"archer": "normal",
+"ink_sage": "strong",
+"lantern_warden": "strong",
+"tender": "strong",
+"wizard": "normal"
+}
+start_classes = PackedStringArray("tender")
+popple_headline = "Lightbearers: mend and rekindle"
+popple_short = "Low-bond Popples rekindle 2x. Light/Shadow bond +20%."
+popple_bond = "A Popple whose Essence has dropped recovers it 2x faster with a Yomayu ('rekindling'). Light and Shadow Popples gain bond 20% faster."
+popple_work = "Popples can work night shifts (lamplighter, night watch, night courier) without fatigue. Harvest night output +15%."
+popple_combat = "Popples within 2 tiles of a Yomayu regain 3% HP at the start of each turn."
+popple_contract = "+20% Light Contract compatibility at night and with Light and Shadow Popples. The contract's light shows them the Popple's mood."
+bond_elements = {
+8: 1.2,
+9: 1.2
+}
+rekindle_mult = 2.0
+compat_elements = {
+8: 1.2,
+9: 1.2
+}
+compat_night_mult = 1.2
+resonance_fast = PackedInt32Array(8, 9)
+resonance_why = "Night lanterns and the dark around them."
+tint = Color(0.78431374, 0.6901961, 0.9411765, 1)
+tint_strength = 0.5
+body_male = "Broad, flat antennae, a straight cloak hem, cooler moonlight-blue wings."
+body_female = "Long, curled antennae, a scalloped cloak hem, lavender and peach wings."

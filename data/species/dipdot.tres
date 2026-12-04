@@ -81,4 +81,5 @@ field_skill = SubResource("Resource_nebml")
 evolution = Array[ExtResource("3_77u87")]([SubResource("Resource_jyh0j"), SubResource("Resource_p8gr4"), SubResource("Resource_xxel5")])
 sprite_sheet = "res://assets/sprites/v4/p03-dipdot.png"
 height_px = 15
+habitat = "Riverbanks, mill races and willow-lined streams"
 description = "Common kingfisher · Water. Trait: A bead of water at the beak tip that grows into a short water lance. Fluffy chick with a single water bead on its beak tip Habitat: Riverbanks, mill races and willow-lined streams"

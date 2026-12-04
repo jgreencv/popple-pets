@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="ClassData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="1_3omok"]
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="2_3ewit"]
+[ext_resource type="Script" path="res://scripts/core/class_data.gd" id="3_a7gai"]
+
+[sub_resource type="Resource" id="Resource_mpbx4"]
+script = ExtResource("1_3omok")
+id = &"orb"
+display_name = "Orb"
+element = 8
+kind = 1
+power = 30
+range_cells = 3
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_r6dtj"]
+script = ExtResource("2_3ewit")
+hp = 46
+pwr = 30
+spr = 58
+spd = 48
+
+[resource]
+script = ExtResource("3_a7gai")
+id = &"lantern_warden"
+display_name = "Lantern Warden"
+tier = "advanced"
+unlock = "Tender rank 3 + a Light Popple at bond 2"
+field_text = "Places lanterns that heal and reveal hidden enemies."
+grid_text = "Support. Lit tiles heal Popples and remove darkness. Move 4, Jump 1."
+equipment = "Lantern staff, lantern yoke, crook, bell; robes."
+popples_harvest = "Popples can work night shifts. Lamplighter and night-watch jobs +25%."
+popples_fight = "Popples in lantern light never refuse commands and regain Essence during the fight."
+from_classes = PackedStringArray("tender")
+races = {
+"yomayu": "strong"
+}
+skill_ids = Array[StringName]([&"lantern_warden_hang_lantern", &"lantern_warden_moth_flare", &"lantern_warden_lantern_procession"])
+base_stats = SubResource("Resource_r6dtj")
+main_stats = PackedStringArray("spr", "hp")
+attack_move = SubResource("Resource_mpbx4")
+attack_style = "orb"
+element = 8
+grid_jump = 1
+color = Color(1, 0.78431374, 0.3529412, 1)
+starter_set_name = "Hundred Lights"
+starter_pieces = PackedStringArray("Lantern Yoke", "Cocoon Lantern", "Glow Ribbon Band", "Double Wing Mantle", "Lantern Robe", "Felt Night Boots", "Firefly Jar")
+starter_race_variants = {
+"yomayu": "As drawn: the set layers a second wing over the race's own cloak, and the eyespots glow."
+}
+attunement = {
+"light": ["one lantern turns firefly-amber", "all yoke lanterns become firefly glass", "wing eyespots glow and drift as firefly lights"],
+"shadow": ["a smoked-glass lantern", "the cloak deepens to night-blue", "owl-feather mist trails from the cloak hem; lanterns burn violet"]
+}
+looks = {
+"yomayu": "Hero piece: a double wing cloak with eyespots that glow like lanterns, and a yoke of small paper lanterns across the shoulders."
+}

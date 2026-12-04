@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="RaceData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/race_data.gd" id="1_tuud6"]
+
+[resource]
+script = ExtResource("1_tuud6")
+id = &"sagiri"
+display_name = "Sagiri"
+identity = "Heron-like stilt people of the reed marshes: tall, patient, silent watchers who wade where others swim."
+one_line = "Heron stilt-folk of the reed marshes. Tall, patient watchers."
+homeland = "Mirror Lake reed beds and the Paddy Mirror Causeway [TBD: Jerome]"
+silhouette = "Tallest race (about 1.3x Hunfolk). A thin vertical line: long neck, narrow shoulders, two black plumes trailing back from the head, and very tall single-tooth stilt sandals. Their capes fold like closed wings."
+height = 1.3
+growth = {
+"atk": 1.0,
+"def": 0.85,
+"hp": 0.9,
+"mag": 1.05,
+"res": 1.0,
+"sp": 1.0,
+"spd": 1.15
+}
+stat_summary = "Fast and far-reaching, fragile"
+jump_bonus = 1
+class_affinities = {
+"archer": "strong",
+"reedlancer": "strong",
+"storm_caller": "strong",
+"wizard": "normal"
+}
+start_classes = PackedStringArray("archer")
+popple_headline = "Watchers: knowledge first"
+popple_short = "Bird Popples bond 20% faster. Watching teaches 1.5x."
+popple_bond = "Bond with bird Popples (Dipdot, Tufflet, Dabbit, Kinpip, Fukumi lines) grows 20% faster."
+popple_work = "Fishing and courier jobs +20%. Popples sent to scout bring back 1 extra knowledge entry."
+popple_combat = "Focus! has +1 range, and a Popple that Focuses on a target the Sagiri hit this round gets +10% crit."
+popple_contract = "Watching a wild Popple (standing still near it) builds knowledge 1.5x faster. +15% Light Contract compatibility in marsh, lake and paddy habitats."
+bond_lines = {
+"dabbit": 1.2,
+"dipdot": 1.2,
+"fukumi": 1.2,
+"kinpip": 1.2,
+"tufflet": 1.2
+}
+knowledge_see_mult = 1.5
+compat_habitats = {
+"lake": 1.15,
+"marsh": 1.15,
+"padd": 1.15,
+"reed": 1.15
+}
+resonance_fast = PackedInt32Array(5, 1, 6)
+resonance_why = "Marsh weather: wind over water, summer storms."
+tint = Color(0.6039216, 0.654902, 0.84705883, 1)
+tint_strength = 0.45
+body_male = "Shorter single plume crest, broader wing-cape, coat cut straight."
+body_female = "Two long plumes, narrower shoulders, wrap skirt over the leg wraps."

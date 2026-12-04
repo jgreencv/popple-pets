@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_xbpu5"]
+
+[resource]
+script = ExtResource("1_xbpu5")
+id = &"storm_caller_cloud_step"
+display_name = "Cloud Step"
+hero_class = "storm_caller"
+slot = "E"
+kind = "blink"
+reuses = "Mist Step"
+element = 5
+icon_color = Color(0.8117647, 0.9098039, 0.8784314, 1)
+description = "blink 3 tiles on a puff of cloud."
+power = 0
+range_px = 0.0
+duration = 0.3
+amount = 64.0
+battle_power = 0
+range_max = 3
+sp_cost = 2
+battle_target = "empty_cell"
+battle_effect = ""

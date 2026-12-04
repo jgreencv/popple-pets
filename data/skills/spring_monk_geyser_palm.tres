@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_rfnhx"]
+
+[resource]
+script = ExtResource("1_rfnhx")
+id = &"spring_monk_geyser_palm"
+display_name = "Geyser Palm"
+hero_class = "spring_monk"
+slot = "Q"
+kind = "target_strike"
+effect = "launch"
+element = 1
+move_kind = 1
+icon_color = Color(0.6039216, 0.83137256, 0.95686275, 1)
+description = "a slam that raises a geyser and launches the target."
+power = 60
+range_px = 60.0
+amount = 120.0
+battle_power = 60
+range_max = 2
+battle_fx = "spin_slash"
+battle_effect = ""

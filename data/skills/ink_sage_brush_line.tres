@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_ga7lk"]
+
+[resource]
+script = ExtResource("1_ga7lk")
+id = &"ink_sage_brush_line"
+display_name = "Brush Line"
+hero_class = "ink_sage"
+slot = "Q"
+kind = "zone"
+effect = "slow"
+element = 9
+move_kind = 1
+icon_color = Color(0.65882355, 0.59607846, 0.78431374, 1)
+description = "paint a line; enemies who cross it are slowed."
+cooldown = 6.0
+power = 0
+range_px = 40.0
+duration = 5.0
+battle_power = 40
+range_max = 3
+battle_fx = "bind"
+battle_effect = ""

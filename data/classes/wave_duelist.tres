@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="ClassData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="1_40b8u"]
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="2_qp0km"]
+[ext_resource type="Script" path="res://scripts/core/class_data.gd" id="3_v3kot"]
+
+[sub_resource type="Resource" id="Resource_bsw5g"]
+script = ExtResource("1_40b8u")
+id = &"blade"
+display_name = "Strike"
+element = 1
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_2qaj4"]
+script = ExtResource("2_qp0km")
+hp = 44
+pwr = 54
+grd = 36
+spr = 36
+spd = 60
+
+[resource]
+script = ExtResource("3_v3kot")
+id = &"wave_duelist"
+display_name = "Wave Duelist"
+tier = "advanced"
+unlock = "Swordsman or Brawler rank 4 + a Water Popple at bond 2"
+field_text = "Dash combos with twin blades; dodges leave a water trail that slows enemies."
+grid_text = "Skirmisher. Bonus damage and +1 Move on water tiles. Move 5, Jump 2."
+equipment = "Twin blades, dao; light armor."
+popples_harvest = "Fishing and ferry jobs +15%. You can wade shallow water on foot."
+popples_fight = "Water Popples adjacent to you get +SPD. Combo! with a Water Popple costs 1 Rally."
+from_classes = PackedStringArray("swordsman", "brawler")
+races = {
+"rillkin": "strong"
+}
+skill_ids = Array[StringName]([&"wave_duelist_undertow", &"wave_duelist_spray_step", &"wave_duelist_riptide_pair"])
+base_stats = SubResource("Resource_2qaj4")
+main_stats = PackedStringArray("pwr", "spd")
+attack_move = SubResource("Resource_bsw5g")
+element = 1
+grid_move = 5
+color = Color(0.6039216, 0.83137256, 0.95686275, 1)
+starter_set_name = "Riptide Pair"
+starter_pieces = PackedStringArray("Twin River Daos", "(none: twin blades)", "Fin Hood", "Cropped Duelist Vest", "Wave-Print Trousers", "Grip Sandals", "Long Sash Tails")
+starter_race_variants = {
+"rillkin": "As drawn: the sash tails echo the otter tail, and the fin hood fits over the round ears."
+}
+attunement = {
+"frost": ["frost on the blade edges", "the hood becomes ice-blue with rime", "ice-crystal fins and frozen spray on dashes"],
+"water": ["the fin hood gains a ripple trim", "twin blades become clear blue-steel", "water-swirl tails on hood and sash, blades leave water arcs"]
+}
+looks = {
+"rillkin": "Hero piece: a fin-shaped hood and very long sash tails that echo the otter tail; twin short daos, wave-pattern trousers."
+}
