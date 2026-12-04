@@ -41,3 +41,7 @@ extends Resource
 
 func strong_for(race_id: String) -> bool:
 	return String(races.get(race_id, "")) == "strong"
+@export_group("v0.4a tiers (data hooks, empty until designed)")
+## Skills unlocked by the Awakening milestone (hero level 60) and Succession (65): CombatTuning.tier_skills().
+@export var awakening_skills: Array[StringName] = []
+@export var succession_skills: Array[StringName] = []

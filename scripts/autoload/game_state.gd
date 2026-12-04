@@ -8,7 +8,7 @@ const WORLD_SCENE := "res://scenes/world/suiren_docks.tscn"
 const ENTRANCE_SCENE := "res://scenes/battle/dojo_entrance.tscn"
 const BATTLE_SCENE := "res://scenes/battle/tactics_battle.tscn"
 const SAVE_PATH := "user://save.json"
-const SAVE_VERSION := 3  ## v3 (v0.3): race, class, Resonance Gear. v2 saves load with defaults.
+const SAVE_VERSION := 4  ## v4 (v0.4): loadouts, skill evolution, mounts. v3 (v0.3): race, class, gear. Older saves load with defaults.
 
 ## Character sheets (merged by SheetLoader). Heroes: v4 production sheets re-sliced to 44 px (v4.1 hero test,
 ## sprites/v4/hero44) with the v0.2 8-direction attack rows in the same sheet (tools/slice4.py).
@@ -40,7 +40,16 @@ var bag := Bag.new()
 var db := SpeciesDB.new()
 var rng := RandomNumberGenerator.new()
 var flags: PackedStringArray = PackedStringArray()
-var equipped: Array[StringName] = []  ## 3 skill ids, Q / E / F
+## v0.4: two saved loadouts of 3 skill ids (Q / E / F); `equipped` is the active one. Skill evolution in skill_progress.
+var loadouts := Loadouts.make([])
+var skill_progress := SkillProgress.new()
+var equipped: Array[StringName]:
+	get:
+		return loadouts.current()
+	set(v):
+		loadouts.sets[loadouts.active] = v
+var skill_buff := 1.0  ## Evasive Cast combo: hero damage multiplier while skill_buff_t > 0
+var skill_buff_t := 0.0
 var knowledge := Contract.Knowledge.new()
 var exploration := Contract.Exploration.new()
 var essence: float = Contract.ESSENCE["start"]
@@ -94,6 +103,9 @@ func _process(delta: float) -> void:
 	if pet_buff_t <= 0.0:
 		pet_buff = 1.0
 	no_refuse_t = maxf(0.0, no_refuse_t - delta)
+	skill_buff_t = maxf(0.0, skill_buff_t - delta)
+	if skill_buff_t <= 0.0:
+		skill_buff = 1.0
 	weather_t = maxf(0.0, weather_t - delta)
 	gate_cooldown = maxf(0.0, gate_cooldown - delta)
 	if weather_t <= 0.0:
@@ -153,7 +165,11 @@ func reset_run() -> void:
 	battle_pick.clear()
 	pet_buff = 1.0
 	pet_buff_t = 0.0
-	equipped = default_loadout()
+	skill_progress = SkillProgress.new()
+	loadouts = Loadouts.make(default_loadout())
+	skill_buff = 1.0
+	skill_buff_t = 0.0
+	reset_mounts()
 
 
 func default_loadout() -> Array[StringName]:
@@ -218,6 +234,54 @@ func hero_height() -> int:
 	return sv.height_px if sv else HERO_HEIGHT
 
 
+# ---------- v0.4 mounts ----------
+
+## Test build: a new run owns Akarima (ride) and Whalesy (swim); Kazetsuru (fly) is unlocked for testing only.
+const TEST_MOUNTS := true
+var stable: Array[Popple] = []  ## owned mount Popples (not in the party; summoned with M)
+var test_mounts: PackedStringArray = PackedStringArray()  ## mount ids unlocked for testing only
+
+
+func reset_mounts() -> void:
+	stable.clear()
+	test_mounts = PackedStringArray()
+	if not TEST_MOUNTS:
+		return
+	var ts: Dictionary = MountRules.data().get("test_save", {})
+	for id in ts.get("owned", []) + ts.get("test_only", []):
+		if db.has(StringName(id)):
+			var p := Popple.create(db.get_species(StringName(id)), 20)
+			p.bond = Contract.BOND["starter"]
+			stable.append(p)
+	test_mounts = PackedStringArray(ts.get("test_only", []))
+
+
+func owned_mounts() -> Array:
+	return stable.map(func(p: Popple) -> String: return String(p.species.id))
+
+
+func mount_popple(id: String) -> Popple:
+	for p in stable:
+		if String(p.species.id) == id:
+			return p
+	return null
+
+
+func mounts_to_save() -> Dictionary:
+	return {"stable": stable.map(func(p: Popple) -> Dictionary: return p.to_dict()), "test_only": Array(test_mounts)}
+
+
+func mounts_from_save(d: Dictionary) -> void:
+	if not d.has("stable"):
+		return  # pre-v0.4 save: keep the test-save mounts reset_run() gave
+	stable.clear()
+	for pd in d["stable"]:
+		var p := Popple.from_dict(pd, db)
+		if p:
+			stable.append(p)
+	test_mounts = PackedStringArray(d.get("test_only", []))
+
+
 # ---------- class output, Resonance ----------
 
 ## Resonance per event (proposal, docs/V03-NUMBERS.md).
@@ -233,7 +297,58 @@ func hero_output() -> float:
 
 
 func skill_mult(sd: SkillData) -> float:
-	return hero_output() * (gear.skill_power_mult(sd.element) if gear else 1.0)
+	return hero_output() * (gear.skill_power_mult(sd.element) if gear else 1.0) * skill_progress.power_mult(sd.id) * skill_buff
+
+
+## v0.4: the skill's field cooldown after its evolution stage.
+func skill_cooldown(sd: SkillData) -> float:
+	return sd.cooldown * skill_progress.cooldown_mult(sd.id)
+
+
+## Skills the hero knows now (class skills + those learned by level), in board order.
+func learned_skills() -> Array[StringName]:
+	return SkillProgress.learned(hero_class, hero_level)
+
+
+func in_battle() -> bool:
+	return current_scene == BATTLE_SCENE
+
+
+## A skill was used (field or battle): count it toward its next stage; toast when it becomes ready.
+func on_skill_used(sd: SkillData) -> void:
+	if sd == null:
+		return
+	if skill_progress.add_use(sd.id, hero_level):
+		Events.skill_ready.emit(sd.id)
+		Events.toast.emit("%s can evolve! Scroll > Skills" % sd.display_name)
+
+
+func evolve_skill(id: StringName) -> bool:
+	if not skill_progress.evolve(id, hero_level):
+		return false
+	var sd := SkillDB.get_skill(id)
+	Events.skill_evolved.emit(id, skill_progress.get_stage(id))
+	print("[popple] skill evolved %s %s" % [id, SkillProgress.roman(skill_progress.get_stage(id))])
+	if sd:
+		Events.toast.emit("%s evolved to stage %s" % [sd.display_name, SkillProgress.roman(skill_progress.get_stage(id))])
+	return true
+
+
+## Equip a learned skill into a slot of a loadout (default: the active one). Out of combat only.
+func equip_skill(slot: int, id: StringName, set_i: int = -1) -> bool:
+	if in_battle() or not learned_skills().has(id):
+		return false
+	loadouts.equip(loadouts.active if set_i < 0 else set_i, slot, id)
+	Events.loadout_changed.emit()
+	return true
+
+
+func select_loadout(i: int) -> bool:
+	if not loadouts.select(i, in_battle()):
+		return false
+	Events.loadout_changed.emit()
+	print("[popple] loadout %d" % (i + 1))
+	return true
 
 
 ## Field / battle versions of a skill's move with the output multiplier baked into its power.
@@ -377,14 +492,29 @@ func add_essence(n: float) -> void:
 ## Hero XP. Queues a level-up card. Returns levels gained.
 func award_hero_xp(amount: int) -> int:
 	var from := hero_level
-	var r := Progression.add_xp(hero_level, hero_xp, amount)
+	var ready_before := skill_progress.ready_list(learned_skills(), from)
+	var r := CombatTuning.add_hero_xp(hero_level, hero_xp, amount)
 	hero_level = r["level"]
 	hero_xp = r["xp"]
 	if r["gained"] > 0:
 		hero_hp = -1
+		var unlocks: Array = []
+		for id in SkillProgress.newly_learned(hero_class, from, hero_level):
+			var sd := SkillDB.get_skill(id)
+			unlocks.append(sd.display_name if sd else String(id))
+		var evo: Array = []
+		for id in skill_progress.ready_list(learned_skills(), hero_level):
+			if not ready_before.has(id):
+				var sd2 := SkillDB.get_skill(id)
+				evo.append(sd2.display_name if sd2 else String(id))
+		var miles: Array = CombatTuning.milestones_between(from, hero_level).map(func(m: Dictionary) -> String: return String(m["name"]))
 		pending_levelups.append({"name": hero_name(), "from": from, "to": hero_level,
-			"gains": _hero_gains(from, hero_level), "hero": true})
+			"gains": _hero_gains(from, hero_level), "hero": true, "unlocks": unlocks, "evo_ready": evo, "milestones": miles})
 	return r["gained"]
+
+
+func hero_xp_to_next() -> int:
+	return CombatTuning.hero_xp_to_next(hero_level)
 
 
 func _hero_gains(a: int, b: int) -> Dictionary:
@@ -488,7 +618,7 @@ func to_dict() -> Dictionary:
 	var eq: Array = []
 	for e in equipped:
 		eq.append(String(e))
-	return {
+	return {"loadouts": loadouts.to_dict(), "skill_progress": skill_progress.to_dict(), "mounts": mounts_to_save(),
 		"version": SAVE_VERSION, "saved_at": Time.get_datetime_string_from_system(),
 		"scene": current_scene if current_scene != "" else WORLD_SCENE,
 		"pos": [world_pos.x, world_pos.y], "has_pos": has_world_pos,
@@ -527,11 +657,17 @@ func from_dict(d: Dictionary) -> void:
 			party.harvest.append(p)
 	bag = Bag.from_dict(d.get("bag", {}))
 	flags = PackedStringArray(d.get("flags", []))
-	var eq: Array[StringName] = []
-	for e in d.get("equipped", []):
-		if default_loadout().has(StringName(e)) and not eq.has(StringName(e)):
-			eq.append(StringName(e))  # v2 saves hold v0.2 skill ids: they fall back to the class's Q / E / F
-	equipped = eq if eq.size() == 3 else default_loadout()
+	skill_progress = SkillProgress.from_dict(d.get("skill_progress", {}))
+	if d.get("loadouts") is Dictionary:
+		loadouts = Loadouts.from_dict(d["loadouts"], learned_skills())
+	else:
+		# v2 / v3 saves: one "equipped" list (v2 holds v0.2 ids, which fall back to the class's Q / E / F)
+		var eq: Array[StringName] = []
+		for e in d.get("equipped", []):
+			if learned_skills().has(StringName(e)) and not eq.has(StringName(e)):
+				eq.append(StringName(e))
+		loadouts = Loadouts.make(eq if eq.size() == 3 else default_loadout())
+	mounts_from_save(d.get("mounts", {}))
 	knowledge = Contract.Knowledge.new()
 	var kv: Dictionary = d.get("knowledge", {})
 	for k in kv:

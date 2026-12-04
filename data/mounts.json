@@ -1,0 +1,275 @@
+{
+ "title": "Popple Pets: mount Popples (v0.4)",
+ "status": "PROPOSAL for Jerome's review, not canon",
+ "date": "2026-12-04",
+ "rule": "Real animal + 5-7% deviation: one trait that grows across baby, juvenile, adult. Mounts are the adult stage at XL (rideable) scale.",
+ "mounts": [
+  "Akarima",
+  "Whalesy",
+  "Kazetsuru"
+ ],
+ "popples": [
+  {
+   "number": 26,
+   "name": "Whalesy",
+   "base_animal": "Beluga whale (young adult)",
+   "element": "Water",
+   "trait": "A soft lilac-white cloud wraps around the body like a sash and trails behind as mist",
+   "stages": [
+    {
+     "stage": 1,
+     "label": "baby",
+     "name": "Mistcalf",
+     "change": "Slate-grey beluga calf (real calves are grey); a single wisp of cloud curls from the blowhole"
+    },
+    {
+     "stage": 2,
+     "label": "juvenile",
+     "name": "Fogbelle",
+     "change": "Paler grey-white juvenile with a longer melon; the wisp loosens into a thin cloud scarf around the neck crease"
+    },
+    {
+     "stage": 3,
+     "label": "adult",
+     "name": "Whalesy",
+     "change": "Pearl-white young adult, rideable; the cloud wraps the body behind the flippers and trails as mist"
+    }
+   ],
+   "field_skill": "Mount (swim): carries the hero across water tiles only. Surfacing spout reveals floating items and lights canal markers",
+   "combat_skill": "Cloud Spout: a blowhole spout that rains on a 3-tile line, healing allies and slowing enemies (only when not ridden)",
+   "habitat": "River mouths, the bay and the wide canals of the water town",
+   "worker_job": "Ferry and canal hauler",
+   "mount_at_stage_3": true,
+   "name_note": "Jerome named the swim mount Whalesy (#26), so the line carries that name as its dex name and adult name; the baby and juvenile names are proposals.",
+   "mount": {
+    "role": "swim",
+    "speed_multiplier": 1.5,
+    "terrain": [
+     "water"
+    ],
+    "size_class": "XL",
+    "sprites": {
+     "sheet": "sprites/v6/whalesy.png",
+     "json": "sprites/v6/whalesy.json",
+     "ridden": [
+      "sprites/v6/whalesy-ride-boy.png",
+      "sprites/v6/whalesy-ride-girl.png"
+     ],
+     "cell": [
+      192,
+      136
+     ],
+     "anchor": [
+      96,
+      131
+     ],
+     "concept_card": "farm/mounts/card-whalesy.png"
+    }
+   }
+  },
+  {
+   "number": 27,
+   "name": "Wickfoal",
+   "base_animal": "Japanese native pony (Dosanko / Kiso horse type)",
+   "element": "Light",
+   "trait": "Mane, forelock and tail made of soft lantern-glow fibres (dimmer than a lantern)",
+   "stages": [
+    {
+     "stage": 1,
+     "label": "baby",
+     "name": "Wickfoal",
+     "change": "Leggy dun foal with a fuzzy coat; only the forelock tuft glows faintly"
+    },
+    {
+     "stage": 2,
+     "label": "juvenile",
+     "name": "Lanternet",
+     "change": "Stockier yearling; the glow spreads down the crest of the mane"
+    },
+    {
+     "stage": 3,
+     "label": "adult",
+     "name": "Akarima",
+     "change": "Stocky adult pony, rideable; full mane and tail of warm amber lantern fibres"
+    }
+   ],
+   "field_skill": "Mount (ride): about 1.8x walk speed on land; the mane casts a small warm light radius on night roads",
+   "combat_skill": "Lantern Kick: a rear-hoof kick that dazzles one target for a turn (only when not ridden)",
+   "habitat": "Highland meadows and the forest road between towns",
+   "worker_job": "Hauler and night courier",
+   "mount_at_stage_3": true,
+   "mount": {
+    "role": "ride",
+    "speed_multiplier": 1.8,
+    "terrain": [
+     "land"
+    ],
+    "size_class": "XL",
+    "sprites": {
+     "sheet": "sprites/v6/akarima.png",
+     "json": "sprites/v6/akarima.json",
+     "ridden": [
+      "sprites/v6/akarima-ride-boy.png",
+      "sprites/v6/akarima-ride-girl.png"
+     ],
+     "cell": [
+      176,
+      128
+     ],
+     "anchor": [
+      88,
+      123
+     ],
+     "concept_card": "farm/mounts/card-akarima.png"
+    }
+   }
+  },
+  {
+   "number": 11,
+   "name": "Tufflet",
+   "base_animal": "Red-crowned crane",
+   "element": "Wind",
+   "trait": "Wind ribbons that trail from the wingtips",
+   "stages": [
+    {
+     "stage": 1,
+     "label": "baby",
+     "name": "Tufflet",
+     "change": "Downy tawny chick; a tiny wind curl at the wing"
+    },
+    {
+     "stage": 2,
+     "label": "juvenile",
+     "name": "Stiltwing",
+     "change": "Taller, longer-legged grey-brown juvenile; thin wind ribbons at the wingtips"
+    },
+    {
+     "stage": 3,
+     "label": "adult",
+     "name": "Kazetsuru",
+     "change": "Tall white adult with black neck and red crown; flowing wind ribbons from the wingtips"
+    }
+   ],
+   "field_skill": "Mount: glide mount (short hops at first, longer glides later). Also carries messages between towns",
+   "combat_skill": "Gale Wing: a wing gust that pushes a whole row back one tile",
+   "habitat": "Marsh flats, rice fields and river deltas",
+   "worker_job": "Courier and glide ferry",
+   "mount_at_stage_3": true,
+   "art": {
+    "sheet": "sheets/evo-sheet-3.png",
+    "row": 1,
+    "strip": "strips/11-tufflet.png",
+    "mount_sheet": "sprites/v6/kazetsuru.png",
+    "concept_card": "farm/mounts/card-kazetsuru.png"
+   },
+   "mount": {
+    "role": "fly",
+    "speed_multiplier": 1.6,
+    "terrain": [
+     "land (walk)",
+     "air: glide/hop over cliffs and water"
+    ],
+    "size_class": "XL",
+    "stamina": {
+     "max": 100,
+     "glide_cost_per_s": 14,
+     "takeoff_cost": 20,
+     "regen_per_s_grounded": 35
+    },
+    "note": "Kazetsuru (stage 3 of #11) drawn at mount scale; no new species, the existing adult form grown to XL size.",
+    "sprites": {
+     "sheet": "sprites/v6/kazetsuru.png",
+     "json": "sprites/v6/kazetsuru.json",
+     "ridden": [
+      "sprites/v6/kazetsuru-ride-boy.png",
+      "sprites/v6/kazetsuru-ride-girl.png"
+     ],
+     "cell": [
+      224,
+      192
+     ],
+     "anchor": [
+      112,
+      187
+     ],
+     "concept_card": "farm/mounts/card-kazetsuru.png"
+    }
+   }
+  }
+ ],
+ "game": {
+  "_note": "v0.4 engine fields (Godot). Speeds are multipliers of Hero.WALK_SPEED (75 world units/s). Sheets are in assets/sprites/v6 (960x540 native, drawn at node scale 0.5).",
+  "summon_hold": 0.4,
+  "hop_time": 0.3,
+  "mount_hop_px": 12,
+  "dismount_hop_px": 10,
+  "knockoff_iframes": 0.8,
+  "summon_cooldown_after_knockoff": 3.0,
+  "mounts": {
+   "akarima": {
+    "number": 27,
+    "name": "Akarima",
+    "role": "ride",
+    "element": "Light",
+    "speed": 1.8,
+    "terrain": "land",
+    "sheet": "res://assets/sprites/v6/akarima.png",
+    "ridden": {
+     "boy": "res://assets/sprites/v6/akarima-ride-boy.png",
+     "girl": "res://assets/sprites/v6/akarima-ride-girl.png"
+    },
+    "move": "trot"
+   },
+   "whalesy": {
+    "number": 26,
+    "name": "Whalesy",
+    "role": "swim",
+    "element": "Water",
+    "speed": 1.5,
+    "terrain": "water",
+    "sheet": "res://assets/sprites/v6/whalesy.png",
+    "ridden": {
+     "boy": "res://assets/sprites/v6/whalesy-ride-boy.png",
+     "girl": "res://assets/sprites/v6/whalesy-ride-girl.png"
+    },
+    "move": "swim",
+    "surface_every": [
+     6,
+     10
+    ]
+   },
+   "kazetsuru": {
+    "number": 11,
+    "name": "Kazetsuru",
+    "role": "fly",
+    "element": "Wind",
+    "speed": 1.2,
+    "glide_speed": 1.6,
+    "terrain": "land",
+    "sheet": "res://assets/sprites/v6/kazetsuru.png",
+    "ridden": {
+     "boy": "res://assets/sprites/v6/kazetsuru-ride-boy.png",
+     "girl": "res://assets/sprites/v6/kazetsuru-ride-girl.png"
+    },
+    "move": "walk",
+    "fly_altitude": 96,
+    "stamina": {
+     "max": 100,
+     "takeoff_cost": 20,
+     "glide_cost_per_s": 14,
+     "regen_per_s_grounded": 35
+    }
+   }
+  },
+  "test_save": {
+   "owned": [
+    "akarima",
+    "whalesy"
+   ],
+   "test_only": [
+    "kazetsuru"
+   ],
+   "note": "A new run owns Akarima and Whalesy; Kazetsuru is unlocked for testing only (TEST_MOUNTS in game_state.gd)."
+  }
+ }
+}

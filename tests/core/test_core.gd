@@ -64,6 +64,7 @@ func _init() -> void:
 	check(p25 != null and p25.evolution.size() == 3, "popples-25 imported (Ripplet has 3 stages)")
 	_v02_tests(db)
 	_v03_tests(db)
+	_v04_tests(db)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
 
@@ -282,3 +283,134 @@ func _v03_tests(db: SpeciesDB) -> void:
 	var gl := SheetLoader.load_sheets(Array(HeroVisual.resolve("girl", "hunfolk", "wizard", "v5").sheets))
 	check(int(gl["events"]["throw_e"]["release_frame"]) == 2 and (gl["frames"] as SpriteFrames).has_animation(&"cast_s"), "v5 girl: throw releases on frame 2, cast present")
 	check(String(HeroVisual.resolve("boy", "iwabe", "", "v5").id) == "v5_boy" and HeroVisual.resolve("boy", "iwabe", "", "v5").tint_strength > 0.0, "v5: non-Hunfolk races reuse the Hunfolk sheet with their tint")
+
+
+func _v04_tests(db: SpeciesDB) -> void:
+	print("v0.4 tests")
+	# skill evolution: I -> II -> III by uses + hero level, confirmed by the player
+	var sp := SkillProgress.new()
+	var id := &"swordsman_lotus_cut"
+	var r2 := SkillProgress.requirement(2)
+	var r3 := SkillProgress.requirement(3)
+	check(SkillProgress.max_stage() == 3 and SkillProgress.roman(1) == "I" and SkillProgress.roman(3) == "III", "three stages I / II / III")
+	check(sp.get_stage(id) == 1 and not sp.can_evolve(id, 99), "a new skill is stage I and not ready")
+	for i in int(r2["uses"]) - 1:
+		sp.add_use(id, 5)
+	check(not sp.can_evolve(id, 99), "one use short of stage II: not ready")
+	var became := sp.add_use(id, int(r2["level"]))
+	check(became and sp.can_evolve(id, int(r2["level"])), "the %dth use at Lv %d makes stage II ready" % [int(r2["uses"]), int(r2["level"])])
+	check(not sp.can_evolve(id, int(r2["level"]) - 1), "stage II also needs hero Lv %d" % int(r2["level"]))
+	check(sp.evolve(id, int(r2["level"])) and sp.get_stage(id) == 2, "evolve -> stage II")
+	check(is_equal_approx(sp.power_mult(id), float(r2["power"])) and is_equal_approx(sp.cooldown_mult(id), float(r2["cooldown"])), "stage II: x%.2f power, x%.2f cooldown" % [float(r2["power"]), float(r2["cooldown"])])
+	check(not sp.evolve(id, 99), "stage III needs more uses")
+	sp.add_use(id, 50, int(r3["uses"]))
+	check(not sp.can_evolve(id, int(r3["level"]) - 1) and sp.evolve(id, int(r3["level"])) and sp.get_stage(id) == 3, "stage III at %d uses + Lv %d" % [int(r3["uses"]), int(r3["level"])])
+	check(sp.next_req(id).is_empty() and not sp.can_evolve(id, 99) and is_equal_approx(sp.use_progress(id), 1.0), "stage III is the top")
+	var sp2 := SkillProgress.from_dict(sp.to_dict())
+	check(sp2.get_stage(id) == 3 and sp2.get_uses(id) == sp.get_uses(id), "skill progress saves and loads")
+	# learning: class skills from the start, two more by level
+	var base := SkillDB.default_loadout("swordsman")
+	check(SkillProgress.learned("swordsman", 5) == base, "Lv 5 Swordsman knows its three class skills")
+	check(SkillProgress.board("swordsman").size() == 5 and SkillProgress.learned("swordsman", 9).size() == 5, "the board has 5 skills; all learned by Lv 9")
+	check(_ids(SkillProgress.newly_learned("swordsman", 5, 6)) == ["rising_cut"], "Lv 6 teaches Rising Cut")
+	var all_ok := true
+	check(RaceClassDB.classes().all(func(c: ClassData) -> bool: return SkillProgress.board(String(c.id)).size() == 5), "every class has 5 skills on its board")
+	for cls in (SkillProgress.data()["learn"] as Dictionary).keys():
+		for s in SkillProgress.board(cls):
+			all_ok = all_ok and SkillDB.get_skill(s) != null
+	check(all_ok, "every board skill of every class exists in data/skills")
+	# loadouts: two saved sets, swap out of combat only
+	var lo := Loadouts.make(base)
+	check(lo.sets.size() == 2 and lo.current() == base, "two loadouts, both start as the class skills")
+	lo.equip(1, 0, &"rising_cut")
+	check(lo.get_set(1)[0] == &"rising_cut" and lo.current() == base, "editing set 2 leaves set 1 alone")
+	lo.equip(1, 2, &"rising_cut")
+	check(lo.get_set(1)[2] == &"rising_cut" and lo.get_set(1)[0] == base[2], "equipping a skill already in the set swaps the two slots")
+	check(not lo.swap(true) and lo.active == 0, "no loadout swap in combat")
+	check(lo.swap(false) and lo.active == 1 and lo.current()[2] == &"rising_cut", "swap out of combat")
+	var lo2 := Loadouts.from_dict(lo.to_dict(), SkillProgress.learned("swordsman", 6))
+	check(lo2.active == 1 and lo2.current() == lo.current(), "loadouts save and load")
+	var lo3 := Loadouts.from_dict(lo.to_dict(), SkillProgress.learned("swordsman", 5))
+	check(not lo3.get_set(1).has(&"rising_cut") and lo3.get_set(1).size() == 3, "an unknown skill is dropped and the set refilled")
+	# hero level cap 70: smooth to 60, steep after
+	check(CombatTuning.hero_cap() == 70, "hero level cap 70")
+	check(CombatTuning.hero_xp_to_next(10) == Stats.xp_to_next(10) and CombatTuning.hero_xp_to_next(59) == Stats.xp_to_next(59), "below 60 the curve is the smooth combat.md curve")
+	var smooth := true
+	for l in range(10, 60):
+		smooth = smooth and CombatTuning.hero_xp_to_next(l) > CombatTuning.hero_xp_to_next(l - 1) and float(CombatTuning.hero_xp_to_next(l)) / CombatTuning.hero_xp_to_next(l - 1) < 1.3
+	check(smooth, "levels 10-59: each step grows by less than 30% (smooth)")
+	var steep := CombatTuning.hero_xp_to_next(60) > 1.3 * CombatTuning.hero_xp_to_next(59) and CombatTuning.hero_xp_to_next(69) > 10 * Stats.xp_to_next(69)
+	check(steep, "60-70 is very steep (Lv 69->70 needs %d XP, %.0fx the smooth curve)" % [CombatTuning.hero_xp_to_next(69), float(CombatTuning.hero_xp_to_next(69)) / Stats.xp_to_next(69)])
+	var big := CombatTuning.add_hero_xp(68, 0, 100000000)
+	check(big["level"] == 70 and big["xp"] == 0, "XP stops at the cap")
+	check(CombatTuning.add_hero_xp(5, 0, 400)["level"] == 7, "the hero curve below 60 matches v0.3 (Lv 5 + 400 XP = Lv 7)")
+	# milestone gates
+	check(not CombatTuning.milestone_unlocked("awakening", 59) and CombatTuning.milestone_unlocked("awakening", 60) and CombatTuning.milestone_unlocked("final_form", 60), "Awakening and Final Form unlock at 60")
+	check(not CombatTuning.milestone_unlocked("succession", 64) and CombatTuning.milestone_unlocked("succession", 65), "Succession unlocks at 65")
+	check(CombatTuning.milestones_between(59, 61).size() == 2 and CombatTuning.milestones_between(60, 70).size() == 1, "level-ups report the milestones they cross")
+	var cd := RaceClassDB.cls("swordsman").duplicate() as ClassData
+	check(cd.awakening_skills.is_empty() and cd.succession_skills.is_empty(), "class tier hooks start empty")
+	cd.awakening_skills.assign([&"rising_cut"])
+	cd.succession_skills.assign([&"crescent_arc"])
+	check(CombatTuning.tier_skills(cd, "awakening", 59).is_empty() and _ids(CombatTuning.tier_skills(cd, "awakening", 60)) == ["rising_cut"], "awakening skills gate at 60")
+	check(CombatTuning.tier_skills(cd, "succession", 64).is_empty() and _ids(CombatTuning.tier_skills(cd, "succession", 65)) == ["crescent_arc"], "succession skills gate at 65")
+	# combos
+	var cb := Combo.new()
+	check(cb.feed("dodge", 0.0).is_empty() and String(cb.feed("attack", 0.2).get("id", "")) == "dash_strike", "dodge then attack = Dash Strike")
+	cb.clear()
+	cb.feed("dodge", 0.0)
+	check(cb.feed("attack", 1.0).is_empty(), "too slow after the dodge: a plain attack")
+	cb.clear()
+	cb.feed("attack", 0.0)
+	cb.feed("attack", 0.4)
+	cb.feed("attack", 0.8)
+	var fin := cb.feed("skill", 1.2)
+	check(String(fin.get("id", "")) == "finisher" and float(fin["power"]) > 1.0, "attack x3 then a skill = Finisher (x%.1f)" % float(fin.get("power", 0)))
+	cb.clear()
+	cb.feed("attack", 0.0)
+	cb.feed("attack", 0.4)
+	check(cb.feed("skill", 0.8).is_empty(), "only two swings: no finisher")
+	cb.clear()
+	cb.feed("dodge", 0.0)
+	var ev := cb.feed("skill", 0.2)
+	check(String(ev.get("id", "")) == "evasive_cast" and float(ev["buff"]) > 1.0 and float(ev["buff_time"]) > 0.0, "skill right after a dodge = Evasive Cast damage buff")
+	check(is_zero_approx(Combo.charge_power(0.2)) and Combo.charge_power(0.5) >= 1.5 and Combo.charge_power(5.0) > Combo.charge_power(0.5), "hold attack: charged strike grows to full charge")
+	check(Combo.buffered(1.0, 1.2) and not Combo.buffered(1.0, 1.5), "inputs are buffered for %.2f s" % Combo.buffer_window())
+	var tk := Combo.Tokens.new(2)
+	check(tk.request(1) and tk.request(2) and not tk.request(3), "crowd tokens: only 2 attackers at once")
+	tk.release(1)
+	check(tk.request(3) and tk.count() == 2, "a released token goes to the next attacker")
+	check(CombatTuning.hit_stop("heavy") > CombatTuning.hit_stop("light") and CombatTuning.shake("crit") > 0.0, "hit-stop and shake are tuned in json")
+	# mounts
+	check(is_equal_approx(MountRules.speed_mult("akarima"), 1.8) and is_equal_approx(MountRules.speed("akarima"), 135.0), "Akarima rides at 1.8x walk (135)")
+	check(is_equal_approx(MountRules.speed_mult("whalesy"), 1.5) and MountRules.terrain_ok("whalesy", "water") and not MountRules.terrain_ok("whalesy", "land"), "Whalesy swims at 1.5x walk, water only")
+	check(MountRules.terrain_ok("akarima", "land") and not MountRules.terrain_ok("akarima", "water"), "Akarima: land only")
+	check(is_equal_approx(MountRules.speed_mult("kazetsuru"), 1.2) and is_equal_approx(MountRules.speed_mult("kazetsuru", true), 1.6) and MountRules.terrain_ok("kazetsuru", "water", true) and not MountRules.terrain_ok("kazetsuru", "water"), "Kazetsuru walks 1.2x, glides 1.6x over water")
+	var own := ["akarima", "whalesy", "kazetsuru"]
+	check(MountRules.pick({"owned": own}) == "akarima" and MountRules.pick({"owned": own, "water": true}) == "whalesy" and MountRules.pick({"owned": own, "launch": true, "water": true}) == "kazetsuru", "M picks by spot: launch -> Kazetsuru, water -> Whalesy, else Akarima")
+	check(MountRules.pick({"owned": ["akarima"], "water": true}) == "akarima" and MountRules.pick({"owned": []}) == "", "M only summons mounts you own")
+	var wh := MountRules.wheel({"owned": own, "water": false})
+	check(wh.size() == 3 and not wh[1]["ok"] and wh[0]["ok"], "the mount wheel lists owned mounts and greys out Whalesy away from water")
+	check(not MountRules.can_attack(true) and MountRules.can_attack(false), "no attacks while mounted")
+	var st := MountRules.Stamina.for_mount("kazetsuru")
+	check(is_equal_approx(st.value, 100.0) and st.takeoff() and is_equal_approx(st.value, 80.0), "stamina 100, takeoff costs 20")
+	st.tick(1.0, true)
+	check(is_equal_approx(st.value, 66.0), "gliding costs 14 / s")
+	var dry := false
+	for i in 10:
+		dry = st.tick(1.0, true) or dry
+	check(dry and is_zero_approx(st.value), "the bar runs dry while gliding (the crane must land)")
+	st.tick(1.0, false)
+	check(is_equal_approx(st.value, 35.0), "refills 35 / s on the ground")
+	check(is_equal_approx(st.full_glide_time(), 80.0 / 14.0), "a full bar is %.1f s of glide" % st.full_glide_time())
+	check(db.has(&"akarima") and db.has(&"whalesy") and db.get_species(&"whalesy").elements[0] == Elements.Type.WATER, "Akarima and Whalesy species exist")
+	# v6 Popple sheets: native 960x540 pixels, drawn at node scale 0.5
+	var fk := SheetLoader.load_sheet(db.get_species(&"foxkit").sprite_sheet)
+	check(db.get_species(&"foxkit").sprite_sheet.contains("/v6/") and fk["cell"] == Vector2(64, 64) and fk["anchor"] == Vector2(32, 60), "Fox Kit uses the v6 64x64 sheet, anchor 32,60")
+	check(is_equal_approx(SheetLoader.sheet_scale(fk["meta"]), 0.5) and (fk["frames"] as SpriteFrames).has_animation(&"attack_n"), "v6 sheets draw at native pixels (0.5) with idle/move/attack x s/e/n")
+	var ride := SheetLoader.load_sheet("res://assets/sprites/v6/akarima-ride-boy.png")
+	check((ride["meta"] as Dictionary).has("rider_anchor") and ride["anchor"] == Vector2(88, 123), "ridden sheets share the mount anchor and carry rider_anchor")
+
+
+func _ids(a: Array) -> Array:
+	return a.map(func(x: Variant) -> String: return String(x))
