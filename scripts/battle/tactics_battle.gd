@@ -60,6 +60,13 @@ var _card: Control
 var _card_wait := false
 var _strip_hover := -1
 var _portraits: Dictionary = {}
+## v0.5 portrait: the grid sits on top (camera zoomed to fit 270 wide), the unit card and the action strip
+## become a bottom sheet (2 columns of thumb-sized buttons), and targets are tapped on the grid.
+var _cam_base := Vector2(240, 135)
+var _banner_w := float(PANEL_X - 4)
+var _help: Label
+var _logbg: ColorRect
+const GRID_CENTER := Vector2(224, 230)  ## world centre of the 8x4 grid
 
 
 func _ready() -> void:
@@ -80,6 +87,8 @@ func _ready() -> void:
 	add_child(_cam)
 	_cam.make_current()
 	_build_ui()
+	_apply_layout()
+	Layout.changed.connect(func(_m: String) -> void: _apply_layout())
 	_spawn_units()
 	_refresh_turn_bar()
 	await get_tree().create_timer(0.4).timeout
@@ -207,7 +216,7 @@ func _build_ui() -> void:
 	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner.draw.connect(func() -> void:
 		var col := UITheme.ALLY if current == null or current.team == 0 else UITheme.FOE
-		var bw := float(PANEL_X - 4)
+		var bw := _banner_w
 		_banner.draw_rect(Rect2(0, 2, bw, 22), Color(UITheme.INK, 0.86))
 		_banner.draw_rect(Rect2(0, 2, bw, 1), col)
 		_banner.draw_rect(Rect2(0, 23, bw, 1), col))
@@ -218,6 +227,7 @@ func _build_ui() -> void:
 	_banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner.add_child(_banner_label)
 	var logbg := ColorRect.new()
+	_logbg = logbg
 	logbg.color = Color(UITheme.INK, 0.72)
 	logbg.position = Vector2(4, 36)
 	logbg.size = Vector2(PANEL_X - 8, 12)
@@ -234,6 +244,7 @@ func _build_ui() -> void:
 	var help := UITheme.label("1-6  action\nclick  target\nblue = move\nEsc  back\nF2   auto", UITheme.MUTED)
 	help.position = Vector2(PANEL_X + 2, 196)
 	help.modulate.a = 0.8
+	_help = help
 	_uiroot.add_child(help)
 	if Game.wants_touch():
 		help.text = "TAP ACTION\nTHEN TARGET\nBLUE = MOVE"
@@ -322,7 +333,55 @@ func _bar(c: CanvasItem, r: Rect2, v: float, mx: float, col: Color) -> void:
 
 
 func _strip_rect(i: int) -> Rect2:
+	if Layout.is_portrait():
+		var cw := floorf((_panel.size.x - 88.0 - 2.0) / 2.0)
+		return Rect2(88 + (i % 2) * (cw + 2), (i / 2) * 32, cw, 30)
 	return Rect2(0, 64 + i * 19, 84, 17)
+
+
+## Landscape: the v0.2 layout (side strip on the right). Portrait: grid on top, bottom sheet below.
+func _apply_layout() -> void:
+	var vs := Layout.size()
+	var sa := Layout.safe()
+	if Layout.is_portrait():
+		var sheet_h := 100.0
+		_panel.position = Vector2(sa.position.x + 4, sa.end.y - sheet_h - 18)
+		_panel.size = Vector2(sa.size.x - 8, sheet_h)
+		_banner_w = vs.x - 8
+		var z := minf(1.0, (vs.x - 6.0) / 330.0)
+		_cam.zoom = Vector2(z, z)
+		var top_ui := sa.position.y + 52.0
+		var ys := top_ui + (_panel.position.y - top_ui) * 0.5
+		_cam_base = GRID_CENTER + Vector2(0, (vs.y / 2.0 - ys) / z)
+		_turn_bar.position = sa.position + Vector2(4, 4)
+		_logbg.position = Vector2(4, sa.position.y + 36)
+		_banner.position.y = roundf(ys - 70)
+		_help.position = Vector2(_panel.position.x + 2, _panel.position.y + 64)
+		_help.text = "TAP AN ACTION,\nTHEN A TARGET" if Game.wants_touch() else "1-6 action\nEsc back"
+	else:
+		_panel.position = Vector2(PANEL_X, 4)
+		_panel.size = Vector2(84, 200)
+		_banner_w = float(PANEL_X - 4)
+		_cam.zoom = Vector2.ONE
+		_cam_base = Vector2(240, 135)
+		_turn_bar.position = Vector2(4, 4)
+		_logbg.position = Vector2(4, 36)
+		_banner.position.y = 96
+		_help.position = Vector2(PANEL_X + 2, 196)
+		_help.text = "TAP ACTION\nTHEN TARGET\nBLUE = MOVE" if Game.wants_touch() else "1-6  action\nclick  target\nblue = move\nEsc  back\nF2   auto"
+	_banner.size.x = _banner_w
+	_banner_label.size.x = _banner_w
+	_logbg.size.x = _banner_w - 4
+	_log.position = _logbg.position + Vector2(4, 1)
+	_log.size.x = _banner_w - 12
+	_cam.position = _cam_base
+	_cam.reset_smoothing()
+	if _card:
+		_card.custom_minimum_size.x = minf(296.0, vs.x - 12.0)
+		_card.reset_size()
+		_card.position = Vector2(roundf((vs.x - _card.size.x) / 2.0), sa.position.y + 24)
+	_panel.queue_redraw()
+	_banner.queue_redraw()
 
 
 func _draw_panel() -> void:
@@ -372,21 +431,22 @@ func _draw_panel() -> void:
 			c.draw_rect(r, UITheme.FOCUS, false, 1.0)
 		elif hov and ok:
 			c.draw_rect(r, Color(UITheme.HOVER, 0.5), false, 1.0)
-		var kb := Rect2(r.position + Vector2(5, 3), Vector2(10, 11))
+		var dy := roundf((r.size.y - 17.0) / 2.0)  # portrait buttons are taller: centre the row
+		var kb := Rect2(r.position + Vector2(5, 3 + dy), Vector2(10, 11))
 		c.draw_rect(kb, UITheme.GOLD if ok else Color(UITheme.MUTED, 0.3))
 		c.draw_string(UITheme.bold_ink(), Vector2(kb.position.x + 5 - UITheme.text_width(a["key"], UITheme.bold()) / 2.0, kb.position.y + 9), a["key"], HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.INK)
-		SkillIcon.draw(c, a["icon"], r.position + Vector2(23, 8.5), 6.0, a["color"] if ok else Color(a["color"], 0.35))
+		SkillIcon.draw(c, a["icon"], r.position + Vector2(23, 8.5 + dy), 6.0, a["color"] if ok else Color(a["color"], 0.35))
 		var label: String = a["name"]
 		if UITheme.text_width(label, UITheme.bold()) > 36:
 			label = label.split(" ")[0].substr(0, 7)
-		c.draw_string(UITheme.bold(), r.position + Vector2(31, 11), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER if ok else UITheme.MUTED)
+		c.draw_string(UITheme.bold(), r.position + Vector2(31, 11 + dy), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER if ok else UITheme.MUTED)
 		if a.has("skill"):
 			var st := Game.skill_progress.get_stage((a["skill"] as SkillData).id)
 			for k in SkillProgress.max_stage():
 				c.draw_rect(Rect2(r.position.x + 31 + k * 5, r.end.y - 3, 4, 1), UITheme.GOLD if k < st else Color(UITheme.MUTED, 0.3))
 		var note: String = a.get("note", "")
 		if note != "":
-			c.draw_string(f, r.position + Vector2(84 - 3 - UITheme.text_width(note), 12), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.SP if ok else UITheme.MUTED)
+			c.draw_string(f, r.position + Vector2(r.size.x - 3 - UITheme.text_width(note), 12 + dy), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.SP if ok else UITheme.MUTED)
 
 
 func _draw_tip() -> void:
@@ -523,20 +583,20 @@ func _turn_banner(u: BattleUnit) -> void:
 	_banner_label.text = ("%s's turn" % u.display_name)
 	_banner_label.add_theme_color_override("font_color", UITheme.GOLD if u.team == 0 else Color("ffc8b8"))
 	_banner.queue_redraw()
-	_banner.position.x = -PANEL_X
+	_banner.position.x = -_banner_w - 8
 	var tw := create_tween()
 	tw.tween_property(_banner, "position:x", 0.0, 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(0.42)
 	tw.tween_property(_banner, "modulate:a", 0.0, 0.16)
 	tw.tween_callback(func() -> void:
-		_banner.position.x = -PANEL_X
+		_banner.position.x = -_banner_w - 8
 		_banner.modulate.a = 1.0)
 	await get_tree().create_timer(0.45).timeout
 
 
 func _nudge_camera(u: BattleUnit) -> void:
-	var off := ((u.position + Vector2(0, -u.height_px / 2.0)) - Vector2(240, 135)) * 0.08
-	_cam.position = Vector2(240, 135) + off.clamp(Vector2(-10, -6), Vector2(10, 6)).round()
+	var off := ((u.position + Vector2(0, -u.height_px / 2.0)) - _cam_base) * 0.08
+	_cam.position = _cam_base + off.clamp(Vector2(-10, -6), Vector2(10, 6)).round()
 
 
 func _check_end() -> bool:
@@ -576,7 +636,9 @@ func _show_result_card(xp: int) -> void:
 	_card = PanelContainer.new()
 	_card.add_theme_stylebox_override("panel", UITheme.card(UITheme.GOLD if won else UITheme.FOE, 0.96))
 	_card.position = Vector2(92, 24)
-	_card.custom_minimum_size = Vector2(296, 0)
+	_card.custom_minimum_size = Vector2(minf(296.0, Layout.size().x - 12.0), 0)
+	if Layout.is_portrait():
+		_card.position = Vector2(6, Layout.safe().position.y + 24)
 	_uiroot.add_child(_card)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 3)
@@ -970,7 +1032,8 @@ func _update_tip(c: Vector2i) -> void:
 			var eff := "  SUPER!" if p["type"] > 1.01 else ("  WEAK" if p["type"] < 0.99 else "")
 			_tip_text = "%s\nDMG %d%%  HIT %d%%%s%s" % [t.display_name, mini(100, p["pct"]), p["hit"], fl, eff]
 			var sp := get_viewport().get_canvas_transform() * (t.position + Vector2(-20, -t.height_px - 34))
-			_tip.position = sp.round().clamp(Vector2(2, 34), Vector2(300, 170))
+			var vs := Layout.size()
+			_tip.position = sp.round().clamp(Vector2(2, 34), Vector2(vs.x - 150, _panel.position.y - 30) if Layout.is_portrait() else Vector2(300, 170))
 	_tip.queue_redraw()
 
 

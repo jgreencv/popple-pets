@@ -858,3 +858,80 @@ func _mobile(g: Node, part: String) -> void:
 		await set_window(Vector2i(960, 540))
 		await shot("mobile-landscape-creation-classes")
 		await set_window(Vector2i(540, 960))
+	if part == "battle":
+		g.choose_hero("boy")
+		for id in [&"ripplet", &"dipdot"]:
+			if g.db.has(id):
+				g.party.add(Popple.create(g.db.get_species(id), 5))
+		await goto(g.BATTLE_SCENE)
+		var b: Node = current_scene
+		for i in 160:
+			if b.get("mode") == 1:
+				break
+			await wait(0.25)
+		await shot("mobile-portrait-battle-grid")
+		# tap a move cell on the grid, then aim Attack when it has a target
+		for turn in 8:
+			for i in 160:
+				if b.get("mode") == 1:
+					break
+				await wait(0.25)
+			var acts: Array = b.get("actions")
+			if acts[0]["ok"]:
+				var pnl: Control = b.get("_panel")
+				await tap(pnl.position + (b.call("_strip_rect", 0) as Rect2).get_center())
+				await wait(0.3)
+				await shot("mobile-portrait-battle-target")
+				break
+			var mc: Array = b.get("move_cells")
+			if not mc.is_empty():
+				var best: Vector2i = mc[0]
+				for c2 in mc:
+					if c2.x > best.x:
+						best = c2
+				var wp: Vector2 = b.call("cell_pos", best) - Vector2(0, 6)
+				await tap(b.get_viewport().get_canvas_transform() * wp)
+				await wait(1.5)
+			else:
+				await key(KEY_1 + acts.size() - 1)
+				await wait(0.3)
+		await set_window(Vector2i(960, 540))
+		await wait(0.4)
+		await shot("mobile-landscape-battle")
+		await set_window(Vector2i(540, 960))
+		await wait(0.4)
+	if part == "field":
+		# crowd fight, Whalesy, landscape field, rotation
+		hero_node().global_position = Vector2(1170, 970)
+		await wait(0.3)
+		var pack: Array = current_scene.call("spawn_pack", hero_node().global_position)
+		await wait(1.6)
+		var tl := touch_layer()
+		await tap(tl.call("button_pos", "attack"), 0.1)
+		await wait(0.1)
+		await tap(tl.call("button_pos", "skill_1"), 0.1)
+		await wait(0.15)
+		await shot("mobile-portrait-crowd-fight")
+		for w in pack:
+			if is_instance_valid(w):
+				w.queue_free()
+		await wait(0.5)
+		hero_node().global_position = Vector2(816, 626)
+		await press(&"move_up", 0.1)
+		await wait(0.2)
+		await tap(tl.call("button_pos", "mount"))
+		await wait(0.9)
+		await press(&"move_up", 0.5)
+		await wait(0.1)
+		await shot("mobile-portrait-whalesy")
+		print("whalesy mounted=", hero_node().mount_id)
+		await set_window(Vector2i(760, 760))
+		await shot("mobile-rotate-field-mid")
+		await set_window(Vector2i(960, 540))
+		await shot("mobile-landscape-whalesy")
+		if hero_node().mount_id != "":
+			hero_node().dismount(true)
+		hero_node().global_position = Vector2(1180, 650)
+		await wait(0.6)
+		await shot("mobile-landscape-field")
+		await set_window(Vector2i(540, 960))
