@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://fasly6mhbirr"
-path="res://.godot/imported/girl.png-e0ffd4f0d7e164a6ac259e4ac7de7ba7.ctex"
+uid="uid://rm34t8pcmy8n"
+path="res://.godot/imported/boy.png-040f9288d6ef3d9e0bb8827492fbadc3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/v4/girl.png"
-dest_files=["res://.godot/imported/girl.png-e0ffd4f0d7e164a6ac259e4ac7de7ba7.ctex"]
+source_file="res://assets/sprites/hero44/boy.png"
+dest_files=["res://.godot/imported/boy.png-040f9288d6ef3d9e0bb8827492fbadc3.ctex"]
 
 [params]
 

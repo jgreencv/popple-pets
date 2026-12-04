@@ -1,0 +1,62 @@
+girl/idle: girl-idle.png rows [[18, 303], [329, 603], [628, 895], [920, 1190], [1216, 1493]]
+  idle_s: y18-303, 4 main + 1 small comps -> 4 frames.
+  idle_se: y329-603, 4 main + 1 small comps -> 4 frames.
+    idle_se: mirrored (generator drew it facing the other way)
+  idle_e: y628-895, 4 main + 1 small comps -> 4 frames.
+  idle_ne: y920-1190, 4 main + 2 small comps -> 4 frames.
+  idle_n: y1216-1493, 4 main + 3 small comps -> 4 frames.
+girl/walk: girl-walk.png rows [[20, 316], [333, 600], [629, 876], [903, 1174], [1202, 1494]]
+  walk_s: y20-316, 8 main + 0 small comps -> 8 frames.
+  walk_se: y333-600, 8 main + 0 small comps -> 8 frames.
+    walk_se: mirrored (generator drew it facing the other way)
+  walk_e: y629-876, 8 main + 0 small comps -> 8 frames.
+  walk_ne: y903-1174, 8 main + 0 small comps -> 8 frames.
+  walk_n: y1202-1494, 8 main + 0 small comps -> 8 frames.
+girl/run: girl-run.png rows [[25, 313], [341, 600], [628, 881], [907, 1174], [1208, 1497]]
+  run_s: y25-313, 7 main + 2 small comps -> 7 frames. ONLY 7 frames (expected 8);
+  run_se: y341-600, 7 main + 8 small comps -> 7 frames. ONLY 7 frames (expected 8);
+    run_se: mirrored (generator drew it facing the other way)
+  run_e: y628-881, 7 main + 11 small comps -> 7 frames. ONLY 7 frames (expected 8);
+  run_ne: y907-1174, 7 main + 9 small comps -> 7 frames. ONLY 7 frames (expected 8);
+  run_n: y1208-1497, 7 main + 11 small comps -> 7 frames. ONLY 7 frames (expected 8);
+girl/roll: girl-roll.png rows [[44, 329], [356, 619], [649, 907], [939, 1200], [1229, 1499]]
+  roll_s: y44-329, 6 main + 0 small comps -> 6 frames.
+  roll_se: y356-619, 6 main + 2 small comps -> 6 frames.
+  roll_e: y649-907, 6 main + 0 small comps -> 6 frames.
+  roll_ne: y939-1200, 6 main + 1 small comps -> 6 frames.
+  roll_n: y1229-1499, 6 main + 1 small comps -> 6 frames.
+  (girl-attack.png: glow halo, alpha threshold raised to 245)
+girl/attack: girl-attack.png rows [[37, 331], [355, 614], [642, 887], [921, 1182], [1193, 1499]]
+  attack_s: y37-331, 6 main + 0 small comps -> 6 frames.
+  attack_se: y355-614, 6 main + 0 small comps -> 6 frames.
+    attack_se: mirrored (generator drew it facing the other way)
+  attack_e: y642-887, 6 main + 2 small comps -> 6 frames.
+  attack_ne: y921-1182, 7 main + 1 small comps -> 6 frames.
+  attack_n: y1193-1499, 6 main + 1 small comps -> 6 frames.
+  WARN walk_e: row scale 0.1704 is +9% off the image median, clamped
+  idle_s: scale 0.1560, median frame height 44.0px (idle_s 44.0px)
+  idle_se: scale 0.1560, median frame height 42.5px (idle_se 42.5px)
+  idle_e: scale 0.1560, median frame height 41.6px (idle_e 41.6px)
+  idle_ne: scale 0.1560, median frame height 41.9px (idle_ne 41.9px)
+  idle_n: scale 0.1560, median frame height 43.2px (idle_n 43.2px)
+  walk_s: scale 0.1507, median frame height 44.0px (idle_s 44.0px)
+  walk_se: scale 0.1654, median frame height 42.5px (idle_se 42.5px)
+  walk_e: scale 0.1688, median frame height 41.2px (idle_e 41.6px)
+  walk_ne: scale 0.1563, median frame height 41.9px (idle_ne 41.9px)
+  walk_n: scale 0.1509, median frame height 43.2px (idle_n 43.2px)
+  run_s: scale 0.1538, median frame height 44.0px (idle_s 44.0px)
+  run_se: scale 0.1661, median frame height 42.5px (idle_se 42.5px)
+  run_e: scale 0.1663, median frame height 41.6px (idle_e 41.6px)
+  run_ne: scale 0.1593, median frame height 41.9px (idle_ne 41.9px)
+  run_n: scale 0.1501, median frame height 43.2px (idle_n 43.2px)
+  roll_s: scale 0.1374, median frame height 37.6px (idle_s 44.0px)
+  roll_se: scale 0.1396, median frame height 35.7px (idle_se 42.5px)
+  roll_e: scale 0.1394, median frame height 34.4px (idle_e 41.6px)
+  roll_ne: scale 0.1410, median frame height 35.3px (idle_ne 41.9px)
+  roll_n: scale 0.1408, median frame height 36.3px (idle_n 43.2px)
+  attack_s: scale 0.1391, median frame height 40.7px (idle_s 44.0px)
+  attack_se: scale 0.1549, median frame height 39.3px (idle_se 42.5px)
+  attack_e: scale 0.1574, median frame height 37.8px (idle_e 41.6px)
+  attack_ne: scale 0.1494, median frame height 37.0px (idle_ne 41.9px)
+  attack_n: scale 0.1449, median frame height 40.6px (idle_n 43.2px)
+  => cell 58x48, anchor 29,46, sheet 464x1200, 25 rows

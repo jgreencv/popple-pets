@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://booqgul4eqosx"
-path="res://.godot/imported/boy.png-aebcd6f526e981d6a995c1e275491f6b.ctex"
+uid="uid://qb4kmhi37kui"
+path="res://.godot/imported/crane.png-542d3aba2f98a3896de1066e56387054.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/v4/boy.png"
-dest_files=["res://.godot/imported/boy.png-aebcd6f526e981d6a995c1e275491f6b.ctex"]
+source_file="res://assets/sprites/phaser-lane/crane.png"
+dest_files=["res://.godot/imported/crane.png-542d3aba2f98a3896de1066e56387054.ctex"]
 
 [params]
 
