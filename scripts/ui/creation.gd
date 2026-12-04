@@ -21,6 +21,8 @@ var _race: RaceData
 var _sprites: Array[AnimatedSprite2D] = []
 var _big: AnimatedSprite2D
 var _big_mat: ShaderMaterial
+var _dw := 236.0  ## detail text width (left of the preview sprite in landscape)
+var _dw2 := 266.0  ## full detail width
 
 
 func _ready() -> void:
@@ -28,6 +30,9 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_races = RaceClassDB.races()
 	gui_input.connect(_on_gui_input)
+	Layout.changed.connect(func(_m: String) -> void:
+		_place_big()
+		queue_redraw())
 
 
 func begin(p_hero: String) -> void:
@@ -62,9 +67,35 @@ func _build_sprites() -> void:
 		_big.queue_free()
 		_big = null
 	_big = _make_sprite(_sheet_for("hunfolk"))
-	_big.position = Vector2(432, 232)
+	_place_big()
 	_big.scale *= 2.0  # preview at 2x the field size (integer, nearest)
 	_big_mat = _big.material as ShaderMaterial
+
+
+## The 2x preview: bottom-right of the detail card in landscape; right of the list in portrait.
+func _place_big() -> void:
+	if _big == null:
+		return
+	if Layout.is_portrait():
+		var last := _row_rect(maxi(0, _rows() - 1))
+		_big.position = Vector2(Layout.size().x - 40, minf(last.end.y, 44 + 5 * 30) - 2)
+	else:
+		_big.position = Vector2(432, 232)
+
+
+func _detail_rect() -> Rect2:
+	if Layout.is_portrait():
+		var vs := Layout.size()
+		var top := _row_rect(_rows() - 1).end.y + 8
+		return Rect2(8, top, vs.x - 16, vs.y - top - 42)
+	return Rect2(176, 44, 288, 196)
+
+
+func _note(t: String, dp: Rect2, col: Color) -> void:
+	if Layout.is_portrait():
+		_wrap(t, Vector2(dp.position.x + 8, dp.end.y - 24), dp.size.x - 16, col, 2)
+	else:
+		_t(t, Vector2(dp.position.x + 8, dp.end.y - 14), col)
 
 
 func _rows() -> int:
@@ -79,6 +110,11 @@ func _rows() -> int:
 
 
 func _row_rect(i: int) -> Rect2:
+	if Layout.is_portrait():
+		var w := Layout.size().x - 24 - 64  # the preview sprite stands to the right
+		if step == "class":
+			return Rect2(20, 46 + i * 16, w - 8, 15)
+		return Rect2(12, 44 + i * 30, w, 27)
 	if step == "race":
 		return Rect2(20, 46 + i * 34, 140, 30)
 	if step == "path" or step == "weapon":
@@ -102,6 +138,7 @@ func _row_class(i: int) -> String:
 
 func _refresh() -> void:
 	sel = clampi(sel, 0, maxi(0, _rows() - 1))
+	_place_big()
 	for i in _sprites.size():
 		_sprites[i].visible = step == "race"
 		SheetLoader.play_dir(_sprites[i], ["walk"] if (i == sel and step == "race") else ["idle"], "s")
@@ -187,7 +224,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_gui_input(event: InputEvent) -> void:
-	var pressed: bool = (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed)
+	var pressed: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT  # touch = emulated mouse
 	if not pressed:
 		return
 	for i in _rows():
@@ -198,7 +235,7 @@ func _on_gui_input(event: InputEvent) -> void:
 				sel = i
 				_refresh()
 			return
-	if Rect2(20, 246, 60, 14).has_point(event.position):
+	if Rect2(12, Layout.size().y - 26, 70, 22).has_point(event.position):
 		_back()
 
 
@@ -228,15 +265,20 @@ func _wrap(t: String, p: Vector2, w: float, col: Color, max_lines := 6) -> float
 
 
 func _draw() -> void:
-	draw_rect(Rect2(0, 0, 480, 270), Color(UITheme.INK, 0.55))
+	var vs := Layout.size()
+	var port := Layout.is_portrait()
+	draw_rect(Rect2(Vector2.ZERO, vs), Color(UITheme.INK, 0.55))
 	var title: String = {"race": "CHOOSE YOUR RACE", "path": "CHOOSE YOUR PATH", "weapon": "CHOOSE A MAIN WEAPON"}.get(step, "BRANCH CLASSES (TESTING)")
-	_t(title, Vector2(roundf((480 - UITheme.text_width(title) * 2) / 2.0), 22), UITheme.GOLD, 2)
+	var ts := 2 if UITheme.text_width(title) * 2 <= vs.x - 16 else 1
+	_t(title, Vector2(roundf((vs.x - UITheme.text_width(title) * ts) / 2.0), 22 if ts == 2 else 28), UITheme.GOLD, ts)
 	var crumbs := "%s  >  %s" % [Game.HERO_NAMES.get(hero, hero), "RACE" if step == "race" else _race.display_name]
 	if step == "weapon":
 		crumbs += "  >  " + RaceClassDB.path_name(_path)
 	_t(crumbs, Vector2(20, 8), UITheme.MUTED)
 	# detail panel
-	var dp := Rect2(176, 44, 288, 196)
+	var dp := _detail_rect()
+	_dw = dp.size.x - (16 if port else 52)
+	_dw2 = dp.size.x - 22
 	draw_style_box(UITheme.card(UITheme.LANTERN, 0.9), dp)
 	if step == "race":
 		_draw_race_list()
@@ -251,8 +293,13 @@ func _draw() -> void:
 		_draw_class_list()
 		_draw_class_detail(RaceClassDB.cls(_classes[sel]), dp)
 	var help := "W / S  CHOOSE    SPACE  NEXT    K  BACK" if not Game.wants_touch() else "TAP TO CHOOSE, TAP AGAIN FOR NEXT"
-	_t(help, Vector2(roundf((480 - UITheme.text_width(help)) / 2.0), 250), UITheme.MUTED)
-	_t("< BACK", Vector2(20, 250), UITheme.MUTED)
+	if port:
+		_t(help, Vector2(roundf((vs.x - UITheme.text_width(help)) / 2.0), vs.y - 34), UITheme.MUTED)
+		draw_rect(Rect2(12, vs.y - 24, 70, 18), Color(UITheme.INK, 0.6))
+		_t("< BACK", Vector2(20, vs.y - 20), UITheme.MUTED)
+	else:
+		_t(help, Vector2(roundf((480 - UITheme.text_width(help)) / 2.0), 250), UITheme.MUTED)
+		_t("< BACK", Vector2(20, 250), UITheme.MUTED)
 
 
 func _draw_race_list() -> void:
@@ -276,10 +323,10 @@ func _draw_race_detail(rd: RaceData, dp: Rect2) -> void:
 	var y := dp.position.y + 8
 	_t(rd.display_name, Vector2(x, y), UITheme.GOLD, 2)
 	y += 22
-	y = _wrap(rd.one_line, Vector2(x, y), 236, UITheme.PAPER, 2) + 4
+	y = _wrap(rd.one_line, Vector2(x, y), _dw, UITheme.PAPER, 2) + 4
 	_t("POPPLES: " + rd.popple_headline.get_slice(":", 0), Vector2(x, y), Color("bfe6ff"))
 	y += 11
-	y = _wrap(rd.popple_short, Vector2(x, y), 236, UITheme.PAPER, 2) + 4
+	y = _wrap(rd.popple_short, Vector2(x, y), _dw, UITheme.PAPER, 2) + 4
 	_t("LEAN: " + rd.stat_summary, Vector2(x, y), UITheme.MUTED)
 	y += 11
 	var names: PackedStringArray = []
@@ -288,17 +335,17 @@ func _draw_race_detail(rd: RaceData, dp: Rect2) -> void:
 	else:
 		for id in ClassRules.valid_classes(rd):
 			names.append(RaceClassDB.class_name_of(id) + (" (S)" if rd.affinity(id) == "strong" else ""))
-	y = _wrap("CLASSES: " + ", ".join(names), Vector2(x, y), 236, UITheme.PAPER, 3) + 4
+	y = _wrap("CLASSES: " + ", ".join(names), Vector2(x, y), _dw, UITheme.PAPER, 3) + 4
 	var fast: PackedStringArray = []
 	if rd.resonance_first_contract:
 		fast.append("FIRST CONTRACT'S ELEMENT")
 	for e in rd.resonance_fast:
 		fast.append(Elements.name_of(e))
-	_wrap("RESONATES FAST: " + ", ".join(fast), Vector2(x, y), 236, UITheme.MUTED, 2)
+	_wrap("RESONATES FAST: " + ", ".join(fast), Vector2(x, y), _dw, UITheme.MUTED, 2)
 	if rd.flexible:
-		_t("STORY HEROES: ANY CLASS, LOWER BASE OUTPUT", Vector2(x, dp.end.y - 14), UITheme.LANTERN)
+		_note("STORY HEROES: ANY CLASS, LOWER BASE OUTPUT", dp, UITheme.LANTERN)
 	elif rd.tint_strength > 0.0:
-		_t("PLACEHOLDER LOOK: RECOLOURED HERO", Vector2(x, dp.end.y - 14), UITheme.MUTED)
+		_note("PLACEHOLDER LOOK: RECOLOURED HERO", dp, UITheme.MUTED)
 
 
 func _draw_class_list() -> void:
@@ -318,6 +365,11 @@ func _draw_class_list() -> void:
 		if cd.tier == "advanced":
 			_t("ADV", r.position + Vector2(r.size.x - 34, 1), Color(UITheme.MUTED, 0.8))
 	var ly := 44 + _classes.size() * 12 + 6
+	if Layout.is_portrait():
+		ly = 8
+		_pip(Vector2(Layout.size().x - 80, ly + 4))
+		_t("STRONG", Vector2(Layout.size().x - 72, ly), UITheme.LANTERN)
+		return
 	_pip(Vector2(24, ly + 4))
 	_t("STRONG AFFINITY", Vector2(32, ly), UITheme.LANTERN)
 
@@ -351,14 +403,14 @@ func _draw_branch_detail(dp: Rect2) -> void:
 	var y := dp.position.y + 8
 	_t("Branch classes", Vector2(x, y), UITheme.GOLD, 2)
 	y += 22
-	y = _wrap("Every class from v0.3 now sits under one of the three paths as a branch you will grow into, plus the new Blade Master and Lumen Lancer. Branch unlocks are not built yet, so they are open here for testing.", Vector2(x, y), 266, UITheme.PAPER, 5) + 6
+	y = _wrap("Every class from v0.3 now sits under one of the three paths as a branch you will grow into, plus the new Blade Master and Lumen Lancer. Branch unlocks are not built yet, so they are open here for testing.", Vector2(x, y), _dw2, UITheme.PAPER, 5) + 6
 	for p in RaceClassDB.PATH_ORDER:
 		var names: PackedStringArray = []
 		for id in RaceClassDB.classes_in_path(p):
 			var cd := RaceClassDB.cls(id)
 			if cd.tier != "path":
 				names.append(cd.display_name)
-		y = _wrap(RaceClassDB.path_name(p).to_upper() + ": " + ", ".join(names), Vector2(x, y), 266, UITheme.MUTED, 3) + 4
+		y = _wrap(RaceClassDB.path_name(p).to_upper() + ": " + ", ".join(names), Vector2(x, y), _dw2, UITheme.MUTED, 3) + 4
 
 
 ## A small lantern diamond: the strong-affinity mark.
@@ -381,7 +433,7 @@ func _draw_class_detail(cd: ClassData, dp: Rect2) -> void:
 	if aff == "flex":
 		_t("CATCHES UP WITH GEAR RESONANCE + POPPLE BOND", Vector2(x, y), UITheme.MUTED)
 		y += 11
-	y = _wrap(cd.field_text, Vector2(x, y + 2), 236, UITheme.PAPER, 3) + 4
+	y = _wrap(cd.field_text, Vector2(x, y + 2), _dw, UITheme.PAPER, 3) + 4
 	var keys := ["Q", "E", "F"]
 	for i in cd.skill_ids.size():
 		var sd := SkillDB.get_skill(cd.skill_ids[i])
@@ -394,6 +446,6 @@ func _draw_class_detail(cd: ClassData, dp: Rect2) -> void:
 	y += 2
 	_t("GEAR: " + cd.starter_set_name, Vector2(x, y), Color("bfe6ff"))
 	y += 11
-	_wrap("POPPLES: " + cd.popples_fight, Vector2(x, y), 236, UITheme.MUTED, 3)
+	_wrap("POPPLES: " + cd.popples_fight, Vector2(x, y), _dw, UITheme.MUTED, 3)
 	if cd.tier == "advanced" or cd.tier == "branch":
-		_t("%s BRANCH: UNLOCKS NOT BUILT YET, OPEN FOR TESTING" % RaceClassDB.path_name(cd.path).to_upper(), Vector2(x, dp.end.y - 14), UITheme.MUTED)
+		_note("%s BRANCH: UNLOCKS NOT BUILT YET, OPEN FOR TESTING" % RaceClassDB.path_name(cd.path).to_upper(), dp, UITheme.MUTED)

@@ -31,6 +31,9 @@ var _cards: Array[PanelContainer] = []
 var _sprites: Array[AnimatedSprite2D] = []
 var _pick_root: Control
 var _band: Control
+var _pick_h: Label
+var _pick_help: Label
+var _pick_note: Label
 
 
 func _ready() -> void:
@@ -65,19 +68,23 @@ func _ready() -> void:
 	bars.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bars.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bars.draw.connect(func() -> void:
-		bars.draw_rect(Rect2(0, 0, 480, 24), UITheme.INK)
-		bars.draw_rect(Rect2(0, 246, 480, 24), UITheme.INK))
+		var vs := bars.size
+		bars.draw_rect(Rect2(0, 0, vs.x, 24), UITheme.INK)
+		bars.draw_rect(Rect2(0, vs.y - 24, vs.x, 24), UITheme.INK))
 	root.add_child(bars)
 	var band := Control.new()
 	_band = band
 	band.set_anchors_preset(Control.PRESET_FULL_RECT)
 	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	band.draw.connect(func() -> void:
+		var vs := band.size
+		var bh := 42.0 if vs.x > vs.y else 66.0  # portrait: the text wraps to more lines
+		var top := roundf(vs.y / 2.0 - bh / 2.0)
 		for i in 8:
 			var a := 0.5 * (1.0 - i / 8.0)
-			band.draw_rect(Rect2(0, 104 - i * 3, 480, 3), Color(UITheme.INK, a))
-			band.draw_rect(Rect2(0, 146 + i * 3, 480, 3), Color(UITheme.INK, a))
-		band.draw_rect(Rect2(0, 104, 480, 42), Color(UITheme.INK, 0.55)))
+			band.draw_rect(Rect2(0, top - i * 3, vs.x, 3), Color(UITheme.INK, a))
+			band.draw_rect(Rect2(0, top + bh + i * 3, vs.x, 3), Color(UITheme.INK, a))
+		band.draw_rect(Rect2(0, top, vs.x, bh), Color(UITheme.INK, 0.55)))
 	root.add_child(band)
 	_text = UITheme.label("", UITheme.PAPER)
 	_text.position = Vector2(60, 112)
@@ -104,6 +111,29 @@ func _ready() -> void:
 		_phase = "pick"
 		_pick_root.visible = true
 		_tag.visible = true)
+	_layout()
+	Layout.changed.connect(func(_m: String) -> void: _layout())
+
+
+## v0.5: text band, skip hint and the hero pick centred on the visible rect (480x270, or 270 wide in portrait).
+func _layout() -> void:
+	var vs := Layout.size()
+	var port := Layout.is_portrait()
+	var tw := minf(360.0, vs.x - 30.0)
+	_text.size = Vector2(tw, 60 if port else 40)
+	_text.position = Vector2(roundf((vs.x - tw) / 2.0), roundf(vs.y / 2.0) - (25 if port else 13))
+	_skip.position = Vector2(vs.x - 6 - UITheme.text_width(_skip.text), vs.y - 16)
+	_pick_h.text = "WHO STEPS OFF\nTHE FERRY?" if port else "WHO STEPS OFF THE FERRY?"
+	_pick_h.size = Vector2(vs.x, 40 if port else 20)
+	_pick_h.position.y = vs.y * (0.2 if port else 0.15)
+	for i in _cards.size():
+		_cards[i].position = Vector2(roundf(vs.x / 2.0 - 90 + i * 100), roundf(vs.y * (0.3 if port else 0.27)))
+	var below := _cards[0].position.y + 126
+	_pick_help.size = Vector2(vs.x, 10)
+	_pick_help.position.y = below
+	_pick_note.size = Vector2(vs.x, 10)
+	_pick_note.position.y = below + 14
+	_band.queue_redraw()
 
 
 func _process(delta: float) -> void:
@@ -168,7 +198,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _build_pick() -> void:
-	var h := UITheme.label("WHO STEPS OFF THE FERRY?", UITheme.GOLD, 2)
+	var h := UITheme.label("WHO STEPS OFF\nTHE FERRY?" if Layout.is_portrait() else "WHO STEPS OFF THE FERRY?", UITheme.GOLD, 2)
+	_pick_h = h
 	h.position = Vector2(0, 40)
 	h.size = Vector2(480, 20)
 	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -197,11 +228,13 @@ func _build_pick() -> void:
 		cl.position = Vector2(roundf((72 - UITheme.text_width(cl.text)) / 2.0), 86)
 		holder.add_child(cl)
 	var help := UITheme.label("A / D CHOOSE   SPACE BEGIN" if not Game.wants_touch() else "TAP A HERO, TAP AGAIN TO BEGIN", UITheme.MUTED)
+	_pick_help = help
 	help.position = Vector2(0, 200)
 	help.size = Vector2(480, 10)
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_pick_root.add_child(help)
 	var note := UITheme.label("NAMES ARE PLACEHOLDERS", Color(UITheme.MUTED, 0.6))
+	_pick_note = note
 	note.position = Vector2(0, 214)
 	note.size = Vector2(480, 10)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -210,7 +243,7 @@ func _build_pick() -> void:
 
 
 func _on_card_input(ev: InputEvent, i: int) -> void:
-	if (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventScreenTouch and ev.pressed):
+	if ev is InputEventMouseButton and ev.pressed:  # touch arrives as emulated mouse; reading both double-tapped
 		if _choice == i:
 			_start()
 		_choice = i
