@@ -1,18 +1,30 @@
 extends Node2D
-## Grid tactics battle: hero + 2 Popples vs a trainer + 1 Popple, on the cloud-shrine floor.
-## Turn order by SPD (BattleRules), Move / Attack / Skill / End per unit, formulas from scripts/core.
-## Controls: arrows/WASD or d-pad move the cursor, Enter/Space/A confirm, Esc/X/B cancel; mouse and touch work too.
+## Grid tactics battle (Tide Dojo): the hero + the Popples picked at the entrance (up to 6) vs trainer Kaito and a
+## roster that scales with your party. Turn order by SPD (BattleRules), formulas from scripts/core.
+##
+## v0.2 presentation, fewer inputs (Jerome: "too many clicks before anything is cast"):
+##  * the move range shows by itself at turn start: click / Enter a blue cell to move (no Move button)
+##  * the side panel holds a portrait card (HP / SP) and a vertical action strip: Attack, the hero's 3 skills (or the
+##    Popple's skill), Item, Wait, on keys 1-6. Picking an action lights the valid targets at once; clicking a target
+##    executes it. Two inputs per action.
+##  * hover / cursor over a target: damage %, hit %, flank bonus
+##  * camera nudge to the acting unit, slide-in turn banner, element-coloured damage pops, hit-stop, victory card
+## Keys: 1-6 actions, arrows / WASD cursor, Enter / Space / J confirm, Esc / K / right-click back.
+## Dev: F2 (or Tab) toggles auto-battle; ?auto=1 starts with it on.
 
 const COLS := 8
 const ROWS := 4
 const CELL := Vector2(40, 17)
-const ORIGIN := Vector2(80, 196)  ## top-left of the grid on the 480x270 backdrop floor
-## HOOK: override the trainer sheet per encounter (default: Game.SHEETS["trainer"], the Phaser lane's 58 px Kaito).
-const TRAINER_SHEET: Array = []
+const ORIGIN := Vector2(64, 196)  ## top-left of the grid on the 480x270 backdrop floor
+const PANEL_X := 392
+const PLAYER_CELLS := [Vector2i(1, 0), Vector2i(0, 1), Vector2i(0, 3), Vector2i(2, 1), Vector2i(2, 3), Vector2i(0, 2)]  ## spaced so everyone can step
+const HERO_CELL := Vector2i(1, 2)
+const ENEMY_CELLS := [Vector2i(5, 3), Vector2i(6, 0), Vector2i(6, 2), Vector2i(7, 1), Vector2i(7, 3)]
+const RIVALS := [&"kindlit", &"ripplet", &"dipdot", &"koiloo", &"gillbub"]
 const TRAINER_LEVEL := 6
-const RIVAL_LEVEL := 5
+const PETAL_REWARD := 10
 
-enum Mode { BUSY, MENU, PICK_MOVE, PICK_TARGET, DONE }
+enum Mode { BUSY, IDLE, TARGET, DONE }
 
 var units: Array[BattleUnit] = []
 var order: Array = []
@@ -20,84 +32,134 @@ var turn_index := -1
 var current: BattleUnit
 var mode := Mode.BUSY
 var cursor := Vector2i.ZERO
-var highlight: Array[Vector2i] = []
-var highlight_color := Color(0.4, 0.7, 1.0, 0.35)
-var pending_move: MoveData
+var move_cells: Array[Vector2i] = []
+var target_cells: Array[Vector2i] = []
+var target_color := Color(1.0, 0.45, 0.4, 0.35)
+var actions: Array = []  ## current unit's action strip
+var pending: Dictionary = {}  ## the chosen action
+var hover_cell := Vector2i(-1, -1)
 var round_no := 0
 var rng := RandomNumberGenerator.new()
-## Dev / test: ?auto=1 (web) or toggling with the Tab key lets the AI play the player's units too.
 var auto_play := false
+var won := false
+var _ko_xp := 0
 
+var _cam: Camera2D
 var _grid: Node2D
 var _units_root: Node2D
 var _ui: CanvasLayer
-var _menu: VBoxContainer
-var _buttons: Dictionary = {}
-var _turn_bar: HBoxContainer
-var _info: Label
-var _banner: Label
+var _uiroot: Control
+var _panel: Control
+var _turn_bar: Control
+var _banner: Control
+var _banner_label: Label
 var _log: Label
+var _tip: Control
+var _tip_text := ""
+var _card: Control
+var _card_wait := false
+var _strip_hover := -1
+var _portraits: Dictionary = {}
 
 
 func _ready() -> void:
-	rng.seed = 2026
+	rng.randomize()
 	auto_play = Game.url_param("auto") == "1"
-	var bg := Sprite2D.new()
-	bg.texture = load("res://assets/backdrops/cloud-shrine-480.png")
-	bg.centered = false
-	add_child(bg)
+	Game.current_scene = Game.BATTLE_SCENE
+	_build_backdrop()
 	_grid = Node2D.new()
 	_grid.draw.connect(_draw_grid)
 	add_child(_grid)
 	_units_root = Node2D.new()
 	_units_root.y_sort_enabled = true
 	add_child(_units_root)
+	_cam = Camera2D.new()
+	_cam.position = Vector2(240, 135)
+	_cam.position_smoothing_enabled = true
+	_cam.position_smoothing_speed = 5.0
+	add_child(_cam)
+	_cam.make_current()
 	_build_ui()
 	_spawn_units()
-	await get_tree().create_timer(0.5).timeout
-	_say("Dojo trial! Defeat the trainer's team.")
+	_refresh_turn_bar()
+	await get_tree().create_timer(0.4).timeout
+	_say("Tide Dojo trial! Defeat Kaito's team.")
 	_next_turn()
+
+
+## The backdrop plus mirrored copies around it, so the camera nudge never shows an edge.
+func _build_backdrop() -> void:
+	var tex: Texture2D = load("res://assets/backdrops/cloud-shrine-480.png")
+	for oy in [-1, 0, 1]:
+		for ox in [-1, 0, 1]:
+			var s := Sprite2D.new()
+			s.texture = tex
+			s.centered = false
+			s.position = Vector2(ox * 480, oy * 270)
+			s.flip_h = ox != 0
+			s.flip_v = oy != 0
+			add_child(s)
 
 
 # ---------- setup ----------
 
 func _spawn_units() -> void:
 	var cls := Game.hero_class
-	var hero := _add_unit(Game.hero.capitalize(), 0, Game.SHEETS[Game.hero], Game.hero_stats(), Game.hero_level,
-		[HeroClass.CLASSES[cls]["element"]], HeroClass.move(cls, "attack"), HeroClass.move(cls, "skill"), Vector2i(1, 1), Game.HERO_HEIGHT)
+	var hero := _add_unit(Game.hero_name(), 0, Game.SHEETS[Game.hero], Game.hero_stats(), Game.hero_level,
+		[HeroClass.CLASSES[cls]["element"]], HeroClass.move(cls, "attack"), null, HERO_CELL, Game.HERO_HEIGHT)
 	hero.is_hero = true
 	hero.base_spd = HeroClass.base_stats(cls).spd
-	var cells := [Vector2i(1, 2), Vector2i(0, 1)]
-	var i := 0
-	for p in Game.party.team:
-		if i >= 2:
-			break
-		_add_popple_unit(p, 0, cells[i], Color.WHITE)
-		i += 1
-	# enemy: trainer Kaito (Phaser lane sheet + stats) + 1 Popple (Kindlit, popples-25 #6)
-	var trainer := _add_unit("Trainer Kaito", 1, TRAINER_SHEET if not TRAINER_SHEET.is_empty() else Game.SHEETS["trainer"],
-		HeroClass.base_stats("monk").at_level(TRAINER_LEVEL), TRAINER_LEVEL, [Elements.Type.NEUTRAL],
-		HeroClass.move("monk", "attack"), HeroClass.move("monk", "skill"), Vector2i(6, 1), Game.HERO_HEIGHT)
-	trainer.is_hero = true
+	for i in 3:
+		var sd := Game.skill(i)
+		if sd:
+			hero.skills.append(sd)
+	var picked := _picked_popples()
+	for i in picked.size():
+		_add_popple_unit(picked[i], 0, PLAYER_CELLS[i])
+	# Kaito + a roster that scales with how many Popples you bring (SYSTEMS.md 2: 4+ vs a pair was too easy)
+	var trainer := _add_unit("Kaito", 1, Game.SHEETS["trainer"], HeroClass.base_stats("monk").at_level(TRAINER_LEVEL), TRAINER_LEVEL,
+		[Elements.Type.NEUTRAL], HeroClass.move("monk", "attack"), HeroClass.move("monk", "skill"), Vector2i(5, 1), Game.HERO_HEIGHT)
+	trainer.is_trainer = true
 	trainer.base_spd = HeroClass.base_stats("monk").spd
-	var rival_id: StringName = &"kindlit" if Game.db.has(&"kindlit") else &"foxkit"
-	if Game.db.has(rival_id):
-		var rp := Popple.create(Game.db.get_species(rival_id), RIVAL_LEVEL)
-		rp.nickname = "Kaito's " + rp.species.display_name
-		_add_popple_unit(rp, 1, Vector2i(6, 2), Color.WHITE)
+	var avg := 0.0
+	for p in picked:
+		avg += p.level
+	avg = avg / maxf(1.0, picked.size())
+	var n := BattleRules.rival_count(picked.size())
+	for i in n:
+		var id: StringName = RIVALS[i % RIVALS.size()]
+		if not Game.db.has(id):
+			id = &"foxkit"
+		var rp := Popple.create(Game.db.get_species(id), maxi(5, int(round(avg))))
+		_add_popple_unit(rp, 1, ENEMY_CELLS[i])
 
 
-func _add_popple_unit(p: Popple, team: int, c: Vector2i, tint: Color) -> BattleUnit:
+func _picked_popples() -> Array[Popple]:
+	var out: Array[Popple] = []
+	for uid in Game.battle_pick:
+		var p := Game.party.get_uid(uid)
+		if p and not out.has(p):
+			out.append(p)
+	if out.is_empty():
+		for p in Game.party.members:
+			out.append(p)
+	for p in out:
+		p.hp = maxi(1, p.hp)
+	return out.slice(0, 6)
+
+
+func _add_popple_unit(p: Popple, team: int, c: Vector2i) -> BattleUnit:
 	var sheet := p.species.sprite_sheet
+	var tint := Color.WHITE
 	if sheet == "":
 		sheet = "res://assets/sprites/v4/foxkit.png"  # TODO(art)
 		tint = Color(0.7, 0.85, 1.0)
 	var basic: MoveData = p.species.basic_move if p.species.basic_move != null else p.species.combat_skill
-	var u := _add_unit(p.display_name(), team, sheet, p.stats(), p.level, Array(p.species.elements),
-		basic, p.species.combat_skill, c, p.species.height_px, tint)
+	var u := _add_unit(p.display_name() if team == 0 else "Kaito's " + p.display_name(), team, sheet, p.stats(), p.level,
+		Array(p.species.elements), basic, p.species.combat_skill, c, p.species.height_px, tint)
 	u.popple = p
 	u.base_spd = p.species.base_stats.spd
-	u.hp = mini(u.max_hp, p.hp) if team == 0 else u.max_hp
+	u.hp = clampi(p.hp, 1, u.max_hp) if team == 0 else u.max_hp
 	return u
 
 
@@ -114,65 +176,220 @@ func _add_unit(n: String, team: int, sheet: Variant, st: Stats, lvl: int, types:
 	return u
 
 
+# ---------- UI ----------
+
 func _build_ui() -> void:
 	_ui = CanvasLayer.new()
 	_ui.layer = 10
 	add_child(_ui)
-	var root := Control.new()
-	root.theme = UITheme.get_theme()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ui.add_child(root)
-	var bar_panel := PanelContainer.new()
-	bar_panel.position = Vector2(6, 5)
-	root.add_child(bar_panel)
-	_turn_bar = HBoxContainer.new()
-	_turn_bar.add_theme_constant_override("separation", 2)
-	bar_panel.add_child(_turn_bar)
-	_info = Label.new()
-	_info.position = Vector2(6, 40)
-	_info.size = Vector2(200, 30)
-	_info.add_theme_font_size_override("font_size", 7)
-	root.add_child(_info)
-	var menu_panel := PanelContainer.new()
-	menu_panel.position = Vector2(404, 60)
-	menu_panel.name = "MenuPanel"
-	root.add_child(menu_panel)
-	_menu = VBoxContainer.new()
-	_menu.add_theme_constant_override("separation", 2)
-	menu_panel.add_child(_menu)
-	for key in ["Move", "Attack", "Skill", "End"]:
-		var b := Button.new()
-		b.text = key
-		b.custom_minimum_size = Vector2(62, 14)
-		b.add_theme_font_size_override("font_size", 8)
-		b.pressed.connect(_on_menu.bind(key))
-		_menu.add_child(b)
-		_buttons[key] = b
-	menu_panel.visible = false
-	_banner = Label.new()
-	_banner.position = Vector2(0, 110)
-	_banner.size = Vector2(480, 30)
-	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_banner.add_theme_font_size_override("font_size", 20)
-	_banner.add_theme_color_override("font_color", Color("ffe9b0"))
-	_banner.add_theme_constant_override("outline_size", 6)
-	_banner.visible = false
-	root.add_child(_banner)
-	_log = Label.new()
-	_log.position = Vector2(0, 176)
-	_log.size = Vector2(480, 12)
-	_log.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_log.add_theme_font_size_override("font_size", 7)
-	root.add_child(_log)
-	var help := Label.new()
-	help.text = "ARROWS move cursor   ENTER confirm   ESC back"
-	help.add_theme_font_size_override("font_size", 6)
-	help.position = Vector2(0, 6)
-	help.size = Vector2(474, 10)
-	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	help.modulate = Color(1, 1, 1, 0.7)
-	root.add_child(help)
+	_uiroot = Control.new()
+	_uiroot.theme = UITheme.get_theme()
+	_uiroot.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_uiroot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui.add_child(_uiroot)
+	_turn_bar = Control.new()
+	_turn_bar.position = Vector2(4, 4)
+	_turn_bar.size = Vector2(380, 30)
+	_turn_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_turn_bar.draw.connect(_draw_turn_bar)
+	_uiroot.add_child(_turn_bar)
+	_panel = Control.new()
+	_panel.position = Vector2(PANEL_X, 4)
+	_panel.size = Vector2(84, 200)
+	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_panel.draw.connect(_draw_panel)
+	_panel.gui_input.connect(_on_panel_input)
+	_uiroot.add_child(_panel)
+	_banner = Control.new()
+	_banner.position = Vector2(-480, 96)
+	_banner.size = Vector2(PANEL_X - 4, 26)
+	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_banner.draw.connect(func() -> void:
+		var col := UITheme.ALLY if current == null or current.team == 0 else UITheme.FOE
+		var bw := float(PANEL_X - 4)
+		_banner.draw_rect(Rect2(0, 2, bw, 22), Color(UITheme.INK, 0.86))
+		_banner.draw_rect(Rect2(0, 2, bw, 1), col)
+		_banner.draw_rect(Rect2(0, 23, bw, 1), col))
+	_uiroot.add_child(_banner)
+	_banner_label = UITheme.label("", UITheme.GOLD, 2)
+	_banner_label.size = Vector2(PANEL_X - 4, 20)
+	_banner_label.position = Vector2(0, 5)
+	_banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner.add_child(_banner_label)
+	var logbg := ColorRect.new()
+	logbg.color = Color(UITheme.INK, 0.72)
+	logbg.position = Vector2(4, 36)
+	logbg.size = Vector2(PANEL_X - 8, 12)
+	logbg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_uiroot.add_child(logbg)
+	_log = UITheme.label("", UITheme.PAPER)
+	_log.position = Vector2(8, 37)
+	_log.size = Vector2(PANEL_X - 16, 10)
+	_uiroot.add_child(_log)
+	_tip = Control.new()
+	_tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tip.draw.connect(_draw_tip)
+	_uiroot.add_child(_tip)
+	var help := UITheme.label("1-6  ACTION\nCLICK TARGET\nBLUE = MOVE\nESC  BACK\nF2   AUTO", UITheme.MUTED)
+	help.position = Vector2(PANEL_X + 2, 196)
+	help.modulate.a = 0.8
+	_uiroot.add_child(help)
+	if Game.wants_touch():
+		help.text = "TAP ACTION\nTHEN TARGET\nBLUE = MOVE"
+
+
+func _portrait(u: BattleUnit) -> Texture2D:
+	if _portraits.has(u.uid):
+		return _portraits[u.uid]
+	var list: Array = u.sheet if u.sheet is Array else [u.sheet]
+	var d := SheetLoader.load_sheets(list)
+	var meta: Dictionary = d["metas"][0]
+	var anim := ""
+	for cand in ["idle_s", "idle-left", "idle", "walk-down"]:
+		if meta["anims"].has(cand):
+			anim = cand
+			break
+	if anim == "":
+		anim = String(meta["anims"].keys()[0])
+	var f: Dictionary = meta["frames"][int(meta["anims"][anim]["frames"][0])]
+	var ax := float(meta["anchor"][0])
+	var ay := float(meta["anchor"][1])
+	var hgt := minf(30.0, u.height_px + 3.0)
+	var top := clampf(ay - u.height_px - 2.0, 0.0, float(meta["cell"][1]) - hgt)
+	var at := AtlasTexture.new()
+	at.atlas = load(list[0])
+	at.region = Rect2(f["x"] + ax - 15.0, f["y"] + top, 30.0, hgt)
+	_portraits[u.uid] = at
+	return at
+
+
+func _draw_turn_bar() -> void:
+	var c := _turn_bar
+	var list := _upcoming(8)
+	var x := 0.0
+	for j in list.size():
+		var u: BattleUnit = list[j]
+		var big := j == 0
+		var w := 30.0 if big else 24.0
+		var h := 28.0 if big else 22.0
+		var col := UITheme.ALLY if u.team == 0 else UITheme.FOE
+		c.draw_rect(Rect2(x, 0, w, h), Color(UITheme.INK, 0.9))
+		c.draw_rect(Rect2(x + 1, 1, w - 2, h - 2), Color("2b2440"))
+		var tex := _portrait(u)
+		var ts := tex.get_size()
+		var src := Rect2(Vector2.ZERO, Vector2(minf(ts.x, w - 2), minf(ts.y, h - 4)))
+		src.position.x = (ts.x - src.size.x) / 2.0
+		c.draw_texture_rect_region(tex, Rect2(Vector2(x + 1, 1), src.size), src, Color.WHITE, false)
+		c.draw_rect(Rect2(x, h - 3, w, 3), col)
+		if big:
+			c.draw_rect(Rect2(x, 0, w, h), UITheme.GOLD, false, 1.0)
+		x += w + 2
+	c.draw_string(UITheme.font(), Vector2(x + 4, 16), "ROUND %d" % maxi(1, round_no), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.MUTED)
+
+
+func _upcoming(n: int) -> Array:
+	var up: Array = []
+	for i in range(maxi(0, turn_index), order.size()):
+		if (order[i] as BattleUnit).hp > 0:
+			up.append(order[i])
+	var nxt := BattleRules.turn_order(units.filter(func(u: BattleUnit) -> bool: return u.hp > 0))
+	while up.size() < n and not nxt.is_empty():
+		for u in nxt:
+			if up.size() >= n:
+				break
+			up.append(u)
+	return up
+
+
+func _panel_unit() -> BattleUnit:
+	if mode != Mode.TARGET and hover_cell != Vector2i(-1, -1):
+		var u := unit_at(hover_cell)
+		if u and u != current:
+			return u
+	return current
+
+
+func _bar(c: CanvasItem, r: Rect2, v: float, mx: float, col: Color) -> void:
+	c.draw_rect(r, UITheme.INK)
+	c.draw_rect(r.grow(-1), Color("2b2440"))
+	var fill := Rect2(r.position + Vector2(1, 1), Vector2((r.size.x - 2) * clampf(v / maxf(1.0, mx), 0.0, 1.0), r.size.y - 2))
+	c.draw_rect(fill, col)
+	c.draw_rect(Rect2(fill.position, Vector2(fill.size.x, 1)), col.lightened(0.4))
+
+
+func _strip_rect(i: int) -> Rect2:
+	return Rect2(0, 64 + i * 19, 84, 17)
+
+
+func _draw_panel() -> void:
+	var c := _panel
+	var u := _panel_unit()
+	if u == null:
+		return
+	var f := UITheme.font()
+	var col := UITheme.ALLY if u.team == 0 else UITheme.FOE
+	# portrait card
+	c.draw_style_box(UITheme.card(col, 0.94), Rect2(0, 0, 84, 60))
+	c.draw_rect(Rect2(4, 6, 32, 32), Color("2b2440"))
+	var tex := _portrait(u)
+	var ts := tex.get_size()
+	c.draw_texture(tex, Vector2(4 + (32 - ts.x) / 2.0, 6 + (32 - ts.y)), Color.WHITE)
+	c.draw_rect(Rect2(4, 6, 32, 32), Color(col, 0.6), false, 1.0)
+	var nm := u.display_name.to_upper()
+	if UITheme.text_width(nm) > 44:
+		nm = nm.split(" ")[-1] if nm.contains(" ") else nm.substr(0, 7)
+	c.draw_string(f, Vector2(39, 14), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)
+	c.draw_string(f, Vector2(39, 25), "LV %d" % u.level, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER)
+	var el := Elements.name_of(int(u.types[0])) if not u.types.is_empty() else ""
+	c.draw_string(f, Vector2(39, 36), el.substr(0, 7).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Elements.COLORS.get(int(u.types[0]) if not u.types.is_empty() else 0, UITheme.MUTED))
+	c.draw_string(f, Vector2(4, 48), "HP", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.MUTED)
+	_bar(c, Rect2(18, 42, 62, 6), u.hp, u.max_hp, UITheme.HP)
+	c.draw_string(f, Vector2(4, 58), "SP", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.MUTED)
+	_bar(c, Rect2(18, 52, 62, 5), u.sp, BattleUnit.SP_MAX, UITheme.SP)
+	# action strip (only for the active player unit)
+	if u != current or current.team != 0 or auto_play or mode == Mode.DONE:
+		return
+	for i in actions.size():
+		var a: Dictionary = actions[i]
+		var r := _strip_rect(i)
+		var ok: bool = a["ok"]
+		var on: bool = not pending.is_empty() and pending["id"] == a["id"]
+		var hov := i == _strip_hover
+		var bg := Color(UITheme.INK, 0.9)
+		if on:
+			bg = Color("3a3270")
+		elif hov and ok:
+			bg = Color("2b2a55")
+		c.draw_rect(r, bg)
+		c.draw_rect(Rect2(r.position, Vector2(2, r.size.y)), a["color"] if ok else Color(UITheme.MUTED, 0.4))
+		if on:
+			c.draw_rect(r, UITheme.GOLD, false, 1.0)
+		# key hint
+		c.draw_rect(Rect2(r.position + Vector2(4, 3), Vector2(10, 11)), Color("1a1220"))
+		c.draw_rect(Rect2(r.position + Vector2(4, 3), Vector2(10, 11)), Color(UITheme.EDGE, 0.9), false, 1.0)
+		c.draw_string(f, r.position + Vector2(7, 12), a["key"], HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD if ok else UITheme.MUTED)
+		SkillIcon.draw(c, a["icon"], r.position + Vector2(22, 8.5), 6.0, a["color"] if ok else Color(a["color"], 0.35))
+		var label: String = a["name"].to_upper()
+		if UITheme.text_width(label) > 38:
+			label = label.split(" ")[0].substr(0, 7)
+		c.draw_string(f, r.position + Vector2(30, 12), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER if ok else UITheme.MUTED)
+		var note: String = a.get("note", "")
+		if note != "":
+			c.draw_string(f, r.position + Vector2(84 - 3 - UITheme.text_width(note), 12), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.SP if ok else UITheme.MUTED)
+
+
+func _draw_tip() -> void:
+	if _tip_text == "":
+		return
+	var lines := _tip_text.split("\n")
+	var w := 0
+	for l in lines:
+		w = maxi(w, UITheme.text_width(l))
+	var size := Vector2(w + 8, lines.size() * 10 + 4)
+	_tip.draw_rect(Rect2(Vector2.ZERO, size), Color(UITheme.INK, 0.94))
+	_tip.draw_rect(Rect2(Vector2.ZERO, Vector2(size.x, 1)), UITheme.FOE)
+	for i in lines.size():
+		_tip.draw_string(UITheme.font(), Vector2(4, 10 + i * 10), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER if i > 0 else UITheme.GOLD)
 
 
 # ---------- geometry ----------
@@ -188,6 +405,11 @@ func cell_rect(c: Vector2i) -> Rect2:
 func pos_to_cell(p: Vector2) -> Vector2i:
 	var local := p - ORIGIN
 	return Vector2i(int(floor(local.x / CELL.x)), int(floor(local.y / CELL.y)))
+
+
+## Screen (UI) position to a world position, through the nudged camera.
+func screen_to_world(p: Vector2) -> Vector2:
+	return get_viewport().get_canvas_transform().affine_inverse() * p
 
 
 func in_grid(c: Vector2i) -> bool:
@@ -213,18 +435,32 @@ func _draw_grid() -> void:
 	for y in ROWS:
 		for x in COLS:
 			var r := cell_rect(Vector2i(x, y))
-			_grid.draw_rect(r, Color(1, 1, 1, 0.05))
-			_grid.draw_rect(r, Color(1, 1, 1, 0.16), false, 1.0)
-	for c in highlight:
+			_grid.draw_rect(r, Color(0.16, 0.14, 0.4, 0.10 if (x + y) % 2 else 0.05))
+			_grid.draw_rect(r, Color(0.22, 0.2, 0.48, 0.35), false, 1.0)
+	var t := Time.get_ticks_msec() / 1000.0
+	var pulse := 0.8 + 0.2 * sin(t * 5.0)
+	for c in move_cells:
 		var r := cell_rect(c).grow(-1)
-		_grid.draw_rect(r, highlight_color)
+		_grid.draw_rect(r, Color(0.2, 0.5, 1.0, 0.42 * pulse))
+		_grid.draw_rect(r, Color(0.1, 0.3, 0.85, 0.9), false, 1.0)
+	for c in target_cells:
+		var r := cell_rect(c).grow(-1)
+		var has := unit_at(c) != null
+		_grid.draw_rect(r, Color(target_color, (0.55 if has else 0.25) * pulse))
+		_grid.draw_rect(r, Color(target_color.darkened(0.3), 0.95 if has else 0.5), false, 1.0)
 	if current != null and current.hp > 0:
 		var cr := cell_rect(current.cell).grow(-1)
-		_grid.draw_rect(cr, Color(1.0, 0.85, 0.45, 0.25))
-	if mode == Mode.PICK_MOVE or mode == Mode.PICK_TARGET:
+		_grid.draw_rect(cr, Color(1.0, 0.85, 0.45, 0.22))
+		_grid.draw_rect(cr, Color(1.0, 0.85, 0.45, 0.8), false, 1.0)
+	if mode == Mode.IDLE or mode == Mode.TARGET:
 		var k := cell_rect(cursor)
 		_grid.draw_rect(k, Color("ffe9b0"), false, 1.0)
-		_grid.draw_rect(k.grow(1), Color("1a1220"), false, 1.0)
+		_grid.draw_rect(k.grow(1), Color("1a1220", 0.8), false, 1.0)
+
+
+func _process(_d: float) -> void:
+	if not move_cells.is_empty() or not target_cells.is_empty():
+		_grid.queue_redraw()
 
 
 # ---------- turn flow ----------
@@ -249,144 +485,234 @@ func _next_turn() -> void:
 	if current.hp <= 0:
 		_next_turn()
 		return
-	current.moved = false
+	current.moved = current.rooted > 0
+	if current.rooted > 0:
+		current.rooted -= 1
 	current.acted = false
-	current.skill_cd = maxi(0, current.skill_cd - 1)
+	current.guard = false
+	current.buff_turns = maxi(0, current.buff_turns - 1)
+	current.sp = mini(BattleUnit.SP_MAX, current.sp + BattleUnit.SP_REGEN)
+	for k in current.cds:
+		current.cds[k] = maxi(0, int(current.cds[k]) - 1)
+	current.refresh_bar()
 	_refresh_turn_bar()
-	_update_info(current)
+	_nudge_camera(current)
+	await _turn_banner(current)
 	if current.team == 0 and not auto_play:
-		_open_menu()
+		_begin_player_turn()
 	else:
 		mode = Mode.BUSY
-		_hide_menu()
-		await get_tree().create_timer(0.45).timeout
+		_clear_marks()
+		await get_tree().create_timer(0.25).timeout
 		await _ai_turn(current)
 		_next_turn()
+
+
+func _turn_banner(u: BattleUnit) -> void:
+	_banner_label.text = ("%s's turn" % u.display_name).to_upper()
+	_banner_label.add_theme_color_override("font_color", UITheme.GOLD if u.team == 0 else Color("ffc8b8"))
+	_banner.queue_redraw()
+	_banner.position.x = -PANEL_X
+	var tw := create_tween()
+	tw.tween_property(_banner, "position:x", 0.0, 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.42)
+	tw.tween_property(_banner, "modulate:a", 0.0, 0.16)
+	tw.tween_callback(func() -> void:
+		_banner.position.x = -PANEL_X
+		_banner.modulate.a = 1.0)
+	await get_tree().create_timer(0.45).timeout
+
+
+func _nudge_camera(u: BattleUnit) -> void:
+	var off := ((u.position + Vector2(0, -u.height_px / 2.0)) - Vector2(240, 135)) * 0.08
+	_cam.position = Vector2(240, 135) + off.clamp(Vector2(-10, -6), Vector2(10, 6)).round()
 
 
 func _check_end() -> bool:
 	if mode == Mode.DONE:
 		return true
-	var won := _alive(1).is_empty()
-	var lost := _alive(0).is_empty()
+	won = _alive(1).is_empty()
+	var lost := _alive(0).is_empty() or _alive(0).filter(func(u: BattleUnit) -> bool: return u.is_hero).is_empty() and _alive(0).filter(func(u: BattleUnit) -> bool: return u.popple != null).is_empty()
 	if not won and not lost:
 		return false
 	mode = Mode.DONE
-	_hide_menu()
-	highlight.clear()
-	_grid.queue_redraw()
-	_banner.text = "VICTORY!" if won else "DEFEATED..."
-	_banner.visible = true
-	if won:
-		for u in units:
-			if u.team == 0 and u.popple != null:
-				var gained := u.popple.add_xp(Stats.xp_for_ko(4, true) * 2)
-				u.popple.add_bond(3)
-				u.popple.hp = u.hp
-				if gained > 0:
-					_say("%s grew to Lv %d!" % [u.popple.display_name(), u.popple.level])
-	_finish.call_deferred(won)
+	_clear_marks()
+	_panel.queue_redraw()
+	_finish.call_deferred()
 	return true
 
 
-func _finish(won: bool) -> void:
-	await get_tree().create_timer(1.8).timeout
+func _finish() -> void:
+	await get_tree().create_timer(0.7).timeout
+	# rewards: KO XP to every Popple that fought and to the hero, + the dojo bonus and petals on a win
+	var xp := _ko_xp if won else int(_ko_xp * 0.5)
+	for u in units:
+		if u.team == 0 and u.popple != null:
+			u.popple.hp = maxi(1, u.hp)
+			Game.award_popple_xp(u.popple, xp)
+			u.popple.add_bond(3)
+	Game.award_hero_xp(xp + (Progression.DOJO_WIN_BONUS if won else 0))
+	if won:
+		Game.bag.petals += PETAL_REWARD
+		if not Game.dojos_beaten.has("tide"):
+			Game.dojos_beaten.append("tide")
+	_show_result_card(xp)
+
+
+func _show_result_card(xp: int) -> void:
+	_log.get_parent().get_child(_log.get_index() - 1).visible = false
+	_log.visible = false
+	_card = PanelContainer.new()
+	_card.add_theme_stylebox_override("panel", UITheme.card(UITheme.GOLD if won else UITheme.FOE, 0.96))
+	_card.position = Vector2(92, 24)
+	_card.custom_minimum_size = Vector2(296, 0)
+	_uiroot.add_child(_card)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 3)
+	_card.add_child(v)
+	var t := UITheme.label("Victory!" if won else "Defeated...", UITheme.GOLD if won else Color("ffc8b8"), 3)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var sub := UITheme.label("Tide Dojo seal earned   +%d petals" % PETAL_REWARD if won else "Kaito bows. Train and try again.", UITheme.PAPER)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(sub)
+	var xl := UITheme.label("+%d XP to the team" % xp, UITheme.XP)
+	xl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(xl)
+	var ups := Game.pending_levelups.duplicate()
+	Game.pending_levelups.clear()
+	if not ups.is_empty():
+		var lu := UITheme.label("Level up!", UITheme.GOLD, 2)
+		lu.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(lu)
+	for e in ups.slice(0, 7):
+		v.add_child(_levelup_row(e))
+	if ups.size() > 7:
+		v.add_child(UITheme.label("+%d more" % (ups.size() - 7), UITheme.MUTED))
+	var any := UITheme.label("Press any key", UITheme.MUTED)
+	any.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(any)
+	_card.modulate.a = 0.0
+	_card.scale = Vector2(1, 1)
+	var tw := create_tween()
+	tw.tween_property(_card, "modulate:a", 1.0, 0.25)
+	await get_tree().create_timer(0.8).timeout
+	_card_wait = true
+	if auto_play:
+		await get_tree().create_timer(2.5).timeout
+		_leave()
+
+
+## One compact line per level up: name, Lv a > b, then the stat gains.
+func _levelup_row(e: Dictionary) -> Control:
+	var row := Control.new()
+	row.custom_minimum_size = Vector2(284, 11)
+	row.draw.connect(func() -> void:
+		var f := UITheme.font()
+		row.draw_rect(Rect2(0, 0, 284, 11), Color(UITheme.GOLD, 0.08))
+		var nm := String(e["name"]).to_upper()
+		if UITheme.text_width(nm) > 58:
+			nm = nm.substr(0, 9)
+		row.draw_string(f, Vector2(3, 9), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER)
+		row.draw_string(f, Vector2(64, 9), "LV %d>%d" % [e["from"], e["to"]], HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)
+		var x := 112.0
+		var gains: Dictionary = e["gains"]
+		for k in ["HP", "POW", "GRD", "SPR", "SPD"]:
+			var t := "%s+%d" % [k, int(gains.get(k, 0))]
+			row.draw_string(f, Vector2(x, 9), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.HP if int(gains.get(k, 0)) > 0 else UITheme.MUTED)
+			x += UITheme.text_width(t) + 5.0)
+	return row
+
+
+func _leave() -> void:
+	if not _card_wait:
+		return
+	_card_wait = false
 	Game.end_battle(won)
 
 
 func _refresh_turn_bar() -> void:
-	for c in _turn_bar.get_children():
-		c.queue_free()
-	var upcoming: Array = []
-	for i in range(turn_index, order.size()):
-		if (order[i] as BattleUnit).hp > 0:
-			upcoming.append(order[i])
-	var nxt := BattleRules.turn_order(units.filter(func(u: BattleUnit) -> bool: return u.hp > 0))
-	for u in nxt:
-		if upcoming.size() >= 6:
-			break
-		upcoming.append(u)
-	for j in upcoming.size():
-		var u: BattleUnit = upcoming[j]
-		var box := PanelContainer.new()
-		var border := UITheme.LANTERN if j == 0 else (UITheme.ALLY if u.team == 0 else UITheme.FOE)
-		box.add_theme_stylebox_override("panel", UITheme.box(Color("1a1220", 0.9), border, 1, 1))
-		var tr := TextureRect.new()
-		tr.texture = _portrait(u)
-		tr.custom_minimum_size = Vector2(22, 20)
-		tr.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-		tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		tr.flip_h = u.team == 1
-		box.add_child(tr)
-		_turn_bar.add_child(box)
-
-
-func _portrait(u: BattleUnit) -> Texture2D:
-	return SheetLoader.portrait(u.sheet, u.height_px)
-
-
-func _update_info(u: BattleUnit) -> void:
-	var el := " / ".join(u.types.map(func(t: int) -> String: return Elements.name_of(t)))
-	_info.text = "%s  Lv%d  [%s]\nHP %d/%d  SPD %d  MOVE %d" % [u.display_name, u.level, el, u.hp, u.max_hp, u.spd, BattleRules.move_range(u.base_spd)]
+	_turn_bar.queue_redraw()
+	_panel.queue_redraw()
 
 
 func _say(t: String) -> void:
-	_log.text = t
+	_log.text = t.to_upper()
 
 
-# ---------- player input ----------
+# ---------- player turn ----------
 
-func _open_menu() -> void:
-	mode = Mode.MENU
-	highlight.clear()
+func _begin_player_turn() -> void:
+	mode = Mode.IDLE
+	pending = {}
+	_build_actions()
+	_show_move_range()
+	cursor = current.cell
+	_say("%s: pick an action (1-%d) or a blue cell to move" % [current.display_name, actions.size()] if not current.moved else "%s: pick an action" % current.display_name)
+	_panel.queue_redraw()
+
+
+func _show_move_range() -> void:
+	target_cells.clear()
+	move_cells.clear()
+	if not current.moved:
+		move_cells = BattleRules.reachable(current.cell, BattleRules.move_range(current.base_spd), Vector2i(COLS, ROWS), occupied(current))
 	_grid.queue_redraw()
-	var panel := _menu.get_parent() as Control
-	panel.visible = true
-	var size := Vector2i(COLS, ROWS)
-	var can_attack := not _targets_in(_range_cells(current, current.attack_move), 1 - current.team).is_empty()
-	var can_skill := not _targets_in(_range_cells(current, current.skill_move), 1 - current.team).is_empty()
-	_buttons["Move"].disabled = current.moved
-	_buttons["Attack"].disabled = current.acted or not can_attack
-	_buttons["Skill"].disabled = current.acted or current.skill_cd > 0 or not can_skill
-	_buttons["Skill"].text = "Skill" if current.skill_cd <= 0 else "Skill (%d)" % current.skill_cd
-	for k in ["Move", "Attack", "Skill", "End"]:
-		if not _buttons[k].disabled:
-			_buttons[k].grab_focus()
-			break
-	_say("%s's turn: %s" % [current.display_name, "Move, Attack, Skill or End"])
 
 
-func _hide_menu() -> void:
-	(_menu.get_parent() as Control).visible = false
-	for b in _buttons.values():
-		(b as Button).release_focus()
+func _clear_marks() -> void:
+	move_cells.clear()
+	target_cells.clear()
+	_tip_text = ""
+	_tip.queue_redraw()
+	_grid.queue_redraw()
 
 
-func _on_menu(key: String) -> void:
-	if mode != Mode.MENU:
+func _build_actions() -> void:
+	actions.clear()
+	var u := current
+	var keyn := 1
+	var atk := {"id": "attack", "name": "Attack", "icon": "attack_slash" if u.attack_move.range_cells <= 1 else "attack_orb",
+		"color": Elements.COLORS.get(u.attack_move.element, UITheme.PAPER), "move": u.attack_move, "target": "enemy", "sp": 0, "cd": 0}
+	actions.append(atk)
+	if u.is_hero:
+		for sd in u.skills:
+			actions.append({"id": String(sd.id), "name": sd.display_name, "icon": sd.kind, "color": sd.icon_color, "move": sd.battle_move(),
+				"skill": sd, "target": sd.battle_target, "sp": sd.sp_cost, "cd": sd.battle_cd})
+	elif u.skill_move != null:
+		actions.append({"id": "skill", "name": u.skill_move.display_name, "icon": "bolt" if u.skill_move.range_cells > 1 else "dash_slash",
+			"color": Elements.COLORS.get(u.skill_move.element, UITheme.PAPER), "move": u.skill_move, "target": "enemy", "sp": 4, "cd": maxi(1, u.skill_move.cooldown)})
+	actions.append({"id": "item", "name": "Item", "icon": "item", "color": Color("8fe08a"), "target": "ally_item", "sp": 0, "cd": 0})
+	actions.append({"id": "wait", "name": "Wait", "icon": "wait", "color": UITheme.MUTED, "target": "none", "sp": 0, "cd": 0})
+	for a in actions:
+		a["key"] = str(keyn)
+		keyn += 1
+		_eval_action(a)
+
+
+func _eval_action(a: Dictionary) -> void:
+	var u := current
+	var cd := int(u.cds.get(a["id"], 0))
+	a["ok"] = true
+	a["note"] = ""
+	if a["id"] == "wait":
 		return
-	match key:
-		"Move":
-			highlight = BattleRules.reachable(current.cell, BattleRules.move_range(current.base_spd), Vector2i(COLS, ROWS), occupied(current))
-			highlight_color = Color(0.4, 0.7, 1.0, 0.35)
-			cursor = highlight[0] if not highlight.is_empty() else current.cell
-			mode = Mode.PICK_MOVE
-			_say("Pick a cell to move to")
-		"Attack", "Skill":
-			pending_move = current.attack_move if key == "Attack" else current.skill_move
-			highlight = _range_cells(current, pending_move)
-			highlight_color = Color(1.0, 0.45, 0.4, 0.33)
-			var targets := _targets_in(highlight, 1)
-			cursor = targets[0].cell if not targets.is_empty() else current.cell
-			mode = Mode.PICK_TARGET
-			_say("%s: pick a target (range %d)" % [pending_move.display_name, pending_move.range_cells] if not targets.is_empty() else "No target in range. Esc to go back.")
-		"End":
-			_hide_menu()
-			mode = Mode.BUSY
-			_next_turn()
-			return
-	_hide_menu()
-	_grid.queue_redraw()
+	if u.acted:
+		a["ok"] = false
+	if cd > 0:
+		a["ok"] = false
+		a["note"] = "CD%d" % cd
+	elif int(a["sp"]) > 0:
+		a["note"] = "%d" % int(a["sp"])
+		if u.sp < int(a["sp"]):
+			a["ok"] = false
+	if a["id"] == "item":
+		a["note"] = "x%d" % Game.bag.count("tea")
+		if Game.bag.count("tea") <= 0:
+			a["ok"] = false
+	if a["ok"] and _valid_targets(a).is_empty():
+		a["ok"] = false
+		a["why"] = "no target in range: move closer first" if not u.moved else "no target in range"
 
 
 func _range_cells(u: BattleUnit, mv: MoveData) -> Array[Vector2i]:
@@ -398,16 +724,139 @@ func _in_range(u: BattleUnit, mv: MoveData, c: Vector2i) -> bool:
 	return d >= maxi(1, mv.min_range) and d <= mv.range_cells
 
 
-func _targets_in(cells: Array[Vector2i], team: int) -> Array[BattleUnit]:
-	var out: Array[BattleUnit] = []
-	for u in units:
-		if u.hp > 0 and u.team == team and cells.has(u.cell):
-			out.append(u)
+## Cells an action can be aimed at (the units / cells that light up).
+func _valid_targets(a: Dictionary) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var u := current
+	match String(a["target"]):
+		"enemy":
+			for c in _range_cells(u, a["move"]):
+				var t := unit_at(c)
+				if t and t.team != u.team:
+					out.append(c)
+		"self":
+			out.append(u.cell)
+		"allies":
+			for t in _alive(u.team):
+				out.append(t.cell)
+		"empty_cell":
+			var sd: SkillData = a["skill"]
+			for c in BattleRules.cells_in_range(u.cell, sd.range_max, Vector2i(COLS, ROWS), 1):
+				if unit_at(c) == null:
+					out.append(c)
+		"ally_item":
+			for t in _alive(u.team):
+				if Game.bag.can_use_on("tea", t.hp, t.max_hp):
+					out.append(t.cell)
 	return out
 
 
+func _choose_action(i: int) -> void:
+	if mode != Mode.IDLE and mode != Mode.TARGET:
+		return
+	if i < 0 or i >= actions.size():
+		return
+	var a: Dictionary = actions[i]
+	if a["id"] == "wait":
+		_end_player_turn()
+		return
+	if not a["ok"]:
+		_say("%s: %s" % [a["name"], a.get("why", "can't be used now")])
+		return
+	pending = a
+	mode = Mode.TARGET
+	move_cells.clear()
+	target_cells = _valid_targets(a)
+	match String(a["target"]):
+		"enemy":
+			target_color = Color(1.0, 0.45, 0.4)
+		"empty_cell":
+			target_color = Color(0.7, 0.85, 1.0)
+		_:
+			target_color = Color(0.55, 0.95, 0.6)
+	cursor = target_cells[0] if not target_cells.is_empty() else current.cell
+	_update_tip(cursor)
+	_say("%s: pick a target" % a["name"] if a["target"] != "self" else "%s: click yourself to confirm" % a["name"])
+	_panel.queue_redraw()
+	_grid.queue_redraw()
+
+
+func _cancel() -> void:
+	if mode == Mode.TARGET:
+		mode = Mode.IDLE
+		pending = {}
+		_tip_text = ""
+		_tip.queue_redraw()
+		_show_move_range()
+		_say("%s: pick an action" % current.display_name)
+		_panel.queue_redraw()
+
+
+func _end_player_turn() -> void:
+	mode = Mode.BUSY
+	pending = {}
+	_clear_marks()
+	_panel.queue_redraw()
+	_next_turn()
+
+
+func _confirm(c: Vector2i) -> void:
+	if mode == Mode.IDLE:
+		if move_cells.has(c):
+			mode = Mode.BUSY
+			_clear_marks()
+			await _walk(current, c)
+			current.moved = true
+			_after_action()
+		return
+	if mode != Mode.TARGET or not target_cells.has(c):
+		return
+	var a := pending
+	mode = Mode.BUSY
+	_clear_marks()
+	_panel.queue_redraw()
+	await _execute(current, a, c)
+	current.acted = true
+	pending = {}
+	_after_action()
+
+
+func _after_action() -> void:
+	if _check_end():
+		return
+	if current.moved and current.acted:
+		await get_tree().create_timer(0.2).timeout
+		_end_player_turn()
+	else:
+		_begin_player_turn()
+
+
+# ---------- input ----------
+
 func _unhandled_input(event: InputEvent) -> void:
-	if mode != Mode.PICK_MOVE and mode != Mode.PICK_TARGET:
+	if _card_wait:
+		if (event is InputEventKey and event.pressed and not event.echo) or (event is InputEventMouseButton and event.pressed) or (event is InputEventScreenTouch and event.pressed) or (event is InputEventJoypadButton and event.pressed):
+			get_viewport().set_input_as_handled()
+			_leave()
+		return
+	if event is InputEventKey and event.pressed and not event.echo and (event.physical_keycode == KEY_F2 or event.physical_keycode == KEY_TAB):
+		_toggle_auto()
+		return
+	if mode != Mode.IDLE and mode != Mode.TARGET:
+		return
+	for i in 6:
+		if (i < 5 and event.is_action_pressed(StringName("action_%d" % (i + 1)))) or (i == 5 and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_6):
+			_choose_action(i)
+			get_viewport().set_input_as_handled()
+			return
+	if event is InputEventMouseMotion:
+		var c := pos_to_cell(screen_to_world(event.position))
+		hover_cell = c if in_grid(c) else Vector2i(-1, -1)
+		if in_grid(c) and c != cursor:
+			cursor = c
+			_update_tip(c)
+			_grid.queue_redraw()
+		_panel.queue_redraw()
 		return
 	var d := Vector2i.ZERO
 	if event.is_action_pressed(&"ui_left") or event.is_action_pressed(&"move_left"):
@@ -422,57 +871,84 @@ func _unhandled_input(event: InputEvent) -> void:
 		var n := cursor + d
 		if in_grid(n):
 			cursor = n
+			hover_cell = n
+			_update_tip(n)
 			_grid.queue_redraw()
-			var u := unit_at(cursor)
-			if u:
-				_update_info(u)
+			_panel.queue_redraw()
 		get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed(&"confirm") or event.is_action_pressed(&"ui_accept"):
+	if event.is_action_pressed(&"confirm") or event.is_action_pressed(&"attack"):
 		_confirm(cursor)
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed(&"cancel") or event.is_action_pressed(&"ui_cancel"):
-		_open_menu()
+	elif event.is_action_pressed(&"cancel") or event.is_action_pressed(&"dodge") or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT):
+		_cancel()
 		get_viewport().set_input_as_handled()
 	elif (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed):
-		var c := pos_to_cell(event.position)
+		var c := pos_to_cell(screen_to_world(event.position))
 		if in_grid(c):
 			cursor = c
 			_confirm(c)
 		get_viewport().set_input_as_handled()
 
 
-func _confirm(c: Vector2i) -> void:
-	if mode == Mode.PICK_MOVE:
-		if not highlight.has(c):
-			return
-		mode = Mode.BUSY
-		highlight.clear()
-		await _walk(current, c)
-		current.moved = true
-		_after_action()
-	elif mode == Mode.PICK_TARGET:
-		var t := unit_at(c)
-		if t == null or t.team == current.team or not highlight.has(c):
-			return
-		mode = Mode.BUSY
-		highlight.clear()
-		_grid.queue_redraw()
-		await _perform(current, t, pending_move)
-		if pending_move == current.skill_move:
-			current.skill_cd = maxi(1, pending_move.cooldown)
-		current.acted = true
-		_after_action()
+func _on_panel_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		var h := -1
+		for i in actions.size():
+			if _strip_rect(i).has_point(event.position):
+				h = i
+		if h != _strip_hover:
+			_strip_hover = h
+			_panel.queue_redraw()
+	var pressed: bool = (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed)
+	if pressed and current and current.team == 0 and not auto_play:
+		for i in actions.size():
+			if _strip_rect(i).has_point(event.position):
+				_choose_action(i)
+				return
 
 
-func _after_action() -> void:
-	if _check_end():
-		return
-	if current.moved and current.acted:
-		await get_tree().create_timer(0.25).timeout
+func _toggle_auto() -> void:
+	auto_play = not auto_play
+	_say("Auto battle " + ("ON" if auto_play else "OFF"))
+	if auto_play and (mode == Mode.IDLE or mode == Mode.TARGET):
+		mode = Mode.BUSY
+		_clear_marks()
+		await _ai_turn(current)
 		_next_turn()
-	else:
-		_open_menu()
+
+
+# ---------- preview (hover / cursor on a target) ----------
+
+func _hit_chance(a: BattleUnit, t: BattleUnit) -> int:
+	var dist := BattleRules.manhattan(a.cell, t.cell)
+	var h := 95 - 4 * maxi(0, dist - 1)
+	if _flank(a, t) == "rear":
+		h += 5
+	return clampi(h, 50, 100)
+
+
+func _preview(a: BattleUnit, t: BattleUnit, mv: MoveData) -> Dictionary:
+	var flank := _flank(a, t)
+	var res := Damage.compute(mv, a.stats, a.level, t.stats, t.types, {"flank": flank, "power_scale": _power_scale(a)}, null)
+	var dmg := res.amount
+	if t.guard:
+		dmg = int(dmg * 0.5)
+	return {"dmg": dmg, "pct": int(round(100.0 * dmg / maxf(1, t.hp))), "hit": _hit_chance(a, t), "flank": flank, "type": res.type_mult}
+
+
+func _update_tip(c: Vector2i) -> void:
+	_tip_text = ""
+	if mode == Mode.TARGET and not pending.is_empty() and target_cells.has(c) and pending["target"] == "enemy":
+		var t := unit_at(c)
+		if t:
+			var p := _preview(current, t, pending["move"])
+			var fl: String = {"front": "", "side": "  FLANK +10%", "rear": "  FLANK +25%"}[p["flank"]]
+			var eff := "  SUPER!" if p["type"] > 1.01 else ("  WEAK" if p["type"] < 0.99 else "")
+			_tip_text = "%s\nDMG %d%%  HIT %d%%%s%s" % [t.display_name.to_upper(), mini(100, p["pct"]), p["hit"], fl, eff]
+			var sp := get_viewport().get_canvas_transform() * (t.position + Vector2(-20, -t.height_px - 34))
+			_tip.position = sp.round().clamp(Vector2(2, 34), Vector2(300, 170))
+	_tip.queue_redraw()
 
 
 # ---------- actions ----------
@@ -485,7 +961,7 @@ func _walk(u: BattleUnit, to: Vector2i) -> void:
 			u.facing = 1 if dir.x > 0 else -1
 		u.play_walk(dir)
 		var tw := create_tween()
-		tw.tween_property(u, "position", cell_pos(step), 0.13)
+		tw.tween_property(u, "position", cell_pos(step), 0.11)
 		await tw.finished
 		u.cell = step
 	u.facing = 1 if u.team == 0 else -1
@@ -522,74 +998,201 @@ func _flank(attacker: BattleUnit, target: BattleUnit) -> String:
 	return "front" if signi(dx) == target.facing else "rear"
 
 
-func _perform(a: BattleUnit, t: BattleUnit, mv: MoveData) -> void:
+func _power_scale(a: BattleUnit) -> float:
+	return 1.3 if a.buff_turns > 0 else 1.0
+
+
+func _spend(u: BattleUnit, a: Dictionary) -> void:
+	u.sp = maxi(0, u.sp - int(a.get("sp", 0)))
+	if int(a.get("cd", 0)) > 0:
+		u.cds[a["id"]] = int(a["cd"])
+
+
+func _execute(u: BattleUnit, a: Dictionary, c: Vector2i) -> void:
+	_spend(u, a)
+	var t := unit_at(c)
+	var kind: String = a["skill"].kind if a.has("skill") else ""
+	match String(a["target"]):
+		"enemy":
+			await _perform(u, t, a["move"], kind)
+		"self":
+			u.guard = true
+			u.refresh_bar()
+			u.play_attack(Vector2(u.facing, 0))
+			SkillFX.spawn(_units_root, "ring", u.global_position, {"life": 0.5, "r0": 6.0, "r1": 20.0, "color": a["color"]})
+			_say("%s raises Tide Guard!" % u.display_name)
+			await get_tree().create_timer(0.5).timeout
+		"allies":
+			_say("%s: Banner Shout! Allies hit 30%% harder" % u.display_name)
+			SkillFX.spawn(_units_root, "banner", u.global_position, {"life": 1.0, "color": a["color"]})
+			for ally in _alive(u.team):
+				ally.buff_turns = 2
+				ally.refresh_bar()
+				SkillFX.spawn(_units_root, "ring", ally.global_position, {"life": 0.5, "r0": 4.0, "r1": 16.0, "color": a["color"]})
+			await get_tree().create_timer(0.7).timeout
+		"empty_cell":
+			_say("%s: Mist Step" % u.display_name)
+			SkillFX.spawn(_units_root, "mist", u.global_position, {"life": 0.5, "color": a["color"]})
+			u.modulate.a = 0.0
+			await get_tree().create_timer(0.15).timeout
+			u.cell = c
+			u.position = cell_pos(c)
+			SkillFX.spawn(_units_root, "mist", u.global_position, {"life": 0.5, "color": a["color"]})
+			create_tween().tween_property(u, "modulate:a", 1.0, 0.2)
+			await get_tree().create_timer(0.35).timeout
+		"ally_item":
+			var n := Game.bag.use("tea", t.hp, t.max_hp)
+			t.heal(n)
+			if t.popple:
+				t.popple.hp = t.hp
+			FX.damage_number(self, t.global_position + Vector2(0, -t.height_px - 6), n, UITheme.HP)
+			SkillFX.spawn(_units_root, "ring", t.global_position, {"life": 0.5, "r0": 4.0, "r1": 16.0, "color": UITheme.HP})
+			_say("%s drinks Healing Tea: +%d HP" % [t.display_name, n])
+			await get_tree().create_timer(0.6).timeout
+	_panel.queue_redraw()
+
+
+func _perform(a: BattleUnit, t: BattleUnit, mv: MoveData, kind: String = "") -> void:
+	var dir := Vector2(t.cell - a.cell)
 	a.facing = 1 if t.cell.x >= a.cell.x else -1
-	var dur := a.play_attack()
+	var dur := a.play_attack(dir if a.is_hero else Vector2.ZERO)
 	_say("%s used %s!" % [a.display_name, mv.display_name])
-	await get_tree().create_timer(dur * 0.55).timeout
+	_nudge_camera(t)
+	if kind == "dash_slash":
+		var back := a.position
+		var tw := create_tween()
+		tw.tween_property(a, "position", t.position - Vector2(a.facing * 14, 0), 0.12)
+		await tw.finished
+		SkillFX.spawn(_units_root, "crescent", t.global_position + Vector2(0, -t.height_px * 0.6), {"dir": Vector2(a.facing, -0.4), "life": 0.3, "r0": 10.0, "r1": 20.0, "color": Color("ffd27a")})
+		await _strike(a, t, mv, kind)
+		var tw2 := create_tween()
+		tw2.tween_property(a, "position", back, 0.16)
+		await tw2.finished
+		await get_tree().create_timer(0.2).timeout
+		a.facing = 1 if a.team == 0 else -1
+		a.play_idle()
+		return
+	await get_tree().create_timer(dur * 0.5).timeout
 	if mv.range_cells > 1:
-		await _shoot(a, t, mv)
-	var flank := _flank(a, t)
-	var res := Damage.compute(mv, a.stats, a.level, t.stats, t.types, {"flank": flank, "bond_tier": a.popple.bond_tier() if a.popple else 1}, rng)
-	t.hit(res.amount)
-	var kind := "slash"
-	match mv.element:
-		Elements.Type.FIRE:
-			kind = "fire"
-		Elements.Type.WATER, Elements.Type.FROST:
-			kind = "water"
-		Elements.Type.LIGHT, Elements.Type.LIGHTNING, Elements.Type.SHADOW, Elements.Type.WIND:
-			kind = "orb"
-	var top := t.global_position + Vector2(0, -t.height_px * 0.6)
-	FX.hit_sparks(_units_root, top, kind)
-	var col := Color("fff0b0")
-	if res.type_mult > 1.01:
-		col = Color("ffe36a")
-		_say("%s used %s! It's super effective!" % [a.display_name, mv.display_name])
-	elif res.type_mult < 0.99:
-		col = Color("b6b0a3")
-	FX.damage_number(self, top + Vector2(0, -8), res.amount, col, res.crit)
-	if flank == "rear":
-		_say(_log.text + " (from behind!)")
-	await get_tree().create_timer(maxf(0.35, dur * 0.45)).timeout
+		await _shoot(a, t, mv, kind)
+	await _strike(a, t, mv, kind)
+	# splash / extra effects
+	if kind == "ember_orb" or kind == "spin_slash":
+		for o in _alive(t.team):
+			if o != t and BattleRules.manhattan(o.cell, (t.cell if kind == "ember_orb" else a.cell)) == 1:
+				await _strike(a, o, mv, kind, 0.5 if kind == "ember_orb" else 1.0)
+	if kind == "bind" and t.hp > 0:
+		t.rooted = 1
+		t.refresh_bar()
+		SkillFX.spawn(_units_root, "root", t.global_position, {"life": 1.2, "r1": 10.0, "color": Color("b89cff"), "add": false})
+		_say("%s is bound by ink!" % t.display_name)
+	await get_tree().create_timer(maxf(0.3, dur * 0.4)).timeout
 	a.facing = 1 if a.team == 0 else -1
 	if a.hp > 0:
 		a.play_idle()
-	_update_info(current)
+	_panel.queue_redraw()
 
 
-func _shoot(a: BattleUnit, t: BattleUnit, mv: MoveData) -> void:
+## One hit (or miss): damage pop in the element colour, hit-stop, guard counter.
+func _strike(a: BattleUnit, t: BattleUnit, mv: MoveData, kind: String = "", mult: float = 1.0) -> void:
+	if t.hp <= 0:
+		return
+	var top := t.global_position + Vector2(0, -t.height_px * 0.6)
+	if rng.randi_range(1, 100) > _hit_chance(a, t):
+		_pop(top + Vector2(0, -8), "MISS", UITheme.MUTED)
+		return
+	var flank := _flank(a, t)
+	var res := Damage.compute(mv, a.stats, a.level, t.stats, t.types,
+		{"flank": flank, "bond_tier": a.popple.bond_tier() if a.popple else 1, "power_scale": _power_scale(a) * mult}, rng)
+	var amount := res.amount
+	if t.guard:
+		amount = maxi(1, int(amount * 0.5))
+	t.hit(amount)
+	var col: Color = Elements.COLORS.get(mv.element, Color("fff0b0"))
+	if res.type_mult > 1.01:
+		col = Color("ffe36a")
+	elif res.type_mult < 0.99:
+		col = Color("b6b0a3")
+	FX.hit_sparks(_units_root, top, _spark_kind(mv.element))
+	FX.damage_number(self, top + Vector2(0, -8), amount, col, res.crit)
+	if res.type_mult > 1.01:
+		_say("%s used %s! It's super effective!" % [a.display_name, mv.display_name])
+	elif flank == "rear":
+		_say("%s used %s from behind!" % [a.display_name, mv.display_name])
+	await _hit_stop(0.07 if not res.crit else 0.12)
+	if t.hp <= 0 and t.team == 1:
+		_ko_xp += Stats.xp_for_ko(t.level, true)
+	if t.guard and t.hp > 0 and BattleRules.manhattan(a.cell, t.cell) == 1:
+		var counter := Damage.compute(t.attack_move, t.stats, t.level, a.stats, a.types, {"power_scale": 0.5}, null)
+		await get_tree().create_timer(0.15).timeout
+		t.play_attack(Vector2(a.cell - t.cell))
+		a.hit(counter.amount)
+		FX.damage_number(self, a.global_position + Vector2(0, -a.height_px * 0.6 - 8), counter.amount, Color("8ad4ff"))
+		_say("%s counters!" % t.display_name)
+		if a.hp <= 0 and a.team == 1:
+			_ko_xp += Stats.xp_for_ko(a.level, true)
+
+
+func _spark_kind(el: int) -> String:
+	match el:
+		Elements.Type.FIRE:
+			return "fire"
+		Elements.Type.WATER, Elements.Type.FROST:
+			return "water"
+		Elements.Type.LIGHT, Elements.Type.LIGHTNING, Elements.Type.SHADOW, Elements.Type.WIND:
+			return "orb"
+	return "slash"
+
+
+func _hit_stop(sec: float) -> void:
+	Engine.time_scale = 0.05
+	var shake := create_tween()
+	shake.tween_property(_cam, "offset", Vector2(2, 0), 0.02)
+	shake.tween_property(_cam, "offset", Vector2(-2, 1), 0.02)
+	shake.tween_property(_cam, "offset", Vector2.ZERO, 0.02)
+	await get_tree().create_timer(sec, true, false, true).timeout
+	Engine.time_scale = 1.0
+
+
+func _pop(pos: Vector2, text: String, col: Color) -> void:
+	var l := UITheme.label(text, col)
+	l.position = pos + Vector2(-12, -6)
+	l.z_index = 60
+	add_child(l)
+	var tw := l.create_tween()
+	tw.tween_property(l, "position:y", l.position.y - 10.0, 0.5)
+	tw.tween_property(l, "modulate:a", 0.0, 0.2)
+	tw.tween_callback(l.queue_free)
+
+
+func _shoot(a: BattleUnit, t: BattleUnit, mv: MoveData, kind: String) -> void:
 	var dot := Node2D.new()
 	var col: Color = Elements.COLORS.get(mv.element, Color.WHITE)
+	var big := kind == "ember_orb"
 	dot.draw.connect(func() -> void:
-		dot.draw_circle(Vector2.ZERO, 5.0, Color(col, 0.3))
-		dot.draw_circle(Vector2.ZERO, 2.5, col.lightened(0.5)))
+		dot.draw_circle(Vector2.ZERO, 7.0 if big else 5.0, Color(col, 0.3))
+		dot.draw_circle(Vector2.ZERO, 3.5 if big else 2.5, col.lightened(0.5)))
 	dot.z_index = 30
 	add_child(dot)
-	var from := a.global_position + Vector2(a.facing * 10, -a.height_px * 0.55)
+	var from := a.global_position + Vector2(a.facing * 8, -a.height_px * 0.55)
 	var to := t.global_position + Vector2(0, -t.height_px * 0.55)
 	dot.position = from
+	var arc := 26.0 if big else 10.0
 	var tw := create_tween()
 	tw.tween_method(func(u: float) -> void:
-		dot.position = from.lerp(to, u) + Vector2(0, -sin(u * PI) * 10.0), 0.0, 1.0, 0.28)
+		dot.position = from.lerp(to, u) + Vector2(0, -sin(u * PI) * arc), 0.0, 1.0, 0.34 if big else 0.26)
 	await tw.finished
 	dot.queue_free()
+	if kind == "ember_orb":
+		SkillFX.spawn(_units_root, "burst", to, {"life": 0.4, "r0": 4.0, "r1": 22.0, "color": Color("ff8a3a")})
+	elif kind == "bind":
+		SkillFX.spawn(_units_root, "ink_chain", from, {"life": 0.4, "to": to - from, "color": Color("b89cff"), "add": false})
 
 
 func _on_unit_died(u: BattleUnit) -> void:
 	_say("%s is out of the fight!" % u.display_name)
 	_grid.queue_redraw()
-
-
-func _input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_TAB:
-		auto_play = not auto_play
-		_say("Auto battle " + ("ON" if auto_play else "OFF"))
-		if auto_play and mode == Mode.MENU:
-			_hide_menu()
-			mode = Mode.BUSY
-			await _ai_turn(current)
-			_next_turn()
+	_turn_bar.queue_redraw()
 
 
 # ---------- AI (enemies, and the player's units in auto mode) ----------
@@ -601,8 +1204,17 @@ func _ai_turn(u: BattleUnit) -> void:
 	foes.sort_custom(func(x: BattleUnit, y: BattleUnit) -> bool:
 		return BattleRules.manhattan(u.cell, x.cell) < BattleRules.manhattan(u.cell, y.cell))
 	var target: BattleUnit = foes[0]
-	var mv := u.skill_move if u.skill_cd <= 0 and rng.randf() < 0.5 else u.attack_move
-	if not _in_range(u, mv, target.cell):
+	var a := {"id": "attack", "move": u.attack_move, "target": "enemy", "sp": 0, "cd": 0}
+	var skill_ok := u.skill_move != null and int(u.cds.get("skill", 0)) <= 0 and u.sp >= 4
+	if u.is_hero and not u.skills.is_empty():
+		var dmg_skills := u.skills.filter(func(s: SkillData) -> bool: return s.battle_target == "enemy" and int(u.cds.get(String(s.id), 0)) <= 0 and u.sp >= s.sp_cost)
+		if not dmg_skills.is_empty() and rng.randf() < 0.6:
+			var sd: SkillData = dmg_skills[0]
+			a = {"id": String(sd.id), "move": sd.battle_move(), "skill": sd, "target": "enemy", "sp": sd.sp_cost, "cd": sd.battle_cd}
+	elif skill_ok and rng.randf() < 0.5:
+		a = {"id": "skill", "move": u.skill_move, "target": "enemy", "sp": 4, "cd": maxi(1, u.skill_move.cooldown)}
+	var mv: MoveData = a["move"]
+	if not _in_range(u, mv, target.cell) and not u.moved:
 		var options := BattleRules.reachable(u.cell, BattleRules.move_range(u.base_spd), Vector2i(COLS, ROWS), occupied(u))
 		var best := u.cell
 		var best_score := 999
@@ -614,18 +1226,22 @@ func _ai_turn(u: BattleUnit) -> void:
 				best_score = score
 				best = c
 		if best != u.cell:
-			highlight = [best]
-			highlight_color = Color(1.0, 0.45, 0.4, 0.3)
+			move_cells = [best]
 			_grid.queue_redraw()
 			await _walk(u, best)
-			highlight.clear()
-	if not _in_range(u, mv, target.cell) and _in_range(u, u.attack_move, target.cell):
-		mv = u.attack_move
+			move_cells.clear()
+	if not _in_range(u, mv, target.cell):
+		# try the closest foe actually in range of the basic attack
+		for f in foes:
+			if _in_range(u, u.attack_move, f.cell):
+				target = f
+				a = {"id": "attack", "move": u.attack_move, "target": "enemy", "sp": 0, "cd": 0}
+				break
+	mv = a["move"]
 	if _in_range(u, mv, target.cell) and target.hp > 0:
-		await get_tree().create_timer(0.2).timeout
-		await _perform(u, target, mv)
-		if mv == u.skill_move:
-			u.skill_cd = maxi(1, mv.cooldown)
+		await get_tree().create_timer(0.15).timeout
+		_spend(u, a)
+		await _perform(u, target, mv, a["skill"].kind if a.has("skill") else "")
 	else:
 		_say("%s holds position." % u.display_name)
-		await get_tree().create_timer(0.4).timeout
+		await get_tree().create_timer(0.35).timeout
