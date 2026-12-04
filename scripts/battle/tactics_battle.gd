@@ -1029,11 +1029,17 @@ func _execute(u: BattleUnit, a: Dictionary, c: Vector2i) -> void:
 		"enemy":
 			await _perform(u, t, a["move"], kind)
 		"self":
-			u.guard = true
+			if kind == "focus":
+				u.focus = true
+			else:
+				u.guard = true
 			u.refresh_bar()
 			u.play_attack(Vector2(u.facing, 0))
 			SkillFX.spawn(_units_root, "ring", u.global_position, {"life": 0.5, "r0": 6.0, "r1": 20.0, "color": a["color"]})
-			_say("%s: %s! (half damage + counter)" % [u.display_name, a["name"]])
+			if kind == "focus":
+				_say("%s: %s! Next hit is a sure critical" % [u.display_name, a["name"]])
+			else:
+				_say("%s: %s! (half damage + counter)" % [u.display_name, a["name"]])
 			await get_tree().create_timer(0.5).timeout
 		"allies":
 			var eff: String = a["skill"].battle_effect if a.has("skill") else "buff"
@@ -1141,7 +1147,8 @@ func _strike(a: BattleUnit, t: BattleUnit, mv: MoveData, kind: String = "", mult
 		return
 	var flank := _flank(a, t)
 	var res := Damage.compute(mv, a.stats, a.level, t.stats, t.types,
-		{"flank": flank, "bond_tier": a.popple.bond_tier() if a.popple else 1, "power_scale": _power_scale(a) * mult}, rng)
+		{"flank": flank, "bond_tier": a.popple.bond_tier() if a.popple else 1, "power_scale": _power_scale(a) * mult, "force_crit": a.focus}, rng)
+	a.focus = false  # Still Water is spent on the first landed hit
 	var amount := res.amount
 	if t.guard:
 		amount = maxi(1, int(amount * 0.5))

@@ -37,9 +37,12 @@ static func compute(move: MoveData, attacker: Stats, attacker_level: int, defend
 	var combo := 1.5 if opts.get("combo", false) else 1.0
 	var crit := 1.0
 	var variance := 1.0
+	if opts.get("force_crit", false):
+		crit = CRIT_MULT
+		r.crit = true
 	if rng != null:
 		var crit_chance := 0.05 + 0.01 * maxi(0, int(opts.get("bond_tier", 1)) - 1)
-		if rng.randf() < crit_chance:
+		if not r.crit and rng.randf() < crit_chance:
 			crit = CRIT_MULT
 			r.crit = true
 		if not opts.get("no_variance", false):

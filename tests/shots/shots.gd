@@ -219,6 +219,13 @@ func _run() -> void:
 			await key(KEY_D)
 		await wait(0.3)
 		await shot("v0.3-gear-tab")
+		for i in 8:
+			g.drop_gear()
+		current_scene.menus._rebuild()
+		for i in 18:
+			await key(KEY_S)
+		await wait(0.2)
+		await shot("v0.3-gear-scrolled")
 		await key(KEY_A)
 		await wait(0.2)
 		await shot("v0.3-skills-tab")

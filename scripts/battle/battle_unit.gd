@@ -27,6 +27,7 @@ var skill_move: MoveData
 var skills: Array[SkillData] = []  ## hero only: the 3 equipped skills
 var cds: Dictionary = {}  ## action id -> own turns left
 var guard := false  ## Tide Guard: half damage + counter until its next turn
+var focus := false  ## Still Water: next hit is a guaranteed critical
 var buff_turns := 0  ## Banner Shout: x1.3 power
 var rooted := 0  ## Ink Bind: can't move on its next turn
 var cell := Vector2i.ZERO

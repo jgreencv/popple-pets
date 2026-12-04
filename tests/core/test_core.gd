@@ -37,6 +37,8 @@ func _init() -> void:
 	var r := Damage.compute(mv, s, 0, s, [Elements.Type.NEUTRAL])
 	check(r.amount == 30, "damage 100 * 0.5 * 0.6 = 30 (got %d)" % r.amount)
 	var rear := Damage.compute(mv, s, 0, s, [Elements.Type.NEUTRAL], {"flank": "rear"})
+	var focused := Damage.compute(mv, s, 0, s, [Elements.Type.NEUTRAL], {"force_crit": true})
+	check(focused.crit and focused.amount > r.amount, "Still Water: force_crit guarantees a critical")
 	check(rear.amount == 37, "rear flank x1.25 = 37 (got %d)" % rear.amount)
 	var act := Damage.compute_action(mv, s, 0, s, [Elements.Type.NEUTRAL])
 	check(act.amount == 10, "action x0.35 = 10 (got %d)" % act.amount)

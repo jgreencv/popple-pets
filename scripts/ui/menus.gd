@@ -24,6 +24,8 @@ const SCROLL_SPECIES := ["foxkit", "froggle", "ripplet", "dipdot", "kindlit", "k
 var mode := ""  ## scroll | bag | pause
 var tab := 0
 var sel := 0
+var _top := 0  ## Gear tab: first visible row (the list scrolls)
+const GEAR_VISIBLE := 10  ## Gear rows that fit above the footer
 var slot := 0
 var _rows: Array = []  ## [{text, sub, color, act: Callable}]
 var _bag_item := ""  ## picking a target for this item
@@ -67,6 +69,7 @@ func is_open() -> bool:
 func open(p_mode: String) -> void:
 	mode = p_mode
 	sel = 0
+	_top = 0
 	_bag_item = ""
 	if mode == "scroll":
 		sel = 0
@@ -264,6 +267,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	else:
 		handled = false
 	if handled:
+		_keep_sel_visible()
 		get_viewport().set_input_as_handled()
 		_content.queue_redraw()
 		_panel.queue_redraw()
@@ -272,6 +276,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _set_tab(t: int) -> void:
 	tab = posmod(t, TABS.size())
 	sel = 0
+	_top = 0
 	_rebuild()
 
 
@@ -283,7 +288,44 @@ func _activate(i: int) -> void:
 		(r["act"] as Callable).call()
 
 
+func _is_gear_list() -> bool:
+	return mode == "scroll" and TABS[tab] == "Gear"
+
+
+func _max_top() -> int:
+	return maxi(0, _rows.size() - GEAR_VISIBLE) if _is_gear_list() else 0
+
+
+func _scroll_list(d: int) -> void:
+	_top = clampi(_top + d, 0, _max_top())
+	_content.queue_redraw()
+
+
+func _keep_sel_visible() -> void:
+	if not _is_gear_list():
+		_top = 0
+		return
+	if sel < _top:
+		_top = sel
+	elif sel >= _top + GEAR_VISIBLE:
+		_top = sel - GEAR_VISIBLE + 1
+	_top = clampi(_top, 0, _max_top())
+
+
+func _arrow_rect(up: bool) -> Rect2:
+	var o := _list_origin()
+	var y := o.y - 13 if up else o.y + GEAR_VISIBLE * _row_h() - 1
+	return Rect2(o.x + 150, y, 40, 12)
+
+
 func _on_panel_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and _is_gear_list():
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_scroll_list(-1)
+			return
+		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_scroll_list(1)
+			return
 	var pressed: bool = (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed)
 	if not pressed:
 		return
@@ -295,6 +337,13 @@ func _on_panel_input(event: InputEvent) -> void:
 		for i in TABS.size():
 			if _tab_rect(i).has_point(p):
 				_set_tab(i)
+				return
+		if _is_gear_list() and _max_top() > 0:
+			if _top > 0 and _arrow_rect(true).has_point(p):
+				_scroll_list(-3)
+				return
+			if _top < _max_top() and _arrow_rect(false).has_point(p):
+				_scroll_list(3)
 				return
 		if TABS[tab] == "Skills":
 			for i in 3:
@@ -337,6 +386,10 @@ func _row_rect(i: int) -> Rect2:
 	var o := _list_origin()
 	var w := 240.0 if (mode == "scroll" and TABS[tab] == "Skills") else 196.0 if (mode == "scroll" and TABS[tab] == "Gear") else (_panel.size.x - 40.0 if mode == "scroll" else 256.0)
 	# match the highlight drawn in _draw_content (starts 6 px left, 2 px up)
+	if _is_gear_list():
+		if i < _top or i >= _top + GEAR_VISIBLE:
+			return Rect2()  # scrolled out of view: not drawn, not clickable
+		i -= _top
 	return Rect2(o + Vector2(-6, i * _row_h() - 2), Vector2(w, _row_h() - 2))
 
 
@@ -483,9 +536,16 @@ func _draw_gear() -> void:
 	# right: elements, attune, carried sets
 	_text("Resonance   J: attune (free)", Vector2(196, 27), INK_SOFT)
 	var o := _list_origin()
+	_keep_sel_visible()
+	if _top > 0:
+		_text("^ more", _arrow_rect(true).position + Vector2(4, 2), RED)
+	if _top < _max_top():
+		_text("v more", _arrow_rect(false).position + Vector2(4, 2), RED)
 	for i in _rows.size():
 		var r: Dictionary = _rows[i]
 		var rr := _row_rect(i)
+		if rr.size == Vector2.ZERO:
+			continue
 		var on := i == sel
 		if on:
 			c.draw_rect(rr, Color(INK, 0.14))
@@ -517,7 +577,7 @@ func _draw_gear() -> void:
 			_text(String(r["text"]), rr.position + Vector2(14, 2), INK)
 			if g.attuned == GearSet.AUTO:
 				_text("ON", rr.position + Vector2(rr.size.x - 16, 2), RED)
-	if Game.gear_bag.is_empty():
+	if Game.gear_bag.is_empty():  # (only reached with few rows, so no scrolling)
 		_text("No other sets yet: calm wild Popples", Vector2(o.x, o.y + _rows.size() * _row_h() + 2), INK_SOFT)
 		_text("to find gear, then feed this one in.", Vector2(o.x, o.y + _rows.size() * _row_h() + 12), INK_SOFT)
 
