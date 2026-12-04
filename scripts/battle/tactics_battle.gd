@@ -1169,7 +1169,7 @@ func _strike(a: BattleUnit, t: BattleUnit, mv: MoveData, kind: String = "", mult
 		_say("%s used %s! It's super effective!" % [a.display_name, mv.display_name])
 	elif flank == "rear":
 		_say("%s used %s from behind!" % [a.display_name, mv.display_name])
-	await _hit_stop(0.07 if not res.crit else 0.12)
+	await _hit_stop(CombatTuning.feel("battle_hit_stop", "crit" if res.crit else "normal", 0.07))
 	if t.hp <= 0 and t.team == 1:
 		_ko_xp += Stats.xp_for_ko(t.level, true)
 		if a.popple != null:
@@ -1197,10 +1197,11 @@ func _spark_kind(el: int) -> String:
 
 
 func _hit_stop(sec: float) -> void:
-	Engine.time_scale = 0.05
+	Engine.time_scale = CombatTuning.feel("hit_stop", "time_scale", 0.05)
+	var px := CombatTuning.feel("battle_hit_stop", "shake_px", 2.0)
 	var shake := create_tween()
-	shake.tween_property(_cam, "offset", Vector2(2, 0), 0.02)
-	shake.tween_property(_cam, "offset", Vector2(-2, 1), 0.02)
+	shake.tween_property(_cam, "offset", Vector2(px, 0), 0.02)
+	shake.tween_property(_cam, "offset", Vector2(-px, px * 0.5), 0.02)
 	shake.tween_property(_cam, "offset", Vector2.ZERO, 0.02)
 	await get_tree().create_timer(sec, true, false, true).timeout
 	Engine.time_scale = 1.0

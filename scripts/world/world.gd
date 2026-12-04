@@ -17,6 +17,16 @@ var _gate_armed := false
 var _t := 0.0
 var _boat_base: Dictionary = {}
 var _respawns: Array = []  ## [{t, species, pos}]
+## v0.4 mounts: Kazetsuru launch tile (a raised lookout on the north boardwalk, west of the town canal).
+const LAUNCH_CELL := Vector2i(26, 10)
+const LAUNCH_RADIUS := 18.0
+var launch_pos := Vector2.ZERO
+## v0.4a crowding packs (data/combat_tuning.json "crowd"): one zone in the south meadow + F3 debug toggle.
+var pack_tokens: Combo.Tokens
+var _pack: Array = []
+var _pack_cd := 0.0
+var _shake := 0.0
+var _cam: Camera2D
 
 @onready var actors: Node2D = $Actors
 
@@ -66,6 +76,10 @@ func _ready() -> void:
 	cam.offset = Vector2(0, -16)
 	hero.add_child(cam)
 	cam.make_current()
+	_cam = cam
+	_setup_launch()
+	pack_tokens = Combo.Tokens.new(int(CombatTuning.section("crowd").get("tokens", 2)))
+	Events.shake.connect(func(a: float) -> void: _shake = maxf(_shake, a))
 	_setup_exploration(size)
 	hud = HUD_SCENE.instantiate()
 	add_child(hud)
@@ -169,6 +183,10 @@ func _physics_process(delta: float) -> void:
 			_open_menu("pause")
 	if not _gate_armed and hero.position.distance_to($DojoGate.position) > 48.0 and Game.gate_cooldown <= 0.0:
 		_gate_armed = true
+	_update_packs(delta)
+	if _cam:
+		_shake = move_toward(_shake, 0.0, CombatTuning.shake("decay") * delta)
+		_cam.offset = Vector2(0, -16) + (Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake).round()
 	for r in _respawns.duplicate():
 		r["t"] -= delta
 		if r["t"] <= 0.0:
@@ -264,6 +282,8 @@ func _on_contract_finished(w: WildPopple, ok: bool, attempted: bool) -> void:
 func _on_gate(body: Node) -> void:
 	if body == hero and _gate_armed and Game.gate_cooldown <= 0.0:
 		_gate_armed = false
+		if hero.is_mounted():
+			hero.dismount(true)  # a battle trigger (and any door) dismounts first
 		save_snapshot()
 		Game.start_battle($DojoGate.get_meta(&"encounter", &"dojo_trial_1"), $DojoGate.position + Vector2(0, 40))
 
@@ -276,3 +296,88 @@ func save_snapshot() -> void:
 		Game.world_pos = hero.global_position
 	Game.has_world_pos = true
 	Game.hero_hp = hero.hp
+
+
+
+# ---------- v0.4 terrain queries (mounts) ----------
+
+## land / water (open water) / bridge (walkable water) / none (off the map), from the tile layers.
+func terrain_at(p: Vector2) -> String:
+	var size: Vector2 = get_meta(&"map_size", Vector2(1920, 1152))
+	if p.x < 0 or p.y < 0 or p.x >= size.x or p.y >= size.y:
+		return "none"
+	var water := $Water as TileMapLayer
+	var cell := water.local_to_map(water.to_local(p))
+	if ($Ground as TileMapLayer).get_cell_source_id(cell) != -1:
+		return "land"
+	if water.get_cell_source_id(cell) != -1:
+		return "bridge" if water.get_cell_alternative_tile(cell) == 1 else "water"
+	return "land"
+
+
+func is_launch(p: Vector2) -> bool:
+	return p.distance_to(launch_pos) <= LAUNCH_RADIUS
+
+
+## The launch tile: a raised plank lookout with a wind-ribbon pole (drawn in code; placeholder art).
+func _setup_launch() -> void:
+	var ground := $Ground as TileMapLayer
+	launch_pos = ground.to_global(ground.map_to_local(LAUNCH_CELL))
+	var deck := Node2D.new()
+	deck.name = "LaunchTile"
+	deck.position = launch_pos + Vector2(0, 12)
+	deck.draw.connect(func() -> void:
+		var r := Rect2(-15, -24, 30, 22)
+		deck.draw_rect(Rect2(r.position + Vector2(0, r.size.y), Vector2(30, 6)), Color("3a2420"))
+		deck.draw_rect(r, Color("8a5a3a"))
+		for i in 5:
+			deck.draw_rect(Rect2(-15, -24 + i * 4.5, 30, 1), Color("6a4030"))
+		deck.draw_rect(r, Color("2a1a1a"), false, 1.0)
+		deck.draw_line(Vector2(11, -22), Vector2(11, -52), Color("3a2a2a"), 1.0)
+		deck.draw_colored_polygon(PackedVector2Array([Vector2(11, -52), Vector2(26, -48), Vector2(11, -44)]), Color("9fe0d8"))
+		deck.draw_line(Vector2(-13, -2), Vector2(13, -2), Color("9fe0d8", 0.6), 1.0))
+	add_child(deck)  # flat on the ground: above the tile layers, below every actor
+	move_child(deck, $Actors.get_index())
+	var glow := FX.carry_light(deck, 0.6, 0.5, -20)
+	glow.color = Color("9fe0d8")
+
+
+# ---------- v0.4a crowding packs ----------
+
+func _update_packs(delta: float) -> void:
+	_pack = _pack.filter(func(w: Variant) -> bool: return is_instance_valid(w) and not (w as WildPopple).downed and not (w as WildPopple).defeated)
+	_pack_cd = maxf(0.0, _pack_cd - delta)
+	if Input.is_action_just_pressed(&"debug_pack") and _pack.is_empty():
+		spawn_pack(hero.global_position)
+		return
+	var z: Dictionary = CombatTuning.section("crowd").get("zone", {})
+	if z.is_empty() or not _pack.is_empty() or _pack_cd > 0.0:
+		return
+	if hero.global_position.distance_to(Vector2(float(z["x"]), float(z["y"]))) < float(z["r"]):
+		spawn_pack(hero.global_position)
+
+
+## A pack of 3-4 wild Popples around `center` that circles the hero; at most `tokens` attack at once.
+func spawn_pack(center: Vector2) -> Array:
+	var c := CombatTuning.section("crowd")
+	var sizes: Array = c.get("pack_size", [3, 4])
+	var n := randi_range(int(sizes[0]), int(sizes[-1]))
+	var species: Array = c.get("species", ["ripplet"])
+	var out: Array = []
+	for i in n:
+		var w := WildPopple.new()
+		w.species_id = StringName(species[i % species.size()])
+		w.level = int(c.get("level", 4))
+		var a := TAU * i / n
+		w.position = center + Vector2(cos(a), sin(a) * 0.7) * 80.0
+		w.set_meta(&"home", w.position)
+		w.pack_tokens = pack_tokens
+		w.pack_index = i
+		w.pack_size = n
+		actors.add_child(w)
+		out.append(w)
+	_pack = out
+	_pack_cd = 20.0
+	Events.toast.emit("A pack closes in!")
+	print("[popple] pack spawned %d" % n)
+	return out

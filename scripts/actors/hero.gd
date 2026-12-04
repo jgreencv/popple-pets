@@ -71,6 +71,29 @@ var _orb_delay := 0.0  ## throw E/NE/N frame 2 already draws the orb leaving the
 var _queued_attack := false
 const COMBO_WINDOW := 0.4
 
+# v0.4a action groundwork: input buffer + combo table (Combo / data/combat_tuning.json)
+var combo := Combo.new()
+var _now := 0.0
+var _pending: Dictionary = {}  ## the combo the newest press completed (consumed by the action it starts)
+var _held_attack := -1.0  ## seconds the attack button has been held (-1 = not held)
+var _buf_attack := -1.0  ## time of an attack press made during a dodge / hurt (buffered)
+var _buf_skill := -1
+var _buf_skill_t := -1.0
+var _charge_ring: Node2D
+
+# v0.4 mounts (MountRules, Mount): M summons / dismisses, hold M for the wheel
+var mount: Mount
+var mount_id := ""
+var mount_cd := 0.0  ## summon cooldown after a knock-off
+var wheel_open := false
+var wheel_items: Array = []  ## [{id, ok}]
+var wheel_sel := 0
+var _m_held := -1.0
+var _hop := false  ## mounting / dismounting tween running
+var _takeoff_pos := Vector2.ZERO
+var _told_no_fight := false
+var _cam_zoom_tw: Tween
+
 
 func _ready() -> void:
 	add_to_group(&"player")
@@ -84,6 +107,7 @@ func _ready() -> void:
 	shape.position = Vector2(0, -3)
 	add_child(shape)
 	var shadow := Polygon2D.new()
+	shadow.name = "Shadow"
 	shadow.polygon = _ellipse(8, 3)
 	shadow.color = Color(0.1, 0.05, 0.16, 0.35)
 	add_child(shadow)
@@ -93,6 +117,10 @@ func _ready() -> void:
 	_mat = ShaderMaterial.new()
 	_mat.shader = preload("res://assets/shaders/flash.gdshader")
 	_sprite.material = _mat
+	_charge_ring = Node2D.new()
+	_charge_ring.z_index = 20
+	_charge_ring.draw.connect(_draw_charge)
+	add_child(_charge_ring)
 	setup(hero_id)
 
 
@@ -200,13 +228,21 @@ func _physics_process(delta: float) -> void:
 	# touch: a full push on the stick runs
 	running = (Input.is_action_pressed(&"run") or touch_vector.length() > 0.92) and not input_locked
 	_state_t += delta
+	_now += delta
+	mount_cd = maxf(0.0, mount_cd - delta)
+	_update_mount_key(delta)
+	if mount_id != "" or _hop or wheel_open:
+		_mounted_process(delta)
+		return
+	_read_combat_presses(delta)
 	match _state:
 		"move":
 			if input_locked:
 				_move()
 			elif Input.is_action_just_pressed(&"dodge") and _dodge_cd <= 0.0:
 				_start_dodge()
-			elif Input.is_action_just_pressed(&"attack"):
+			elif Input.is_action_just_pressed(&"attack") or Combo.buffered(_buf_attack, _now):
+				_buf_attack = -1.0
 				_start_attack()
 			elif Input.is_action_just_pressed(&"skill_1"):
 				cast_skill(0)
@@ -214,6 +250,10 @@ func _physics_process(delta: float) -> void:
 				cast_skill(1)
 			elif Input.is_action_just_pressed(&"skill_3"):
 				cast_skill(2)
+			elif _buf_skill >= 0 and Combo.buffered(_buf_skill_t, _now):
+				var bs := _buf_skill
+				_buf_skill = -1
+				cast_skill(bs)
 			else:
 				_move()
 		"dodge":
@@ -337,6 +377,10 @@ func facing8() -> Vector2:
 
 
 func _start_attack() -> void:
+	if String(_pending.get("id", "")) == "dash_strike":
+		_pending = {}
+		_dash_strike()
+		return
 	_state = "attack"
 	_state_t = 0.0
 	_hit_done.clear()
@@ -427,6 +471,9 @@ func hit_area(center: Vector2, rx: float, ry: float, mv: MoveData, kind: String,
 	if n > 0 and f != 1.0:
 		Game.focus_mult = 1.0
 		Events.toast.emit("Still Water: critical!")
+	if n > 0:
+		_hit_stop("crit" if f != 1.0 else "light")
+		Events.shake.emit(CombatTuning.shake("crit" if f != 1.0 else "light"))
 	return n
 
 
@@ -444,10 +491,21 @@ func _focused(mv: MoveData) -> MoveData:
 
 func cast_skill(slot: int) -> void:
 	var sd := Game.skill(slot)
-	if sd == null or _state != "move" or input_locked:
+	if sd == null or _state != "move" or input_locked or mount_id != "":
 		return
 	if skill_cd[slot] > 0.0:
 		return
+	# v0.4a combos: attack x3 then a skill = Finisher (bonus power); a skill right after a dodge = Evasive Cast
+	var cid := String(_pending.get("id", ""))
+	Game.combo_mult = 1.0
+	if cid == "finisher":
+		Game.combo_mult = float(_pending["power"])
+		_combo_fired(_pending)
+	elif cid == "evasive_cast":
+		Game.skill_buff = float(_pending.get("buff", 1.25))
+		Game.skill_buff_t = float(_pending.get("buff_time", 2.5))
+		_combo_fired(_pending)
+	_pending = {}
 	if input_dir.length() > 0.2:
 		facing = input_dir.normalized()
 		if absf(facing.x) > 0.1:
@@ -488,8 +546,12 @@ func cast_skill(slot: int) -> void:
 		"weather":
 			_weather(sd)
 	if ok:
-		skill_cd[slot] = sd.cooldown
-		Events.skill_used.emit(slot, sd.cooldown)
+		var cdn := Game.skill_cooldown(sd)
+		skill_cd[slot] = cdn
+		Events.skill_used.emit(slot, cdn)
+		Game.on_skill_used(sd)
+	if Game.combo_mult != 1.0:
+		get_tree().create_timer(0.7).timeout.connect(func() -> void: Game.combo_mult = 1.0)
 
 
 ## The skill's field move with the class output and gear stage-1 bonus baked in (Game.skill_move).
@@ -853,9 +915,499 @@ func _weather(sd: SkillData) -> void:
 	Events.toast.emit("%s: rain for %d s (Water up, Fire down)" % [sd.display_name, int(sd.duration)])
 
 
+# ---------- v0.4a combos (Combo, data/combat_tuning.json) ----------
+
+## Feeds this frame's combat presses into the combo buffer; buffers presses made mid-action; tracks the
+## attack hold for the charged strike (released after the hold threshold).
+func _read_combat_presses(delta: float) -> void:
+	if input_locked:
+		_held_attack = -1.0
+		return
+	if not _pending.is_empty() and _now - float(_pending.get("_t", _now)) > 0.6:
+		_pending = {}
+	if Input.is_action_just_pressed(&"attack"):
+		_set_pending(combo.feed("attack", _now))
+		if _state != "move" and _state != "attack":
+			_buf_attack = _now
+		_held_attack = 0.0
+	if _held_attack >= 0.0:
+		if Input.is_action_pressed(&"attack"):
+			_held_attack += delta
+		else:
+			var p := Combo.charge_power(_held_attack)
+			_held_attack = -1.0
+			if p > 0.0 and (_state == "move" or _state == "attack"):
+				_charged_strike(p)
+	if Input.is_action_just_pressed(&"dodge"):
+		_set_pending(combo.feed("dodge", _now))
+	for i in 3:
+		if Input.is_action_just_pressed(StringName("skill_%d" % (i + 1))):
+			_set_pending(combo.feed("skill", _now))
+			if _state != "move":
+				_buf_skill = i
+				_buf_skill_t = _now
+	_charge_ring.queue_redraw()
+
+
+func _set_pending(c: Dictionary) -> void:
+	if not c.is_empty():
+		_pending = c.duplicate()
+		_pending["_t"] = _now
+
+
+func _combo_fired(c: Dictionary) -> void:
+	print("[popple] combo %s" % c.get("id", ""))
+	Events.combo.emit(String(c.get("id", "")), String(c.get("name", "")))
+	Events.shake.emit(CombatTuning.shake("heavy"))
+
+
+## The class's basic attack power before the output multiplier (Game.skill_move adds output and gear again).
+func _base_attack_power() -> int:
+	var cd := Game.class_data()
+	return cd.attack_move.power if cd and cd.attack_move else 40
+
+
+## Dodge then attack: a lunging strike at x combo power (reuses the dash slash behaviour).
+func _dash_strike() -> void:
+	var c: Dictionary = combo.table().filter(func(x: Dictionary) -> bool: return x["id"] == "dash_strike")[0]
+	var sd := SkillData.new()
+	sd.id = &"combo_dash_strike"
+	sd.display_name = String(c["name"])
+	sd.kind = "dash_slash"
+	sd.duration = 0.14
+	sd.range_px = 30.0
+	sd.power = int(round(_base_attack_power() * float(c["power"])))
+	sd.element = attack_move.element if attack_move else Elements.Type.NEUTRAL
+	sd.icon_color = Color("ffe2a8")
+	_combo_fired(c)
+	_start_dash(sd)
+
+
+## Hold attack, release: a 360 degree strike (power x charge, radius from the json). Hits every direction.
+func _charged_strike(mult: float) -> void:
+	var c := Combo.charge()
+	var sd := SkillData.new()
+	sd.id = &"combo_charged"
+	sd.display_name = String(c.get("name", "Charged Strike"))
+	sd.kind = "spin_slash"
+	sd.range_px = float(c.get("radius", 34))
+	sd.power = int(round(_base_attack_power() * mult))
+	sd.element = attack_move.element if attack_move else Elements.Type.NEUTRAL
+	sd.icon_color = Color("ffd27a")
+	_combo_fired({"id": "charged", "name": sd.display_name})
+	_spin(sd)
+	if not _hit_done.is_empty():
+		_hit_stop("heavy")
+
+
+## Field hit-stop: a short global slow-down (numbers in data/combat_tuning.json "feel").
+func _hit_stop(kind: String) -> void:
+	var t := CombatTuning.hit_stop(kind)
+	if t <= 0.0 or Engine.time_scale < 1.0:
+		return
+	Engine.time_scale = CombatTuning.feel("hit_stop", "time_scale", 0.05)
+	await get_tree().create_timer(t, true, false, true).timeout
+	Engine.time_scale = 1.0
+
+
+func _draw_charge() -> void:
+	if _held_attack < 0.15 or mount_id != "":
+		return
+	var c := Combo.charge()
+	var k := clampf(_held_attack / float(c.get("full", 0.9)), 0.0, 1.0)
+	var ready := _held_attack >= float(c.get("hold", 0.45))
+	var col := Color("ffd27a") if ready else Color(1, 1, 1, 0.5)
+	_charge_ring.draw_arc(Vector2(0, -2), 12.0, -PI / 2.0, -PI / 2.0 + TAU * k, 24, col, 1.0)
+	if ready:
+		_charge_ring.draw_arc(Vector2(0, -2), 14.0 + sin(_now * 20.0), 0, TAU, 24, Color(col, 0.4), 0.5)
+
+
+# ---------- v0.4 mounts ----------
+
+func _world() -> Node:
+	return get_tree().current_scene
+
+
+## World terrain under a point: land, water (open water), bridge (water you can walk over), none (off the map).
+func _terrain_raw(p: Vector2) -> String:
+	var w := _world()
+	return String(w.call(&"terrain_at", p)) if w and w.has_method(&"terrain_at") else "land"
+
+
+## Walkers see a bridge as land; swimmers see it as water (the canal runs under it).
+func _terrain(p: Vector2) -> String:
+	var t := _terrain_raw(p)
+	if t == "bridge":
+		return "water" if mount_id == "whalesy" or (_hop and mount and mount.id == "whalesy") else "land"
+	return t
+
+
+func _mount_ctx() -> Dictionary:
+	var w := _world()
+	var launch := w != null and w.has_method(&"is_launch") and bool(w.call(&"is_launch", global_position))
+	return {"owned": Game.owned_mounts(), "launch": launch, "water": _water_spot() != Vector2.INF}
+
+
+## A water point to summon Whalesy on: in the facing direction first, then the 8 directions, within ~1.5 tiles.
+func _water_spot() -> Vector2:
+	for r in [16.0, 28.0, 40.0]:  # facing the water, up to about a tile past the bank
+		var p: Vector2 = global_position + facing8() * r
+		if _terrain_raw(p) == "water":
+			var deeper: Vector2 = p + facing8() * 12.0
+			return deeper if _terrain_raw(deeper) == "water" else p
+	for i in 8:  # or standing right next to it
+		var d := Vector2.RIGHT.rotated(i * PI / 4.0)
+		if _terrain_raw(global_position + d * 16.0) == "water":
+			return global_position + d * (28.0 if _terrain_raw(global_position + d * 28.0) == "water" else 16.0)
+	return Vector2.INF
+
+
+## A free land point near `from` (for getting off): left of facing, right, behind, then a ring search.
+func _land_spot(from: Vector2, reach: float = 20.0) -> Vector2:
+	var side := facing8().rotated(-PI / 2.0)
+	var dirs: Array = [side, -side, -facing8(), facing8()]
+	for i in 8:
+		dirs.append(Vector2.RIGHT.rotated(i * PI / 4.0))
+	for r in [reach, reach * 1.6, reach * 2.4, reach * 3.5, reach * 5.0]:
+		for d in dirs:
+			var p: Vector2 = from + d * r
+			if _terrain(p) == "land" and not _blocked_at(p):
+				return p
+	return Vector2.INF
+
+
+func _blocked_at(p: Vector2) -> bool:
+	var q := PhysicsShapeQueryParameters2D.new()
+	var box := RectangleShape2D.new()
+	box.size = Vector2(10, 6)
+	q.shape = box
+	q.transform = Transform2D(0, p + Vector2(0, -3))
+	q.collision_mask = 1
+	q.exclude = [get_rid()]
+	return not get_world_2d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+func _update_mount_key(delta: float) -> void:
+	if input_locked:
+		_m_held = -1.0
+		return
+	var hold := MountRules.num("summon_hold", 0.4)
+	if Input.is_action_just_pressed(&"mount"):
+		_m_held = 0.0
+	if _m_held < 0.0:
+		return
+	if Input.is_action_pressed(&"mount"):
+		_m_held += delta
+		if _m_held >= hold and mount_id == "" and not wheel_open and not _hop:
+			_open_wheel()
+	else:
+		if wheel_open:
+			_close_wheel(true)
+		elif _m_held < hold:
+			_tap_mount()
+		_m_held = -1.0
+
+
+func _open_wheel() -> void:
+	wheel_items = MountRules.wheel(_mount_ctx())
+	if wheel_items.is_empty():
+		return
+	wheel_open = true
+	var pick := MountRules.pick(_mount_ctx())
+	wheel_sel = maxi(0, wheel_items.map(func(x: Dictionary) -> String: return x["id"]).find(pick))
+	print("[popple] mount wheel open")
+
+
+func _close_wheel(choose: bool) -> void:
+	wheel_open = false
+	if choose and wheel_sel < wheel_items.size() and bool(wheel_items[wheel_sel]["ok"]):
+		summon(String(wheel_items[wheel_sel]["id"]))
+
+
+func _tap_mount() -> void:
+	if _hop:
+		return
+	if mount_id != "":
+		dismount()
+	else:
+		var id := MountRules.pick(_mount_ctx())
+		if id == "":
+			Events.toast.emit("No mount Popple yet")
+		else:
+			summon(id)
+
+
+## Summon a mount beside the hero and hop on (0.3 s arc to the saddle, then the ridden sheet).
+func summon(id: String) -> bool:
+	if mount_id != "" or _hop or _state != "move" or input_locked:
+		return false
+	if mount_cd > 0.0:
+		Events.toast.emit("Your mount needs a moment (%d s)" % int(ceil(mount_cd)))
+		return false
+	if not Game.owned_mounts().has(id):
+		return false
+	var spot := global_position + facing8().rotated(PI / 2.0) * 14.0
+	if id == "whalesy":
+		spot = _water_spot()
+		if spot == Vector2.INF:
+			Events.toast.emit("Whalesy needs water beside you")
+			return false
+	elif _terrain(spot) != "land" or _blocked_at(spot):
+		spot = global_position
+	mount = Mount.make(id, hero_id)
+	mount.position = spot
+	get_parent().add_child(mount)
+	mount.modulate.a = 0.0
+	mount.create_tween().tween_property(mount, "modulate:a", 1.0, 0.12)
+	FX.dust_puff(get_parent(), spot)
+	if id == "whalesy":
+		mount.play_once("surface")
+	_hop = true
+	velocity = Vector2.ZERO
+	collision_mask = 0
+	var from := global_position
+	var hop := MountRules.num("mount_hop_px", 12) * 0.5
+	var tw := create_tween()
+	tw.tween_interval(0.1)
+	tw.tween_method(func(t: float) -> void:
+		global_position = from.lerp(spot, t)
+		_sprite.position = mount.rider_offset() * t + Vector2(0, -sin(t * PI) * hop), 0.0, 1.0, MountRules.num("hop_time", 0.3))
+	tw.tween_callback(_finish_mount.bind(id))
+	print("[popple] summon %s" % id)
+	return true
+
+
+func _finish_mount(id: String) -> void:
+	if mount == null:
+		_hop = false
+		return
+	mount.reparent(self, false)
+	mount.position = Vector2.ZERO
+	mount.set_ridden(true)
+	_sprite.visible = false
+	_sprite.position = Vector2.ZERO
+	($Shadow as Node2D).visible = false
+	if _accent:
+		_accent.visible = false
+	mount_id = id
+	_hop = false
+	collision_mask = 0 if id == "whalesy" else 1
+	Events.mounted.emit(id)
+	print("[popple] mounted %s" % id)
+
+
+## Hop off sideways (0.3 s, 10 px arc). instant: no tween (battle triggers, knock-offs). Returns false if refused.
+func dismount(instant := false) -> bool:
+	if mount == null or mount_id == "":
+		return false
+	if mount.airborne and not instant:
+		Events.toast.emit("Land first (Space)")
+		return false
+	var land := _land_spot(global_position, 22.0 if mount_id == "whalesy" else 16.0)
+	if land == Vector2.INF:
+		if not instant:
+			Events.toast.emit("Swim to the shore to get off")
+			return false
+		land = global_position
+	var m := mount
+	var id := mount_id
+	var off := m.rider_offset()
+	m.airborne = false
+	m.reparent(get_parent())
+	mount = null
+	mount_id = ""
+	_sprite.visible = true
+	($Shadow as Node2D).visible = true
+	if _accent:
+		_accent.visible = true
+	_set_cam_zoom(1.0)
+	collision_mask = 1
+	m.vanish()
+	Events.dismounted.emit(id)
+	print("[popple] dismounted %s" % id)
+	if instant:
+		global_position = land
+		_sprite.position = Vector2.ZERO
+		_state = "move"
+		_idle()
+		return true
+	_hop = true
+	var from := global_position
+	var hop := MountRules.num("dismount_hop_px", 10) * 0.5
+	var tw := create_tween()
+	tw.tween_method(func(t: float) -> void:
+		global_position = from.lerp(land, t)
+		_sprite.position = off * (1.0 - t) + Vector2(0, -sin(t * PI) * hop), 0.0, 1.0, MountRules.num("hop_time", 0.3))
+	tw.tween_callback(func() -> void:
+		_hop = false
+		_sprite.position = Vector2.ZERO
+		_state = "move"
+		_idle())
+	return true
+
+
+## A hit while riding: knocked off (forced dismount), hurt, i-frames, and a summon cooldown.
+func knock_off() -> void:
+	dismount(true)
+	if _terrain(global_position) != "land":
+		var l := _land_spot(global_position, 24.0)
+		if l != Vector2.INF:
+			global_position = l
+	mount_cd = MountRules.num("summon_cooldown_after_knockoff", 3.0)
+	Events.toast.emit("Knocked off your mount!")
+
+
+func _set_cam_zoom(z: float) -> void:
+	var cam := get_node_or_null("Camera") as Camera2D
+	if cam == null or cam.zoom.x == z:
+		return
+	if _cam_zoom_tw:
+		_cam_zoom_tw.kill()
+	_cam_zoom_tw = create_tween()
+	_cam_zoom_tw.tween_property(cam, "zoom", Vector2(z, z), 0.4)
+
+
+func _mounted_process(delta: float) -> void:
+	if _hop:
+		velocity = Vector2.ZERO
+		return
+	if wheel_open:
+		velocity = Vector2.ZERO
+		if Input.is_action_just_pressed(&"move_left") or Input.is_action_just_pressed(&"move_up"):
+			wheel_sel = posmod(wheel_sel - 1, wheel_items.size())
+		elif Input.is_action_just_pressed(&"move_right") or Input.is_action_just_pressed(&"move_down"):
+			wheel_sel = posmod(wheel_sel + 1, wheel_items.size())
+		return
+	if mount == null:
+		mount_id = ""
+		return
+	if not input_locked and (Input.is_action_just_pressed(&"attack") or Input.is_action_just_pressed(&"skill_1") \
+			or Input.is_action_just_pressed(&"skill_2") or Input.is_action_just_pressed(&"skill_3") or Input.is_action_just_pressed(&"dodge")):
+		if not _told_no_fight:
+			_told_no_fight = true
+			Events.toast.emit("Dismount to fight (M)")
+	var air := mount.airborne
+	if mount.stamina:
+		if mount.stamina.tick(delta, air) and air:
+			_glide_out_of_stamina()
+			return
+		if not input_locked and Input.is_action_just_pressed(&"interact"):
+			if air:
+				if _terrain(global_position) == "land":
+					_land()
+				else:
+					Events.toast.emit("Glide to land first")
+			elif mount.stamina.takeoff():
+				_takeoff()
+			else:
+				Events.toast.emit("Kazetsuru is out of breath")
+		air = mount.airborne
+	var v := input_dir
+	var vel := Vector2(v.x, v.y * DEPTH_SCALE) * MountRules.speed(mount_id, air)
+	if v.length() > 0.05:
+		facing = v.normalized()
+		if absf(v.x) > 0.1:
+			hface = -1 if v.x < 0 else 1
+	if mount_id == "whalesy":
+		_swim(vel * delta, delta)
+	elif air:
+		var p := global_position + vel * delta
+		var size: Vector2 = _world().get_meta(&"map_size", Vector2(1920, 1152)) if _world() else Vector2(1920, 1152)
+		global_position = Vector2(clampf(p.x, 8.0, size.x - 8.0), clampf(p.y, 16.0, size.y - 8.0))
+		velocity = vel
+	else:
+		velocity = vel
+		move_and_slide()
+		# never walk the horse or the crane into water (a bridge deck or pier is fine: that is "land")
+		if _terrain(global_position) == "water":
+			global_position -= velocity * delta
+	if mount:
+		mount.play_state(v.length() > 0.05, facing)
+
+
+var _shore_t := 0.0
+
+
+## Whalesy: move only through swimmable water; pushing into the bank for a moment hops off onto it.
+func _swim(step: Vector2, delta: float) -> void:
+	velocity = step / maxf(delta, 0.0001)
+	var p := global_position
+	if _terrain(p + step) == "water":
+		global_position = p + step
+		_shore_t = 0.0
+		return
+	if _terrain(p + Vector2(step.x, 0)) == "water":
+		global_position = p + Vector2(step.x, 0)
+	elif _terrain(p + Vector2(0, step.y)) == "water":
+		global_position = p + Vector2(0, step.y)
+	if step.length() > 0.0 and _terrain(p + facing * 16.0) == "land":
+		_shore_t += delta
+		if _shore_t > 0.25:
+			_shore_t = 0.0
+			dismount()
+
+
+func _takeoff() -> void:
+	_takeoff_pos = global_position
+	mount.set_airborne(true)
+	collision_mask = 0
+	_set_cam_zoom(0.9)
+	FX.dust_puff(get_parent(), global_position)
+	print("[popple] takeoff")
+
+
+func _land() -> void:
+	mount.set_airborne(false)
+	collision_mask = 1
+	_set_cam_zoom(1.0)
+	FX.dust_puff(get_parent(), global_position)
+	print("[popple] landed")
+
+
+## Out of stamina mid-glide: land ahead on land; over open water swap to Whalesy (if owned); else fly back.
+func _glide_out_of_stamina() -> void:
+	for k in [0.0, 16.0, 32.0, 48.0, 64.0]:
+		var p: Vector2 = global_position + facing * k
+		if _terrain(p) == "land" and not _blocked_at(p):
+			global_position = p
+			_land()
+			return
+	if _terrain(global_position) == "water" and Game.owned_mounts().has("whalesy"):
+		var m := mount
+		m.reparent(get_parent())
+		m.airborne = false
+		m.vanish()
+		mount = Mount.make("whalesy", hero_id)
+		add_child(mount)
+		mount.set_ridden(true)
+		mount_id = "whalesy"
+		collision_mask = 0
+		_set_cam_zoom(1.0)
+		Events.toast.emit("Splashdown! Whalesy carries you")
+		print("[popple] splashdown -> whalesy")
+		return
+	var back := _takeoff_pos
+	var tw := create_tween()
+	tw.tween_property(self, "modulate:a", 0.0, 0.2)
+	tw.tween_callback(func() -> void:
+		global_position = back
+		_land())
+	tw.tween_property(self, "modulate:a", 1.0, 0.2)
+
+
+func is_mounted() -> bool:
+	return mount_id != ""
+
+
 # ---------- damage ----------
 
 func hurt(amount: int, from: Vector2) -> void:
+	if mount != null and mount.airborne:
+		return  # out of reach while gliding
+	if mount_id != "" or _hop:
+		if is_invulnerable():
+			return
+		knock_off()
 	if _state == "guard":
 		guard_counter(from)
 		return

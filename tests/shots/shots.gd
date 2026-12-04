@@ -385,4 +385,128 @@ func _run() -> void:
 			await wait(0.25)
 		await wait(0.5)
 		await shot("battle-victory")
+	if scenario in ["all", "v04", "mounts"]:
+		await _mounts(g)
+	if scenario in ["all", "v04", "crowd"]:
+		await _crowd(g)
 	quit()
+
+
+func hero_node() -> Node2D:
+	return get_first_node_in_group(&"player") as Node2D
+
+
+func _hide_wilds() -> void:
+	for e in get_nodes_in_group(&"enemies"):
+		(e as Node2D).global_position += Vector2(0, 2000)
+
+
+## v0.4 mounts: Akarima on land, Whalesy in the bay and the town canal, Kazetsuru from the launch tile, the wheel.
+func _mounts(g: Node) -> void:
+	for h in ["boy", "girl"]:
+		g.choose_hero(h)
+		g.world_pos = Vector2(700, 664)
+		g.has_world_pos = true
+		await goto(g.WORLD_SCENE)
+		await wait(0.4)
+		_hide_wilds()
+		await press(&"mount")
+		await wait(0.12)
+		await shot("v0.4a-mount-hop-%s" % h)
+		await wait(0.5)
+		await press(&"move_right", 0.5)
+		await wait(0.05)
+		await shot("v0.4a-akarima-ridden-%s" % h)
+		var p0: Vector2 = hero_node().global_position
+		await press(&"move_right", 0.5)
+		print("akarima moved ", (hero_node().global_position - p0).length() / 0.5, " u/s mounted=", hero_node().mount_id)
+		await press(&"move_left", 0.04)
+		await wait(0.3)
+		await shot("v0.4a-akarima-idle-%s" % h)
+		await press(&"mount")
+		await wait(0.15)
+		await shot("v0.4a-dismount-hop-%s" % h)
+		await wait(0.6)
+		# Whalesy from the bay's south bank
+		hero_node().global_position = Vector2(816, 626)
+		await press(&"move_up", 0.1)
+		await wait(0.2)
+		print("bay bank at ", hero_node().global_position, " facing ", hero_node().facing8(), " water ", hero_node().call("_water_spot"))
+		await press(&"mount")
+		await wait(0.9)
+		var p1: Vector2 = hero_node().global_position
+		await press(&"move_up", 0.5)
+		await wait(0.05)
+		await shot("v0.4a-whalesy-bay-%s" % h)
+		print("whalesy moved ", (hero_node().global_position - p1).length() / 0.5, " mounted=", hero_node().mount_id, " at ", hero_node().global_position)
+		# swim up the town canal
+		hero_node().global_position = Vector2(1008, 300)
+		await press(&"move_up", 0.4)
+		await wait(0.05)
+		await shot("v0.4a-whalesy-canal-%s" % h)
+		print("canal at ", hero_node().global_position, " terrain=", current_scene.call("terrain_at", hero_node().global_position))
+		await press(&"move_left", 0.5)
+		await wait(0.8)
+		print("after bank push mounted=", hero_node().mount_id, " at ", hero_node().global_position)
+		# Kazetsuru from the launch tile
+		if hero_node().mount_id != "":
+			hero_node().dismount(true)
+		await wait(0.1)
+		hero_node().global_position = current_scene.get("launch_pos")
+		await wait(0.2)
+		await press(&"mount")
+		await wait(0.9)
+		print("launch mount=", hero_node().mount_id)
+		await shot("v0.4a-kazetsuru-ground-%s" % h)
+		await press(&"interact")
+		await wait(0.3)
+		Input.action_press(&"move_down")
+		await wait(1.2)
+		await shot("v0.4a-kazetsuru-gliding-%s" % h)
+		Input.action_release(&"move_down")
+		print("glide at ", hero_node().global_position, " stamina=", hero_node().mount.stamina.value if hero_node().mount else -1)
+		await wait(4.5)
+		print("after stamina mounted=", hero_node().mount_id, " at ", hero_node().global_position)
+		await press(&"mount")
+		await wait(0.8)
+		# the wheel
+		await press(&"mount", 0.7)
+		Input.action_press(&"mount")
+		await wait(0.6)
+		await shot("v0.4a-mount-wheel-%s" % h)
+		Input.action_release(&"mount")
+		await wait(0.8)
+		print("wheel pick mounted=", hero_node().mount_id)
+
+
+## v0.4a crowd fight: a pack circles the hero; only 2 attack at once.
+func _crowd(g: Node) -> void:
+	g.choose_hero("boy")
+	g.hero_level = 6
+	g.world_pos = Vector2(1170, 970)
+	g.has_world_pos = true
+	await goto(g.WORLD_SCENE)
+	await wait(0.3)
+	_hide_wilds()
+	var pack: Array = []
+	while pack.size() < 4:  # the 4-pack for the screenshot
+		for w in pack:
+			w.queue_free()
+		pack = current_scene.call("spawn_pack", hero_node().global_position)
+	await wait(2.0)
+	await shot("v0.4a-crowd-circle")
+	var w: Node = current_scene
+	print("tokens held ", w.get("pack_tokens").count())
+	Input.action_press(&"attack")
+	await wait(0.7)
+	await shot("v0.4a-crowd-charge")
+	Input.action_release(&"attack")
+	await wait(0.12)
+	await shot("v0.4a-crowd-charged-strike")
+	await wait(0.6)
+	await press(&"dodge")
+	await wait(0.1)
+	await press(&"attack")
+	await wait(0.1)
+	await shot("v0.4a-crowd-dash-strike")
+	await wait(1.0)

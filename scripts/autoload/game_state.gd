@@ -50,6 +50,7 @@ var equipped: Array[StringName]:
 		loadouts.sets[loadouts.active] = v
 var skill_buff := 1.0  ## Evasive Cast combo: hero damage multiplier while skill_buff_t > 0
 var skill_buff_t := 0.0
+var combo_mult := 1.0  ## Finisher combo: the skill cast right now hits this much harder
 var knowledge := Contract.Knowledge.new()
 var exploration := Contract.Exploration.new()
 var essence: float = Contract.ESSENCE["start"]
@@ -297,7 +298,7 @@ func hero_output() -> float:
 
 
 func skill_mult(sd: SkillData) -> float:
-	return hero_output() * (gear.skill_power_mult(sd.element) if gear else 1.0) * skill_progress.power_mult(sd.id) * skill_buff
+	return hero_output() * (gear.skill_power_mult(sd.element) if gear else 1.0) * skill_progress.power_mult(sd.id) * skill_buff * combo_mult
 
 
 ## v0.4: the skill's field cooldown after its evolution stage.

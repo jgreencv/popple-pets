@@ -47,6 +47,12 @@ var _bar_show := 0.0
 var _move_base := "walk"
 var _dir := "s"
 var _hurt_t := 0.0
+## v0.4a crowding pack: shared attack tokens (null = a lone wild), this member's slot on the circle.
+var pack_tokens: Combo.Tokens
+var pack_index := 0
+var pack_size := 1
+var _orbit := 0.0
+var _has_token := false
 
 
 func _ready() -> void:
@@ -147,6 +153,7 @@ func _physics_process(delta: float) -> void:
 			player.hurt(dmg, global_position)
 		if _lunge_t > 0.5:
 			_lunge_t = -1.0
+			_drop_token()
 		return
 	if _root_t > 0.0:
 		velocity = Vector2.ZERO
@@ -155,7 +162,11 @@ func _physics_process(delta: float) -> void:
 	_sprite.speed_scale = 1.0
 	var to_player := (player.global_position - global_position) if player else Vector2(9999, 0)
 	var dist := to_player.length()
-	if dist < 100.0 and global_position.distance_to(home) < 220.0:
+	if pack_tokens != null and player != null and dist < 260.0:
+		v = _pack_move(player, to_player, dist, delta)
+		if _lunge_t >= 0.0:
+			return
+	elif dist < 100.0 and global_position.distance_to(home) < 220.0:
 		# chase
 		if dist < 26.0 and _lunge_cd <= 0.0:
 			_lunge_t = 0.0
@@ -176,6 +187,35 @@ func _physics_process(delta: float) -> void:
 	velocity = Vector2(v.x, v.y * 0.85)
 	move_and_slide()
 	_animate(velocity)
+
+
+## Pack AI: hold a slot on a circle around the hero (spread on all sides, slowly orbiting); attack only with
+## a token (at most `tokens` attackers at once), then give it back and fall back to the circle.
+func _pack_move(player: Node2D, to_player: Vector2, dist: float, delta: float) -> Vector2:
+	var c := CombatTuning.section("crowd")
+	_orbit += float(c.get("orbit_speed", 1.1)) * delta * (1.0 if pack_index % 2 == 0 else -0.6)
+	if dist < float(c.get("attack_range", 26)) + 10.0 and _lunge_cd <= 0.0 and pack_tokens.request(uid):
+		_has_token = true
+		_lunge_t = 0.0
+		_lunge_cd = 1.6 + float(c.get("token_cooldown", 0.8))
+		_lunge_dir = to_player.normalized()
+		SheetLoader.play_dir(_sprite, ["attack"], SheetLoader.dir8(to_player), true)
+		return Vector2.ZERO
+	var a := TAU * pack_index / maxf(1.0, pack_size) + _orbit
+	var r := float(c.get("orbit_radius", 38)) * (0.7 if _lunge_cd <= 0.3 else 1.0)
+	var slot := player.global_position + Vector2(cos(a), sin(a) * 0.8) * r
+	var d := slot - global_position
+	return d.normalized() * minf(60.0, d.length() * 4.0) if d.length() > 2.0 else Vector2.ZERO
+
+
+func _drop_token() -> void:
+	if _has_token and pack_tokens != null:
+		pack_tokens.release(uid)
+	_has_token = false
+
+
+func _exit_tree() -> void:
+	_drop_token()
 
 
 func _animate(v: Vector2) -> void:
@@ -209,6 +249,7 @@ func receive_attack(move: MoveData, attacker: Stats, attacker_level: int, from: 
 	_bar_show = 2.5
 	_knock = (global_position - from).normalized() * (140.0 if kind == "slash" else 90.0)
 	_lunge_t = -1.0
+	_drop_token()
 	_hurt_t = 0.3
 	SheetLoader.play_dir(_sprite, ["hurt"], SheetLoader.dir8(from - global_position), true)
 	var top := global_position + Vector2(0, -(popple.species.height_px if popple != null else 16) - 2)
@@ -245,6 +286,7 @@ func push(v: Vector2) -> void:
 		return
 	_knock = v
 	_lunge_t = -1.0
+	_drop_token()
 
 
 ## Ink Bind: rooted in place for `t` seconds.
@@ -253,12 +295,14 @@ func root(t: float) -> void:
 		return
 	_root_t = t
 	_lunge_t = -1.0
+	_drop_token()
 	_knock = Vector2.ZERO
 	SkillFX.spawn(get_parent(), "root", global_position, {"life": t, "r1": 10.0, "color": Color("b89cff"), "follow": self, "add": false, "z": 1})
 
 
 ## At 15% HP or less: down for 6 s, glowing, can be offered a Light Contract. Counts as calmed (XP now).
 func _go_down() -> void:
+	_drop_token()
 	downed = true
 	_down_t = 0.0
 	_root_t = 0.0
