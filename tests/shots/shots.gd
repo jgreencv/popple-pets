@@ -732,6 +732,7 @@ func set_window(sz: Vector2i) -> void:
 	DisplayServer.window_set_size(sz)
 	root.size = sz
 	await wait(0.4)
+	print("window ", DisplayServer.window_get_size(), " root ", root.size, " layout ", layout().mode)
 
 
 func tap(p_ui: Vector2, hold := 0.08) -> void:
@@ -773,3 +774,59 @@ func _mobile(g: Node, part: String) -> void:
 		await wait(0.6)
 		print("layout ", L.mode, " ui ", L.call("size"))
 		await shot("mobile-portrait-field")
+	if part == "menus":
+		g.choose_hero("boy")
+		g.hero_level = 6
+		g.world_pos = Vector2(1180, 900)
+		g.has_world_pos = true
+		await goto(g.WORLD_SCENE)
+		await wait(0.4)
+		_hide_wilds()
+		g.skill_progress.uses[String(g.equipped[0])] = 18
+		await press(&"scroll")
+		await wait(0.4)
+		await shot("mobile-portrait-scroll-hero")
+		var m: Node = null
+		for n in current_scene.get_children():
+			if n.has_method("_set_tab"):
+				m = n
+		m.call("_set_tab", 3)
+		await wait(0.3)
+		await shot("mobile-portrait-scroll-skills")
+		# tap a card, then tap the E slot (tap-to-equip), then swipe the board
+		var pnl: Control = m.get("_panel")
+		var cr: Rect2 = m.call("_card_rect", 3)
+		await tap(pnl.position + cr.get_center())
+		await wait(0.2)
+		await shot("mobile-portrait-skills-picked")
+		var sr: Rect2 = m.call("_slot_rect", 1)
+		await tap(pnl.position + sr.get_center())
+		await wait(0.3)
+		await shot("mobile-portrait-skills-equipped")
+		m.set("_scroll", 80.0)
+		m.get("_content").queue_redraw()
+		await wait(0.2)
+		await shot("mobile-portrait-skills-scrolled")
+		# rotate with the menu open: a near-square frame (mode held), then landscape
+		await set_window(Vector2i(760, 760))
+		await shot("mobile-rotate-1-mid-scroll-open")
+		await set_window(Vector2i(960, 540))
+		await shot("mobile-rotate-2-landscape-scroll-skills")
+		m.call("_set_tab", 0)
+		await wait(0.2)
+		await shot("mobile-landscape-scroll-hero")
+		await set_window(Vector2i(540, 960))
+		await shot("mobile-rotate-3-back-to-portrait")
+		m.call("_set_tab", 4)
+		await wait(0.2)
+		await shot("mobile-portrait-scroll-gear")
+		m.call("_set_tab", 2)
+		await wait(0.2)
+		await shot("mobile-portrait-scroll-bond")
+		m.call("close")
+		await wait(0.3)
+		await press(&"pause")
+		await wait(0.3)
+		await shot("mobile-portrait-pause")
+		m.call("close")
+		await wait(0.3)

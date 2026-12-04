@@ -43,6 +43,19 @@ var _drag_id: StringName = &""
 var _drag_from := -1  ## slot the drag started on (-1 = a board card)
 var _dragging := false
 var _mouse := Vector2.ZERO
+## v0.5 portrait: the body scrolls (swipe or wheel); a card is "picked" by a tap and a tap on a slot equips it.
+var _scroll := 0.0
+var _scroll_max := 0.0
+var _picked := -1  ## board card waiting for a slot tap (tap card, then tap slot)
+var _pt_down := Vector2.INF  ## where the current press started (panel coords)
+var _pt_scroll0 := 0.0
+var _pt_moved := false  ## the press became a swipe (scroll), so its release is not a tap
+var _pt_t := 0.0  ## seconds the press has been held
+var _panel_y := 18.0
+const P_TABS_H := 50.0  ## portrait: two rows of tabs, the body starts below
+const P_SKILL_HEAD := 170.0  ## portrait Skills: loadout chips + the three slots stay put above the scrolling board
+const P_SKILL_FOOT := 64.0  ## portrait Skills: the selected card's details stay put at the bottom
+const P_FOOT := 24.0
 
 
 func _ready() -> void:
@@ -59,8 +72,6 @@ func _ready() -> void:
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_root.add_child(dim)
 	_panel = Control.new()
-	_panel.position = Vector2(36, 18)
-	_panel.size = Vector2(408, 234)
 	_panel.draw.connect(_draw_panel)
 	_panel.gui_input.connect(_on_panel_input)
 	_root.add_child(_panel)
@@ -69,6 +80,40 @@ func _ready() -> void:
 	_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_content.draw.connect(_draw_content)
 	_panel.add_child(_content)
+	_apply_geometry()
+	Layout.changed.connect(func(_m: String) -> void: _relayout())
+	get_tree().root.size_changed.connect(_relayout)
+
+
+func _portrait() -> bool:
+	return Layout.is_portrait()
+
+
+## Landscape: the v0.4 408x234 scroll in the middle of 480x270. Portrait: a full-height single column inside the
+## safe area (about 250 wide), with two rows of tabs at the top and a scrolling body.
+func _apply_geometry() -> void:
+	if _portrait():
+		var sa := Layout.safe()
+		_panel.position = sa.position + Vector2(10, 10)
+		_panel.size = sa.size - Vector2(20, 20)
+	else:
+		var vs := Layout.size()
+		_panel.size = Vector2(408, 234)
+		_panel.position = ((vs - _panel.size) / 2.0).round()
+	_panel_y = _panel.position.y
+	_content.size = _panel.size
+
+
+## The phone rotated (or the window changed) while the menu may be open: re-flow live.
+func _relayout() -> void:
+	_apply_geometry()
+	_scroll = 0.0
+	_top = 0
+	_dragging = false
+	_drag_id = &""
+	_pt_down = Vector2.INF
+	_content.queue_redraw()
+	_panel.queue_redraw()
 
 
 func is_open() -> bool:
@@ -84,13 +129,16 @@ func open(p_mode: String) -> void:
 		sel = 0
 	_root.visible = true
 	get_tree().paused = true
+	_scroll = 0.0
+	_picked = -1
+	_apply_geometry()
 	_rebuild()
 	_panel.modulate.a = 0.0
-	_panel.position.y = 26
+	_panel.position.y = _panel_y + 8
 	var tw := create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(_panel, "modulate:a", 1.0, 0.15)
-	tw.tween_property(_panel, "position:y", 18.0, 0.15)
+	tw.tween_property(_panel, "position:y", _panel_y, 0.15)
 
 
 func close() -> void:
@@ -105,6 +153,12 @@ func _say(t: String) -> void:
 
 
 func _process(delta: float) -> void:
+	if _pt_down != Vector2.INF:
+		_pt_t += delta
+		# portrait Skills: holding a card still for 0.3 s picks it up for drag-and-drop (a swipe scrolls instead)
+		if _portrait() and _skills_tab() and _drag_id != &"" and not _dragging and not _pt_moved and _pt_t >= 0.3:
+			_dragging = true
+			_content.queue_redraw()
 	if _msg_t > 0.0:
 		_msg_t -= delta
 		_content.queue_redraw()
@@ -128,6 +182,10 @@ func _rebuild() -> void:
 				{"text": "Popple Scroll", "act": func() -> void: open("scroll")},
 				{"text": "Bag", "act": func() -> void: open("bag")},
 				{"text": "Controls  (H)", "act": func() -> void: Help.toggle()},
+				{"text": "Screen: %s" % String(Layout.orientation).capitalize(), "sub_inline": "Auto follows rotation", "act": func() -> void:
+					Layout.set_orientation(Layout.next_orientation(Layout.orientation))
+					_say("Screen: %s%s" % [String(Layout.orientation).capitalize(), "" if Layout.orientation == "auto" else " (locks on phones)"])
+					_rebuild()},
 				{"text": "Title screen", "act": func() -> void:
 					close()
 					Game.goto_scene(Game.TITLE_SCENE, false)},
@@ -332,6 +390,8 @@ func _set_tab(t: int) -> void:
 	tab = posmod(t, TABS.size())
 	sel = 0
 	_top = 0
+	_scroll = 0.0
+	_picked = -1
 	_rebuild()
 
 
@@ -348,7 +408,7 @@ func _is_gear_list() -> bool:
 
 
 func _max_top() -> int:
-	return maxi(0, _rows.size() - GEAR_VISIBLE) if _is_gear_list() else 0
+	return maxi(0, _rows.size() - GEAR_VISIBLE) if _is_gear_list() and not _portrait() else 0
 
 
 func _scroll_list(d: int) -> void:
@@ -374,20 +434,75 @@ func _arrow_rect(up: bool) -> Rect2:
 
 
 func _on_panel_input(event: InputEvent) -> void:
+	# Touch arrives as emulated mouse events (emulate_mouse_from_touch), so only mouse events are read here:
+	# reading the touch events too counted one tap twice (a single tap used a row).
+	if event is InputEventScreenTouch or event is InputEventScreenDrag:
+		return
+	if event is InputEventMouseButton and event.pressed and (event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN):
+		var d := -1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1
+		if _portrait() and mode == "scroll":
+			_scroll_by(d * 18.0)
+		elif _is_gear_list():
+			_scroll_list(d)
+		return
 	if _skills_tab() and _skills_pointer(event):
 		return
-	if event is InputEventMouseButton and event.pressed and _is_gear_list():
-		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			_scroll_list(-1)
-			return
-		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			_scroll_list(1)
-			return
-	var pressed: bool = (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed)
-	if not pressed:
+	if _portrait() and mode == "scroll":
+		# portrait: tabs act on press; the body acts on release unless the press became a swipe (scroll)
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			var p: Vector2 = event.position
+			if event.pressed:
+				if p.y < P_TABS_H:
+					_tap(p)
+					return
+				_press_start(p)
+			else:
+				var was := _pt_moved or _pt_down == Vector2.INF
+				_pt_down = Vector2.INF
+				if not was:
+					_tap(p)
+		elif event is InputEventMouseMotion and _pt_down != Vector2.INF:
+			_swipe(event.position)
 		return
-	var p: Vector2 = event.position
-	if Rect2(_panel.size.x - 22, 2, 20, 14).has_point(p):
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_tap(event.position)
+
+
+func _press_start(p: Vector2) -> void:
+	_pt_down = p
+	_pt_scroll0 = _scroll
+	_pt_moved = false
+	_pt_t = 0.0
+
+
+## Portrait swipe: past 6 units of vertical travel the press scrolls the body instead of tapping.
+func _swipe(p: Vector2) -> void:
+	if _pt_down == Vector2.INF:
+		return
+	var dy := p.y - _pt_down.y
+	if not _pt_moved and absf(dy) > 6.0:
+		_pt_moved = true
+	if _pt_moved:
+		_scroll = clampf(_pt_scroll0 - dy, 0.0, _scroll_max)
+		_content.queue_redraw()
+
+
+func _scroll_by(d: float) -> void:
+	_scroll = clampf(_scroll + d, 0.0, _scroll_max)
+	_content.queue_redraw()
+
+
+func _close_rect() -> Rect2:
+	if _portrait() and mode == "scroll":
+		return _tab_rect(TABS.size())  # the free eighth cell of the two tab rows
+	if _portrait():
+		return Rect2(_panel.size.x - 58, 22 if mode == "pause" else 34, 52, 20)
+	return Rect2(_panel.size.x - 22, 2, 20, 14)
+
+
+## A click or tap at panel point `p`: close, tabs, gear arrows, Skills slots, rows (a second tap uses a row).
+func _tap(p: Vector2) -> void:
+	if _close_rect().has_point(p):
 		close()
 		return
 	if mode == "scroll":
@@ -408,6 +523,8 @@ func _on_panel_input(event: InputEvent) -> void:
 					slot = i
 					_content.queue_redraw()
 					return
+	if not _in_view(p):
+		return
 	for i in _rows.size():
 		if _row_rect(i).has_point(p):
 			if sel == i:
@@ -417,74 +534,130 @@ func _on_panel_input(event: InputEvent) -> void:
 			return
 
 
+## Portrait: is a panel point inside the scrolling body (not under the tabs, the fixed header or the footer)?
+func _in_view(p: Vector2) -> bool:
+	if not _portrait() or mode != "scroll":
+		return true
+	return p.y >= _view_top() and p.y <= _view_bottom()
+
+
+func _view_top() -> float:
+	return P_SKILL_HEAD if _skills_tab() else P_TABS_H
+
+
+func _view_bottom() -> float:
+	return _panel.size.y - (P_SKILL_FOOT if _skills_tab() else P_FOOT)
+
+
+## Portrait body offset: body coordinates (the landscape layout's y) to panel coordinates, scrolled.
+func _shift() -> float:
+	if _portrait() and mode == "scroll":
+		return P_TABS_H - 26.0 - _scroll
+	return 0.0
+
+
 # ---------- layout / drawing ----------
 
-## Skills board pointer input: hover, tap to select, tap again to evolve / equip, drag a card (or a slot) onto
-## a slot. Mouse and touch share the path. Returns true when the event was used.
+## Skills board pointer input (mouse, and touch through mouse emulation): hover, tap a card to select it, tap it
+## again to evolve (when ready) or equip it to the selected slot, tap the Evolve chip to evolve, tap a card and
+## then a slot to equip it there, or drag a card (or a slot) onto a slot. In portrait a swipe scrolls the board
+## and a card is picked up for dragging by holding it still for 0.3 s. Returns true when the event was used.
 func _skills_pointer(event: InputEvent) -> bool:
-	var p := Vector2.INF
-	if event is InputEventMouseMotion or event is InputEventScreenDrag:
-		p = event.position
-		_mouse = p
-		_hover = _card_at(p)
-		_hover_slot = _slot_at(p)
-		if _drag_id != &"" and not _dragging and p.distance_to(_press_pos) > 4.0:
-			_dragging = true
+	if event is InputEventMouseMotion:
+		var mp: Vector2 = event.position
+		_mouse = mp
+		_hover = _card_at(mp)
+		_hover_slot = _slot_at(mp)
+		if _pt_down != Vector2.INF and (event.button_mask & MOUSE_BUTTON_MASK_LEFT):
+			if _dragging:
+				pass  # the ghost follows _mouse
+			elif _portrait():
+				_swipe(mp)
+				if _pt_moved:
+					_drag_id = &""
+					_drag_from = -1
+			elif _drag_id != &"" and mp.distance_to(_press_pos) > 4.0:
+				_dragging = true
 		_content.queue_redraw()
 		return true
-	var down: bool = (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed) or (event is InputEventScreenTouch and event.pressed)
-	var up: bool = (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed) or (event is InputEventScreenTouch and not event.pressed)
-	if not down and not up:
+	if not (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT):
 		return false
-	p = event.position
+	var p: Vector2 = event.position
 	_mouse = p
-	if down:
+	if event.pressed:
+		_press_start(p)
+		_press_pos = p
 		for i in Loadouts.COUNT:
 			if _chip_rect(i).has_point(p):
+				_pt_down = Vector2.INF
 				_swap_loadout(i)
 				return true
 		var ci := _card_at(p)
+		if ci >= 0 and _evolve_rect(ci).has_point(p):
+			_pt_down = Vector2.INF
+			sel = ci
+			_card_confirm(_rows[ci]["skill"])  # ready to evolve, so this evolves
+			return true
 		var si := _slot_at(p)
 		if ci >= 0:
-			_press_pos = p
 			_drag_id = (_rows[ci]["skill"] as SkillData).id if not bool(_rows[ci].get("locked", false)) else &""
 			_drag_from = -1
-			if sel == ci and _drag_id == &"":
-				_activate(ci)
-			sel = ci
-			_content.queue_redraw()
 			return true
 		if si >= 0:
-			slot = si
-			_press_pos = p
 			var sd := Game.skill(si)
 			_drag_id = sd.id if sd else &""
 			_drag_from = si
-			_content.queue_redraw()
 			return true
+		if p.y >= P_TABS_H and _portrait():
+			return true  # an empty spot of the board: may start a swipe
+		_pt_down = Vector2.INF
 		return false  # tabs, close button
 	# release
 	var was_drag := _dragging
 	var id := _drag_id
 	var from := _drag_from
+	var moved := _pt_moved
+	var had_press := _pt_down != Vector2.INF
 	_dragging = false
 	_drag_id = &""
 	_drag_from = -1
-	if id == &"":
+	_pt_down = Vector2.INF
+	if not had_press:
 		return false
-	var target := _slot_at(p)
 	if was_drag:
-		if target >= 0 and target != from:
+		var target := _slot_at(p)
+		if id != &"" and target >= 0 and target != from:
 			_equip(SkillDB.get_skill(id), target)
-	else:
-		var ci2 := _card_at(p)
-		if ci2 >= 0 and ci2 == sel and _press_pos.distance_to(p) <= 4.0 and event is InputEventMouseButton and event.double_click:
-			_activate(ci2)
-	_content.queue_redraw()
-	return true
+			_picked = -1
+		_content.queue_redraw()
+		return true
+	if moved:
+		return true
+	var ci2 := _card_at(p)
+	if ci2 >= 0:
+		if sel == ci2:
+			_activate(ci2)  # second tap: evolve when ready, otherwise equip to the selected slot
+			_picked = -1
+		else:
+			sel = ci2
+			_picked = -1 if bool(_rows[ci2].get("locked", false)) else ci2
+		_content.queue_redraw()
+		return true
+	var si2 := _slot_at(p)
+	if si2 >= 0:
+		if _picked >= 0 and _picked < _rows.size():
+			_equip(_rows[_picked]["skill"], si2)  # tap a card, then tap a slot
+			_picked = -1
+		else:
+			slot = si2
+		_content.queue_redraw()
+		return true
+	return false
 
 
 func _card_at(p: Vector2) -> int:
+	if _portrait() and (p.y < P_SKILL_HEAD or p.y > _panel.size.y - P_SKILL_FOOT):
+		return -1
 	for i in _rows.size():
 		if _card_rect(i).has_point(p):
 			return i
@@ -499,18 +672,44 @@ func _slot_at(p: Vector2) -> int:
 
 
 func _card_rect(i: int) -> Rect2:
+	if _portrait():
+		return Rect2(10, P_SKILL_HEAD + 14 + i * 44 - _scroll, _panel.size.x - 20, 40)
 	return Rect2(142 + (i % 2) * 130, 40 + (i / 2) * 44, 126, 40)
 
 
+## The Evolve chip on a card (empty when the card cannot evolve now).
+func _evolve_rect(i: int) -> Rect2:
+	if i < 0 or i >= _rows.size() or bool(_rows[i].get("locked", false)):
+		return Rect2()
+	var sd: SkillData = _rows[i]["skill"]
+	if not Game.skill_progress.can_evolve(sd.id, Game.hero_level):
+		return Rect2()
+	var r := _card_rect(i)
+	var w := UITheme.text_width("Evolve") + 6
+	var eq := Game.equipped.find(sd.id)
+	return Rect2(r.position + Vector2(r.size.x - w - (14 if eq >= 0 else 2), 2), Vector2(w, 10)).grow(3)
+
+
 func _chip_rect(i: int) -> Rect2:
+	if _portrait():
+		return Rect2(60 + i * 44, P_TABS_H + 2, 40, 16)
 	return Rect2(62 + i * 36, 26, 32, 11)
 
 
 func _tab_rect(i: int) -> Rect2:
+	if _portrait() and mode == "scroll":
+		var w := floorf((_panel.size.x - 20.0 - 6.0) / 4.0)
+		return Rect2(10 + (i % 4) * (w + 2), 8 + (i / 4) * 20, w, 18)
 	return Rect2(10 + i * 56, 8, 54, 14)
 
 
 func _list_origin() -> Vector2:
+	if _portrait():
+		if mode == "scroll" and TABS[tab] == "Gear":
+			return Vector2(20, 232)
+		if mode == "scroll":
+			return Vector2(20, 34)
+		return Vector2(26, 50)
 	if mode == "scroll" and TABS[tab] == "Skills":
 		return Vector2(150, 34)
 	if mode == "scroll" and TABS[tab] == "Gear":
@@ -521,23 +720,37 @@ func _list_origin() -> Vector2:
 
 
 func _row_h() -> int:
+	var h := 22 if mode == "scroll" or mode == "bag" else 16
 	if mode == "scroll" and TABS[tab] == "Gear":
-		return 14
-	return 22 if mode == "scroll" or mode == "bag" else 16
+		h = 14
+	if _portrait():
+		h = 18 if (mode == "scroll" and TABS[tab] == "Gear") else maxi(h, 24)
+	return h
 
 
-func _row_rect(i: int) -> Rect2:
+func _row_w() -> float:
+	if _portrait():
+		return _panel.size.x - 40.0
+	return 240.0 if (mode == "scroll" and TABS[tab] == "Skills") else 196.0 if (mode == "scroll" and TABS[tab] == "Gear") else (_panel.size.x - 40.0 if mode == "scroll" else 256.0)
+
+
+## A row's rect in panel coordinates (hit testing). `body` = in body coordinates (drawing, before the shift).
+func _row_rect(i: int, body := false) -> Rect2:
 	var o := _list_origin()
-	var w := 240.0 if (mode == "scroll" and TABS[tab] == "Skills") else 196.0 if (mode == "scroll" and TABS[tab] == "Gear") else (_panel.size.x - 40.0 if mode == "scroll" else 256.0)
 	# match the highlight drawn in _draw_content (starts 6 px left, 2 px up)
-	if _is_gear_list():
+	if _is_gear_list() and not _portrait():
 		if i < _top or i >= _top + GEAR_VISIBLE:
 			return Rect2()  # scrolled out of view: not drawn, not clickable
 		i -= _top
-	return Rect2(o + Vector2(-6, i * _row_h() - 2), Vector2(w, _row_h() - 2))
+	var r := Rect2(o + Vector2(-6, i * _row_h() - 2), Vector2(_row_w(), _row_h() - 2))
+	if not body:
+		r.position.y += _shift()
+	return r
 
 
 func _slot_rect(i: int) -> Rect2:
+	if _portrait():
+		return Rect2(10, P_TABS_H + 22 + i * 32, _panel.size.x - 20, 30)
 	return Rect2(10, 40 + i * 44, 124, 40)
 
 
@@ -554,6 +767,9 @@ func _draw_panel() -> void:
 			c.draw_rect(Rect2(-6, y + 1, s.x + 12, 2), Color("7a3a2a"))
 			c.draw_rect(Rect2(-9, y - 1, 5, 9), Color("2e1c28"))
 			c.draw_rect(Rect2(s.x + 4, y - 1, 5, 9), Color("2e1c28"))
+	elif _portrait():
+		var h := minf(s.y - 30.0, 60.0 + _rows.size() * _row_h())
+		c.draw_style_box(UITheme.card(UITheme.LANTERN, 0.96), Rect2(Vector2(8, 20), Vector2(s.x - 16, h)))
 	else:
 		c.draw_style_box(UITheme.card(UITheme.LANTERN, 0.96), Rect2(Vector2(60, 20), s - Vector2(120, 40)))
 
@@ -562,33 +778,89 @@ func _text(t: String, p: Vector2, col: Color, scale: int = 1, ink := true) -> vo
 	_content.draw_string(UITheme.ink_font() if ink else UITheme.font(), p + Vector2(0, 8 * scale), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 9 * scale, col)
 
 
+## Footer hint line: keys on desktop, touch words on a touchscreen.
+func _footer(keys: String, touch: String) -> void:
+	var t := touch if Game.wants_touch() else keys
+	if t == "":
+		return
+	if _portrait():
+		_wrap(t, Vector2(14, _panel.size.y - 20), _panel.size.x - 28, INK_SOFT, 1)
+	else:
+		_text(t, Vector2(20 if not _skills_tab() else 12, _panel.size.y - 20), INK_SOFT)
+
+
+func _draw_tabs() -> void:
+	var c := _content
+	for i in TABS.size():
+		var r := _tab_rect(i)
+		var on := i == tab
+		c.draw_rect(r, Color(INK, 0.9) if on else Color(INK, 0.08))
+		_text(TABS[i], r.position + Vector2((r.size.x - UITheme.text_width(TABS[i])) / 2.0, (r.size.y - 9.0) / 2.0 - 1.0), PAPER_HI if on else INK)
+	var cr := _close_rect()
+	if _portrait():
+		c.draw_rect(cr, Color(RED, 0.15))
+		_text("Close", cr.position + Vector2((cr.size.x - UITheme.text_width("Close")) / 2.0, 4), RED)
+	else:
+		_text("X", Vector2(_panel.size.x - 16, 6), RED)
+
+
+## Portrait: paper over whatever scrolled under the tabs / fixed header and the footer (a cheap clip).
+func _cover() -> void:
+	var c := _content
+	var s := _panel.size
+	var top := _view_top()
+	var bot := _view_bottom()
+	c.draw_rect(Rect2(1, 5, s.x - 2, top - 5), PAPER)
+	c.draw_rect(Rect2(1, 5, s.x - 2, 2), PAPER_HI)
+	c.draw_rect(Rect2(-9, bot, s.x + 18, s.y - bot + 2), Color(0, 0, 0, 0))
+	c.draw_rect(Rect2(0, bot, s.x, s.y - 4 - bot), INK)
+	c.draw_rect(Rect2(1, bot, s.x - 2, s.y - 5 - bot), PAPER)
+	# the bottom rod again, over anything that scrolled under it
+	var ry := s.y - 7.0
+	c.draw_rect(Rect2(-6, ry, s.x + 12, 7), Color("4a2620"))
+	c.draw_rect(Rect2(-6, ry + 1, s.x + 12, 2), Color("7a3a2a"))
+	c.draw_rect(Rect2(-9, ry - 1, 5, 9), Color("2e1c28"))
+	c.draw_rect(Rect2(s.x + 4, ry - 1, 5, 9), Color("2e1c28"))
+	c.draw_rect(Rect2(8, top - 1, s.x - 16, 1), Color(INK, 0.15))
+	c.draw_rect(Rect2(8, bot, s.x - 16, 1), Color(INK, 0.15))
+	# a scroll thumb on the right edge when there is more
+	if _scroll_max > 0.0:
+		var vh := bot - top
+		var th := maxf(16.0, vh * vh / (vh + _scroll_max))
+		var ty := top + (vh - th) * (_scroll / _scroll_max)
+		c.draw_rect(Rect2(s.x - 6, ty, 3, th), Color(INK, 0.35))
+
+
 func _draw_content() -> void:
 	var c := _content
 	var ink := mode == "scroll"
 	var fg := INK if ink else UITheme.PAPER
 	var soft := INK_SOFT if ink else UITheme.MUTED
-	if mode == "scroll":
-		for i in TABS.size():
-			var r := _tab_rect(i)
-			var on := i == tab
-			c.draw_rect(r, Color(INK, 0.9) if on else Color(INK, 0.08))
-			_text(TABS[i], r.position + Vector2((r.size.x - UITheme.text_width(TABS[i])) / 2.0, 3), PAPER_HI if on else INK)
-		_text("X", Vector2(_panel.size.x - 16, 6), RED)
+	var port := _portrait()
+	if mode == "scroll" and not port:
+		_draw_tabs()
 		if not _skills_tab() and TABS[tab] != "Hero":
-			_text("A / D  tab    W / S  pick    J  select    K  close", Vector2(20, _panel.size.y - 20), INK_SOFT)
-	else:
+			_footer("A / D  tab    W / S  pick    J  select    K  close", "Tap a tab    Tap a row twice to use    X closes")
+	elif mode != "scroll":
 		var title := "Bag" if mode == "bag" else "Paused"
 		if mode == "bag" and _bag_item != "":
 			title = "Use %s on" % Bag.ITEMS[_bag_item]["name"]
-		_text(title, Vector2(76, 28), UITheme.GOLD, 1, false)
+		var tx := 22.0 if port else 76.0
+		_text(title, Vector2(tx, 28), UITheme.GOLD, 1, false)
 		if mode == "bag":
-			_text("Petals %d" % Game.bag.petals, Vector2(260, 28), UITheme.XP, 1, false)
+			_text("Petals %d" % Game.bag.petals, Vector2(_panel.size.x - 70.0 if port else 260.0, 28), UITheme.XP, 1, false)
+		if port:
+			var cr := _close_rect()
+			_text("Close", cr.position + Vector2(8, 5), RED, 1, false)
+	var body_bottom := 0.0
+	c.draw_set_transform(Vector2(0, _shift()))
 	if mode == "scroll" and TABS[tab] == "Skills":
-		_draw_skills()
+		c.draw_set_transform(Vector2.ZERO)
+		body_bottom = _draw_skills("scroll" if port else "all")
 	elif mode == "scroll" and TABS[tab] == "Hero":
-		_draw_hero()
+		body_bottom = _draw_hero()
 	elif mode == "scroll" and TABS[tab] == "Gear":
-		_draw_gear()
+		body_bottom = _draw_gear()
 	else:
 		var o := _list_origin()
 		for i in _rows.size():
@@ -596,26 +868,44 @@ func _draw_content() -> void:
 			var y := o.y + i * _row_h()
 			var on := i == sel
 			if on:
-				c.draw_rect(Rect2(o.x - 6, y - 2, (_panel.size.x - 40.0) if ink else 256.0, _row_h() - 2), Color(INK, 0.12) if ink else Color(UITheme.LANTERN, 0.18))
+				c.draw_rect(Rect2(o.x - 6, y - 2, _row_w(), _row_h() - 2), Color(INK, 0.12) if ink else Color(UITheme.LANTERN, 0.18))
 				_text(">", Vector2(o.x - 4, y), RED if ink else UITheme.GOLD, 1, ink)
 			_text(String(r.get("text", "")), Vector2(o.x + 6, y), r.get("color", fg), 1, ink)
 			if r.has("sub"):
 				_text(String(r["sub"]), Vector2(o.x + 6, y + 10), soft, 1, ink)
 			if r.has("bond"):
-				var bx := o.x + 250
+				var bx := o.x + (_row_w() - 92.0 if port else 250.0)
 				c.draw_rect(Rect2(bx, y + 2, 80, 5), Color(INK, 0.8))
 				c.draw_rect(Rect2(bx + 1, y + 3, 78.0 * float(r["bond"]) / 100.0, 3), Color("d8607a") if float(r["bond"]) >= Contract.BOND["low"] else Color("8a7a8a"))
 			if r.has("seal"):
-				var sc := Vector2(o.x + 300, y + 8)
+				var sc := Vector2(o.x + (_row_w() - 24.0 if port else 300.0), y + 8)
 				c.draw_circle(sc, 9, RED if r["seal"] else Color(INK, 0.15))
 				c.draw_arc(sc, 9, 0, TAU, 16, INK, 1.0)
 				for k in 7:
 					c.draw_rect(Rect2(sc + Vector2(-5 + k * 1.5, round(sin(k) * 2.0)), Vector2(1, 1)), PAPER_HI if r["seal"] else Color(INK, 0.3))
+		body_bottom = o.y + _rows.size() * _row_h() + 8
 		if mode == "scroll" and TABS[tab] == "Bond":
-			_text("Essence %d / %d    J  bring to the front" % [int(Game.essence), int(Contract.ESSENCE["max"])], Vector2(20, _panel.size.y - 32), INK_SOFT)
+			var et := "Essence %d / %d    %s  bring to the front" % [int(Game.essence), int(Contract.ESSENCE["max"]), "tap twice" if Game.wants_touch() else "J"]
+			if port:
+				body_bottom = _wrap(et, Vector2(20, body_bottom + 4), _panel.size.x - 40, INK_SOFT, 2) + 4
+			else:
+				_text(et, Vector2(20, _panel.size.y - 32), INK_SOFT)
+	c.draw_set_transform(Vector2.ZERO)
+	if port and mode == "scroll":
+		# body_bottom is in body coordinates (landscape y) except on the Skills board (panel coordinates, scrolled)
+		var bottom_px := body_bottom + _scroll if _skills_tab() else body_bottom + P_TABS_H - 26.0
+		_scroll_max = maxf(0.0, bottom_px - _view_bottom() + 6.0)
+		if _scroll > _scroll_max:
+			_scroll = _scroll_max
+		_cover()
+		_draw_tabs()
+		if _skills_tab():
+			_draw_skills("fixed")
+		else:
+			_footer("A / D  tab    W / S  pick    J  select    K  close", "Tap a tab   Tap a row twice   Swipe to scroll")
 	if _msg_t > 0.0:
 		var w := UITheme.text_width(_msg) + 12
-		var p := Vector2((_panel.size.x - w) / 2.0, _panel.size.y - 52)
+		var p := Vector2((_panel.size.x - w) / 2.0, _panel.size.y - (90 if port else 52))
 		c.draw_rect(Rect2(p, Vector2(w, 14)), Color(UITheme.INK, 0.9))
 		c.draw_string(UITheme.font(), p + Vector2(6, 11), _msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)
 
@@ -641,11 +931,11 @@ func _wrap(t: String, p: Vector2, w: float, col: Color, max_lines: int = 4) -> f
 	return y
 
 
-func _draw_gear() -> void:
+func _draw_gear() -> float:
 	var c := _content
 	var g := Game.gear
 	if g == null:
-		return
+		return 0.0
 	# left: the equipped set
 	_text("Equipped set", Vector2(16, 28), INK_SOFT)
 	var card := Rect2(14, 38, 170, 168)
@@ -681,8 +971,8 @@ func _draw_gear() -> void:
 		if st > 0 and look.size() >= st:
 			y = _wrap("Look: " + String(look[st - 1]), Vector2(card.position.x + 6, y + 2), 158, INK_SOFT, 3)
 	# right: elements, attune, carried sets
-	_text("Resonance   J: attune (free)", Vector2(196, 27), INK_SOFT)
 	var o := _list_origin()
+	_text("Resonance   %s: attune (free)" % ("tap twice" if Game.wants_touch() else "J"), Vector2(o.x, o.y - 13), INK_SOFT)
 	_keep_sel_visible()
 	if _top > 0:
 		_text("^ more", _arrow_rect(true).position + Vector2(4, 2), RED)
@@ -690,7 +980,7 @@ func _draw_gear() -> void:
 		_text("v more", _arrow_rect(false).position + Vector2(4, 2), RED)
 	for i in _rows.size():
 		var r: Dictionary = _rows[i]
-		var rr := _row_rect(i)
+		var rr := _row_rect(i, true)
 		if rr.size == Vector2.ZERO:
 			continue
 		var on := i == sel
@@ -727,6 +1017,7 @@ func _draw_gear() -> void:
 	if Game.gear_bag.is_empty():  # (only reached with few rows, so no scrolling)
 		_text("No other sets yet: calm wild Popples", Vector2(o.x, o.y + _rows.size() * _row_h() + 2), INK_SOFT)
 		_text("to find gear, then feed this one in.", Vector2(o.x, o.y + _rows.size() * _row_h() + 12), INK_SOFT)
+	return o.y + _rows.size() * _row_h() + 26
 
 
 # ---------- Skills board ----------
@@ -763,12 +1054,42 @@ func _stage_track(p: Vector2, sd: SkillData, w: float = 54.0) -> void:
 			_content.draw_string(UITheme.ink_font(), Vector2(r.get_center().x - UITheme.text_width(label) / 2.0, r.position.y + 7), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, INK if k == stage else Color(INK, 0.4))
 
 
-func _draw_skills() -> void:
+## part: "all" (landscape), or in portrait "scroll" (board header, cards, milestones; scrolled) and "fixed"
+## (loadout chips, slots, the selected card's details, footer, drag ghost; drawn over the cover).
+## Returns the bottom of what it drew (panel coordinates) for the scroll range.
+func _draw_skills(part := "all") -> float:
 	var c := _content
 	var keys := ["Q", "E", "F"]
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 170.0)
+	var port := _portrait()
+	var bottom := 0.0
+	if part != "scroll":
+		_draw_skill_slots(keys)
+	if part != "fixed":
+		bottom = _draw_skill_board(keys, pulse)
+	if part != "scroll":
+		_draw_skill_details(port)
+		if port:
+			_footer("Drag a card to a slot   Q E F  equip   J  evolve   1 / 2  loadout", "Tap a card, then a slot.  Hold a card to drag.")
+		else:
+			_footer("Drag a card to a slot    Q E F  equip    J  evolve    1 / 2  loadout    A / D  tab", "Drag a card to a slot, or tap a card then a slot    Tap twice: evolve / equip")
+		# the dragged card follows the pointer
+		if _dragging and _drag_id != &"":
+			var dsd := SkillDB.get_skill(_drag_id)
+			if dsd:
+				var gr := Rect2(_mouse - Vector2(40, 8), Vector2(84, 16))
+				c.draw_rect(gr, Color(UITheme.INK, 0.85))
+				c.draw_rect(gr, UITheme.FOCUS, false, 1.0)
+				SkillIcon.draw(c, dsd.kind, gr.position + Vector2(8, 8), 5.0, dsd.icon_color)
+				c.draw_string(UITheme.font(), gr.position + Vector2(17, 12), dsd.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER)
+	return bottom
+
+
+func _draw_skill_slots(keys: Array) -> void:
+	var c := _content
+	var port := _portrait()
 	# loadout chips
-	_text("Loadout", Vector2(12, 27), INK_SOFT)
+	_text("Loadout", Vector2(12, _chip_rect(0).position.y + (3 if port else 1)), INK_SOFT)
 	for i in Loadouts.COUNT:
 		var r := _chip_rect(i)
 		var on := i == Game.loadouts.active
@@ -776,7 +1097,7 @@ func _draw_skills() -> void:
 		if r.has_point(_mouse) and not on:
 			c.draw_rect(r, Color(INK, 0.6), false, 1.0)
 		var t := "Set %d" % (i + 1)
-		_text(t, Vector2(r.position.x + (r.size.x - UITheme.text_width(t)) / 2.0, r.position.y + 1), PAPER_HI if on else INK, 1, true)
+		_text(t, Vector2(r.position.x + (r.size.x - UITheme.text_width(t)) / 2.0, r.position.y + (r.size.y - 11.0) / 2.0 + 1), PAPER_HI if on else INK, 1, true)
 	# equipped slots (drop targets)
 	for i in 3:
 		var r := _slot_rect(i)
@@ -784,31 +1105,45 @@ func _draw_skills() -> void:
 		var target := _dragging and _hover_slot == i
 		var on := i == slot
 		c.draw_rect(r, Color(INK, 0.88))
+		var half := r.size.y / 2.0
 		if sd:
 			c.draw_rect(Rect2(r.position, Vector2(3, r.size.y)), _el_col(sd))
-			var ic := r.position + Vector2(20, 20)
-			c.draw_circle(ic, 11, Color("2b2a55"))
-			c.draw_arc(ic, 11, 0, TAU, 24, _el_col(sd), 1.0)
-			SkillIcon.draw(c, sd.kind, ic, 7.0, sd.icon_color)
-			_content.draw_string(UITheme.bold(), r.position + Vector2(36, 12), sd.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, PAPER_HI)
+			var ic := r.position + (Vector2(half, half) if port else Vector2(20, 20))
+			var ir := (half - 4.0) if port else 11.0
+			c.draw_circle(ic, ir, Color("2b2a55"))
+			c.draw_arc(ic, ir, 0, TAU, 24, _el_col(sd), 1.0)
+			SkillIcon.draw(c, sd.kind, ic, ir - 4.0, sd.icon_color)
 			var cd := Game.skill_cooldown(sd)
-			_content.draw_string(UITheme.font(), r.position + Vector2(36, 23), "CD %.1fs   Pow %d" % [cd, int(round(sd.power * Game.skill_progress.power_mult(sd.id)))], HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.MUTED)
 			var st := SkillProgress.roman(Game.skill_progress.get_stage(sd.id))
-			_content.draw_string(UITheme.font(), r.position + Vector2(36, 34), "Stage " + st, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)
+			var pw := int(round(sd.power * Game.skill_progress.power_mult(sd.id)))
+			if port:
+				_content.draw_string(UITheme.bold(), r.position + Vector2(r.size.y + 2, 12), sd.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, PAPER_HI)
+				_content.draw_string(UITheme.font(), r.position + Vector2(r.size.y + 2, 24), "CD %.1fs   Pow %d   Stage %s" % [cd, pw, st], HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.MUTED)
+			else:
+				_content.draw_string(UITheme.bold(), r.position + Vector2(36, 12), sd.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, PAPER_HI)
+				_content.draw_string(UITheme.font(), r.position + Vector2(36, 23), "CD %.1fs   Pow %d" % [cd, pw], HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.MUTED)
+				_content.draw_string(UITheme.font(), r.position + Vector2(36, 34), "Stage " + st, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)
 		else:
-			_content.draw_string(UITheme.font(), r.position + Vector2(36, 23), "Empty: drag a skill here", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.MUTED)
+			_content.draw_string(UITheme.font(), r.position + Vector2(r.size.y + 2 if port else 36.0, half + 3), "Empty: drag a skill here" if not (port and _picked >= 0) else "Tap to set the picked card here", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.MUTED)
 		# key badge on the slot's corner
 		var kb := Rect2(r.position + Vector2(r.size.x - 13, 3), Vector2(10, 10))
 		c.draw_rect(kb, UITheme.GOLD if on else Color(UITheme.GOLD, 0.25))
 		c.draw_string(UITheme.bold_ink(), Vector2(kb.position.x + 5 - UITheme.text_width(keys[i], UITheme.bold()) / 2.0, kb.position.y + 8), keys[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 9, INK)
-		if target:
-			c.draw_rect(r.grow(1), UITheme.FOCUS, false, 2.0)
+		if target or (_picked >= 0 and not _dragging):
+			c.draw_rect(r.grow(1), UITheme.FOCUS if target else Color(UITheme.FOCUS, 0.55), false, 2.0 if target else 1.0)
 		elif on:
 			c.draw_rect(r, UITheme.LANTERN, false, 1.0)
 		elif _hover_slot == i:
 			c.draw_rect(r, Color(UITheme.HOVER, 0.6), false, 1.0)
+
+
+
+func _draw_skill_board(keys: Array, pulse: float) -> float:
+	var c := _content
+	var port := _portrait()
 	# the board
-	_text("%s skills   %d / %d learned" % [Game.class_name_str(), Game.learned_skills().size(), _rows.size()], Vector2(142, 27), INK_SOFT)
+	var hy := (_card_rect(0).position.y - 13.0) if port else 27.0
+	_text("%s skills   %d / %d learned" % [Game.class_name_str(), Game.learned_skills().size(), _rows.size()], Vector2(12.0 if port else 142.0, hy), INK_SOFT)
 	for i in _rows.size():
 		var row: Dictionary = _rows[i]
 		var sd: SkillData = row["skill"]
@@ -834,6 +1169,8 @@ func _draw_skills() -> void:
 			_text("CD %.1fs  Pow %d" % [Game.skill_cooldown(sd), int(round(sd.power * Game.skill_progress.power_mult(sd.id)))], r.position + Vector2(28, 13), INK_SOFT)
 			_stage_track(r.position + Vector2(28, 27), sd, 56.0)
 			_text(Elements.name_of(sd.element), r.position + Vector2(90, 26), _el_col(sd).darkened(0.45))
+			if port and i == _picked:
+				_text("Tap a slot above", r.position + Vector2(r.size.x - 6 - UITheme.text_width("Tap a slot above"), 26), RED)
 		if eq >= 0:
 			_key_chip(r.position + Vector2(r.size.x - 12, 2), keys[eq])
 		if ready:
@@ -847,10 +1184,24 @@ func _draw_skills() -> void:
 			c.draw_rect(Rect2(r.position + Vector2(-1, -1), Vector2(4, 1)), UITheme.FOCUS)
 		elif i == _hover and not _dragging:
 			c.draw_rect(r, Color(INK, 0.55), false, 1.0)
+	var bottom := _card_rect(maxi(0, _rows.size() - 1)).end.y
+	# milestone tiers (locked until 60 / 65)
+	var my := (bottom + 8.0) if port else 173.0
+	_text("Beyond the board", Vector2(12, my), INK_SOFT)
+	for m in CombatTuning.milestones():
+		my += 10
+		var open := Game.hero_level >= int(m["level"])
+		_tier_lock(Vector2(13, my + 1), open)
+		_text("%s  Lv %d" % [String(m["name"]), int(m["level"])], Vector2(24, my), INK if open else Color(INK, 0.45))
+	return my + 12.0
+
+
+func _draw_skill_details(port: bool) -> void:
+	var c := _content
 	# details of the selected card
 	if sel < _rows.size():
 		var sd: SkillData = _rows[sel]["skill"]
-		var box := Rect2(142, 174, 256, 36)
+		var box := Rect2(10, _panel.size.y - P_SKILL_FOOT + 4, _panel.size.x - 20, 36) if port else Rect2(142, 174, 256, 36)
 		c.draw_rect(box, Color(INK, 0.07))
 		var y := _wrap(sd.description.left(1).to_upper() + sd.description.substr(1), Vector2(box.position.x + 4, box.position.y + 2), box.size.x - 8, INK, 2)
 		var sp := Game.skill_progress
@@ -862,25 +1213,10 @@ func _draw_skills() -> void:
 			line = "Stage III: fully evolved"
 		else:
 			line = "Next %s: %d / %d uses, hero Lv %d   Pow x%.2f  CD x%.2f" % [String(nr["label"]), sp.get_uses(sd.id), int(nr["uses"]), int(nr["level"]), float(nr["power"]), float(nr["cooldown"])]
-		_text(line, Vector2(box.position.x + 4, maxf(y, box.position.y + 22)), RED if sp.can_evolve(sd.id, Game.hero_level) else INK_SOFT)
-	# milestone tiers (locked until 60 / 65)
-	var my := 173.0
-	_text("Beyond the board", Vector2(12, my), INK_SOFT)
-	for m in CombatTuning.milestones():
-		my += 10
-		var open := Game.hero_level >= int(m["level"])
-		_tier_lock(Vector2(13, my + 1), open)
-		_text("%s  Lv %d" % [String(m["name"]), int(m["level"])], Vector2(24, my), INK if open else Color(INK, 0.45))
-	_text("Drag a card to a slot    Q E F  equip    J  evolve    1 / 2  loadout    A / D  tab", Vector2(12, _panel.size.y - 20), INK_SOFT)
-	# the dragged card follows the pointer
-	if _dragging and _drag_id != &"":
-		var dsd := SkillDB.get_skill(_drag_id)
-		if dsd:
-			var gr := Rect2(_mouse - Vector2(40, 8), Vector2(84, 16))
-			c.draw_rect(gr, Color(UITheme.INK, 0.85))
-			c.draw_rect(gr, UITheme.FOCUS, false, 1.0)
-			SkillIcon.draw(c, dsd.kind, gr.position + Vector2(8, 8), 5.0, dsd.icon_color)
-			c.draw_string(UITheme.font(), gr.position + Vector2(17, 12), dsd.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER)
+		if port:
+			_wrap(line, Vector2(box.position.x + 4, maxf(y, box.position.y + 22)), box.size.x - 8, RED if sp.can_evolve(sd.id, Game.hero_level) else INK_SOFT, 1)
+		else:
+			_text(line, Vector2(box.position.x + 4, maxf(y, box.position.y + 22)), RED if sp.can_evolve(sd.id, Game.hero_level) else INK_SOFT)
 
 
 func _tier_lock(p: Vector2, open: bool) -> void:
@@ -891,8 +1227,9 @@ func _tier_lock(p: Vector2, open: bool) -> void:
 
 # ---------- Hero card ----------
 
-func _draw_hero() -> void:
+func _draw_hero() -> float:
 	var c := _content
+	var port := _portrait()
 	var card := Rect2(12, 28, 186, 182)
 	c.draw_rect(card, Color(INK, 0.88))
 	c.draw_rect(Rect2(card.position, Vector2(card.size.x, 2)), UITheme.LANTERN)
@@ -954,9 +1291,10 @@ func _draw_hero() -> void:
 			break
 	c.draw_string(UITheme.font(), Vector2(x, y), nxt if nxt != "" else "Every class skill learned", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)
 	# right: the road to 70 and the milestone tiers
-	var rx := 208.0
-	_text("The road to Lv %d" % cap, Vector2(rx, 27), INK_SOFT)
-	var track := Rect2(rx + 2, 44, 186, 6)
+	var rx := 12.0 if port else 208.0
+	var ry := 192.0 if port else 0.0  # portrait: the road sits under the card instead of beside it
+	_text("The road to Lv %d" % cap, Vector2(rx, 27 + ry), INK_SOFT)
+	var track := Rect2(rx + 2, 44 + ry, 186, 6)
 	c.draw_rect(track, Color(INK, 0.12))
 	var steep := int(CombatTuning.section("hero_level").get("steep_from", 60))
 	var sx := track.position.x + track.size.x * float(steep - 1) / float(cap - 1)
@@ -968,7 +1306,7 @@ func _draw_hero() -> void:
 		c.draw_rect(Rect2(tx, track.end.y, 1, 3), INK)
 		_text(str(lvl), Vector2(tx - UITheme.text_width(str(lvl)) / 2.0, track.end.y + 2), INK_SOFT)
 	_text("steep", Vector2(sx + 2, track.position.y - 10), RED)
-	var ty := 70.0
+	var ty := 70.0 + ry
 	for m in CombatTuning.milestones():
 		var open := Game.hero_level >= int(m["level"])
 		var r := Rect2(rx, ty, 190, 42)
@@ -980,4 +1318,6 @@ func _draw_hero() -> void:
 		_text(tag, Vector2(r.end.x - 4 - UITheme.text_width(tag), r.position.y + 2), RED if open else INK_SOFT)
 		_wrap(String(m["text"]), r.position + Vector2(8, 14), r.size.x - 12, INK_SOFT if not open else INK, 2)
 		ty += 46
-	_text("A / D  tab    K  close", Vector2(20, _panel.size.y - 20), INK_SOFT)
+	if not port:
+		_footer("A / D  tab    K  close", "Tap a tab    X closes")
+	return ty

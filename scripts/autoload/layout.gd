@@ -31,6 +31,7 @@ var force_mode := ""  ## tests: "portrait" / "landscape" overrides the window sh
 var force_touch := false  ## tests: show the touch UI regardless of the device
 var debug_insets := Rect2()  ## tests: simulated notch insets in UI units (x=left, y=top, w=right, h=bottom)
 var _applied := ""
+var _last_win := Vector2i.ZERO
 
 
 func _ready() -> void:
@@ -148,7 +149,15 @@ func apply_orientation_lock() -> void:
 		JavaScriptBridge.eval("window.poppleOrientation='%s';" % orientation, true)
 
 
+## size_changed is not always emitted for a window resize (seen under X11 when the content scale changes in the
+## same frame), so the window size is also polled once a frame. Cheap: one Vector2i compare.
+func _process(_d: float) -> void:
+	if get_tree().root.size != _last_win:
+		_on_size_changed()
+
+
 func _on_size_changed() -> void:
+	_last_win = get_tree().root.size
 	var win := Vector2(get_tree().root.size)
 	var m := force_mode if force_mode != "" else pick_mode(win, mode)
 	var integer := not (touch_ui or OS.has_feature("mobile"))
