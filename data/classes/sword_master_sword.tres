@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="ClassData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="1_vecrm"]
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="2_qu7dj"]
+[ext_resource type="Script" path="res://scripts/core/class_data.gd" id="3_gdudp"]
+
+[sub_resource type="Resource" id="Resource_hy3e8"]
+script = ExtResource("1_vecrm")
+id = &"blade"
+display_name = "Strike"
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_aqgfo"]
+script = ExtResource("2_qu7dj")
+hp = 46
+pwr = 52
+grd = 42
+spr = 30
+
+[resource]
+script = ExtResource("3_gdudp")
+grid_text = "Vanguard: pushes the front forward on kills and knockbacks. Move 4, Jump 2."
+popples_harvest = "Woodcutting and path-clearing crews +15%. Popples on those jobs carry +1."
+popples_fight = "Combo! adds +1 knockback. Guard Swap: swap places with an adjacent Popple as a free move once per turn."
+base_stats = SubResource("Resource_aqgfo")
+main_stats = PackedStringArray("pwr", "hp")
+attack_move = SubResource("Resource_hy3e8")
+starter_pieces = PackedStringArray("Crescent Dao", "Lacquer Buckler", "Madder Hachimaki", "Pauldron Gambeson (teal lacquer pauldron + quilted vest)", "Patched Baggy Trousers", "Puddle Boots", "Koi Knot sash charm")
+attunement = {
+"fire": ["ember-vein lines on the dao", "pauldron turns vermilion lacquer with glowing charcoal cracks", "fox-fur cape trim with ember tips, burning headband tails, spark arc on swings"],
+"water": ["ripple-pattern sash", "pauldron becomes mint lily-pad lacquer with a pearl stud", "a small rain-cloud puff over the shoulder, water-swirl sash tails, a water film on the blade"]
+}
+display_name = "Sword Master"
+house = "Sword"
+tier = "path"
+path = "sword_master"
+weapon = "sword"
+unlock = "start choice (path)"
+field_text = "Tools of war, your choice of main weapon. Sword: close arcs, a gap-closing lunge, and a javelin on your back."
+equipment = "Main weapon sword; javelin and lance attachments; light or medium armor."
+from_classes = PackedStringArray()
+races = {}
+skill_ids = Array[StringName]([&"sm_sword_draw_cut", &"sm_sword_iron_lunge", &"sm_javelin_toss"])
+starter_set_name = "Reedmouth Guard"
+id = &"sword_master_sword"
+starter_race_variants = {}
+looks = {}

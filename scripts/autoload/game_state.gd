@@ -8,7 +8,7 @@ const WORLD_SCENE := "res://scenes/world/suiren_docks.tscn"
 const ENTRANCE_SCENE := "res://scenes/battle/dojo_entrance.tscn"
 const BATTLE_SCENE := "res://scenes/battle/tactics_battle.tscn"
 const SAVE_PATH := "user://save.json"
-const SAVE_VERSION := 4  ## v4 (v0.4): loadouts, skill evolution, mounts. v3 (v0.3): race, class, gear. Older saves load with defaults.
+const SAVE_VERSION := 5  ## v5 (v0.4b): class path. v4 (v0.4): loadouts, skill evolution, mounts. v3 (v0.3): race, class, gear. Older saves load with defaults.
 
 ## Character sheets (merged by SheetLoader). Heroes: v4 production sheets re-sliced to 44 px (v4.1 hero test,
 ## sprites/v4/hero44) with the v0.2 8-direction attack rows in the same sheet (tools/slice4.py).
@@ -72,6 +72,7 @@ var url_spawn_used := false  ## the ?spawn= test hook applies to the first world
 var pending_levelups: Array = []
 ## Banner Shout: Popples' attack multiplier and how long it lasts (field).
 var pet_buff := 1.0
+var tamer := TamerStacks.new()  ## v0.4b Beast Tamer Bond Stack on the Popples
 var pet_buff_t := 0.0
 
 var _fade: ColorRect
@@ -101,6 +102,7 @@ func _process(delta: float) -> void:
 		return
 	play_time += delta
 	pet_buff_t = maxf(0.0, pet_buff_t - delta)
+	tamer.tick(delta)
 	if pet_buff_t <= 0.0:
 		pet_buff = 1.0
 	no_refuse_t = maxf(0.0, no_refuse_t - delta)
@@ -166,6 +168,7 @@ func reset_run() -> void:
 	battle_pick.clear()
 	pet_buff = 1.0
 	pet_buff_t = 0.0
+	tamer = TamerStacks.new()
 	skill_progress = SkillProgress.new()
 	loadouts = Loadouts.make(default_loadout())
 	skill_buff = 1.0
@@ -201,6 +204,11 @@ func create_character(h: String, r: String, c: String) -> void:
 	reset_run()
 	print("[popple] created %s %s %s" % [hero, race, hero_class])
 	Events.hero_chosen.emit(h)
+
+
+## v0.4b: the starting path the hero's class sits under (sword_master | light_bearer | beast_tamer).
+func path_id() -> String:
+	return RaceClassDB.path_of(hero_class)
 
 
 func race_data() -> RaceData:
@@ -454,7 +462,7 @@ func compat_mult(sp: PoppleSpecies) -> float:
 
 ## Popple attack multiplier in the field: Banner Shout / Rally Cry, Rain Dance.
 func popple_attack_mult(p: Popple) -> float:
-	var m := pet_buff
+	var m := pet_buff * tamer.mult()
 	if weather == "rain" and p != null:
 		var el := PoppleAffinity.primary_element(p.species)
 		if el == Elements.Type.WATER:
@@ -623,7 +631,7 @@ func to_dict() -> Dictionary:
 		"version": SAVE_VERSION, "saved_at": Time.get_datetime_string_from_system(),
 		"scene": current_scene if current_scene != "" else WORLD_SCENE,
 		"pos": [world_pos.x, world_pos.y], "has_pos": has_world_pos,
-		"hero": hero, "race": race, "class": hero_class, "gear": gear.to_dict() if gear else {},
+		"hero": hero, "race": race, "class": hero_class, "path": path_id(), "gear": gear.to_dict() if gear else {},
 		"gear_bag": gear_bag.map(func(g: GearSet) -> Dictionary: return g.to_dict()), "hero_level": hero_level, "hero_xp": hero_xp, "hero_hp": hero_hp,
 		"party": members, "harvest": harvest, "bag": bag.to_dict(), "flags": Array(flags),
 		"equipped": eq, "knowledge": knowledge.value.duplicate(),
@@ -638,6 +646,10 @@ func from_dict(d: Dictionary) -> void:
 	# v2 saves have no race or class: Hunfolk with the hero's v0.2 class (boy Swordsman, girl Wizard)
 	race = String(d.get("race", "hunfolk"))
 	hero_class = String(d.get("class", HeroClass.for_hero(hero)))
+	# v0.4b migration: v0.3 / v0.4a classes still exist (they are branch classes now) and keep their skills,
+	# loadouts and evolution; the save only gains the path the class sits under (derived on load, written on save).
+	if RaceClassDB.cls(hero_class) == null:
+		hero_class = HeroClass.for_hero(hero)
 	reset_run()
 	if d.get("gear") is Dictionary and not (d["gear"] as Dictionary).is_empty():
 		gear = GearSet.from_dict(d["gear"])

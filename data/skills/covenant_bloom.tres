@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+battle_target = "enemy"
+display_name = "Covenant Bloom"
+hero_class = "any"
+slot = ""
+kind = "covenant_bloom"
+effect = ""
+reuses = ""
+element = 8
+move_kind = 1
+icon_color = Color(1, 0.9, 0.55, 1)
+description = "[working name, COMBAT-v0.2] Lv 60 Final Form. The Light Contract shows: every foe on screen is struck, harder the stronger your bond, and you and your Popples hit harder for 6 s."
+cooldown = 90.0
+power = 90
+range_px = 320.0
+duration = 6.0
+amount = 1.25
+battle_power = 70
+range_min = 1
+range_max = 9
+sp_cost = 8
+battle_cd = 6
+id = &"covenant_bloom"

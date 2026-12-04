@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_4322y"]
+
+[resource]
+script = ExtResource("1_4322y")
+reuses = "Rising Cut"
+icon_color = Color(1, 0.8862745, 0.65882355, 1)
+range_px = 64.0
+duration = 0.18
+range_max = 3
+battle_fx = "dash_slash"
+battle_effect = ""
+display_name = "Red Line"
+hero_class = "blade_master"
+slot = "E"
+description = "A blur of a dash that cuts everything on the line."
+power = 62
+id = &"bm_red_line"

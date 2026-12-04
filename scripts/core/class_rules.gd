@@ -27,13 +27,38 @@ const MAX_STAGE := 3
 static func can_take(race: RaceData, class_id: String) -> bool:
 	if race == null:
 		return false
+	if _open_to_all(class_id):
+		return true
 	return race.flexible or race.class_affinities.has(class_id)
+
+
+## v0.4b: the three starting paths (and the new memo branches, which carry no race list yet) are open to every race.
+static func _open_to_all(class_id: String) -> bool:
+	var cd := RaceClassDB.cls(class_id)
+	return cd != null and (cd.tier == "path" or (cd.races.is_empty() and cd.path != ""))
+
+
+## v0.4b: a race's affinity for a whole path: "strong" if it is strong on any class under the path, "normal" if it
+## can take one, else "flex" (open to every race at the lower FLEX_BASE_OUTPUT).
+static func path_affinity(race: RaceData, path_id: String) -> String:
+	if race == null:
+		return "locked"
+	var best := "flex"
+	for id in RaceClassDB.classes_in_path(path_id):
+		var a := race.affinity(id)
+		if a == "strong":
+			return "strong"
+		if a == "normal":
+			best = "normal"
+	return best
 
 
 ## "strong" | "normal" | "flex" (Hunfolk off their list) | "locked"
 static func affinity(race: RaceData, class_id: String) -> String:
 	if race == null:
 		return "locked"
+	if _open_to_all(class_id):
+		return path_affinity(race, RaceClassDB.path_of(class_id))
 	var a := race.affinity(class_id)
 	if a == "strong" or a == "normal":
 		return a

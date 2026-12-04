@@ -545,6 +545,8 @@ func cast_skill(slot: int) -> void:
 			_focus(sd)
 		"weather":
 			_weather(sd)
+		"covenant_bloom":
+			ok = _covenant_bloom(sd)
 	if ok:
 		var cdn := Game.skill_cooldown(sd)
 		skill_cd[slot] = cdn
@@ -874,12 +876,46 @@ func _command(sd: SkillData) -> bool:
 				p.add_bond(1.0)
 			SkillFX.spawn(get_parent(), "ring", global_position, {"life": 0.5, "r0": 6.0, "r1": 40.0, "color": sd.icon_color})
 			Events.toast.emit("%s: Popples regroup" % sd.display_name)
+		"stack":
+			var n := Game.tamer.add(maxi(1, int(sd.amount)), sd.duration if sd.duration > 0.0 else TamerStacks.LIFE)
+			for c in get_tree().get_nodes_in_group(&"party"):
+				if c.has_method("buff_flash"):
+					c.buff_flash()
+				SkillFX.spawn(get_parent(), "ring", (c as Node2D).global_position, {"life": 0.4, "r0": 4.0, "r1": 14.0 + n * 2.0, "color": sd.icon_color})
+			Events.toast.emit("%s x%d: Popples +%d%% damage" % [sd.display_name, n, int(round((Game.tamer.mult() - 1.0) * 100.0))])
 		"pets", "pair":
 			if sd.effect == "pair":
 				_arc(sd)
 			Game.no_refuse_t = maxf(Game.no_refuse_t, 1.0)
 			if w and w.has_method(&"pets_attack"):
 				w.call(&"pets_attack")
+	return true
+
+
+## v0.4b Covenant Bloom (working name, farm/combat/COMBAT-v0.2.md): the Lv 60 Final Form. A simplified first cut:
+## every foe within range_px (about the whole screen) is struck at power x (average party bond / 100 + 0.5), and
+## the hero and Popples hit harder (x amount) for `duration` seconds. Locked below the final_form milestone.
+func _covenant_bloom(sd: SkillData) -> bool:
+	if not CombatTuning.milestone_unlocked("final_form", Game.hero_level):
+		Events.toast.emit("Covenant Bloom opens at Lv %d" % int(CombatTuning.milestone("final_form").get("level", 60)))
+		return false
+	_pose(1.0, "cast")
+	_hit_done.clear()
+	var bond := ClassRules.avg_bond(Game.party.members)
+	var n := hit_area(global_position, sd.range_px, sd.range_px * 0.6, _skill_move(sd), "slash", bond / 100.0 + 0.5)
+	Game.skill_buff = maxf(Game.skill_buff, sd.amount)
+	Game.skill_buff_t = maxf(Game.skill_buff_t, sd.duration)
+	Game.pet_buff = maxf(Game.pet_buff, sd.amount)
+	Game.pet_buff_t = maxf(Game.pet_buff_t, sd.duration)
+	for c in get_tree().get_nodes_in_group(&"party"):
+		var cn := c as Node2D
+		SkillFX.spawn(get_parent(), "ring", cn.global_position, {"life": 0.8, "r0": 4.0, "r1": 26.0, "color": sd.icon_color})
+		if c.has_method("buff_flash"):
+			c.buff_flash()
+	for r in [60.0, 150.0, sd.range_px]:
+		SkillFX.spawn(get_parent(), "ring", global_position, {"life": 0.9, "r0": 8.0, "r1": r, "color": sd.icon_color})
+	Events.shake.emit(4.0)
+	Events.toast.emit("Covenant Bloom! %d foes struck" % n)
 	return true
 
 

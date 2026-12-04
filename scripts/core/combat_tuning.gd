@@ -85,6 +85,18 @@ static func tier_skills(cd: ClassData, tier: String, level: int) -> Array[String
 	return out
 
 
+# ---------- v0.4b enemy AI tiers ----------
+
+## The AI tier row for a hero level (the highest tier whose from_level is reached). {} when the json has none.
+## level_offset: packs spawn at (hero level + offset) when that is above the pack's own level.
+static func ai_tier(hero_level: int) -> Dictionary:
+	var best: Dictionary = {}
+	for t in (section("ai_tiers").get("tiers", []) as Array):
+		if hero_level >= int(t.get("from_level", 1)) and int(t.get("from_level", 1)) >= int(best.get("from_level", -1)):
+			best = t
+	return best
+
+
 # ---------- feel ----------
 
 static func hit_stop(kind: String) -> float:

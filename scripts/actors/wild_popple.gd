@@ -49,6 +49,8 @@ var _dir := "s"
 var _hurt_t := 0.0
 ## v0.4a crowding pack: shared attack tokens (null = a lone wild), this member's slot on the circle.
 var pack_tokens: Combo.Tokens
+## v0.4b: the enemy AI tier row this wild spawned with (CombatTuning.ai_tier); {} = tier 1 defaults.
+var ai_tier: Dictionary = {}
 var pack_index := 0
 var pack_size := 1
 var _orbit := 0.0
@@ -193,11 +195,11 @@ func _physics_process(delta: float) -> void:
 ## a token (at most `tokens` attackers at once), then give it back and fall back to the circle.
 func _pack_move(player: Node2D, to_player: Vector2, dist: float, delta: float) -> Vector2:
 	var c := CombatTuning.section("crowd")
-	_orbit += float(c.get("orbit_speed", 1.1)) * delta * (1.0 if pack_index % 2 == 0 else -0.6)
+	_orbit += float(c.get("orbit_speed", 1.1)) * float(ai_tier.get("orbit_speed_mult", 1.0)) * delta * (1.0 if pack_index % 2 == 0 else -0.6)
 	if dist < float(c.get("attack_range", 26)) + 10.0 and _lunge_cd <= 0.0 and pack_tokens.request(uid):
 		_has_token = true
 		_lunge_t = 0.0
-		_lunge_cd = 1.6 + float(c.get("token_cooldown", 0.8))
+		_lunge_cd = float(ai_tier.get("lunge_cd", 1.6)) + float(c.get("token_cooldown", 0.8)) * float(ai_tier.get("token_cooldown_mult", 1.0))
 		_lunge_dir = to_player.normalized()
 		SheetLoader.play_dir(_sprite, ["attack"], SheetLoader.dir8(to_player), true)
 		return Vector2.ZERO

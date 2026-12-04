@@ -34,6 +34,19 @@ v0.4 (UI pass, v6 art and mounts) and v0.4a (endgame groundwork) add:
 - **Crowding packs.** 3-4 wild Popples that circle the hero and attack from several sides, sharing 2 attack tokens. One zone in the south meadow (by the pond), or press F3 anywhere (dev).
 - **Hero level cap 70.** The curve is smooth to 59, then very steep. Milestones: Awakening at 60, Final Form at 60, Succession at 65. These are data hooks only (`ClassData.awakening_skills` / `succession_skills`, empty for now).
 
+v0.4b (class paths, from Jerome's class voice memo, Dec 4) adds:
+
+- **Three starting paths.** After the race, you pick a path. Every race can take every path; a race that is strong on any class under a path gets the strong mark and output.
+  - **Sword Master** (working name; the memo called it "the mechanic, but not mechanic"): a user of tools of war. Pick a main weapon: **Sword** (close arcs, a lunge), **Spear** (long reach, a vault) or **Bow** (piercing shots, a rolling shot, a short sword for close calls). Sword and Spear carry a **Javelin Toss** attachment.
+  - **Light Bearer**: a caster who propels light particles (Lumen Bolt, Propulse push wave, Light Ward heal).
+  - **Beast Tamer**: fights through the Popples. **Bond Stack** stacks +8% Popple damage per cast, up to 5, and all stacks fade 12 s after the last cast. Sic 'Em sends every Popple in, and the Kunoichi Knife is a fast thrown blade.
+- **Branch classes.** The 15 v0.3 classes are kept as branches under a path (Swordsman, Archer, Brawler, Tinker and the knights under Sword Master; Wizard, Ink Sage and Storm Caller under Light Bearer; Tender, Lantern Warden and Saddle Knight under Beast Tamer). New branches from the memo: **Blade Master** (the sword or javelin route, in Shogun gear) and **Lumen Lancer** (the Light Bearer's offensive route with two light spears). Branch unlocks are not built yet, so a "Branch classes (testing)" row on the path screen opens all of them.
+- **Covenant Bloom** (the Lv 60 Final Form; working name from `farm/combat/COMBAT-v0.2.md`): every class learns it as a sixth card at Lv 60. It strikes every foe in about a screen's radius at power x (average bond / 100 + 0.5), then you and your Popples hit 25% harder for 6 s. Cooldown 90 s. This is a first cut: the Popple signature skills, the element field and the Essence cost from the design are not built yet.
+- **Enemy AI tier 2** from hero Lv 60 (`data/combat_tuning.json` "ai_tiers"): packs of 4-6 instead of 3-4, 3 attackers at once instead of 2, faster orbits and attacks, and pack level near the hero's.
+- **Tower Dojo rules** (`scripts/core/tower_dojo.gd`, `data/tower_dojo.json`): 100 floors with a boss every 10, held by the top 100 of the ladder (floor 100 = rank 1). After floor 100 you can challenge any slot, and winning takes it. In a challenge the recipient picks action or turn-based. These are rules and tests only; there is no hub, network or ghost AI yet.
+- **Dev key F4**: jump to Lv 60, through the normal level-up card, to test Covenant Bloom and the tier 2 packs.
+- **Structure change and saves**: see `docs/CHANGES-v0.4b.md`. Saves are now v5 and write the path. Older saves keep their class, because every old class still exists as a branch.
+
 ### v0.4 numbers (to tune; data in `data/skill_progression.json`, `data/combat_tuning.json`, `data/mounts.json` "game")
 
 | Rule | Value |
@@ -81,6 +94,7 @@ From a terminal:
 ```sh
 godot --path .                                                        # play
 godot --headless --path . --script res://tests/core/test_core.gd      # core formula tests
+godot --headless --path . res://tests/save/test_save.tscn             # save migration tests (needs autoloads)
 ```
 
 ## Controls
@@ -101,6 +115,7 @@ godot --headless --path . --script res://tests/core/test_core.gd      # core for
 | Kazetsuru take off / land (on the launch deck) | Space | A | ACT |
 | Controls overlay | H | Start, then Controls | |
 | Crowd pack (dev) | F3 | | |
+| Jump to Lv 60 (dev) | F4 | | |
 
 In menus: A / D change tabs, W / S move, J / Space / Enter confirm, and K / Esc close. On the Scroll's Skills board, drag a card onto a slot, or pick a card and press Q / E / F. J evolves a ready skill. 1 / 2 (pad: left trigger) swap loadouts.
 
@@ -228,6 +243,7 @@ tools/                   offline pipeline (see below)
 | `godot --headless --path . --script res://tools/import_popples.gd [-- file.json]` | JSON to `data/species/*.tres`. Copy a new popples-25 to `data/popples_25.json` first. |
 | `godot --headless --path . --script res://tools/build_world.gd` | Regenerates the TileSet and `suiren_docks.tscn` from the layout in code. **Stop running it once people hand-edit the map.** |
 | `tools/export_web.sh` | Import, then export Web to `build/web/`. |
+| `python3 tools/gen_paths_v04b.py` | Writes the v0.4b path and branch classes and their skills (`data/classes`, `data/skills`), and tags the v0.3 classes with their path. |
 
 ## Numbers and sources
 
@@ -261,7 +277,12 @@ tools/                   offline pipeline (see below)
   - The launch deck is drawn in code (placeholder art).
   - The ridden Whalesy sheet has no surface (dive) row, and the ridden Kazetsuru sheet has no takeoff row (eased in code).
   - Akarima's sprint and wider collision while riding are not built.
-  - Awakening, Final Form and Succession are locked tiers with empty data hooks. Co-op, the Tower Dojo and PvP are not started.
+  - Awakening (Second Light) and Succession are locked tiers with empty data hooks. Co-op and PvP are not started.
+- **v0.4b placeholders and gaps**
+  - The new path classes (Sword Master, Light Bearer, Beast Tamer, Blade Master, Lumen Lancer) reuse the v5 hero sheets and the v0.3 starter gear. Their own art, including Shogun gear and the light spears, is not drawn yet.
+  - Their skills reuse existing field effects with new names and numbers. Light-spear and knife effects, and a weapon swap mid-fight, are not built yet.
+  - Branch unlock rules are not built yet (branches are open for testing).
+  - Covenant Bloom is a first cut (see above). The Tower Dojo is rules only.
 
 ## License
 

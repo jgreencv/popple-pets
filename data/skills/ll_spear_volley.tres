@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_pume1"]
+
+[resource]
+script = ExtResource("1_pume1")
+kind = "bolt"
+reuses = "Spark Bolt"
+cooldown = 3.0
+range_px = 150.0
+battle_power = 52
+range_min = 2
+range_max = 5
+battle_cd = 1
+battle_effect = ""
+display_name = "Spear Volley"
+hero_class = "lumen_lancer"
+slot = "F"
+element = 8
+move_kind = 1
+icon_color = Color(1, 0.94, 0.7, 1)
+description = "Throw a light spear; it pierces and returns to your hand."
+power = 62
+id = &"ll_spear_volley"

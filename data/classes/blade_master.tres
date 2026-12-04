@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="ClassData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="1_wkvqr"]
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="2_b3115"]
+[ext_resource type="Script" path="res://scripts/core/class_data.gd" id="3_d0atk"]
+
+[sub_resource type="Resource" id="Resource_ydjdn"]
+script = ExtResource("1_wkvqr")
+id = &"blade"
+display_name = "Strike"
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_bpw07"]
+script = ExtResource("2_b3115")
+hp = 56
+pwr = 50
+grd = 52
+spr = 32
+spd = 40
+
+[resource]
+script = ExtResource("3_d0atk")
+grid_text = "Anchor of the front. Auras and guard. Move 3, Jump 1."
+popples_harvest = "Foreman: all Harvest Popples +10% output while you're home."
+popples_fight = "Popples inside the banner zone never refuse commands."
+base_stats = SubResource("Resource_bpw07")
+main_stats = PackedStringArray("grd", "hp")
+attack_move = SubResource("Resource_ydjdn")
+grid_move = 3
+grid_jump = 1
+color = Color(1, 0.7058824, 0.4, 1)
+starter_pieces = PackedStringArray("Koi Banner Spear", "Twin Back Banners", "Crest Helm", "Lacquer Cuirass", "Plated Hakama", "Greave Boots", "Standard Tassel")
+attunement = {
+"earth": ["stone ring weights on the banners", "the cuirass becomes granite-lacquer", "a standing stone banner base that roots the zone"],
+"fire": ["the koi on the banners turn to flame-koi", "the cuirass gets ember inlay", "banners burn at the edges without being consumed"]
+}
+display_name = "Blade Master"
+house = "Shogun"
+tier = "advanced"
+path = "sword_master"
+weapon = "sword"
+unlock = "Sword Master (sword or spear) mastered + 1 dojo seal [not built yet: open for testing]"
+field_text = "The sword or javelin route of the Sword Master, in Shogun gear: full-circle draws and blurring dash cuts."
+equipment = "Katana-style blade, javelin; Shogun gear."
+from_classes = PackedStringArray("sword_master_sword", "sword_master_spear")
+races = {}
+skill_ids = Array[StringName]([&"bm_shogun_draw", &"bm_red_line", &"bm_banner_of_blades"])
+starter_set_name = "Shogun Gear"
+looks = {
+"any": "Shogun gear: Shogun armour cut with Kingdom Hearts overflow, a red, blue and white palette, and the fluid, readable motion of classic handheld action platformers (Jerome's reference). Original design only."
+}
+id = &"blade_master"
+starter_race_variants = {}

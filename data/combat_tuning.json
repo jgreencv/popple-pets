@@ -18,7 +18,7 @@
     "name": "Final Form",
     "level": 60,
     "text": "A field-wide finisher with your bonded Popples that hits every foe.",
-    "hook": "none yet"
+    "hook": "skill covenant_bloom (data/skill_progression.json, learned at Lv 60 by every class; working name)"
    },
    {
     "id": "succession",
@@ -123,6 +123,37 @@
    "dipdot",
    "gillbub",
    "kindlit"
+  ]
+ },
+ "ai_tiers": {
+  "note": "v0.4b: enemy AI tiers by HERO level (COMBAT-v0.2 2.7: tier 2 switches on at 60). Read by CombatTuning.ai_tier(); packs use them when they spawn. Numbers to tune.",
+  "tiers": [
+   {
+    "tier": 1,
+    "from_level": 1,
+    "tokens": 2,
+    "pack_size": [
+     3,
+     4
+    ],
+    "orbit_speed_mult": 1.0,
+    "token_cooldown_mult": 1.0,
+    "lunge_cd": 1.6,
+    "level_offset": 0
+   },
+   {
+    "tier": 2,
+    "from_level": 60,
+    "tokens": 3,
+    "pack_size": [
+     4,
+     6
+    ],
+    "orbit_speed_mult": 1.4,
+    "token_cooldown_mult": 0.55,
+    "lunge_cd": 1.0,
+    "level_offset": -2
+   }
   ]
  }
 }

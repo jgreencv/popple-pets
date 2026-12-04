@@ -6,6 +6,10 @@ extends SceneTree
 var failures := 0
 
 
+const V03_CLASSES := ["swordsman", "wizard", "archer", "tender", "brawler", "tinker", "banner_knight", "wave_duelist",
+	"saddle_knight", "ink_sage", "storm_caller", "reedlancer", "lantern_warden", "spring_monk", "ferrywright"]
+
+
 func check(cond: bool, msg: String) -> void:
 	if cond:
 		print("  ok   ", msg)
@@ -65,6 +69,7 @@ func _init() -> void:
 	_v02_tests(db)
 	_v03_tests(db)
 	_v04_tests(db)
+	_v04b_tests(db)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
 
@@ -160,7 +165,7 @@ func _v03_tests(db: SpeciesDB) -> void:
 	print("v0.3 races and classes")
 	var races := RaceClassDB.races()
 	var classes := RaceClassDB.classes()
-	check(races.size() == 5 and classes.size() == 15, "5 races and 15 classes imported (%d, %d)" % [races.size(), classes.size()])
+	check(races.size() == 5 and classes.size() == 22, "5 races and 22 classes (15 v0.3 branches + 7 v0.4b) (%d, %d)" % [races.size(), classes.size()])
 	var hun := RaceClassDB.race("hunfolk")
 	var sag := RaceClassDB.race("sagiri")
 	var ril := RaceClassDB.race("rillkin")
@@ -174,7 +179,7 @@ func _v03_tests(db: SpeciesDB) -> void:
 		all_skills = all_skills and cd.skill_ids.size() == 3 and cd.starter_set_name != "" and cd.base_stats != null
 		for id in cd.skill_ids:
 			var sd := SkillDB.get_skill(id)
-			all_skills = all_skills and sd != null and sd.hero_class == String(cd.id) and sd.cooldown > 0.0
+			all_skills = all_skills and sd != null and (sd.hero_class == String(cd.id) or sd.hero_class == cd.path) and sd.cooldown > 0.0
 	check(all_skills, "every class has 3 skills (Q/E/F), a starter set and a stat line")
 	check(RaceClassDB.cls("reedlancer").grid_move == 4 and RaceClassDB.cls("reedlancer").grid_jump == 4, "grid Move/Jump parsed from the doc (Reedlancer 4/4)")
 	# race locks
@@ -182,8 +187,8 @@ func _v03_tests(db: SpeciesDB) -> void:
 	var any := true
 	for cd in classes:
 		any = any and ClassRules.can_take(hun, String(cd.id))
-	check(any and ClassRules.valid_classes(hun).size() == 15, "the story boy and girl (Hunfolk) can take ANY class")
-	check(ClassRules.valid_classes(iwa) == ["brawler", "banner_knight", "spring_monk", "tender", "saddle_knight"], "valid list: strong first, then normal (Iwabe)")
+	check(any and ClassRules.valid_classes(hun).size() == 22, "the story boy and girl (Hunfolk) can take ANY class")
+	check(ClassRules.valid_classes(iwa, V03_CLASSES) == ["brawler", "banner_knight", "spring_monk", "tender", "saddle_knight"], "valid list: strong first, then normal (Iwabe, v0.3 classes)")
 	# output
 	check(is_equal_approx(ClassRules.output(ril, "tinker"), 1.10), "strong affinity: +10% output (Rillkin Tinker 1.10)")
 	check(is_equal_approx(ClassRules.output(ril, "swordsman"), 1.0), "normal affinity: no bonus (Rillkin Swordsman 1.00)")
@@ -311,10 +316,10 @@ func _v04_tests(db: SpeciesDB) -> void:
 	# learning: class skills from the start, two more by level
 	var base := SkillDB.default_loadout("swordsman")
 	check(SkillProgress.learned("swordsman", 5) == base, "Lv 5 Swordsman knows its three class skills")
-	check(SkillProgress.board("swordsman").size() == 5 and SkillProgress.learned("swordsman", 9).size() == 5, "the board has 5 skills; all learned by Lv 9")
+	check(SkillProgress.board("swordsman").size() == 6 and SkillProgress.learned("swordsman", 9).size() == 5 and SkillProgress.learned("swordsman", 60).size() == 6, "the board has 5 skills by Lv 9, plus Covenant Bloom at Lv 60 (v0.4b)")
 	check(_ids(SkillProgress.newly_learned("swordsman", 5, 6)) == ["rising_cut"], "Lv 6 teaches Rising Cut")
 	var all_ok := true
-	check(RaceClassDB.classes().all(func(c: ClassData) -> bool: return SkillProgress.board(String(c.id)).size() == 5), "every class has 5 skills on its board")
+	check(RaceClassDB.classes().all(func(c: ClassData) -> bool: return SkillProgress.board(String(c.id)).size() == 6 and SkillProgress.learned(String(c.id), 9).size() == 5), "every class has 5 skills by Lv 9 and 6 on its board (v0.4b)")
 	for cls in (SkillProgress.data()["learn"] as Dictionary).keys():
 		for s in SkillProgress.board(cls):
 			all_ok = all_ok and SkillDB.get_skill(s) != null
@@ -410,6 +415,80 @@ func _v04_tests(db: SpeciesDB) -> void:
 	check(is_equal_approx(SheetLoader.sheet_scale(fk["meta"]), 0.5) and (fk["frames"] as SpriteFrames).has_animation(&"attack_n"), "v6 sheets draw at native pixels (0.5) with idle/move/attack x s/e/n")
 	var ride := SheetLoader.load_sheet("res://assets/sprites/v6/akarima-ride-boy.png")
 	check((ride["meta"] as Dictionary).has("rider_anchor") and ride["anchor"] == Vector2(88, 123), "ridden sheets share the mount anchor and carry rider_anchor")
+
+
+func _v04b_tests(db: SpeciesDB) -> void:
+	print("v0.4b class paths, Covenant Bloom, AI tiers, Tower Dojo")
+	var hun := RaceClassDB.race("hunfolk")
+	var ril := RaceClassDB.race("rillkin")
+	var iwa := RaceClassDB.race("iwabe")
+	var sag := RaceClassDB.race("sagiri")
+	# three starting paths, open to every race
+	check(RaceClassDB.PATH_ORDER == ["sword_master", "light_bearer", "beast_tamer"], "three starting paths: Sword Master, Light Bearer, Beast Tamer")
+	var open := true
+	for r in RaceClassDB.races():
+		for p in RaceClassDB.PATH_ORDER:
+			open = open and ClassRules.can_take(r, RaceClassDB.PATH_START[p])
+		for w in RaceClassDB.WEAPONS["sword_master"]:
+			open = open and ClassRules.can_take(r, w[1])
+	check(open, "every race can start on every path (and every Sword Master weapon)")
+	check(RaceClassDB.WEAPONS["sword_master"].map(func(w: Array) -> String: return w[0]) == ["sword", "spear", "bow"], "Sword Master picks a main weapon: sword, spear or bow")
+	check(RaceClassDB.cls("sword_master_spear").skill_ids.has(&"sm_javelin_toss") and RaceClassDB.cls("sword_master_sword").skill_ids.has(&"sm_javelin_toss"), "sword and spear carry the javelin attachment")
+	check(RaceClassDB.class_name_of("sword_master_bow") == "Sword Master (Bow)" and RaceClassDB.class_name_of("light_bearer") == "Light Bearer", "class names: Sword Master (Bow), Light Bearer")
+	# every v0.3 class is a branch under a path
+	var branched := true
+	for id in V03_CLASSES:
+		var cd := RaceClassDB.cls(id)
+		branched = branched and cd.path in RaceClassDB.PATH_ORDER and (cd.tier == "branch" or cd.tier == "advanced")
+	check(branched, "all 15 v0.3 classes sit under a path as branches")
+	check(RaceClassDB.path_of("swordsman") == "sword_master" and RaceClassDB.path_of("wizard") == "light_bearer" and RaceClassDB.path_of("tender") == "beast_tamer", "Swordsman > Sword Master, Wizard > Light Bearer, Tender > Beast Tamer")
+	check(RaceClassDB.cls("blade_master").path == "sword_master" and RaceClassDB.cls("blade_master").from_classes.has("sword_master_sword") and RaceClassDB.cls("blade_master").from_classes.has("sword_master_spear"), "Blade Master: the Sword Master's sword / javelin route")
+	check(RaceClassDB.cls("lumen_lancer").path == "light_bearer" and RaceClassDB.cls("lumen_lancer").skill_ids.has(&"ll_twin_lumen_spears"), "Lumen Lancer: Light Bearer's twin light spears branch")
+	# path affinity from the race's strong classes
+	check(ClassRules.path_affinity(ril, "sword_master") == "strong" and ClassRules.path_affinity(iwa, "beast_tamer") == "normal" and ClassRules.path_affinity(ril, "light_bearer") == "flex", "path affinity: Rillkin strong on Sword Master, Iwabe normal on Beast Tamer, Rillkin flex on Light Bearer")
+	check(is_equal_approx(ClassRules.output(ril, "sword_master_sword"), 1.10) and is_equal_approx(ClassRules.output(ril, "light_bearer"), 0.90), "path output: strong 1.10, off-path 0.90")
+	check(is_equal_approx(ClassRules.output(hun, "beast_tamer"), 1.0) and is_equal_approx(ClassRules.output(sag, "sword_master_bow"), 1.10), "Hunfolk on their path 1.00; Sagiri (strong Archer) on Sword Master 1.10")
+	check(ClassRules.valid_classes(iwa).has("light_bearer") and not ClassRules.can_take(iwa, "wizard"), "a locked race can take any path but still not a locked branch")
+	# Beast Tamer stacks
+	var ts := TamerStacks.new()
+	check(is_equal_approx(ts.mult(), 1.0), "no stacks, no bonus")
+	for i in 7:
+		ts.add()
+	check(ts.stacks == TamerStacks.MAX and is_equal_approx(ts.mult(), 1.4), "Bond Stack caps at 5 (+40%)")
+	ts.tick(11.0)
+	check(ts.stacks == 5, "stacks hold while fresh")
+	ts.add()
+	ts.tick(11.9)
+	check(ts.stacks == 5, "a new cast refreshes every stack")
+	ts.tick(0.2)
+	check(ts.stacks == 0, "all stacks fade together 12 s after the last cast")
+	check(SkillDB.get_skill(&"bt_bond_stack").effect == "stack" and SkillDB.get_skill(&"bt_bond_stack").kind == "command", "Bond Stack is a Popple command")
+	# Covenant Bloom at 60
+	var cb := SkillDB.get_skill(&"covenant_bloom")
+	check(cb != null and cb.kind == "covenant_bloom" and cb.range_px >= 300.0, "Covenant Bloom exists and reaches the whole screen")
+	check(SkillProgress.learn_level("light_bearer", &"covenant_bloom") == 60 and not SkillProgress.learned("light_bearer", 59).has(&"covenant_bloom") and SkillProgress.learned("light_bearer", 60).has(&"covenant_bloom"), "Covenant Bloom is learned at Lv 60")
+	check(CombatTuning.milestone_unlocked("final_form", 60) and not CombatTuning.milestone_unlocked("final_form", 59), "the Final Form milestone opens at 60")
+	# AI tiers
+	check(int(CombatTuning.ai_tier(5).get("tier", 0)) == 1 and int(CombatTuning.ai_tier(59).get("tier", 0)) == 1 and int(CombatTuning.ai_tier(60).get("tier", 0)) == 2, "enemy AI tier 2 from hero Lv 60")
+	check(int(CombatTuning.ai_tier(60)["tokens"]) > int(CombatTuning.ai_tier(1)["tokens"]) and float(CombatTuning.ai_tier(60)["token_cooldown_mult"]) < 1.0, "tier 2: more attackers at once, attacking more often")
+	# Tower Dojo
+	check(TowerDojo.floors() == 100 and TowerDojo.is_boss_floor(10) and TowerDojo.is_boss_floor(100) and not TowerDojo.is_boss_floor(15), "100 floors, a boss every 10")
+	check(TowerDojo.rank_for_floor(100) == 1 and TowerDojo.rank_for_floor(10) == 10 and TowerDojo.rank_for_floor(1) == 100 and TowerDojo.rank_for_floor(99) == 11, "floor 100 = rank 1, floor 10 = rank 10, floor 1 = rank 100, floor 99 = rank 11")
+	var seen := {}
+	for f in range(1, 101):
+		seen[TowerDojo.rank_for_floor(f)] = true
+	check(seen.size() == 100, "every one of the top 100 guards exactly one floor")
+	check(not TowerDojo.can_challenge(99, 5) and TowerDojo.can_challenge(100, 5), "challenges open after floor 100")
+	check(TowerDojo.battle_mode("action", "turn") == "turn" and TowerDojo.battle_mode("turn", "action") == "action", "the recipient picks action or turn-based")
+	var ladder: Array = []
+	for i in 100:
+		ladder.append({"id": "p%d" % (i + 1)})
+	var td := TowerDojo.new(ladder)
+	check(td.win_challenge({"id": "me"}, 3, 99) == 0, "no challenge before floor 100")
+	check(td.win_challenge({"id": "me"}, 3, 100) == 3 and td.at(4)["id"] == "p3" and td.ladder.size() == 100 and td.rank_of("p100") == 0, "winning slot 3 replaces it; the old holder drops one, the last falls off")
+	check(td.win_challenge({"id": "me"}, 1, 100) == 1 and td.rank_of("me") == 1 and td.at(3)["id"] == "p2" and td.ladder.size() == 100, "climbing again closes your old slot")
+	check(td.win_challenge({"id": "me"}, 50, 100) == 1, "challenging a lower slot never moves you down")
+	# save migration + round trip need the Game autoload: tests/save/test_save.tscn
 
 
 func _ids(a: Array) -> Array:

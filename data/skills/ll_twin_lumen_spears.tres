@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+kind = "spin_slash"
+move_kind = 0
+cooldown = 6.0
+duration = 0.3
+amount = 0.0
+battle_power = 44
+range_min = 1
+range_max = 1
+sp_cost = 3
+battle_cd = 2
+battle_target = "enemy"
+display_name = "Twin Lumen Spears"
+hero_class = "lumen_lancer"
+slot = "Q"
+element = 8
+icon_color = Color(1, 0.94, 0.7, 1)
+description = "Spin both light spears: a full circle of cuts."
+power = 56
+range_px = 40.0
+id = &"ll_twin_lumen_spears"

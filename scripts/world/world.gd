@@ -347,6 +347,8 @@ func _setup_launch() -> void:
 func _update_packs(delta: float) -> void:
 	_pack = _pack.filter(func(w: Variant) -> bool: return is_instance_valid(w) and not (w as WildPopple).downed and not (w as WildPopple).defeated)
 	_pack_cd = maxf(0.0, _pack_cd - delta)
+	if Input.is_action_just_pressed(&"debug_level60"):
+		_debug_level60()
 	if Input.is_action_just_pressed(&"debug_pack") and _pack.is_empty():
 		spawn_pack(hero.global_position)
 		return
@@ -360,14 +362,18 @@ func _update_packs(delta: float) -> void:
 ## A pack of 3-4 wild Popples around `center` that circles the hero; at most `tokens` attack at once.
 func spawn_pack(center: Vector2) -> Array:
 	var c := CombatTuning.section("crowd")
-	var sizes: Array = c.get("pack_size", [3, 4])
+	# v0.4b: the enemy AI tier for the hero's level (tier 2 from Lv 60: bigger packs, more attackers at once)
+	var tier := CombatTuning.ai_tier(Game.hero_level)
+	var sizes: Array = tier.get("pack_size", c.get("pack_size", [3, 4]))
 	var n := randi_range(int(sizes[0]), int(sizes[-1]))
+	pack_tokens = Combo.Tokens.new(int(tier.get("tokens", c.get("tokens", 2))))
 	var species: Array = c.get("species", ["ripplet"])
 	var out: Array = []
 	for i in n:
 		var w := WildPopple.new()
 		w.species_id = StringName(species[i % species.size()])
-		w.level = int(c.get("level", 4))
+		w.level = maxi(int(c.get("level", 4)), Game.hero_level + int(tier.get("level_offset", 0))) if int(tier.get("tier", 1)) > 1 else int(c.get("level", 4))
+		w.ai_tier = tier
 		var a := TAU * i / n
 		w.position = center + Vector2(cos(a), sin(a) * 0.7) * 80.0
 		w.set_meta(&"home", w.position)
@@ -378,6 +384,20 @@ func spawn_pack(center: Vector2) -> Array:
 		out.append(w)
 	_pack = out
 	_pack_cd = 20.0
-	Events.toast.emit("A pack closes in!")
+	Events.toast.emit("A pack closes in!" if int(tier.get("tier", 1)) <= 1 else "A tier %d pack closes in!" % int(tier["tier"]))
 	print("[popple] pack spawned %d" % n)
 	return out
+
+
+## v0.4b dev key (F4): jump the hero to Lv 60 so Covenant Bloom and the tier 2 packs can be tested. Testing only.
+func _debug_level60() -> void:
+	if Game.hero_level >= 60:
+		Events.toast.emit("Already Lv %d" % Game.hero_level)
+		return
+	var need := -Game.hero_xp
+	for l in range(Game.hero_level, 60):
+		need += CombatTuning.hero_xp_to_next(l)
+	Game.award_hero_xp(need)  # the normal level-up path: card with the Lv 60 milestones and Covenant Bloom
+	Events.levelups_ready.emit()
+	Events.toast.emit("DEV: hero is Lv %d. Covenant Bloom is on the Skills board" % Game.hero_level)
+	print("[popple] dev level 60")

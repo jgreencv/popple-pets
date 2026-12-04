@@ -42,6 +42,7 @@ func _init() -> void:
 		"help": [key(KEY_H)],
 		"mount": [key(KEY_M), pad_btn(JOY_BUTTON_LEFT_STICK)],
 		"debug_pack": [key(KEY_F3)],
+		"debug_level60": [key(KEY_F4)],
 		"action_1": [key(KEY_1)],
 		"action_2": [key(KEY_2)],
 		"action_3": [key(KEY_3)],

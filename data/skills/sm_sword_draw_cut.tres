@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_6su7g"]
+
+[resource]
+script = ExtResource("1_6su7g")
+kind = "arc"
+cooldown = 3.0
+power = 56
+range_px = 30.0
+battle_power = 55
+battle_cd = 1
+battle_fx = "spin_slash"
+battle_effect = ""
+display_name = "Drawing Cut"
+hero_class = "sword_master_sword"
+slot = "Q"
+description = "A fast draw from the scabbard: a wide arc in front."
+id = &"sm_sword_draw_cut"
