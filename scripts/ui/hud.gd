@@ -318,7 +318,7 @@ func _draw_slots() -> void:
 	var x0 := se.x - 6.0 - (TILE * 3 + TILE_GAP * 2)
 	var y0 := se.y - 8.0 - TILE - 5.0 - (34.0 if Layout.is_portrait() else 0.0)
 	if touch:
-		y0 = se.y - (200.0 if Layout.is_portrait() else 150.0)
+		y0 = Layout.safe().position.y + 62.0  # under the Scroll / Bag / pause chips
 	var f := UITheme.font()
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 160.0)
 	# backing plate

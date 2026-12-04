@@ -65,7 +65,7 @@ func _build() -> void:
 	var mid := Layout.TARGET / 2.0
 	var r := s.end
 	# right cluster
-	var atk := Vector2(r.x - big - (14.0 if port else 10.0), r.y - big - (24.0 if port else 12.0))
+	var atk := Vector2(r.x - big - (14.0 if port else 10.0), r.y - big - (24.0 if port else 22.0))
 	_add("attack", atk, big, "ATK", "atk")
 	for a in ["dodge", "skill_1", "skill_2", "skill_3"]:
 		var ang := deg_to_rad(float(ANGLES[a]))
