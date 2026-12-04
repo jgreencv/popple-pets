@@ -35,7 +35,12 @@ func _ready() -> void:
 	var cx := 240.0
 	_actor(Game.SHEETS["trainer"], Vector2(cx + 34, 150), ["idle"], "w")
 	_actor(Game.SHEETS["crane"], Vector2(cx + 70, 152), ["idle"], "w")
-	_hero = _actor(Game.SHEETS[Game.hero], Vector2(cx - 30, 292), ["walk"], "n")
+	_hero = _actor(Game.hero_sheets(), Vector2(cx - 30, 292), ["walk"], "n")
+	var hm := ShaderMaterial.new()
+	hm.shader = preload("res://assets/shaders/flash.gdshader")
+	_hero.material = hm
+	HeroVisual.apply_to(_hero, Game.hero_visual())
+	SheetLoader.play_dir(_hero, ["walk"], "n")
 	var tw := create_tween()
 	tw.tween_property(_hero, "position:y", 186.0, 2.0)
 	tw.tween_callback(func() -> void: SheetLoader.play_dir(_hero, ["idle"], "ne"))

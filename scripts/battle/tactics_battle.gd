@@ -104,11 +104,12 @@ func _build_backdrop() -> void:
 # ---------- setup ----------
 
 func _spawn_units() -> void:
-	var cls := Game.hero_class
-	var hero := _add_unit(Game.hero_name(), 0, Game.SHEETS[Game.hero], Game.hero_stats(), Game.hero_level,
-		[HeroClass.CLASSES[cls]["element"]], HeroClass.move(cls, "attack"), null, HERO_CELL, Game.HERO_HEIGHT)
+	var cd := Game.class_data()
+	var hero := _add_unit(Game.hero_name(), 0, Game.hero_sheets(), Game.hero_stats(), Game.hero_level,
+		[cd.element], Game.attack_move(), null, HERO_CELL, Game.hero_height())
 	hero.is_hero = true
-	hero.base_spd = HeroClass.base_stats(cls).spd
+	hero.base_spd = cd.base_stats.spd
+	hero.set_tint(Game.hero_visual())
 	for i in 3:
 		var sd := Game.skill(i)
 		if sd:
@@ -677,7 +678,7 @@ func _build_actions() -> void:
 	actions.append(atk)
 	if u.is_hero:
 		for sd in u.skills:
-			actions.append({"id": String(sd.id), "name": sd.display_name, "icon": sd.kind, "color": sd.icon_color, "move": sd.battle_move(),
+			actions.append({"id": String(sd.id), "name": sd.display_name, "icon": sd.kind, "color": sd.icon_color, "move": Game.skill_move(sd, true),
 				"skill": sd, "target": sd.battle_target, "sp": sd.sp_cost, "cd": sd.battle_cd})
 	elif u.skill_move != null:
 		actions.append({"id": "skill", "name": u.skill_move.display_name, "icon": "bolt" if u.skill_move.range_cells > 1 else "dash_slash",
@@ -1023,7 +1024,7 @@ func _spend(u: BattleUnit, a: Dictionary) -> void:
 func _execute(u: BattleUnit, a: Dictionary, c: Vector2i) -> void:
 	_spend(u, a)
 	var t := unit_at(c)
-	var kind: String = a["skill"].kind if a.has("skill") else ""
+	var kind: String = _battle_kind(a)
 	match String(a["target"]):
 		"enemy":
 			await _perform(u, t, a["move"], kind)
@@ -1032,18 +1033,35 @@ func _execute(u: BattleUnit, a: Dictionary, c: Vector2i) -> void:
 			u.refresh_bar()
 			u.play_attack(Vector2(u.facing, 0))
 			SkillFX.spawn(_units_root, "ring", u.global_position, {"life": 0.5, "r0": 6.0, "r1": 20.0, "color": a["color"]})
-			_say("%s raises Tide Guard!" % u.display_name)
+			_say("%s: %s! (half damage + counter)" % [u.display_name, a["name"]])
 			await get_tree().create_timer(0.5).timeout
 		"allies":
-			_say("%s: Banner Shout! Allies hit 30%% harder" % u.display_name)
+			var eff: String = a["skill"].battle_effect if a.has("skill") else "buff"
+			match eff:
+				"heal":
+					_say("%s: %s! Allies heal %d%%" % [u.display_name, a["name"], a["skill"].battle_power])
+				"guard_all":
+					_say("%s: %s! Allies guard (half damage)" % [u.display_name, a["name"]])
+				_:
+					_say("%s: %s! Allies hit 30%% harder" % [u.display_name, a["name"]])
 			SkillFX.spawn(_units_root, "banner", u.global_position, {"life": 1.0, "color": a["color"]})
 			for ally in _alive(u.team):
-				ally.buff_turns = 2
+				match eff:
+					"heal":
+						var n := int(round(ally.max_hp * a["skill"].battle_power / 100.0))
+						ally.heal(n)
+						if ally.popple:
+							ally.popple.hp = ally.hp
+						FX.damage_number(self, ally.global_position + Vector2(0, -ally.height_px - 6), n, UITheme.HP)
+					"guard_all":
+						ally.guard = true
+					_:
+						ally.buff_turns = 2
 				ally.refresh_bar()
 				SkillFX.spawn(_units_root, "ring", ally.global_position, {"life": 0.5, "r0": 4.0, "r1": 16.0, "color": a["color"]})
 			await get_tree().create_timer(0.7).timeout
 		"empty_cell":
-			_say("%s: Mist Step" % u.display_name)
+			_say("%s: %s" % [u.display_name, a["name"]])
 			SkillFX.spawn(_units_root, "mist", u.global_position, {"life": 0.5, "color": a["color"]})
 			u.modulate.a = 0.0
 			await get_tree().create_timer(0.15).timeout
@@ -1062,6 +1080,14 @@ func _execute(u: BattleUnit, a: Dictionary, c: Vector2i) -> void:
 			_say("%s drinks Healing Tea: +%d HP" % [t.display_name, n])
 			await get_tree().create_timer(0.6).timeout
 	_panel.queue_redraw()
+
+
+## Battle presentation for a skill: its battle_fx (v0.3 class skills reuse v0.2 battle effects), else its kind.
+func _battle_kind(a: Dictionary) -> String:
+	if not a.has("skill"):
+		return ""
+	var sd: SkillData = a["skill"]
+	return sd.battle_fx if sd.battle_fx != "" else sd.kind
 
 
 func _perform(a: BattleUnit, t: BattleUnit, mv: MoveData, kind: String = "") -> void:
@@ -1120,6 +1146,8 @@ func _strike(a: BattleUnit, t: BattleUnit, mv: MoveData, kind: String = "", mult
 	if t.guard:
 		amount = maxi(1, int(amount * 0.5))
 	t.hit(amount)
+	if a.team == 0 and a.popple != null:
+		Game.on_popple_hit(a.popple)  # Resonance Gear: battle hits count too
 	var col: Color = Elements.COLORS.get(mv.element, Color("fff0b0"))
 	if res.type_mult > 1.01:
 		col = Color("ffe36a")
@@ -1134,6 +1162,8 @@ func _strike(a: BattleUnit, t: BattleUnit, mv: MoveData, kind: String = "", mult
 	await _hit_stop(0.07 if not res.crit else 0.12)
 	if t.hp <= 0 and t.team == 1:
 		_ko_xp += Stats.xp_for_ko(t.level, true)
+		if a.popple != null:
+			Game.add_resonance(PoppleAffinity.primary_element(a.popple.species), Game.RES["battle_ko"], "battle KO")
 	if t.guard and t.hp > 0 and BattleRules.manhattan(a.cell, t.cell) == 1:
 		var counter := Damage.compute(t.attack_move, t.stats, t.level, a.stats, a.types, {"power_scale": 0.5}, null)
 		await get_tree().create_timer(0.15).timeout
@@ -1222,7 +1252,7 @@ func _ai_turn(u: BattleUnit) -> void:
 		var dmg_skills := u.skills.filter(func(s: SkillData) -> bool: return s.battle_target == "enemy" and int(u.cds.get(String(s.id), 0)) <= 0 and u.sp >= s.sp_cost)
 		if not dmg_skills.is_empty() and rng.randf() < 0.6:
 			var sd: SkillData = dmg_skills[0]
-			a = {"id": String(sd.id), "move": sd.battle_move(), "skill": sd, "target": "enemy", "sp": sd.sp_cost, "cd": sd.battle_cd}
+			a = {"id": String(sd.id), "move": Game.skill_move(sd, true), "skill": sd, "target": "enemy", "sp": sd.sp_cost, "cd": sd.battle_cd}
 	elif skill_ok and rng.randf() < 0.5:
 		a = {"id": "skill", "move": u.skill_move, "target": "enemy", "sp": 4, "cd": maxi(1, u.skill_move.cooldown)}
 	var mv: MoveData = a["move"]
@@ -1253,7 +1283,7 @@ func _ai_turn(u: BattleUnit) -> void:
 	if _in_range(u, mv, target.cell) and target.hp > 0:
 		await get_tree().create_timer(0.15).timeout
 		_spend(u, a)
-		await _perform(u, target, mv, a["skill"].kind if a.has("skill") else "")
+		await _perform(u, target, mv, _battle_kind(a))
 	else:
 		_say("%s holds position." % u.display_name)
 		await get_tree().create_timer(0.35).timeout

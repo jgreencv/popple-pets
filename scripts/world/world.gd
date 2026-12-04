@@ -113,6 +113,11 @@ func _spawn_companions(at: Vector2) -> void:
 		companions.append(c)
 
 
+## Call Home swapped the lead Popple: re-spawn the followers around the hero.
+func respawn_companions() -> void:
+	_spawn_companions(hero.global_position)
+
+
 func _spawn_wild(species: StringName, pos: Vector2) -> void:
 	var w := WildPopple.new()
 	w.species_id = species

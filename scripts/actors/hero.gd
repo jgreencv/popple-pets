@@ -1,8 +1,9 @@
 class_name Hero
 extends CharacterBody2D
 ## The player. 8-direction movement on the 3/4 plane, run (Shift), dodge roll (K), attack (J) in all 8 directions,
-## three skills (Q / E / F) from data (SkillData, equipped in the Popple Scroll).
-## Boy slashes, girl casts an orb. Sprites: v4 sheets at 44 px with 8-direction attack rows (no runtime scaling).
+## three skills (Q / E / F) from the chosen class's data (SkillData; order set in the Popple Scroll).
+## v0.3: the class decides the basic attack (slash or orb); the sprite comes from HeroVisual (hero, race, class);
+## non-Hunfolk races are a recoloured placeholder with a race name tag. A Resonance accent shows the gear stage.
 
 signal attacked(kind: String)
 
@@ -55,6 +56,13 @@ var _skill: SkillData
 var _dash_dir := Vector2.ZERO
 var _guard_fx: SkillFX
 var _cast_done := false
+var visual: SpriteSet
+var attack_style := "slash"  ## the class's basic attack: slash | orb
+var aura_t := 0.0  ## Banner Plant / Raft Drop zone: damage taken x aura_mult while > 0
+var aura_mult := 1.0
+var _pose_len := 0.3
+var _accent: ResonanceAccent
+var _tag: Label
 
 
 func _ready() -> void:
@@ -83,25 +91,55 @@ func _ready() -> void:
 
 func setup(id: String) -> void:
 	hero_id = id
-	SheetLoader.apply_to(_sprite, Game.SHEETS[id])
-	var cls := HeroClass.for_hero(id)
-	stats = HeroClass.base_stats(cls).at_level(Game.hero_level)
-	attack_move = HeroClass.move(cls, "attack")
+	visual = Game.hero_visual(id)
+	if visual:
+		HeroVisual.apply_to(_sprite, visual)
+	else:
+		SheetLoader.apply_to(_sprite, Game.SHEETS[id])
+	var cd := Game.class_data()
+	attack_style = cd.attack_style if cd else ("slash" if id == "boy" else "orb")
+	stats = Game.hero_stats()
+	attack_move = Game.attack_move()
 	max_hp = stats.hp
 	hp = max_hp if Game.hero_hp < 0 else clampi(Game.hero_hp, 1, max_hp)
+	if _accent == null:
+		_accent = ResonanceAccent.new()
+		_accent.height = visual.height_px if visual else 44
+		add_child(_accent)
+	_setup_tag()
 	_idle()
 
 
-## Level changed (level-up): refresh stats and fill HP.
+## Placeholder race look: a small name tag over non-Hunfolk heroes until their sprites exist.
+func _setup_tag() -> void:
+	if _tag:
+		_tag.queue_free()
+		_tag = null
+	if Game.race == "hunfolk":
+		return
+	_tag = UITheme.label(Game.race_name().to_upper(), Game.race_data().tint.lightened(0.35))
+	_tag.position = Vector2(-UITheme.text_width(_tag.text) / 2.0, -(visual.height_px if visual else 44) - 12)
+	_tag.modulate.a = 0.85
+	_tag.z_index = 5
+	add_child(_tag)
+
+
+## Play a gameplay animation through the sprite set's name map (v5 calls "attack" slash1 / cast).
+func _anim(name: String) -> Array:
+	return visual.anim(name) if visual else [name]
+
+
+## Level changed (level-up) or a gear / bond change moved the output: refresh stats and fill HP.
 func refresh_stats() -> void:
-	stats = HeroClass.base_stats(HeroClass.for_hero(hero_id)).at_level(Game.hero_level)
+	stats = Game.hero_stats()
+	attack_move = Game.attack_move()
 	max_hp = stats.hp
 	hp = max_hp
 
 
 func refresh_stats_if_needed() -> void:
-	var cls := HeroClass.for_hero(hero_id)
-	if HeroClass.base_stats(cls).at_level(Game.hero_level).hp != max_hp:
+	attack_move = Game.attack_move()
+	if Game.hero_stats().hp != max_hp:
 		refresh_stats()
 
 
@@ -134,6 +172,7 @@ func read_input() -> Vector2:
 
 func _physics_process(delta: float) -> void:
 	_dodge_cd = maxf(0.0, _dodge_cd - delta)
+	aura_t = maxf(0.0, aura_t - delta)
 	_iframes = maxf(0.0, _iframes - delta)
 	for i in 3:
 		skill_cd[i] = maxf(0.0, skill_cd[i] - delta)
@@ -182,6 +221,12 @@ func _physics_process(delta: float) -> void:
 		"cast":
 			velocity = Vector2.ZERO
 			_update_cast()
+		"pose":
+			velocity = Vector2.ZERO
+			if _state_t >= _pose_len:
+				_state = "move"
+				_sprite.speed_scale = 1.0
+				_idle()
 
 
 func _dir() -> String:
@@ -275,12 +320,12 @@ func _start_attack() -> void:
 	if absf(facing.x) > 0.1:
 		hface = -1 if facing.x < 0 else 1
 	_sprite.speed_scale = 1.0
-	SheetLoader.play_dir(_sprite, ["attack"], _dir(), true)
-	if hero_id == "boy":
+	SheetLoader.play_dir(_sprite, _anim("attack"), _dir(), true)
+	if attack_style == "slash":
 		var d := facing8()
 		SkillFX.spawn(get_parent(), "crescent", global_position + Vector2(d.x * 10.0, d.y * 8.0 - 18.0),
 			{"dir": d, "life": 0.22, "r0": 12.0, "r1": 20.0, "color": Color("ffe2a8")})
-	attacked.emit("slash" if hero_id == "boy" else "orb")
+	attacked.emit(attack_style)
 
 
 func _update_attack() -> void:
@@ -288,14 +333,14 @@ func _update_attack() -> void:
 	var fps := sf.get_animation_speed(_sprite.animation)
 	var count := sf.get_frame_count(_sprite.animation)
 	var fi := int(_state_t * fps)
-	if hero_id == "boy" and fi >= 2 and fi <= 3:
+	if attack_style == "slash" and fi >= 2 and fi <= 3:
 		var d := facing8()
 		hit_area(global_position + Vector2(d.x, d.y * DEPTH_SCALE) * SLASH_REACH, SLASH_RX, SLASH_RY, attack_move, "slash")
-	if hero_id == "girl" and fi >= 3 and not _orb_spawned:
+	if attack_style == "orb" and fi >= 3 and not _orb_spawned:
 		_orb_spawned = true
 		var d := facing8()
 		var orb := Projectile.new()
-		orb.setup_orb(global_position + Vector2(d.x * 12.0, d.y * 6.0), d, ORB_HEIGHT, attack_move, stats, Game.hero_level)
+		orb.setup_orb(global_position + Vector2(d.x * 12.0, d.y * 6.0), d, ORB_HEIGHT, _focused(attack_move), stats, Game.hero_level)
 		(FX.overlay if is_instance_valid(FX.overlay) else get_parent()).add_child(orb)
 	if fi >= count:
 		_state = "move"
@@ -305,6 +350,7 @@ func _update_attack() -> void:
 ## Hits every enemy whose feet are inside the ellipse (cx, rx, ry), once per swing. Returns how many were hit.
 func hit_area(center: Vector2, rx: float, ry: float, mv: MoveData, kind: String, mult: float = 1.0) -> int:
 	var n := 0
+	var f := Game.focus_mult
 	for e in get_tree().get_nodes_in_group(&"enemies"):
 		var en := e as Node2D
 		if _hit_done.has(en) or not en.has_method("receive_attack"):
@@ -312,9 +358,22 @@ func hit_area(center: Vector2, rx: float, ry: float, mv: MoveData, kind: String,
 		var d := en.global_position - center
 		if (d.x * d.x) / (rx * rx) + (d.y * d.y) / (ry * ry) <= 1.0:
 			_hit_done[en] = true
-			en.receive_attack(mv, stats, Game.hero_level, global_position, kind, mult)
+			en.receive_attack(mv, stats, Game.hero_level, global_position, kind, mult * f)
 			n += 1
+	if n > 0 and f != 1.0:
+		Game.focus_mult = 1.0
+		Events.toast.emit("Still Water: critical!")
 	return n
+
+
+## Still Water: a projectile fired now carries the focus bonus (then it is spent).
+func _focused(mv: MoveData) -> MoveData:
+	if Game.focus_mult == 1.0:
+		return mv
+	var m := mv.duplicate() as MoveData
+	m.power = int(round(m.power * Game.focus_mult))
+	Game.focus_mult = 1.0
+	return m
 
 
 # ---------- skills (Q / E / F) ----------
@@ -345,13 +404,33 @@ func cast_skill(slot: int) -> void:
 			ok = _bind(sd)
 		"spin_slash":
 			_spin(sd)
+		# v0.3 placeholder kinds (simple, readable effects; see docs/V03-NUMBERS.md "Class skills")
+		"arc":
+			_arc(sd)
+		"wave":
+			_wave(sd)
+		"target_strike":
+			ok = _target_strike(sd)
+		"zone":
+			_zone(sd)
+		"heal":
+			_heal(sd)
+		"command":
+			ok = _command(sd)
+		"dive_shot":
+			ok = _dive_shot(sd)
+		"focus":
+			_focus(sd)
+		"weather":
+			_weather(sd)
 	if ok:
 		skill_cd[slot] = sd.cooldown
 		Events.skill_used.emit(slot, sd.cooldown)
 
 
+## The skill's field move with the class output and gear stage-1 bonus baked in (Game.skill_move).
 func _skill_move(sd: SkillData) -> MoveData:
-	return sd.to_move()
+	return Game.skill_move(sd)
 
 
 func _start_dash(sd: SkillData) -> void:
@@ -361,7 +440,7 @@ func _start_dash(sd: SkillData) -> void:
 	_hit_done.clear()
 	_dash_dir = facing8()
 	_ghost_t = 0.0
-	SheetLoader.play_dir(_sprite, ["attack"], _dir(), true)
+	SheetLoader.play_dir(_sprite, _anim("attack"), _dir(), true)
 	_sprite.speed_scale = 1.6
 	FX.dust_puff(get_parent(), global_position)
 
@@ -410,14 +489,14 @@ func guard_counter(from: Vector2) -> void:
 		_guard_fx.queue_free()
 	_iframes = 0.35
 	facing = (from - global_position).normalized()
-	SheetLoader.play_dir(_sprite, ["attack"], _dir(), true)
+	SheetLoader.play_dir(_sprite, _anim("attack"), _dir(), true)
 	_hit_done.clear()
 	hit_area(global_position, sd.range_px, sd.range_px * 0.7, _skill_move(sd), "water", 1.0)
 	SkillFX.spawn(get_parent(), "ring", global_position, {"life": 0.4, "r0": 6.0, "r1": sd.range_px, "color": sd.icon_color})
 	SkillFX.spawn(get_parent(), "crescent", global_position + Vector2(facing.x * 10.0, facing.y * 8.0 - 18.0),
 		{"dir": facing, "life": 0.25, "r0": 14.0, "r1": 24.0, "color": Color("bfe6ff")})
 	FX.hit_sparks(get_parent(), global_position + Vector2(0, -22), "water")
-	Events.toast.emit("Tide Guard: counter!")
+	Events.toast.emit("%s: counter!" % sd.display_name)
 	_state = "attack"
 	_state_t = 0.25
 
@@ -430,7 +509,7 @@ func _shout(sd: SkillData) -> void:
 	for c in get_tree().get_nodes_in_group(&"party"):
 		if c.has_method("buff_flash"):
 			c.buff_flash()
-	Events.toast.emit("Banner Shout! Popples hit harder for %d s" % int(sd.duration))
+	Events.toast.emit("%s! Popples hit %d%% harder for %d s" % [sd.display_name, int(round((sd.amount - 1.0) * 100.0)), int(sd.duration)])
 
 
 func _start_cast(sd: SkillData) -> void:
@@ -438,7 +517,7 @@ func _start_cast(sd: SkillData) -> void:
 	_state = "cast"
 	_state_t = 0.0
 	_cast_done = false
-	SheetLoader.play_dir(_sprite, ["attack"], _dir(), true)
+	SheetLoader.play_dir(_sprite, _anim("cast"), _dir(), true)
 	_sprite.speed_scale = 1.4
 
 
@@ -451,9 +530,9 @@ func _update_cast() -> void:
 		if sd.kind == "ember_orb":
 			var target := nearest_enemy(sd.range_px + 20.0, d)
 			var land: Vector2 = target.global_position if target else global_position + Vector2(d.x, d.y * DEPTH_SCALE) * sd.range_px
-			p.setup_ember(global_position + Vector2(d.x * 10.0, d.y * 6.0), ORB_HEIGHT, land, sd.amount, sd.to_move(), stats, Game.hero_level)
+			p.setup_ember(global_position + Vector2(d.x * 10.0, d.y * 6.0), ORB_HEIGHT, land, sd.amount, _focused(_skill_move(sd)), stats, Game.hero_level)
 		else:
-			p.setup_bolt(global_position + Vector2(d.x * 10.0, d.y * 6.0), d, ORB_HEIGHT, sd.to_move(), stats, Game.hero_level)
+			p.setup_bolt(global_position + Vector2(d.x * 10.0, d.y * 6.0), d, ORB_HEIGHT, _focused(_skill_move(sd)), stats, Game.hero_level)
 		(FX.overlay if is_instance_valid(FX.overlay) else get_parent()).add_child(p)
 	if _state_t >= 0.36:
 		_state = "move"
@@ -461,8 +540,10 @@ func _update_cast() -> void:
 		_idle()
 
 
-func _blink(sd: SkillData) -> bool:
+func _blink(sd: SkillData, back := false) -> bool:
 	var d := (input_dir if input_dir.length() > 0.2 else facing).normalized()
+	if back:
+		d = -facing8()
 	var step := Vector2(d.x, d.y * DEPTH_SCALE)
 	var start := global_position
 	var travelled := 0.0
@@ -492,7 +573,7 @@ func _bind(sd: SkillData) -> bool:
 		"to": target.global_position + Vector2(0, -6) - (global_position + Vector2(0, -22)), "add": false})
 	if target.has_method("root"):
 		target.root(sd.duration)
-	target.receive_attack(sd.to_move(), stats, Game.hero_level, global_position, "ink")
+	target.receive_attack(_skill_move(sd), stats, Game.hero_level, global_position, "ink")
 	return true
 
 
@@ -500,8 +581,12 @@ func _spin(sd: SkillData) -> void:
 	_state = "attack"
 	_state_t = 0.0
 	_hit_done.clear()
-	SheetLoader.play_dir(_sprite, ["attack"], _dir(), true)
-	hit_area(global_position, sd.range_px, sd.range_px * 0.7, sd.to_move(), "slash")
+	SheetLoader.play_dir(_sprite, _anim("attack"), _dir(), true)
+	hit_area(global_position, sd.range_px, sd.range_px * 0.7, _skill_move(sd), "slash")
+	if sd.duration > 0.0:  # Moth Flare: the burst also roots (blinds) what it hit
+		for en in _hit_done:
+			if is_instance_valid(en) and en.has_method("root"):
+				en.root(sd.duration)
 	SkillFX.spawn(get_parent(), "ring", global_position, {"life": 0.35, "r0": 10.0, "r1": sd.range_px + 4.0, "color": sd.icon_color})
 	for i in 4:
 		var d := Vector2.RIGHT.rotated(i * PI / 2.0)
@@ -527,6 +612,183 @@ func nearest_enemy(reach: float, dir: Vector2 = Vector2.ZERO) -> Node2D:
 	return best
 
 
+# ---------- v0.3 placeholder skill kinds ----------
+
+func _pose(len: float, anim := "attack") -> void:
+	_state = "pose"
+	_state_t = 0.0
+	_pose_len = len
+	_hit_done.clear()
+	SheetLoader.play_dir(_sprite, _anim(anim), _dir(), true)
+
+
+func _front(dist: float) -> Vector2:
+	var d := facing8()
+	return global_position + Vector2(d.x, d.y * DEPTH_SCALE) * dist
+
+
+## Lotus Cut: a wide 180-degree arc in front.
+func _arc(sd: SkillData) -> void:
+	_pose(0.3)
+	var d := facing8()
+	hit_area(_front(sd.range_px * 0.5), sd.range_px * 1.25, sd.range_px * 0.95, _skill_move(sd), "slash")
+	for a in [-0.9, 0.0, 0.9]:
+		SkillFX.spawn(get_parent(), "crescent", global_position + Vector2(d.x * 12.0, d.y * 8.0 - 18.0),
+			{"dir": d.rotated(a), "life": 0.28, "r0": 14.0, "r1": sd.range_px + 4.0, "color": sd.icon_color})
+
+
+## Paper Fan Gust, Palm Wave, Shield Sweep, Rear Up: a cone in front that pushes (and with duration, stuns).
+func _wave(sd: SkillData) -> void:
+	_pose(0.3)
+	var d := facing8()
+	var reach := sd.range_px * 1.3
+	for e in get_tree().get_nodes_in_group(&"enemies"):
+		var en := e as Node2D
+		var v := en.global_position - global_position
+		if v.length() <= reach and (v.length() < 8.0 or v.normalized().dot(d) > 0.45) and en.has_method("receive_attack"):
+			if sd.power > 0:
+				en.receive_attack(_skill_move(sd), stats, Game.hero_level, global_position, "slash", Game.focus_mult)
+			if en.has_method("push"):
+				en.push(v.normalized() * sd.amount * 4.0)
+			if sd.duration > 0.0 and en.has_method("root"):
+				en.root(sd.duration)
+	for i in 3:
+		SkillFX.spawn(get_parent(), "crescent", _front(8.0 + i * reach / 3.0) + Vector2(0, -12), {"dir": d, "life": 0.25 + i * 0.06,
+			"r0": 6.0 + i * 5.0, "r1": 14.0 + i * 7.0, "color": sd.icon_color})
+
+
+## Undertow (pull in + slash), Spotter's Mark (Popples deal +20%), Geyser Palm (launch).
+func _target_strike(sd: SkillData) -> bool:
+	var t := nearest_enemy(sd.range_px, facing8())
+	if t == null:
+		Events.toast.emit("No wild Popple in reach")
+		return false
+	_pose(0.3)
+	var away := (t.global_position - global_position).normalized()
+	match sd.effect:
+		"pull":
+			if t.has_method("push"):
+				t.push(-away * 320.0)
+			SkillFX.spawn(get_parent(), "ink_chain", global_position + Vector2(0, -18), {"life": 0.35, "color": sd.icon_color,
+				"to": t.global_position + Vector2(0, -6) - (global_position + Vector2(0, -18)), "add": true})
+		"mark":
+			if t.has_method("mark"):
+				t.mark(sd.duration, sd.amount)
+			Events.toast.emit("%s: Popples deal +%d%% to it" % [sd.display_name, int(round((sd.amount - 1.0) * 100.0))])
+		"launch":
+			if t.has_method("push"):
+				t.push(away * sd.amount * 2.0)
+			SkillFX.spawn(get_parent(), "burst", t.global_position + Vector2(0, -6), {"life": 0.45, "r0": 4.0, "r1": 22.0, "color": sd.icon_color})
+	SkillFX.spawn(get_parent(), "ring", t.global_position, {"life": 0.35, "r0": 4.0, "r1": 16.0, "color": sd.icon_color})
+	if sd.power > 0:
+		t.receive_attack(_skill_move(sd), stats, Game.hero_level, global_position, "water" if sd.element == Elements.Type.WATER else "slash", Game.focus_mult)
+	return true
+
+
+## Placed zones: Rain Bell, Spring Trap, Plank Wall, Wind-up Helper, Banner Plant, Brush Line, Thousand Charms,
+## Thunder Drum, Hang Lantern, Wellspring, Raft Drop (SkillZone does the work).
+func _zone(sd: SkillData) -> void:
+	_pose(0.25, "cast")
+	var at_feet := sd.effect in ["heal", "aura"]
+	var z := SkillZone.new()
+	z.setup(sd, _skill_move(sd), stats, Game.hero_level, self)
+	z.position = global_position if at_feet else _front(maxf(28.0, sd.range_px * 0.9))
+	get_parent().add_child(z)
+
+
+## Mend Song: heal yourself and the Popples out with you.
+func _heal(sd: SkillData) -> void:
+	_pose(0.35, "cast")
+	var n := int(round(max_hp * sd.amount))
+	hp = mini(max_hp, hp + n)
+	FX.damage_number(get_parent(), global_position + Vector2(0, -46), n, UITheme.HP)
+	for p in Game.party.team:
+		p.hp = mini(p.max_hp(), p.hp + int(round(p.max_hp() * sd.amount)))
+	SkillFX.spawn(get_parent(), "ring", global_position, {"life": 0.6, "r0": 8.0, "r1": sd.range_px, "color": sd.icon_color})
+	for c in get_tree().get_nodes_in_group(&"party"):
+		if c.has_method("buff_flash"):
+			c.buff_flash()
+	Events.toast.emit("%s: everyone heals %d%%" % [sd.display_name, int(sd.amount * 100.0)])
+
+
+## Popple commands: Treat Toss / Koi Banner (no refusals + bond), Call Home (swap the lead), Lantern Procession /
+## Tow Line (regroup + heal), Leap Down / Ferry Bell (send the Popples, no refusals), Riptide Pair (arc + send).
+func _command(sd: SkillData) -> bool:
+	var w := get_tree().current_scene
+	match sd.effect:
+		"treat":
+			Game.no_refuse_t = sd.duration
+			for p in Game.party.team:
+				p.add_bond(sd.amount)
+			for c in get_tree().get_nodes_in_group(&"party"):
+				if c.has_method("buff_flash"):
+					c.buff_flash()
+			Events.toast.emit("%s: Popples listen for %d s (+%d bond)" % [sd.display_name, int(sd.duration), int(sd.amount)])
+		"call_home":
+			if Game.party.members.size() < 2:
+				Events.toast.emit("No other Popple to call in")
+				return false
+			var out_n := mini(Game.party.members.size(), Party.FOLLOW_MAX)
+			var swap_with := out_n if Game.party.members.size() > out_n else 1
+			Game.party.swap(0, swap_with)
+			var lead := Game.party.lead()
+			lead.hp = mini(lead.max_hp(), lead.hp + int(round(lead.max_hp() * sd.amount)))
+			if w and w.has_method(&"respawn_companions"):
+				w.call(&"respawn_companions")
+			Events.toast.emit("%s: %s steps in" % [sd.display_name, lead.display_name()])
+		"regroup":
+			var i := 0
+			for c in get_tree().get_nodes_in_group(&"party"):
+				var cn := c as Node2D
+				SkillFX.spawn(get_parent(), "mist", cn.global_position, {"life": 0.4, "color": sd.icon_color})
+				cn.global_position = global_position + Vector2(-14 - i * 12, 6 + (i % 2) * 6)
+				i += 1
+			for p in Game.party.team:
+				p.hp = mini(p.max_hp(), p.hp + int(round(p.max_hp() * sd.amount)))
+				p.add_bond(1.0)
+			SkillFX.spawn(get_parent(), "ring", global_position, {"life": 0.5, "r0": 6.0, "r1": 40.0, "color": sd.icon_color})
+			Events.toast.emit("%s: Popples regroup" % sd.display_name)
+		"pets", "pair":
+			if sd.effect == "pair":
+				_arc(sd)
+			Game.no_refuse_t = maxf(Game.no_refuse_t, 1.0)
+			if w and w.has_method(&"pets_attack"):
+				w.call(&"pets_attack")
+	return true
+
+
+## Duck Dive: roll back, then a quick shot forward.
+func _dive_shot(sd: SkillData) -> bool:
+	var fwd := facing8()
+	var sd2 := sd.duplicate() as SkillData
+	sd2.amount = sd.amount
+	if not _blink(sd2, true):
+		return false
+	facing = fwd
+	var p := Projectile.new()
+	p.setup_bolt(global_position + Vector2(fwd.x * 10.0, fwd.y * 6.0), fwd, ORB_HEIGHT, _focused(_skill_move(sd)), stats, Game.hero_level)
+	(FX.overlay if is_instance_valid(FX.overlay) else get_parent()).add_child(p)
+	return true
+
+
+## Still Water: stand still; the next hit lands at x amount power (a sure critical).
+func _focus(sd: SkillData) -> void:
+	_pose(0.5, "idle")
+	Game.focus_mult = sd.amount
+	SkillFX.spawn(get_parent(), "ring", global_position, {"life": 0.6, "r0": 18.0, "r1": 6.0, "color": sd.icon_color})
+	_flash = 0.4
+	Events.toast.emit("%s: your next hit is a critical" % sd.display_name)
+
+
+## Rain Dance: Water Popples hit harder, Fire Popples softer, for a while.
+func _weather(sd: SkillData) -> void:
+	_pose(0.4, "cast")
+	Game.weather = sd.effect
+	Game.weather_t = sd.duration
+	SkillFX.spawn(get_parent(), "ring", global_position, {"life": 0.8, "r0": 10.0, "r1": 120.0, "color": sd.icon_color})
+	Events.toast.emit("%s: rain for %d s (Water up, Fire down)" % [sd.display_name, int(sd.duration)])
+
+
 # ---------- damage ----------
 
 func hurt(amount: int, from: Vector2) -> void:
@@ -535,6 +797,8 @@ func hurt(amount: int, from: Vector2) -> void:
 		return
 	if is_invulnerable():
 		return
+	if aura_t > 0.0:
+		amount = maxi(1, int(round(amount * aura_mult)))
 	hp = maxi(1, hp - amount)  # cozy rule: wild fights never knock the hero out
 	_iframes = 0.8
 	_flash = 1.0

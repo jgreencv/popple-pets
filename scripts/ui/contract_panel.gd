@@ -39,7 +39,8 @@ func open(w: WildPopple) -> void:
 	_open = true
 	_busy = false
 	var nm := w.popple.display_name() if w.popple else String(w.species_id).capitalize()
-	_chk = Contract.check(nm, Game.knowledge.get_k(String(w.species_id)), Game.exploration.frac(), Game.essence)
+	var sp: PoppleSpecies = w.popple.species if w.popple else Game.db.get_species(w.species_id)
+	_chk = Contract.check(nm, Game.knowledge.get_k(String(w.species_id)), Game.exploration.frac(), Game.essence, "Suiren", Game.compat_mult(sp))
 	for c in _body.get_children():
 		c.queue_free()
 	_body.add_child(UITheme.label("Light Contract", UITheme.GOLD))

@@ -1,6 +1,7 @@
 extends Node2D
 ## Opening (after New Game): the Suiren docks at dusk as a slow-panning backdrop, a few lines of premise in the pixel font
-## (soft fade, typewriter), then the hero pick. Any key skips the text; the pick always shows.
+## (soft fade, typewriter), then character creation: the hero pick (boy or girl), a race, a starting class
+## (CreationPanel). Any key skips the text; the picks always show.
 ## PLACEHOLDER STORY: the premise below is a stand-in so the flow can be built and tested. Jerome writes the real one.
 
 ## [PLACEHOLDER: Jerome] one entry per card
@@ -21,7 +22,9 @@ var _shade: ColorRect
 var _line := 0
 var _shown := 0.0
 var _hold := 0.0
-var _phase := "text"  ## text | pick | go
+var _phase := "text"  ## text | pick | create | go
+var _create: CreationPanel
+var _skip: Label
 var _t := 0.0
 var _choice := 0
 var _cards: Array[PanelContainer] = []
@@ -85,14 +88,22 @@ func _ready() -> void:
 	_tag = UITheme.label("PLACEHOLDER STORY", Color(UITheme.MUTED, 0.6))
 	_tag.position = Vector2(6, 8)
 	root.add_child(_tag)
-	var skip := UITheme.label("TAP TO SKIP" if Game.wants_touch() else "ANY KEY TO SKIP", UITheme.MUTED)
-	skip.position = Vector2(480 - 6 - UITheme.text_width(skip.text), 254)
-	root.add_child(skip)
+	_skip = UITheme.label("TAP TO SKIP" if Game.wants_touch() else "ANY KEY TO SKIP", UITheme.MUTED)
+	_skip.position = Vector2(480 - 6 - UITheme.text_width(_skip.text), 254)
+	root.add_child(_skip)
 	_pick_root = Control.new()
 	_pick_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_pick_root.visible = false
 	root.add_child(_pick_root)
 	_build_pick()
+	_create = CreationPanel.new()
+	_create.visible = false
+	root.add_child(_create)
+	_create.done.connect(_on_created)
+	_create.back.connect(func() -> void:
+		_phase = "pick"
+		_pick_root.visible = true
+		_tag.visible = true)
 
 
 func _process(delta: float) -> void:
@@ -129,6 +140,7 @@ func _to_pick() -> void:
 	_text.visible = false
 	_band.visible = false
 	_pick_root.visible = true
+	_skip.visible = false
 	_pick_root.modulate.a = 0.0
 	create_tween().tween_property(_pick_root, "modulate:a", 1.0, 0.3)
 
@@ -174,14 +186,14 @@ func _build_pick() -> void:
 		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(holder)
 		var spr := AnimatedSprite2D.new()
-		SheetLoader.apply_to(spr, Game.SHEETS[heroes[i]])
+		HeroVisual.apply_to(spr, HeroVisual.resolve(heroes[i]))
 		spr.position = Vector2(36, 66)
 		holder.add_child(spr)
 		_sprites.append(spr)
 		var nm := UITheme.label(String(Game.HERO_NAMES[heroes[i]]).to_upper(), UITheme.GOLD)
 		nm.position = Vector2(roundf((72 - UITheme.text_width(nm.text)) / 2.0), 74)
 		holder.add_child(nm)
-		var cl := UITheme.label("SWORDSMAN" if i == 0 else "WIZARD", UITheme.PAPER)
+		var cl := UITheme.label("HUNFOLK HERO", UITheme.PAPER)
 		cl.position = Vector2(roundf((72 - UITheme.text_width(cl.text)) / 2.0), 86)
 		holder.add_child(cl)
 	var help := UITheme.label("A / D CHOOSE   SPACE BEGIN" if not Game.wants_touch() else "TAP A HERO, TAP AGAIN TO BEGIN", UITheme.MUTED)
@@ -216,6 +228,15 @@ func _refresh() -> void:
 func _start() -> void:
 	if _phase != "pick":
 		return
+	_phase = "create"
+	_pick_root.visible = false
+	_tag.visible = false
+	_create.begin("boy" if _choice == 0 else "girl")
+
+
+func _on_created(h: String, r: String, c: String) -> void:
+	if _phase != "create":
+		return
 	_phase = "go"
-	Game.choose_hero("boy" if _choice == 0 else "girl")
+	Game.create_character(h, r, c)
 	Game.goto_scene(Game.WORLD_SCENE)

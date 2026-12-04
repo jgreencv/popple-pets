@@ -47,6 +47,13 @@ var base_spd := 50  ## move bonus uses BASE speed (levels don't inflate movement
 var move_base := "walk"
 
 
+## Placeholder race recolour for the hero (HeroVisual).
+func set_tint(sv: SpriteSet) -> void:
+	HeroVisual.apply_tint(_mat, sv)
+	if sv:
+		sprite.scale = Vector2(sv.pixel_scale, sv.pixel_scale)
+
+
 func setup(p_name: String, p_team: int, p_sheet: Variant, p_stats: Stats, p_level: int, p_types: Array,
 		p_attack: MoveData, p_skill: MoveData, tint: Color = Color.WHITE) -> void:
 	_next_uid += 1

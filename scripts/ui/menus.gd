@@ -1,14 +1,19 @@
 class_name GameMenu
 extends CanvasLayer
 ## In-world menus that pause the field: the Popple Scroll (Tab), the bag (I) and the pause menu (Esc).
-## Scroll tabs: Popples, Bond, Skills, Dojos, Journey (SYSTEMS-v0.1 + the Phaser v4.1 ScrollMenu).
+## Scroll tabs: Popples, Bond, Skills, Gear, Dojos, Journey (SYSTEMS-v0.1 + the Phaser v4.1 ScrollMenu).
+## Skills (v0.3): the chosen class's Q / E / F skills from data; you can reorder them across the slots.
+## Gear (v0.3): the equipped Resonance Gear set, per-element progress, free attuning, and switching to a carried
+## set by feeding the equipped one into it.
 ## Skills: Q / E / F pick a slot, W / S pick a learned skill, J / Space / Enter equips it (Kingdom Hearts-style deck:
 ## a short list of slots on the left, the learned pool on the right, details below; structure only, original look).
 ## Keys: A / D change tab, W / S move, J / Space / Enter confirm, K / Esc / Tab close. Mouse and touch: tap.
 
 signal closed
 
-const TABS := ["Popples", "Bond", "Skills", "Dojos", "Journey"]
+const TABS := ["Popples", "Bond", "Skills", "Gear", "Dojos", "Journey"]
+const GEAR_ELEMENTS := [Elements.Type.WATER, Elements.Type.FIRE, Elements.Type.PLANT, Elements.Type.EARTH, Elements.Type.WIND,
+	Elements.Type.LIGHTNING, Elements.Type.FROST, Elements.Type.LIGHT, Elements.Type.SHADOW]
 const PAPER := Color("f3e2c0")
 const PAPER_HI := Color("fff3dc")
 const INK := Color("2a1a2a")
@@ -166,6 +171,31 @@ func _rebuild() -> void:
 					for s in SkillDB.for_class(Game.hero_class):
 						var sd: SkillData = s
 						_rows.append({"text": sd.display_name, "skill": sd, "act": func() -> void: _equip(sd)})
+				"Gear":
+					var g := Game.gear
+					_rows.append({"text": "Attune: auto", "gear_auto": true, "act": func() -> void:
+						g.attune(GearSet.AUTO)
+						Events.gear_changed.emit()
+						_say("Attuned to the strongest element.")
+						_rebuild()})
+					for el in GEAR_ELEMENTS:
+						var e: int = el
+						_rows.append({"text": Elements.name_of(e), "gear_el": e, "act": func() -> void:
+							g.attune(e)
+							Events.gear_changed.emit()
+							_say("Attuned to %s (free)." % Elements.name_of(e))
+							_rebuild()})
+					for i in Game.gear_bag.size():
+						var bi: int = i
+						var b: GearSet = Game.gear_bag[i]
+						_rows.append({"text": "Feed into %s %s" % [b.rarity_name(), b.display_name], "gear_set": b, "act": func() -> void:
+							var old := Game.gear.display_name
+							var got := Game.switch_gear(bi)
+							var parts: PackedStringArray = []
+							for k in got:
+								parts.append("%s +%d" % [Elements.name_of(int(k)), int(round(float(got[k])))])
+							_say("Fed %s: %s" % [old, ", ".join(parts) if not parts.is_empty() else "no Resonance yet"])
+							_rebuild()})
 				"Dojos":
 					var beaten := Game.dojos_beaten.has("tide")
 					_rows.append({"text": "Tide Dojo, Suiren", "sub": ("Seal earned. Master Kaito" if beaten else "Not yet beaten. Master Kaito"), "seal": beaten})
@@ -283,24 +313,28 @@ func _on_panel_input(event: InputEvent) -> void:
 # ---------- layout / drawing ----------
 
 func _tab_rect(i: int) -> Rect2:
-	return Rect2(14 + i * 76, 8, 72, 14)
+	return Rect2(14 + i * 64, 8, 60, 14)
 
 
 func _list_origin() -> Vector2:
 	if mode == "scroll" and TABS[tab] == "Skills":
 		return Vector2(150, 34)
+	if mode == "scroll" and TABS[tab] == "Gear":
+		return Vector2(196, 40)
 	if mode == "scroll":
 		return Vector2(20, 34)
 	return Vector2(76, 44)  # pause menu and bag rows: same origin for drawing and hit testing
 
 
 func _row_h() -> int:
+	if mode == "scroll" and TABS[tab] == "Gear":
+		return 14
 	return 22 if mode == "scroll" or mode == "bag" else 16
 
 
 func _row_rect(i: int) -> Rect2:
 	var o := _list_origin()
-	var w := 240.0 if (mode == "scroll" and TABS[tab] == "Skills") else (_panel.size.x - 40.0 if mode == "scroll" else 256.0)
+	var w := 240.0 if (mode == "scroll" and TABS[tab] == "Skills") else 196.0 if (mode == "scroll" and TABS[tab] == "Gear") else (_panel.size.x - 40.0 if mode == "scroll" else 256.0)
 	# match the highlight drawn in _draw_content (starts 6 px left, 2 px up)
 	return Rect2(o + Vector2(-6, i * _row_h() - 2), Vector2(w, _row_h() - 2))
 
@@ -352,6 +386,8 @@ func _draw_content() -> void:
 			_text("Petals %d" % Game.bag.petals, Vector2(260, 28), UITheme.XP, 1, false)
 	if mode == "scroll" and TABS[tab] == "Skills":
 		_draw_skills()
+	elif mode == "scroll" and TABS[tab] == "Gear":
+		_draw_gear()
 	else:
 		var o := _list_origin()
 		for i in _rows.size():
@@ -383,6 +419,108 @@ func _draw_content() -> void:
 		c.draw_string(UITheme.font(), p + Vector2(6, 11), _msg.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)
 
 
+func _wrap(t: String, p: Vector2, w: float, col: Color, max_lines: int = 4) -> float:
+	var words := t.to_upper().split(" ")
+	var line := ""
+	var y := p.y
+	var n := 0
+	for wd in words:
+		if line != "" and UITheme.text_width(line + " " + wd) > w:
+			_text(line, Vector2(p.x, y), col)
+			y += 10
+			n += 1
+			line = wd
+			if n >= max_lines:
+				return y
+		else:
+			line = wd if line == "" else line + " " + wd
+	if line != "":
+		_text(line, Vector2(p.x, y), col)
+		y += 10
+	return y
+
+
+func _draw_gear() -> void:
+	var c := _content
+	var g := Game.gear
+	if g == null:
+		return
+	# left: the equipped set
+	_text("Equipped set", Vector2(16, 28), INK_SOFT)
+	var card := Rect2(14, 38, 170, 168)
+	c.draw_rect(card, Color(INK, 0.08))
+	c.draw_rect(Rect2(card.position, Vector2(card.size.x, 2)), g.trim())  # rarity = trim colour, never a glow
+	c.draw_rect(Rect2(card.position + Vector2(0, card.size.y - 2), Vector2(card.size.x, 2)), g.trim())
+	_text(g.display_name, card.position + Vector2(6, 6), INK)
+	c.draw_rect(Rect2(card.position + Vector2(6, 18), Vector2(6, 6)), g.trim())
+	c.draw_rect(Rect2(card.position + Vector2(6, 18), Vector2(6, 6)), INK, false, 1.0)
+	_text(g.rarity_name(), card.position + Vector2(16, 17), INK)
+	var out := Game.hero_output()
+	_text("%s %s" % [Game.race_name(), Game.class_name_str()], card.position + Vector2(6, 30), INK_SOFT)
+	_text("Output %d%%" % int(round(out * 100.0)), card.position + Vector2(6, 42), RED if out < 1.0 else INK)
+	var y := card.position.y + 54
+	if Game.race_data() and Game.race_data().flexible:
+		var cu := ClassRules.catchup_bonus(Game.race_data(), g.active_stage(), ClassRules.avg_bond(Game.party.members))
+		_text("Catch-up +%d%% (gear + bond)" % int(round(cu * 100.0)), Vector2(card.position.x + 6, y), INK_SOFT)
+		y += 12
+	var el := g.active_element()
+	if el == GearSet.AUTO:
+		y = _wrap("Not attuned yet. Fight beside your Popples to build Resonance.", Vector2(card.position.x + 6, y), 158, INK_SOFT)
+	else:
+		var st := g.stage(el)
+		var en := Elements.name_of(el)
+		_text("%s  stage %d%s" % [en, st, "" if g.attuned != GearSet.AUTO else "  (auto)"], Vector2(card.position.x + 6, y), Elements.COLORS[el].darkened(0.45))
+		y += 12
+		var lines := ["+5%% %s skill power" % en, "+10%% bond, %s Popples" % en, "+10%% contract, %s Popples" % en]
+		for i in 3:
+			_text(("* " if st > i else "- ") + lines[i], Vector2(card.position.x + 6, y), INK if st > i else Color(INK, 0.35))
+			y += 10
+		var cd := Game.class_data()
+		var look: Array = cd.attunement.get(en.to_lower(), []) if cd else []
+		if st > 0 and look.size() >= st:
+			y = _wrap("Look: " + String(look[st - 1]), Vector2(card.position.x + 6, y + 2), 158, INK_SOFT, 3)
+	# right: elements, attune, carried sets
+	_text("Resonance   J: attune (free)", Vector2(196, 27), INK_SOFT)
+	var o := _list_origin()
+	for i in _rows.size():
+		var r: Dictionary = _rows[i]
+		var rr := _row_rect(i)
+		var on := i == sel
+		if on:
+			c.draw_rect(rr, Color(INK, 0.14))
+			_text(">", rr.position + Vector2(-8, 3), RED)
+		if r.has("gear_el"):
+			var e: int = r["gear_el"]
+			var amt := g.amount(e)
+			var st := g.stage(e)
+			var active := g.active_element() == e
+			c.draw_rect(Rect2(rr.position + Vector2(3, 3), Vector2(6, 6)), Elements.COLORS[e])
+			c.draw_rect(Rect2(rr.position + Vector2(3, 3), Vector2(6, 6)), INK, false, 1.0)
+			_text(Elements.name_of(e), rr.position + Vector2(14, 2), INK if amt > 0.0 else INK_SOFT)
+			var bx := rr.position.x + 74
+			var top: float = GearSet.THRESHOLDS[GearSet.MAX_STAGE]
+			c.draw_rect(Rect2(bx, rr.position.y + 4, 80, 4), Color(INK, 0.6))
+			c.draw_rect(Rect2(bx + 1, rr.position.y + 5, 78.0 * minf(1.0, amt / top), 2), Elements.COLORS[e].darkened(0.15))
+			for k in range(1, GearSet.MAX_STAGE):
+				var tx: float = bx + 1 + 78.0 * GearSet.THRESHOLDS[k] / top
+				c.draw_rect(Rect2(tx, rr.position.y + 3, 1, 6), PAPER_HI)
+			for k in 3:
+				c.draw_rect(Rect2(bx + 86 + k * 6, rr.position.y + 4, 4, 4), Elements.COLORS[e].darkened(0.3) if st > k else Color(INK, 0.15))
+			if active:
+				_text("ON", rr.position + Vector2(rr.size.x - 16, 2), RED)
+		elif r.has("gear_set"):
+			var b: GearSet = r["gear_set"]
+			c.draw_rect(Rect2(rr.position + Vector2(3, 3), Vector2(6, 6)), b.trim())
+			_text(String(r["text"]), rr.position + Vector2(14, 2), INK)
+		else:
+			_text(String(r["text"]), rr.position + Vector2(14, 2), INK)
+			if g.attuned == GearSet.AUTO:
+				_text("ON", rr.position + Vector2(rr.size.x - 16, 2), RED)
+	if Game.gear_bag.is_empty():
+		_text("No other sets yet: calm wild Popples", Vector2(o.x, o.y + _rows.size() * _row_h() + 2), INK_SOFT)
+		_text("to find gear, then feed this one in.", Vector2(o.x, o.y + _rows.size() * _row_h() + 12), INK_SOFT)
+
+
 func _draw_skills() -> void:
 	var c := _content
 	_text("Equipped", Vector2(16, 30), INK_SOFT)
@@ -399,7 +537,7 @@ func _draw_skills() -> void:
 			SkillIcon.draw(c, sd.kind, kc, 6.0, sd.icon_color)
 			_text(sd.display_name, r.position + Vector2(26, 8), PAPER_HI if on else INK)
 		_text(keys[i], r.position + Vector2(26, 20), UITheme.GOLD if on else RED)
-	_text("Learned", Vector2(150, 24), INK_SOFT)
+	_text("%s skills" % Game.class_name_str(), Vector2(150, 24), INK_SOFT)
 	for i in _rows.size():
 		var sd: SkillData = _rows[i]["skill"]
 		var r := _row_rect(i)
@@ -429,4 +567,5 @@ func _draw_skills() -> void:
 			else:
 				line = w if line == "" else line + " " + w
 		_text(line, Vector2(box.position.x + 5, y), INK)
+		_text(("Reuses v0.2 " + sd.reuses) if sd.reuses != "" else "Placeholder effect (v0.3)", Vector2(box.position.x + 5, y + 14), INK_SOFT)
 	_text("Q / E / F  SLOT    W / S  SKILL    J  EQUIP", Vector2(16, 178), INK_SOFT)

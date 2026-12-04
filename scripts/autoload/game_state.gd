@@ -30,6 +30,7 @@ var gear_bag: Array[GearSet] = []  ## sets you carry (drops); switching feeds th
 var weather := ""  ## Rain Dance
 var weather_t := 0.0
 var focus_mult := 1.0  ## Still Water: the next hit's power multiplier
+var no_refuse_t := 0.0  ## Treat Toss / Koi Banner / Banner Plant: Popples never refuse while > 0
 var _harvest_t := 0.0
 var hero_level: int = 5
 var hero_xp: int = 0
@@ -90,6 +91,7 @@ func _process(delta: float) -> void:
 	pet_buff_t = maxf(0.0, pet_buff_t - delta)
 	if pet_buff_t <= 0.0:
 		pet_buff = 1.0
+	no_refuse_t = maxf(0.0, no_refuse_t - delta)
 	weather_t = maxf(0.0, weather_t - delta)
 	if weather_t <= 0.0:
 		weather = ""
@@ -113,6 +115,7 @@ func reset_run() -> void:
 	weather = ""
 	weather_t = 0.0
 	focus_mult = 1.0
+	no_refuse_t = 0.0
 	hero_level = 5
 	hero_xp = 0
 	hero_hp = -1
@@ -274,7 +277,8 @@ func on_hero_hit() -> void:
 func on_calm() -> void:
 	for p in party.team:
 		add_resonance(PoppleAffinity.primary_element(p.species), RES["calm"], "calm")
-	if rng.randf() < GEAR_DROP_CHANCE:
+	if not flags.has("first_gear") or rng.randf() < GEAR_DROP_CHANCE:
+		flags.append("first_gear")  # the first calm always drops a set, so feeding can be found early
 		drop_gear()
 
 

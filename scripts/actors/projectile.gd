@@ -14,6 +14,7 @@ var life := 1.4
 var vel := Vector2.ZERO
 var target: Node2D
 var on_hit: Callable  ## optional: called with the target when an arc lands
+var popple: Popple  ## the party Popple that threw it (Resonance Gear, Spotter's Mark)
 var _from := Vector2.ZERO
 var _to := Vector2.ZERO
 var _z0 := 0.0
@@ -111,7 +112,7 @@ func _physics_process(delta: float) -> void:
 		if _u >= 1.0 and not _hit:
 			_hit = true
 			if is_instance_valid(target) and target.has_method("receive_attack"):
-				target.receive_attack(move, stats, level, _from, kind, mult)
+				target.receive_attack(move, stats, level, _from, kind, mult, popple)
 				if on_hit.is_valid():
 					on_hit.call(target)
 			queue_free()

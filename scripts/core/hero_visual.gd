@@ -46,3 +46,14 @@ static func apply_tint(mat: ShaderMaterial, s: SpriteSet) -> void:
 		return
 	mat.set_shader_parameter(&"recolor", s.tint_strength)
 	mat.set_shader_parameter(&"recolor_color", s.tint)
+
+
+## Load a set into an AnimatedSprite2D: frames, native-pixel scale, and (if it has a flash.gdshader material)
+## the placeholder tint.
+static func apply_to(spr: AnimatedSprite2D, s: SpriteSet) -> void:
+	if spr == null or s == null:
+		return
+	SheetLoader.apply_to(spr, Array(s.sheets))
+	spr.scale = Vector2(s.pixel_scale, s.pixel_scale)
+	if spr.material is ShaderMaterial:
+		apply_tint(spr.material as ShaderMaterial, s)

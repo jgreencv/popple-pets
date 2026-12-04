@@ -46,7 +46,7 @@ compat_habitats = {
 }
 resonance_fast = PackedInt32Array(1, 4)
 resonance_why = "River and riverbed."
-tint = Color(0.6901961, 0.47058824, 0.3137255, 1)
-tint_strength = 0.5
+tint = Color(0.30980393, 0.6901961, 0.627451, 1)
+tint_strength = 0.6
 body_male = "Stockier, bigger tail, cap or hat."
 body_female = "A fur tuft on top tied with a ribbon, slightly slimmer tail, aprons and pocket jackets."

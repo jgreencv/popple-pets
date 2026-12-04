@@ -30,7 +30,7 @@ func _ready() -> void:
 	add_child(sub)
 	for i in 2:
 		var spr := AnimatedSprite2D.new()
-		SheetLoader.apply_to(spr, Game.SHEETS["boy" if i == 0 else "girl"])
+		HeroVisual.apply_to(spr, HeroVisual.resolve("boy" if i == 0 else "girl"))
 		SheetLoader.play_dir(spr, ["idle"], "se" if i == 0 else "sw")
 		spr.position = Vector2(150 if i == 0 else 330, 170)
 		add_child(spr)

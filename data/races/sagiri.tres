@@ -51,7 +51,7 @@ compat_habitats = {
 }
 resonance_fast = PackedInt32Array(5, 1, 6)
 resonance_why = "Marsh weather: wind over water, summer storms."
-tint = Color(0.6039216, 0.654902, 0.84705883, 1)
-tint_strength = 0.45
+tint = Color(0.56078434, 0.65882355, 0.8784314, 1)
+tint_strength = 0.6
 body_male = "Shorter single plume crest, broader wing-cape, coat cut straight."
 body_female = "Two long plumes, narrower shoulders, wrap skirt over the leg wraps."

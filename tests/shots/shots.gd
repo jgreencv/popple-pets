@@ -172,6 +172,77 @@ func _run() -> void:
 			var h: Node2D = current_scene.get_node_or_null("Actors/Hero") if current_scene else null
 			print("t=%.1f scene=%s hero=%s" % [i * 0.1, current_scene.scene_file_path if current_scene else "-", h.global_position if h else "-"])
 		Input.action_release(&"move_up")
+	if scenario in ["all", "v03"]:
+		# character creation: boy -> Rillkin -> Tinker
+		await goto(g.INTRO_SCENE)
+		await wait(0.6)
+		await key(KEY_SPACE)
+		await wait(0.5)
+		await key(KEY_SPACE)  # boy
+		await wait(0.3)
+		await key(KEY_S)
+		await key(KEY_S)
+		await wait(0.3)
+		await shot("v0.3-race-pick")
+		await key(KEY_SPACE)
+		await wait(0.3)
+		await shot("v0.3-class-pick")
+		await key(KEY_SPACE)
+		await wait(1.6)
+		var w: Node = current_scene
+		await wait(0.4)
+		await press(&"move_right", 0.2)
+		await press(&"skill_1")
+		await wait(0.2)
+		await shot("v0.3-skill-q")
+		await wait(0.5)
+		await press(&"skill_2")
+		await wait(0.2)
+		await shot("v0.3-skill-e")
+		await wait(0.5)
+		await press(&"skill_3")
+		await wait(0.3)
+		await shot("v0.3-skill-f")
+		await wait(1.0)
+		g.add_resonance(Elements.Type.WATER, 40.0, "shots")
+		await wait(0.5)
+		await shot("v0.3-stage-up")
+		await wait(3.5)
+		g.add_resonance(Elements.Type.WATER, 400.0, "shots")
+		g.add_resonance(Elements.Type.FIRE, 70.0, "shots")
+		g.drop_gear()
+		await wait(3.6)
+		await shot("v0.3-stage3-accent")
+		await press(&"scroll")
+		await wait(0.3)
+		for i in 3:
+			await key(KEY_D)
+		await wait(0.3)
+		await shot("v0.3-gear-tab")
+		await key(KEY_A)
+		await wait(0.2)
+		await shot("v0.3-skills-tab")
+		await key(KEY_ESCAPE)
+		await wait(0.3)
+	if scenario == "skills_all":
+		# smoke every class's Q / E / F in the field next to a wild Popple (errors show in the log)
+		for cd in RaceClassDB.classes():
+			var r := "hunfolk"
+			for rd in RaceClassDB.races():
+				if rd.class_affinities.has(String(cd.id)) and not rd.flexible:
+					r = String(rd.id)
+			g.create_character("girl", r, String(cd.id))
+			for id in [&"ripplet", &"dipdot"]:
+				g.party.add(Popple.create(g.db.get_species(id), 5))
+			g.world_pos = Vector2(1240, 650)
+			g.has_world_pos = true
+			await goto(g.WORLD_SCENE)
+			await wait(0.4)
+			await press(&"move_right", 0.1)
+			for a in [&"skill_1", &"skill_2", &"skill_3", &"attack"]:
+				await press(a)
+				await wait(0.9)
+			print("class ok ", cd.id, " ", r, " out=", g.hero_output())
 	if scenario in ["all", "title"]:
 		await goto(g.TITLE_SCENE)
 		await wait(0.5)

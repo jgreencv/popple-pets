@@ -15,7 +15,10 @@ extends Resource
 ## Sheet PNGs (each with a .json beside it), merged in order. Movement sheet first, then the action sheet.
 @export var sheets: PackedStringArray = PackedStringArray()
 @export var cells: Array[Vector2i] = []  ## informational: cell size per sheet (v5: 64x96, 112x120)
-@export var height_px: int = 44  ## standing height, for UI and battle placement
+@export var height_px: int = 44  ## standing height in world units, for UI and battle placement
+## Node scale that draws this art at its native pixel size. The game's world units are half-pixels of the
+## 960x540 base (stretch scale 2), so 1x art (hero44) is 1.0 and native-resolution v5 art is 0.5.
+@export var pixel_scale: float = 1.0
 ## Gameplay animation -> sheet animation candidates (first that exists wins). Lets hero.gd ask for "attack"
 ## while v5 calls it slash1 / cast, etc.
 @export var anims: Dictionary = {}
