@@ -51,6 +51,7 @@ var _ghost_t := 0.0
 var _knock := Vector2.ZERO
 var _regen_t := 0.0
 var _was_running := false
+var _roll_dust := 0  ## v5 roll: dust on frames 1 and 5
 var _run_dust_t := 0.0
 var _skill: SkillData
 var _dash_dir := Vector2.ZERO
@@ -63,6 +64,12 @@ var aura_mult := 1.0
 var _pose_len := 0.3
 var _accent: ResonanceAccent
 var _tag: Label
+var _combo := 0  ## v5 boy: slash1 -> slash2 -> rising when J is pressed again soon after a swing
+var _combo_t := 0.0  ## time left to chain the next swing
+var _slash_vfx := false
+var _orb_delay := 0.0  ## throw E/NE/N frame 2 already draws the orb leaving the lantern: hide ours that long
+var _queued_attack := false
+const COMBO_WINDOW := 0.4
 
 
 func _ready() -> void:
@@ -126,7 +133,10 @@ func _setup_tag() -> void:
 
 ## Play a gameplay animation through the sprite set's name map (v5 calls "attack" slash1 / cast).
 func _anim(name: String) -> Array:
-	return visual.anim(name) if visual else [name]
+	var n := attack_style if name == "attack" else name
+	var out: Array = (visual.anim(n) if visual else [n]).duplicate()
+	out.append_array(["attack", "slash1", "throw"])  # any sheet has one of these
+	return out
 
 
 ## Level changed (level-up) or a gear / bond change moved the output: refresh stats and fill HP.
@@ -158,7 +168,13 @@ func is_guarding() -> bool:
 func is_invulnerable() -> bool:
 	if _state == "guard" or _iframes > 0.0:
 		return true
-	return _state == "dodge" and _state_t >= DODGE_IFRAMES.x and _state_t <= DODGE_IFRAMES.y
+	if _state != "dodge":
+		return false
+	var ifr: Variant = SheetLoader.event(_sprite, "iframes", null)
+	if ifr is Array and not (ifr as Array).is_empty():
+		var fi := _sprite.frame  # v5 roll: i-frames on frames 1-4 (sheet JSON)
+		return fi >= int(ifr[0]) and fi <= int(ifr[-1])
+	return _state_t >= DODGE_IFRAMES.x and _state_t <= DODGE_IFRAMES.y
 
 
 func read_input() -> Vector2:
@@ -172,6 +188,7 @@ func read_input() -> Vector2:
 
 func _physics_process(delta: float) -> void:
 	_dodge_cd = maxf(0.0, _dodge_cd - delta)
+	_combo_t = maxf(0.0, _combo_t - delta)
 	aura_t = maxf(0.0, aura_t - delta)
 	_iframes = maxf(0.0, _iframes - delta)
 	for i in 3:
@@ -202,6 +219,8 @@ func _physics_process(delta: float) -> void:
 		"dodge":
 			_update_dodge(delta)
 		"attack":
+			if Input.is_action_just_pressed(&"attack") and attack_style == "slash":
+				_queued_attack = true  # buffer the next combo swing
 			_update_attack()
 			# dodge-cancel the recovery to keep it snappy
 			if Input.is_action_just_pressed(&"dodge") and _dodge_cd <= 0.0 and _state_t > 0.18:
@@ -212,6 +231,7 @@ func _physics_process(delta: float) -> void:
 			move_and_slide()
 			if _state_t > 0.18:
 				_state = "move"
+				_idle()
 		"dash":
 			_update_dash(delta)
 		"guard":
@@ -278,10 +298,12 @@ func _start_dodge() -> void:
 	facing = _dodge_dir
 	_dodge_cd = DODGE_COOLDOWN
 	_ghost_t = 0.0
-	FX.dust_puff(get_parent(), global_position)
 	_sprite.speed_scale = 1.0
-	if not SheetLoader.play_dir(_sprite, ["roll", "dodge"], _dir(), true):
+	if not SheetLoader.play_dir(_sprite, _anim("roll") + ["dodge"], _dir(), true):
 		_sprite.speed_scale = 2.4
+	if SheetLoader.event(_sprite, "iframes", null) == null:
+		FX.dust_puff(get_parent(), global_position)
+	_roll_dust = 0
 
 
 func _update_dodge(delta: float) -> void:
@@ -291,6 +313,10 @@ func _update_dodge(delta: float) -> void:
 	else:
 		velocity = Vector2.ZERO
 	move_and_slide()
+	if SheetLoader.event(_sprite, "iframes", null) != null:
+		if (_roll_dust == 0 and _sprite.frame >= 1) or (_roll_dust == 1 and _sprite.frame >= 5):
+			_roll_dust += 1
+			FX.dust_puff(get_parent(), global_position)
 	_ghost_t -= delta
 	if _ghost_t <= 0.0 and _state_t < DODGE_MOVE_TIME:
 		_ghost_t = 0.05
@@ -298,7 +324,8 @@ func _update_dodge(delta: float) -> void:
 	if not _sprite.is_playing() or _state_t >= 0.42:
 		_state = "move"
 		_sprite.speed_scale = 1.0
-		FX.dust_puff(get_parent(), global_position)
+		if _roll_dust == 0:
+			FX.dust_puff(get_parent(), global_position)
 
 
 # ---------- basic attack (8 directions) ----------
@@ -320,12 +347,36 @@ func _start_attack() -> void:
 	if absf(facing.x) > 0.1:
 		hface = -1 if facing.x < 0 else 1
 	_sprite.speed_scale = 1.0
-	SheetLoader.play_dir(_sprite, _anim("attack"), _dir(), true)
-	if attack_style == "slash":
+	_slash_vfx = false
+	_queued_attack = false
+	# v5 combo: a second / third press inside the window plays slash2, then the rising slash
+	_combo = (_combo + 1) % 3 if _combo_t > 0.0 else 0
+	var names := _anim("attack")
+	if attack_style == "slash" and _combo > 0:
+		var extra := _anim("combo2" if _combo == 1 else "combo3")
+		if _sprite.sprite_frames.has_animation(StringName(String(extra[0]) + "_e")):
+			names = extra
+		else:
+			_combo = 0
+	SheetLoader.play_dir(_sprite, names, _dir(), true)
+	if attack_style == "slash" and not _has_vfx_slash():
 		var d := facing8()
 		SkillFX.spawn(get_parent(), "crescent", global_position + Vector2(d.x * 10.0, d.y * 8.0 - 18.0),
 			{"dir": d, "life": 0.22, "r0": 12.0, "r1": 20.0, "color": Color("ffe2a8")})
+		_slash_vfx = true
 	attacked.emit(attack_style)
+
+
+## The playing animation's base name ("slash1_e" -> "slash1").
+func _anim_base() -> String:
+	var a := String(_sprite.animation)
+	var i := a.rfind("_")
+	return a.substr(0, i) if i > 0 else a
+
+
+## v5 art: the sword arcs come from vfx-slash (slash1 / slash2 / rising); older art keeps the drawn crescent.
+func _has_vfx_slash() -> bool:
+	return visual != null and visual.generation == "v5" and _anim_base() in ["slash1", "slash2", "rising"]
 
 
 func _update_attack() -> void:
@@ -333,17 +384,30 @@ func _update_attack() -> void:
 	var fps := sf.get_animation_speed(_sprite.animation)
 	var count := sf.get_frame_count(_sprite.animation)
 	var fi := int(_state_t * fps)
-	if attack_style == "slash" and fi >= 2 and fi <= 3:
+	var hf := int(SheetLoader.event(_sprite, "hit_frame", 2))
+	if attack_style == "slash" and not _slash_vfx and fi >= hf - 1:
+		_slash_vfx = true  # the arc's 5 frames @20 fps peak on the hit frame
+		VFX.slash(get_parent(), _anim_base(), global_position, facing8(), _dir())
+	if attack_style == "slash" and fi >= hf and fi <= hf + 1:
 		var d := facing8()
 		hit_area(global_position + Vector2(d.x, d.y * DEPTH_SCALE) * SLASH_REACH, SLASH_RX, SLASH_RY, attack_move, "slash")
-	if attack_style == "orb" and fi >= 3 and not _orb_spawned:
+	var rf := int(SheetLoader.event(_sprite, "release_frame", 3))
+	if attack_style == "orb" and fi >= rf and not _orb_spawned:
 		_orb_spawned = true
 		var d := facing8()
 		var orb := Projectile.new()
 		orb.setup_orb(global_position + Vector2(d.x * 12.0, d.y * 6.0), d, ORB_HEIGHT, _focused(attack_move), stats, Game.hero_level)
+		# girl throw: the E / NE / N rows (and their W-side mirrors) draw the orb dot on the release frame
+		if _anim_base() == "throw" and _dir() in ["e", "ne", "n", "w", "nw"]:
+			orb.hide_t = 1.0 / maxf(1.0, fps)
 		(FX.overlay if is_instance_valid(FX.overlay) else get_parent()).add_child(orb)
 	if fi >= count:
 		_state = "move"
+		_combo_t = COMBO_WINDOW
+		if _queued_attack:
+			_queued_attack = false
+			_start_attack()
+			return
 		_idle()
 
 
@@ -805,6 +869,7 @@ func hurt(amount: int, from: Vector2) -> void:
 	_knock = (global_position - from).normalized() * 160.0
 	_state = "hurt"
 	_state_t = 0.0
+	SheetLoader.play_dir(_sprite, _anim("hurt"), _dir(), true)
 	FX.damage_number(get_parent(), global_position + Vector2(0, -46), amount, Color("ff9a8a"))
 	Events.player_hurt.emit(amount)
 

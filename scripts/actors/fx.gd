@@ -66,14 +66,12 @@ static func hit_sparks(parent: Node, pos: Vector2, kind: String) -> void:
 		"slash": [Color("fff3c8"), Color("ffd27a")], "orb": [Color("ffe9a0"), Color("ffc040")],
 		"fire": [Color("ffd060"), Color("ff7a2a"), Color("ff4a1a")], "water": [Color("e6f6ff"), Color("9ad4f4"), Color("5aa8e0")],
 	}.get(kind, [Color.WHITE])
-	_burst(parent, pos, cols, 14, 80.0, 0.45, 160.0 if kind == "water" else 60.0, 1.0)
+	VFX.hitspark(parent, pos)  # v5 sprite spark, plus a few element-coloured particles
+	_burst(parent, pos, cols, 8, 80.0, 0.4, 160.0 if kind == "water" else 60.0, 1.0)
 
 
 static func dust_puff(parent: Node, pos: Vector2) -> void:
-	var p := _burst(parent, pos, [Color("e8dcc8"), Color("cbb89c")], 10, 30.0, 0.4, -10.0, 2.0)
-	p.direction = Vector2.UP
-	p.spread = 90.0
-	p.z_index = 0
+	VFX.dust(parent, pos)  # v5 vfx-common dust
 
 
 static func poof(parent: Node, pos: Vector2) -> void:
@@ -90,6 +88,7 @@ static func afterimage(parent: Node, sprite: AnimatedSprite2D, world_pos: Vector
 	s.centered = false
 	s.offset = sprite.offset
 	s.flip_h = sprite.flip_h
+	s.scale = sprite.scale  # v5 heroes draw at 0.5 (native pixels)
 	s.position = world_pos
 	s.modulate = Color(0.75, 0.85, 1.0, 0.55)
 	s.z_index = -1

@@ -58,7 +58,8 @@ func _build_sprites() -> void:
 		_big.queue_free()
 		_big = null
 	_big = _make_sprite(_sheet_for("hunfolk"))
-	_big.position = Vector2(440, 232)
+	_big.position = Vector2(432, 232)
+	_big.scale *= 2.0  # preview at 2x the field size (integer, nearest)
 	_big_mat = _big.material as ShaderMaterial
 
 

@@ -25,6 +25,8 @@ var _arc := 0.0
 var _radius := 26.0
 var _trail: Array[Vector2] = []
 var _hit := false
+var hide_t := 0.0  ## seconds to stay hidden after spawning (the girl's throw frame already draws the orb)
+var _spr: AnimatedSprite2D  ## v5 vfx-orb trail sprite for the hero orb
 
 
 func _straight(pos: Vector2, dir: Vector2, speed: float, p_z: float, p_move: MoveData, p_stats: Stats, p_level: int) -> void:
@@ -79,7 +81,20 @@ func setup_arc(p_kind: String, from: Vector2, from_z: float, tgt: Node2D, p_move
 	level = p_level
 
 
+func _ready() -> void:
+	if kind == "orb":
+		_spr = VFX.orb_sprite(true, vel.angle())
+		_spr.position = Vector2(0, -z)
+		add_child(_spr)
+	if hide_t > 0.0:
+		visible = false
+
+
 func _physics_process(delta: float) -> void:
+	if hide_t > 0.0:
+		hide_t -= delta
+		if hide_t <= 0.0:
+			visible = true
 	if kind == "orb" or kind == "bolt":
 		position += vel * delta
 		life -= delta
@@ -89,10 +104,15 @@ func _physics_process(delta: float) -> void:
 			if en.has_method("receive_attack") and absf(en.global_position.x - global_position.x) < 13.0 and absf(en.global_position.y - global_position.y) < 12.0:
 				en.receive_attack(move, stats, level, global_position - vel.normalized() * 10.0, "orb" if kind == "orb" else "spark", mult)
 				FX.hit_sparks(get_parent(), global_position + Vector2(0, -z), "orb")
+				if kind == "orb":
+					VFX.impact(get_parent(), global_position + Vector2(0, -z))
 				queue_free()
 				return
 		if life <= 0.0:
-			FX.poof(get_parent(), global_position + Vector2(0, -z))
+			if kind == "orb":
+				VFX.impact(get_parent(), global_position + Vector2(0, -z))
+			else:
+				FX.poof(get_parent(), global_position + Vector2(0, -z))
 			queue_free()
 	elif kind == "ember":
 		_u = minf(1.0, _u + delta / _dur)
@@ -136,6 +156,10 @@ func _draw() -> void:
 	var p := Vector2(0, -z)
 	match kind:
 		"orb":
+			if _spr:  # v5 vfx-orb trail sprite does the orb; keep the soft glow and the ground shadow
+				draw_circle(p, 7.0, Color(1.0, 0.75, 0.3, 0.12))
+				draw_circle(Vector2(0, 0), 3.0, Color(0.1, 0.05, 0.16, 0.2))
+				return
 			for i in _trail.size():
 				draw_circle(to_local(_trail[i]), 1.0 + i * 0.4, Color(1.0, 0.8, 0.4, 0.1 * i))
 			draw_circle(p, 8.0, Color(1.0, 0.75, 0.3, 0.16))

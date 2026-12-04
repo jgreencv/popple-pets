@@ -270,3 +270,13 @@ func _v03_tests(db: SpeciesDB) -> void:
 	var sv := HeroVisual.resolve("boy", "rillkin", "tinker")
 	check(sv != null and sv.sheets.size() >= 1 and sv.tint_strength > 0.0, "HeroVisual: a non-Hunfolk hero gets the placeholder tint")
 	check(HeroVisual.resolve("girl", "hunfolk", "wizard").tint_strength == 0.0, "HeroVisual: Hunfolk uses the drawn sheet as is")
+	# v5 art at the 960x540 base
+	var v5 := HeroVisual.resolve("boy", "hunfolk", "swordsman", "v5")
+	check(v5 != null and v5.sheets.size() == 2 and is_equal_approx(v5.pixel_scale, 0.5) and v5.height_px == 44, "v5 boy: movement + action sheets, native pixels (scale 0.5), 44 world units tall")
+	var ld := SheetLoader.load_sheets(Array(v5.sheets))
+	var sf: SpriteFrames = ld["frames"]
+	check(sf.has_animation(&"idle_s") and sf.has_animation(&"slash2_ne") and sf.has_animation(&"rising_n") and sf.has_animation(&"roll_e"), "v5 boy sheets merge idle/walk/run with roll/hurt/slash1/slash2/rising")
+	check(int(ld["events"]["slash1_e"]["hit_frame"]) == 2 and int(ld["events"]["rising_s"]["hit_frame"]) == 3 and Array(ld["events"]["roll_s"]["iframes"]).map(func(x: Variant) -> int: return int(x)) == [1, 2, 3, 4], "v5 gameplay hints: slash hit frame 2, rising 3, roll i-frames 1-4")
+	var gl := SheetLoader.load_sheets(Array(HeroVisual.resolve("girl", "hunfolk", "wizard", "v5").sheets))
+	check(int(gl["events"]["throw_e"]["release_frame"]) == 2 and (gl["frames"] as SpriteFrames).has_animation(&"cast_s"), "v5 girl: throw releases on frame 2, cast present")
+	check(String(HeroVisual.resolve("boy", "iwabe", "", "v5").id) == "v5_boy" and HeroVisual.resolve("boy", "iwabe", "", "v5").tint_strength > 0.0, "v5: non-Hunfolk races reuse the Hunfolk sheet with their tint")

@@ -7,7 +7,7 @@ extends RefCounted
 
 const DIR := "res://data/visuals/"
 ## The art generation in use. "hero44" = v4.1 44 px sheets; "v5" = 64x96 / 112x120 production sheets.
-const GENERATION := "hero44"
+const GENERATION := "v5"
 
 static var _cache: Dictionary = {}
 

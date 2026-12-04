@@ -106,7 +106,7 @@ func play_walk(dir: Vector2) -> void:
 ## Plays the attack toward `dir` (8-way for heroes, sides for the rest); returns its length in seconds.
 func play_attack(dir: Vector2 = Vector2.ZERO) -> float:
 	var d := SheetLoader.dir8(dir) if dir != Vector2.ZERO else ("e" if facing > 0 else "w")
-	if not SheetLoader.play_dir(sprite, ["attack", "strike", "gust"], d, true):
+	if not SheetLoader.play_dir(sprite, ["attack", "slash1", "throw", "strike", "gust"], d, true):
 		return 0.4
 	var sf := sprite.sprite_frames
 	return sf.get_frame_count(sprite.animation) / maxf(1.0, sf.get_animation_speed(sprite.animation))

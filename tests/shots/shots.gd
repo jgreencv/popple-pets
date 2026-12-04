@@ -254,6 +254,51 @@ func _run() -> void:
 		await key(KEY_SPACE)
 		await wait(0.6)
 		await shot("intro-pick")
+	if scenario in ["all", "v5"]:
+		# 960x540 base + v5 heroes: scale beside the fox kit and Froggle, the boy's combo, the girl's throw, roll dust
+		for h in ["boy", "girl"]:
+			g.choose_hero(h)
+			g.world_pos = Vector2(1180, 650)
+			g.has_world_pos = true
+			await goto(g.WORLD_SCENE)
+			await press(&"move_left", 0.25)
+			await wait(1.6)
+			await press(&"move_down", 0.04)
+			await wait(0.8)
+			var hero_n: Node2D = get_first_node_in_group(&"player")
+			var k := 0
+			for c in get_nodes_in_group(&"party"):
+				c.set_physics_process(false)
+				(c as Node2D).global_position = hero_n.global_position + Vector2(-34 - 30 * k, 2)
+				k += 1
+			await wait(0.3)
+			await shot("v0.3-hero-scale-" + h)
+			for c in get_nodes_in_group(&"party"):
+				c.set_physics_process(true)
+			await press(&"move_right", 0.04)
+			for e in get_nodes_in_group(&"enemies"):
+				(e as Node2D).global_position += Vector2(0, 400)  # keep wilds out of the combo shots
+			if h == "boy":
+				await press(&"attack")
+				await wait(0.1)
+				await shot("v0.3-boy-slash1")
+				await press(&"attack")
+				await wait(0.32)
+				await shot("v0.3-boy-slash2")
+				await press(&"attack")
+				await wait(0.38)
+				await shot("v0.3-boy-rising")
+			else:
+				await press(&"attack")
+				await wait(0.1)
+				await shot("v0.3-girl-throw")
+				await wait(0.25)
+				await shot("v0.3-girl-orb")
+			await wait(0.6)
+			await press(&"dodge")
+			await wait(0.12)
+			await shot("v0.3-roll-dust-" + h)
+			await wait(0.6)
 	if scenario in ["all", "fixes"]:
 		# v0.3 fixes: dojo "Not yet", the longer hint bar, and the H controls overlay
 		g.choose_hero("boy")

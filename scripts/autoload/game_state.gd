@@ -70,6 +70,8 @@ var _fade_layer: CanvasLayer
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_window().size_changed.connect(_fit_window)
+	_fit_window()
 	rng.randomize()
 	db.load_all()
 	SkillDB.load_all()
@@ -106,6 +108,14 @@ func _process(delta: float) -> void:
 
 
 ## A fresh run with the current hero: starters fox kit + Froggle (bond 60), 3 Healing Tea, default skills.
+## v0.3 base is 960x540 (stretch scale 2, world units unchanged). Integer scaling would crop a window
+## smaller than that, so below 960x540 the stretch goes fractional (still nearest-filtered) instead.
+func _fit_window() -> void:
+	var w := get_window()
+	var small := w.size.x < 960 or w.size.y < 540
+	w.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_FRACTIONAL if small else Window.CONTENT_SCALE_STRETCH_INTEGER
+
+
 func reset_run() -> void:
 	if RaceClassDB.race(race) == null:
 		race = "hunfolk"

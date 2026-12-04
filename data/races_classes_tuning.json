@@ -1231,7 +1231,7 @@
    "one_line": "Heron stilt-folk of the reed marshes. Tall, patient watchers.",
    "popple_short": "Bird Popples bond 20% faster. Watching teaches 1.5x.",
    "tint": "8fa8e0",
-   "tint_strength": 0.6,
+   "tint_strength": 0.8,
    "bond_lines": {
     "dipdot": 1.2,
     "tufflet": 1.2,
@@ -1251,7 +1251,7 @@
    "one_line": "Otter-kin river folk who run the ferries and fix what floats.",
    "popple_short": "Water Popples bond 25% faster and never drop below 20.",
    "tint": "4fb0a0",
-   "tint_strength": 0.6,
+   "tint_strength": 0.8,
    "bond_elements": {
     "water": 1.25
    },
@@ -1265,7 +1265,7 @@
    "one_line": "Stone-and-moss spring keepers. Slow, steady, impossible to push.",
    "popple_short": "Earth and Plant Popples bond 20% faster.",
    "tint": "8fc070",
-   "tint_strength": 0.6,
+   "tint_strength": 0.8,
    "bond_elements": {
     "earth": 1.2,
     "plant": 1.2
@@ -1279,7 +1279,7 @@
    "one_line": "Lantern-moth night folk. Gentle healers who see best after dusk.",
    "popple_short": "Low-bond Popples rekindle 2x. Light/Shadow bond +20%.",
    "tint": "d0b8ff",
-   "tint_strength": 0.6,
+   "tint_strength": 0.8,
    "bond_elements": {
     "light": 1.2,
     "shadow": 1.2

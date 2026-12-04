@@ -1,0 +1,179 @@
+{
+ "image": "vfx-common.png",
+ "cell": [
+  40,
+  40
+ ],
+ "anchor": [
+  20,
+  20
+ ],
+ "columns": 6,
+ "rows": 2,
+ "mirror": {},
+ "anims": {
+  "hitspark": {
+   "row": 0,
+   "frames": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "grid_frames": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "count": 6,
+   "fps": 20,
+   "loop": false,
+   "mode": "once"
+  },
+  "dust": {
+   "row": 1,
+   "frames": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "grid_frames": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "count": 6,
+   "fps": 14,
+   "loop": false,
+   "mode": "once"
+  }
+ },
+ "frames": [
+  {
+   "anim": "hitspark",
+   "i": 0,
+   "x": 0,
+   "y": 0,
+   "w": 40,
+   "h": 40
+  },
+  {
+   "anim": "hitspark",
+   "i": 1,
+   "x": 40,
+   "y": 0,
+   "w": 40,
+   "h": 40
+  },
+  {
+   "anim": "hitspark",
+   "i": 2,
+   "x": 80,
+   "y": 0,
+   "w": 40,
+   "h": 40
+  },
+  {
+   "anim": "hitspark",
+   "i": 3,
+   "x": 120,
+   "y": 0,
+   "w": 40,
+   "h": 40
+  },
+  {
+   "anim": "hitspark",
+   "i": 4,
+   "x": 160,
+   "y": 0,
+   "w": 40,
+   "h": 40
+  },
+  {
+   "anim": "hitspark",
+   "i": 5,
+   "x": 200,
+   "y": 0,
+   "w": 40,
+   "h": 40
+  },
+  {
+   "anim": "dust",
+   "i": 0,
+   "x": 0,
+   "y": 40,
+   "w": 40,
+   "h": 40
+  },
+  {
+   "anim": "dust",
+   "i": 1,
+   "x": 40,
+   "y": 40,
+   "w": 40,
+   "h": 40
+  },
+  {
+   "anim": "dust",
+   "i": 2,
+   "x": 80,
+   "y": 40,
+   "w": 40,
+   "h": 40
+  },
+  {
+   "anim": "dust",
+   "i": 3,
+   "x": 120,
+   "y": 40,
+   "w": 40,
+   "h": 40
+  },
+  {
+   "anim": "dust",
+   "i": 4,
+   "x": 160,
+   "y": 40,
+   "w": 40,
+   "h": 40
+  },
+  {
+   "anim": "dust",
+   "i": 5,
+   "x": 200,
+   "y": 40,
+   "w": 40,
+   "h": 40
+  }
+ ],
+ "usage": "hitspark: anchor on the hit point. dust: anchor = ground point (bottom-centre of the puff sits on the anchor line); spawn at roll frames 1 and 5 at the hero feet.",
+ "blend": "normal (add works too: no dark outline, binary alpha)",
+ "palette": [
+  "#221624",
+  "#55385b",
+  "#7c607c",
+  "#a19576",
+  "#a2879c",
+  "#b48d1b",
+  "#b89ea0",
+  "#cd9b0a",
+  "#e1cbb4",
+  "#e7bd14",
+  "#f4e787",
+  "#f6efb4",
+  "#f8eb61",
+  "#f8f6ed",
+  "#f9e32a"
+ ]
+}
