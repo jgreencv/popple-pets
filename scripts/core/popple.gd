@@ -2,18 +2,24 @@ class_name Popple
 extends RefCounted
 ## One owned (or wild) Popple: species + level + bond + current HP. Pure data.
 
+static var _next_uid := 1
+
+var uid: int = 0
 var species: PoppleSpecies
 var nickname: String = ""
 var level: int = 5
 var xp: int = 0
-## Bond 0-100. Tier = 1 + bond / 20 (1..6). Bond never drops (features-alignment pillar 4).
-var bond: int = 20
+## Bond 0-100. Tier = 1 + bond / 20 (1..6). v4.1 (Jerome): it drifts down while benched; under 35 the
+## Popple may refuse commands and works slower (Contract.refuse_chance / work_speed).
+var bond: float = 20.0
 var hp: int = 1
 var flags: PackedStringArray = PackedStringArray()
 
 
 static func create(p_species: PoppleSpecies, p_level: int = 5) -> Popple:
 	var p := Popple.new()
+	p.uid = _next_uid
+	_next_uid += 1
 	p.species = p_species
 	p.level = p_level
 	p.hp = p.stats().hp
@@ -41,11 +47,11 @@ func heal_full() -> void:
 
 
 func bond_tier() -> int:
-	return clampi(1 + bond / 20, 1, 6)
+	return clampi(1 + int(bond) / 20, 1, 6)
 
 
-func add_bond(amount: int) -> void:
-	bond = clampi(bond + maxi(0, amount), 0, 100)
+func add_bond(amount: float) -> void:
+	bond = clampf(bond + amount, 0.0, 100.0)
 
 
 ## Adds XP and returns the number of levels gained.
@@ -75,3 +81,23 @@ func evolve(db: SpeciesDB) -> bool:
 	species = db.get_species(nxt.species_id)
 	hp = maxi(1, int(round(ratio * max_hp())))
 	return true
+
+
+func to_dict() -> Dictionary:
+	return {"uid": uid, "species": String(species.id), "nickname": nickname, "level": level, "xp": xp, "bond": bond,
+		"hp": hp, "flags": Array(flags)}
+
+
+static func from_dict(d: Dictionary, db: SpeciesDB) -> Popple:
+	var sp := db.get_species(StringName(d.get("species", "foxkit")))
+	if sp == null:
+		return null
+	var p := Popple.create(sp, int(d.get("level", 5)))
+	p.uid = int(d.get("uid", p.uid))
+	_next_uid = maxi(_next_uid, p.uid + 1)
+	p.nickname = String(d.get("nickname", ""))
+	p.xp = int(d.get("xp", 0))
+	p.bond = float(d.get("bond", 20.0))
+	p.hp = clampi(int(d.get("hp", p.max_hp())), 0, p.max_hp())
+	p.flags = PackedStringArray(d.get("flags", []))
+	return p
