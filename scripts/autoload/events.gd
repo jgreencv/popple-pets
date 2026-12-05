@@ -30,3 +30,6 @@ signal mounted(id: String)
 signal dismounted(id: String)
 ## v0.5 lane C: a Popple evolved (uid, old species id, new species id).
 signal popple_evolved(uid: int, from_id: StringName, to_id: StringName)
+# --- v0.6 environment ---
+## The hero arrived in an area (area id, the area they came from or "").
+signal area_entered(area_id: String, from_id: String)

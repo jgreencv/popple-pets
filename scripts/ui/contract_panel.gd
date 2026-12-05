@@ -46,7 +46,7 @@ func open(w: WildPopple) -> void:
 	_busy = false
 	var nm := w.popple.display_name() if w.popple else String(w.species_id).capitalize()
 	var sp: PoppleSpecies = w.popple.species if w.popple else Game.db.get_species(w.species_id)
-	_chk = Contract.check(nm, Game.knowledge.get_k(String(w.species_id)), Game.exploration.frac(), Game.essence, "Suiren", Game.compat_mult(sp))
+	_chk = Contract.check(nm, Game.knowledge.get_k(String(w.species_id)), Game.exploration.frac(), Game.essence, Game.area_name().trim_suffix(" docks"), Game.compat_mult(sp))  # v0.6 environment: the area name
 	for c in _body.get_children():
 		c.queue_free()
 	_body.add_child(UITheme.label("Light Contract", UITheme.GOLD))

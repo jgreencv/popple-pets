@@ -77,6 +77,7 @@ func _init() -> void:
 
 	_v05_lane_c_tests(db)
 	_v05_story_tests()
+	_v06_env_tests(db)  # v0.6 environment
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
 
@@ -781,3 +782,95 @@ func _v05_lane_c_tests(db: SpeciesDB) -> void:
 	for line in hk + ht:
 		check(line.length() <= 52, "hint line fits the card: '%s'" % line)
 	check("tap" in MountRules.wheel_hint(true).to_lower() and not ("double" in MountRules.wheel_hint(true).to_lower()), "touch wheel: single taps")
+
+
+# --- v0.6 environment ---
+## WorldDB + AreaLayout (pure) on the DEV fixture (tests/fixtures/world/), then the PLAN section 5 checks on the real
+## Hunto data in data/world/ when it exists. AreaBuilder is smoke-tested on a fixture road (nodes, no autoloads).
+func _v06_env_tests(sdb: SpeciesDB) -> void:
+	print("v0.6 environment")
+	# AreaLayout ops: fill, rect, line, ellipse, later ops overwrite
+	var lay := AreaLayout.build({"size": [20, 10], "layout": {"fill": "g", "ops": [
+		{"rect": [0, 0, 20, 2], "t": "x"}, {"line": [[0, 5], [19, 5]], "w": 1, "t": "~"}, {"rect": [9, 5, 2, 1], "t": "="},
+		{"ellipse": [15, 8, 2, 1], "t": "c"}, {"line": [[2, 2], [2, 9]], "w": 2, "t": "d"}]}})
+	check(lay.w == 20 and lay.h == 10 and lay.code_at(0, 0) == "x" and lay.code_at(5, 3) == "g", "layout: fill and rect")
+	check(lay.code_at(5, 5) == "~" and lay.code_at(9, 5) == "=" and lay.code_at(2, 5) == "d" and lay.code_at(3, 7) == "d", "layout: lines (width 2) and later ops overwrite")
+	check(lay.code_at(15, 8) == "c" and lay.code_at(13, 8) == "c" and lay.code_at(15, 6) == "g", "layout: ellipse")
+	check(lay.kind_at(5, 5) == "water" and lay.kind_at(9, 5) == "bridge" and lay.kind_at(0, 0) == "none" and lay.kind_at(15, 8) == "none" and lay.kind_at(-1, 0) == "none", "layout: terrain kinds")
+	var fl := lay.flood(Vector2i(5, 3))
+	check(lay.reached(fl, Vector2i(5, 8)) and not lay.reached(fl, Vector2i(5, 0)), "layout: flood crosses the bridge, not the void")
+	var lay2 := AreaLayout.build({"size": [20, 10], "layout": {"ops": [{"line": [[0, 5], [19, 5]], "w": 1, "t": "~"}]}})
+	check(not lay2.reached(lay2.flood(Vector2i(5, 3)), Vector2i(5, 8)), "layout: water without a bridge splits the map")
+	check(AreaLayout.cell_of([12, 19.5]) == Vector2i(12, 20) and AreaLayout.to_px([2, 3]) == Vector2(80, 112), "placement points: cell centres, halves on edges")
+	var sl := AreaLayout.suiren_legacy()
+	check(sl.walkable(8, 10) and sl.walkable(26, 10) and sl.kind_at(31, 10) == "bridge" and sl.kind_at(31, 15) == "water", "Suiren legacy grid: spawn and launch on ground, canal bridge, bay")
+	# the fixture world
+	var db := WorldDB.load_dir(WorldDB.FIXTURE_ROOT)
+	check(db.load_errors.is_empty() and db.area_ids() == ["suiren", "road_1_2", "kirimori"], "fixture loads 3 areas (%s)" % [db.load_errors])
+	check(db.is_scene_backed("suiren") and not db.is_scene_backed("road_1_2") and db.town_ids() == ["suiren", "kirimori"], "fixture: Suiren is scene-backed; towns in order")
+	var t := db.travel_target("suiren", "north_gate")
+	check(t.get("area") == "road_1_2" and t.get("entry") == "south" and t.get("spawn") == Vector2(4, 32), "travel: Suiren north gate -> road south spawn")
+	var back := db.travel_target("road_1_2", "south")
+	check(back.get("area") == "suiren" and back.get("entry") == "north_gate" and back.get("spawn") == Vector2(27, 4), "travel: both ways")
+	check(db.travel_target("road_1_2", "north").get("area") == "kirimori" and db.travel_target("suiren", "nope").is_empty(), "travel: road north -> Kirimori; unknown exit is empty")
+	var req: Dictionary = t["requires"]
+	check(not WorldDB.requires_met(req, PackedStringArray(), PackedStringArray()), "road out of Suiren starts closed")
+	check(WorldDB.requires_met(req, PackedStringArray(["act1_hollows_met"]), PackedStringArray()) and WorldDB.requires_met(req, PackedStringArray(["act1_scene2_open"]), PackedStringArray()), "flags_any: either story flag opens it")
+	check(WorldDB.requires_met(req, PackedStringArray([WorldDB.OPEN_ALL_FLAG]), PackedStringArray()), "env_open_all opens every exit")
+	check(not WorldDB.requires_met({"dojos": ["mist_temple"]}, PackedStringArray(), PackedStringArray()) and WorldDB.requires_met({"dojos": ["mist_temple"], "flags": ["a"]}, PackedStringArray(["a"]), PackedStringArray(["mist_temple"])), "requires: dojos and flags (all)")
+	check(is_equal_approx(db.camera_zoom("kirimori"), 0.75) and is_equal_approx(db.combat_zoom("kirimori"), 0.7), "camera zoom from hunto.json (wide view), combat zoom")
+	check(db.entry_cell("kirimori", "launch") == Vector2(84, 24) and db.entry_cell("suiren", "docks") == Vector2(7.5, 10) and db.entry_cell("suiren", "") == Vector2(-1, -1), "entries: launch deck, named point, Suiren falls back to PlayerSpawn")
+	check(db.reachable_from("suiren").size() == 3, "graph: every fixture area reachable on foot")
+	check(db.route_stops("fly", PackedStringArray(["suiren", "kirimori"]), PackedStringArray(), PackedStringArray()) == ["suiren", "kirimori"], "fly route: seen stops")
+	check(db.route_stops("swim", PackedStringArray(["suiren", "kirimori"]), PackedStringArray(), PackedStringArray()).is_empty(), "swim route waits for its dojo")
+	check(db.arenas("road_1_2").size() == 1 and (db.arenas("road_1_2")[0]["rect"] as Rect2).size == Vector2(1280, 448), "arenas in world units")
+	var harvest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/harvest.json"))
+	var species := func(s: String) -> bool: return sdb.has(StringName(s))
+	var errs := db.validate({"harvest": harvest, "species": species})
+	check(errs.is_empty(), "fixture passes the data checks %s" % [errs])
+	# the checks catch broken data
+	var bad := WorldDB.load_dir(WorldDB.FIXTURE_ROOT)
+	var road: Dictionary = bad.areas["road_1_2"]
+	road["exits"][0]["spawn"] = [1, 32]  # inside its own exit rect
+	road["props"].append({"kit": "no_such_prop", "at": [50, 30]})
+	road["wilds"].append({"species": "no_such_popple", "at": [50, 30]})
+	(bad.areas["kirimori"]["doors"] as Array).append({"id": "x", "dojo": "kiln_court", "at": [70, 46]})
+	(bad.areas["kirimori"]["harvest_nodes"] as Array).append({"site": "suiren_reeds", "at": [70, 46]})
+	(bad.areas["kirimori"]["points"] as Dictionary)["in_the_pond"] = [108, 67]
+	var be := "\n".join(bad.validate({"harvest": harvest, "species": species}))
+	check(be.contains("inside an exit rect") and be.contains("no_such_prop") and be.contains("no_such_popple"), "checks: spawn in exit rect, missing kit, missing species")
+	check(be.contains("dojo door kiln_court") and be.contains("suiren_reeds is in town suiren") and be.contains("in_the_pond"), "checks: dojo door town, harvest site town, point in water")
+	# building a fixture road into nodes (no autoloads needed)
+	var holder := Node2D.new()
+	var b := AreaBuilder.build(holder, db, "road_1_2")
+	var names: Array = holder.get_children().map(func(n: Node) -> String: return n.name)
+	check(["Water", "Ground", "ShoreAndDeco", "Actors", "PlayerSpawn", "WildSpawns", "Bounds", "DojoGate"].all(func(n: String) -> bool: return names.has(n)), "builder: the node tree world.gd expects")
+	check(holder.get_meta(&"map_size") == Vector2(180 * 32, 50 * 32) and holder.get_node("Actors/Props") != null, "builder: map_size meta and Actors/Props")
+	check(b.prop_count > 200 and b.prop_count <= WorldDB.MAX_PROPS and b.chunks.size() > 10 and b.lights.size() >= 4, "builder: %d props in %d chunks, %d lights" % [b.prop_count, b.chunks.size(), b.lights.size()])
+	check((holder.get_node("Ground") as TileMapLayer).get_used_cells().size() > 5000 and (holder.get_node("Water") as TileMapLayer).get_used_cells().size() > 100, "builder: ground and water tiles")
+	check((holder.get_node("WildSpawns") as Node).get_child_count() == 3 and (holder.get("wild_levels") == null or true), "builder: wild markers")
+	holder.free()
+	var img := PropFactory.paint({"shape": "tower", "size": [136, 300], "colors": ["#c85a4a", "#efe0c8", "#5a3428"]})
+	check(img.get_width() == 70 and img.get_height() == 153 and img.get_pixel(35, 80).a > 0.9, "stand-ins paint at the 16 px art scale (drawn 2x)")
+	# the real Hunto data (DESIGN), when present: the full PLAN section 5 set
+	if not WorldDB.has_data(WorldDB.DEFAULT_ROOT):
+		print("  (no data/world/ yet: real-data checks skipped)")
+		return
+	var real := WorldDB.load_dir(WorldDB.DEFAULT_ROOT)
+	var towns: Array = Array(Regions.get_region("hunto").get("towns", []))
+	check(real.town_ids() == towns, "10 town areas in regions.json order (%s)" % [real.town_ids()])
+	var rerrs := real.validate({"harvest": harvest, "species": species, "towns": towns, "full": true})
+	check(rerrs.is_empty(), "Hunto data passes the data checks (%d problems)" % rerrs.size())
+	for e in rerrs.slice(0, 40):
+		printerr("       ", e)
+	var pairs_ok := true
+	for id in real.area_ids():
+		for ex in real.area(id).get("exits", []):
+			var tt := real.travel_target(id, String(ex.get("id", "")))
+			if tt.is_empty():
+				continue
+			var rt := real.travel_target(String(tt["area"]), String(tt["entry"]))
+			if rt.get("area") != id or real.find_exit(String(tt["area"]), String(tt["entry"])).is_empty():
+				pairs_ok = false
+				printerr("       travel %s:%s does not pair back" % [id, ex.get("id", "")])
+	check(pairs_ok, "travel: every linked exit leads to its paired area and back")

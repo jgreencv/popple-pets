@@ -30,6 +30,12 @@ var _shake := 0.0
 var _cam: Camera2D
 ## Review fix (v0.5): the last walkable spot the hero stood on unmounted, so a save while riding lands on ground.
 var last_ground := Vector2.INF
+# --- v0.6 environment ---
+var area_id := "suiren"  ## the Hunto area this world shows (area_world.gd sets it from Game.area)
+var wild_levels: Dictionary = {}  ## WildSpawns marker position -> level (data-built areas); missing = 3
+var area_rt: AreaRuntime  ## exits, doors, harvest nodes, decks, vistas, camera (scripts/world/area_runtime.gd)
+var pack_override: Dictionary = {}  ## species / level of the area pack zone the hero stands in
+# --- end v0.6 environment ---
 
 @onready var actors: Node2D = $Actors
 
@@ -42,6 +48,7 @@ func _ready() -> void:
 	add_child(fx_layer)
 	FX.overlay = fx_layer
 	Game.current_scene = Game.WORLD_SCENE
+	Game.v06_enter_area(area_id)  # v0.6 environment: Game.area and its exploration match this world
 	if Game.dream_pending != "":  # v0.5: a dojo clear (or boss) queued a Pale Keep visit
 		Game.enter_dream.call_deferred()
 	var url_hero := Game.url_param("hero")
@@ -116,9 +123,10 @@ func _ready() -> void:
 		else:
 			Events.toast.emit("You won the Tide Dojo trial!" if Game.last_battle_won else "Kaito bows. Train and try again.")
 	else:
-		Events.toast.emit("Suiren docks at dusk")
+		Events.toast.emit(AreaRuntime.arrival_text(area_id))  # v0.6 environment
 	Events.levelups_ready.emit.call_deferred()
 	_lane_c_ready()
+	area_rt = AreaRuntime.attach(self)  # v0.6 environment
 
 
 ## v0.5: in portrait the touch controls fill the lower third, so the view sits lower and the hero rides at
@@ -159,7 +167,7 @@ func respawn_companions() -> void:
 func _spawn_wild(species: StringName, pos: Vector2) -> void:
 	var w := WildPopple.new()
 	w.species_id = species
-	w.level = 3
+	w.level = int(wild_levels.get(pos, 3))  # v0.6 environment: area data sets the level
 	w.tint = Color(0.62, 0.84, 1.0)  # used only if the species has no sheet (placeholder recolour)
 	w.position = pos
 	w.set_meta(&"home", pos)
@@ -283,6 +291,8 @@ func downed_near() -> WildPopple:
 func _interact() -> void:
 	var w := downed_near()
 	if w == null:
+		if area_rt:  # v0.6 environment: doors, harvest nodes, decks, docks, signs, vistas
+			area_rt.interact()
 		return
 	hero.input_locked = true
 	w.in_contract = true
@@ -320,6 +330,18 @@ func save_snapshot() -> void:
 	Game.has_world_pos = true
 	Game.hero_hp = hero.hp
 
+
+
+# --- v0.6 environment: story and combat hooks ---
+## A named story point of this area (data `points`), or Vector2.INF.
+func area_point(nm: String) -> Vector2:
+	return area_rt.point(nm) if area_rt else Vector2.INF
+
+
+## Combat-ready open fields: [{id, rect (world units)}].
+func area_arenas() -> Array:
+	return area_rt.arenas() if area_rt else []
+# --- end v0.6 environment ---
 
 
 # ---------- v0.4 terrain queries (mounts) ----------
@@ -376,6 +398,12 @@ func _update_packs(delta: float) -> void:
 		spawn_pack(hero.global_position)
 		return
 	var z: Dictionary = CombatTuning.section("crowd").get("zone", {})
+	# --- v0.6 environment: an area's own pack zones replace the Suiren crowd zone ---
+	var az: Dictionary = area_rt.pack_zone(hero.global_position) if area_rt else {}
+	if not az.is_empty():
+		z = {} if az.has("none") else az
+		pack_override = {} if az.has("none") else {"species": az["species"], "level": az["level"]}
+	# --- end v0.6 environment ---
 	if z.is_empty() or not _pack.is_empty() or _pack_cd > 0.0:
 		return
 	if hero.global_position.distance_to(Vector2(float(z["x"]), float(z["y"]))) < float(z["r"]):
@@ -384,7 +412,7 @@ func _update_packs(delta: float) -> void:
 
 ## A pack of 3-4 wild Popples around `center` that circles the hero; at most `tokens` attack at once.
 func spawn_pack(center: Vector2) -> Array:
-	var c := CombatTuning.section("crowd")
+	var c: Dictionary = CombatTuning.section("crowd").merged(pack_override, true)  # v0.6 environment
 	# v0.4b: the enemy AI tier for the hero's level (tier 2 from Lv 60: bigger packs, more attackers at once)
 	var tier := CombatTuning.ai_tier(Game.hero_level)
 	var sizes: Array = tier.get("pack_size", c.get("pack_size", [3, 4]))

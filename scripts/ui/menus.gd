@@ -306,7 +306,7 @@ func _rebuild() -> void:
 				"Journey":
 					var t := int(Game.region_time)
 					_rows = _story_rows() + [
-						{"text": "Suiren docks", "sub": "%d%% explored   %d:%02d in the region" % [Game.exploration.percent(), t / 60, t % 60]},
+						{"text": Game.area_name(), "sub": "%d%% explored   %d:%02d in the region" % [Game.exploration.percent(), t / 60, t % 60]},
 						{"text": "Popples calmed  %d" % Game.calmed},
 						{"text": "Contracts  %d" % Game.contracted.size()},
 						{"text": "Essence  %d / %d" % [int(Game.essence), int(Contract.ESSENCE["max"])]},
