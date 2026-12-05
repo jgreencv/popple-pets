@@ -120,9 +120,9 @@ func _ready() -> void:
 		Game.returning_from_battle = false
 		if Game.left_dojo:
 			Game.left_dojo = false
-			Events.toast.emit("Kaito: come back when you are ready.")
+			Events.toast.emit("Old Nami: come back when you are ready.")
 		else:
-			Events.toast.emit(Game.take_battle_toast("You won the Tide Dojo trial!" if Game.last_battle_won else "Kaito bows. Train and try again."))  # v0.6 dojo
+			Events.toast.emit(Game.take_battle_toast("You won the Ember Tide Dojo trial!" if Game.last_battle_won else "Old Nami bows. Train and try again."))  # v0.6 dojo
 	else:
 		Events.toast.emit("Suiren docks at dusk")
 	Events.levelups_ready.emit.call_deferred()

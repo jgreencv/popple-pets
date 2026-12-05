@@ -315,7 +315,7 @@ func _rebuild() -> void:
 							_rebuild()})
 				"Dojos":
 					var beaten := Game.dojos_beaten.has("tide")
-					_rows.append({"text": "Tide Dojo, Suiren", "sub": ("Seal earned. Master Kaito" if beaten else "Not yet beaten. Master Kaito"), "seal": beaten})
+					_rows.append({"text": "Ember Tide Dojo, Suiren", "sub": ("Seal earned. Master Old Nami" if beaten else "Not yet beaten. Master Old Nami"), "seal": beaten})
 				"Harvest":
 					_harvest_rows()
 				"Journey":

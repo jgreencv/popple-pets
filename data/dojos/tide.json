@@ -19,7 +19,7 @@
   "backdrop": "res://assets/backdrops/cloud-shrine-480.png",
   "tint": "ff9a5a",
   "master": {
-    "name": "Kaito",
+    "name": "Old Nami",
     "title": "Master of the Ember Tide",
     "class": "monk",
     "sheet": "trainer",
@@ -109,7 +109,7 @@
       "id": "boss",
       "name": "The Ember Shoal",
       "kind": "boss",
-      "intro": "Kaito bows. Kindlit's tail flares on the dais.",
+      "intro": "Old Nami bows. Kindlit's tail flares on the dais.",
       "tip": "The dais is only reached by the two ramps. Fight for the ramp tops; the lava moat blocks feet, not arrows.",
       "map": {
         "height": [
@@ -133,22 +133,22 @@
       "units": [
         {
           "kind": "trainer",
-          "name": "Kaito",
+          "name": "Old Nami",
           "class": "monk",
           "level": 7,
           "cell": [8, 2],
           "master": true,
           "hp_mult": 1.0
         },
-        {"kind": "boss", "species": "kindlit", "level": 7, "cell": [7, 3], "hp_mult": 1.4, "owner": "Kaito"},
-        {"kind": "popple", "species": "kinpip", "level": 6, "cell": [8, 4], "owner": "Kaito"}
+        {"kind": "boss", "species": "kindlit", "level": 7, "cell": [7, 3], "hp_mult": 1.4, "owner": "Old Nami"},
+        {"kind": "popple", "species": "kinpip", "level": 6, "cell": [8, 4], "owner": "Old Nami"}
       ],
       "hazards": {"V": {"every": 3, "first": 3}},
       "phases": [
         {
           "hp_below": 0.66,
           "name": "The tide comes in",
-          "say": "Kaito: The tide comes in!",
+          "say": "Old Nami: The tide comes in!",
           "events": [
             {"type": "set_terrain", "cells": [[3, 1], [4, 1], [3, 4], [4, 4]], "to": "e"},
             {"type": "hazard", "terrain": "V", "every": 2},
