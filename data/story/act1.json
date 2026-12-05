@@ -497,7 +497,7 @@
       "elements": [
         "frost"
       ],
-      "master": "Abbot Hakue",
+      "master": "Abbess Mifuyu",
       "master_tbd": true,
       "pre": [
         ["ABBOT HAKUE", "You climbed all those steps to be cold in a new place. Good. Sit."],
@@ -521,7 +521,7 @@
       "elements": [
         "lightning"
       ],
-      "master": "Forgemistress Raika",
+      "master": "Kilnmaster Hibana",
       "master_tbd": true,
       "pre": [
         ["FORGEMISTRESS RAIKA", "You're the one whose contract glowed white in my market. Half the city saw it."],
@@ -543,7 +543,7 @@
       "name": "Rootstone Lantern Dojo",
       "name_tbd": true,
       "elements": ["plant", "earth"],
-      "master": "Elder Moku",
+      "master": "Warden Iwane",
       "master_tbd": true,
       "pre": [
         ["ELDER MOKU", "Leaf and stone. One grows, one stays. A bond needs both, child."],
