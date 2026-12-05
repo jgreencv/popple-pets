@@ -72,3 +72,7 @@ environment, dojo and action combat farms call instead of hand-rolling PointLigh
 - New smooth pool `assets/lighting/soft.png` (48 dithered levels, no visible rings). Kinds may set `pool_tex`; `window`, `street_lamp` and `monitor` use `soft` even when a caller passes `"tex": "pool"`. `street_lamp` and `monitor` default to `soft`.
 - Budget balance: each light of a kind already picked costs the next one of that kind 0.75 priority (`LightingRules.KIND_SHARE`), so street lamps no longer crowd out windows on LOW. Test added.
 - `light_actors` now also lights bare AnimatedSprite2D children (the story's side-view home town); before, they were skipped and read dark.
+
+## Pass 4 (on test f8b941d)
+- Per-town colour: `Lighting.attach(root, mood, {"ambient_tint": Color or "#hex", "tint_mix": 0..1})` and `Lighting.set_ambient_tint(color, mix, blend_sec)` blend the mood ambient toward a scene's hue at the mood's own brightness (`LightingRules.tint_ambient`), so night stays night. A new scene starts with no tint. `ambient_tint()` reads it back.
+- Shadow direction settled to the towns' baked prop shadows (key from the upper left, shadows fall right and down): outdoor moods dawn/day/dusk/night now have shadow.dir [0.5, 0.3] and a key light from the west. Dojo moods unchanged.

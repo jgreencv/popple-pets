@@ -281,3 +281,17 @@ static func tier_for(touch: bool, mobile: bool, web: bool) -> int:
 static func tier_from_name(name: String, fallback: int) -> int:
 	var i := TIER_NAMES.find(name.to_lower().strip_edges())
 	return i if i >= 0 else fallback
+
+
+## Mood ambient blended toward a scene tint: the tint's hue at the ambient's own luminance (so brightness and the
+## night floor hold), mixed by `mix`.
+static func tint_ambient(amb: Color, tint: Color, mix: float) -> Color:
+	if mix <= 0.0:
+		return amb
+	var la := amb.r * 0.299 + amb.g * 0.587 + amb.b * 0.114
+	var lt := maxf(tint.r * 0.299 + tint.g * 0.587 + tint.b * 0.114, 0.01)
+	var target := Color(tint.r * la / lt, tint.g * la / lt, tint.b * la / lt, 1.0)
+	target = Color(clampf(target.r, 0.0, 1.0), clampf(target.g, 0.0, 1.0), clampf(target.b, 0.0, 1.0), 1.0)
+	var out := amb.lerp(target, clampf(mix, 0.0, 1.0))
+	out.a = 1.0
+	return out
