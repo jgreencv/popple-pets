@@ -124,6 +124,7 @@ func _process(delta: float) -> void:
 		var slots := PoppleAffinity.harvest_slots(race_data())
 		for i in mini(slots, party.harvest.size()):
 			add_resonance(PoppleAffinity.primary_element(party.harvest[i].species), RES["harvest_tick"], "harvest")
+	_harvest_notify()
 
 
 ## A fresh run with the current hero: starters fox kit + Froggle (bond 60), 3 Healing Tea, default skills.
@@ -180,6 +181,7 @@ func reset_run() -> void:
 	skill_buff = 1.0
 	skill_buff_t = 0.0
 	reset_mounts()
+	harvest_state = HarvestRules.State.new()
 
 
 func default_loadout() -> Array[StringName]:
@@ -295,6 +297,137 @@ func mounts_from_save(d: Dictionary) -> void:
 		if p:
 			stable.append(p)
 	test_mounts = PackedStringArray(d.get("test_only", []))
+
+
+# ---------- v0.5 Harvest Market (HarvestRules, data/harvest.json) ----------
+## Popples on an expedition leave the party (so they never follow, fight or get picked) and come back on collect.
+## The save's "harvest" block holds the Harvest list (box), the expeditions and the storehouse; a v6-and-older
+## save stored only the Harvest list there (an Array), which loads as the box with no expeditions or goods.
+
+const HARVEST_REGION := "hunto"  ## the region whose sites and market you use (the only playable one)
+var harvest_state := HarvestRules.State.new()
+
+
+func harvest_unlocked() -> bool:
+	return HarvestRules.is_unlocked(HARVEST_REGION, dojos_beaten, flags)
+
+
+## Debug / testing: force Harvest and the Market open (F6 in the field toggles it).
+func harvest_force_unlock(on: bool = true) -> void:
+	var i := flags.find(HarvestRules.DEBUG_FLAG)
+	if on and i < 0:
+		flags.append(HarvestRules.DEBUG_FLAG)
+	elif not on and i >= 0:
+		flags.remove_at(i)
+
+
+func harvest_slots() -> int:
+	return PoppleAffinity.harvest_slots(race_data())
+
+
+## Popples that can be sent: party and Harvest list, minus mounts and fliers.
+func harvest_candidates() -> Array[Popple]:
+	var out: Array[Popple] = []
+	for p in party.members + party.harvest:
+		if HarvestRules.can_work(p.species):
+			out.append(p)
+	return out
+
+
+## Sends Popples (by uid) to a site. Returns "" or the reason it was refused.
+func harvest_dispatch(site_id: String, uids: Array) -> String:
+	var picked: Array = []
+	for u in uids:
+		var p := party.get_uid(int(u))
+		if p != null and not picked.has(p):
+			picked.append(p)
+	var left := 0
+	for p in party.members:
+		if not picked.has(p):
+			left += 1
+	var err := HarvestRules.dispatch_error(harvest_state, site_id, picked, harvest_slots(), left)
+	if err != "":
+		return err
+	for p in picked:
+		party.members.erase(p)
+		party.harvest.erase(p)
+	harvest_state.dispatch(site_id, picked, play_time, rng.randi(), knowledge.value)
+	print("[popple] harvest dispatch %s x%d (%.0f s)" % [site_id, picked.size(), harvest_state.remaining(harvest_state.expeditions.size() - 1, play_time)])
+	return ""
+
+
+## Brings a finished crew home (back into the party, or the Harvest list when the party is full).
+func harvest_collect(i: int) -> Dictionary:
+	var r := harvest_state.collect(i, play_time)
+	if r.is_empty():
+		return r
+	for p in r["workers"]:
+		party.add(p)
+	print("[popple] harvest collect %s %s" % [r["site"], r["goods"]])
+	return r
+
+
+## Every finished crew. Returns the number collected.
+func harvest_collect_all() -> int:
+	var n := 0
+	var i := harvest_state.expeditions.size() - 1
+	while i >= 0:
+		if not harvest_collect(i).is_empty():
+			n += 1
+		i -= 1
+	return n
+
+
+func harvest_ready_count() -> int:
+	var n := 0
+	for i in harvest_state.expeditions.size():
+		if harvest_state.is_done(i, play_time):
+			n += 1
+	return n
+
+
+## Sells at the Harvest Market stall. Returns petals earned.
+func harvest_sell(good_id: String, rarity: int, n: int = 1) -> int:
+	var pet := harvest_state.sell(good_id, rarity, n, HARVEST_REGION)
+	bag.petals += pet
+	return pet
+
+
+func harvest_to_save() -> Dictionary:
+	var d := harvest_state.to_dict()
+	d["box"] = party.harvest.map(func(p: Popple) -> Dictionary: return p.to_dict())
+	return d
+
+
+func harvest_from_save(v: Variant) -> void:
+	var box: Array = v if v is Array else (v.get("box", []) if v is Dictionary else [])
+	for pd in box:
+		var p := Popple.from_dict(pd, db)
+		if p:
+			party.harvest.append(p)
+	harvest_state = HarvestRules.State.from_dict(v, db) if v is Dictionary else HarvestRules.State.new()
+
+
+## A toast once per crew when it gets back (the Scroll's Harvest tab collects it).
+func _harvest_notify() -> void:
+	for i in harvest_state.expeditions.size():
+		var e: Dictionary = harvest_state.expeditions[i]
+		if not e.get("told", false) and harvest_state.is_done(i, play_time):
+			e["told"] = true
+			Events.toast.emit("Your crew is back from %s. Scroll > Harvest" % String(HarvestRules.site(String(e["site"])).get("name", "")))
+
+
+## Debug keys: F6 toggles the Harvest force-unlock, F7 finishes every expedition now.
+func _unhandled_key_input(event: InputEvent) -> void:
+	var k := event as InputEventKey
+	if k == null or not k.pressed or k.echo:
+		return
+	if k.physical_keycode == KEY_F6:
+		harvest_force_unlock(not flags.has(HarvestRules.DEBUG_FLAG))
+		Events.toast.emit("Harvest: debug unlock %s" % ("on" if flags.has(HarvestRules.DEBUG_FLAG) else "off"))
+	elif k.physical_keycode == KEY_F7 and not harvest_state.expeditions.is_empty():
+		harvest_state.rush(play_time)
+		Events.toast.emit("Harvest: crews are back (debug)")
 
 
 # ---------- class output, Resonance ----------
@@ -649,9 +782,6 @@ func to_dict() -> Dictionary:
 	var members: Array = []
 	for p in party.members:
 		members.append(p.to_dict())
-	var harvest: Array = []
-	for p in party.harvest:
-		harvest.append(p.to_dict())
 	var eq: Array = []
 	for e in equipped:
 		eq.append(String(e))
@@ -661,7 +791,7 @@ func to_dict() -> Dictionary:
 		"pos": [world_pos.x, world_pos.y], "has_pos": has_world_pos,
 		"hero": hero, "race": race, "class": hero_class, "path": path_id(), "gear": gear.to_dict() if gear else {},
 		"gear_bag": gear_bag.map(func(g: GearSet) -> Dictionary: return g.to_dict()), "hero_level": hero_level, "hero_xp": hero_xp, "hero_hp": hero_hp,
-		"party": members, "harvest": harvest, "bag": bag.to_dict(), "flags": Array(flags),
+		"party": members, "harvest": harvest_to_save(), "bag": bag.to_dict(), "flags": Array(flags),
 		"equipped": eq, "knowledge": knowledge.value.duplicate(),
 		"explored": Marshalls.raw_to_base64(exploration.visited) if not exploration.visited.is_empty() else "", "essence": essence,
 		"dojos": Array(dojos_beaten), "dream_seen": Array(dream_seen), "contracted": Array(contracted), "seen": Array(seen_species),
@@ -692,10 +822,7 @@ func from_dict(d: Dictionary) -> void:
 		var p := Popple.from_dict(pd, db)
 		if p:
 			party.members.append(p)
-	for pd in d.get("harvest", []):
-		var p := Popple.from_dict(pd, db)
-		if p:
-			party.harvest.append(p)
+	harvest_from_save(d.get("harvest", []))
 	bag = Bag.from_dict(d.get("bag", {}))
 	flags = PackedStringArray(d.get("flags", []))
 	skill_progress = SkillProgress.from_dict(d.get("skill_progress", {}))

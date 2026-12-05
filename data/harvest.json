@@ -1,0 +1,105 @@
+{
+  "_doc": "v0.5 step 10, Harvest Market v1 (docs/ROADMAP-v0.5.md 'Harvest Market design'; Jerome, Dec 4, 10:09 PM). Popples go to resource sites in towns, work, and bring goods back; you sell the goods at your stall in the region's Harvest Market. Numbers are proposals for Jerome's review. Read by scripts/core/harvest_rules.gd (HarvestRules). The unlock (3rd dojo of the region) lives in data/regions.json under each region's 'harvest' block.",
+  "rules": {
+    "max_workers": 3,
+    "travel_sec_per_step": 20,
+    "_travel": "One step is one town of distance from the region's Harvest Market. A trip is out and back: 2 x distance x travel_sec_per_step, plus the site's work_sec.",
+    "affinity_speed": 0.5,
+    "_affinity_speed": "Work time is divided by (1 + affinity_speed x the crew's average affinity). A perfect crew works in two thirds of the time.",
+    "yield_min": 1,
+    "fine_base": 0.15, "fine_affinity": 0.2, "fine_bond": 0.1,
+    "rare_base": 0.02, "rare_affinity": 0.1, "rare_bond": 0.04, "rare_knowledge": 0.06,
+    "_rarity": "Per item: rare chance = rare_base + rare_affinity x affinity + rare_bond x bond/100 + rare_knowledge x knowledge/100; otherwise fine chance = fine_base + fine_affinity x affinity + fine_bond x bond/100; otherwise common.",
+    "life_skill_bonus": 0.25,
+    "_life_skill_bonus": "A Popple whose own life skill (its field skill's life_skill) fits the job gets this much extra affinity (cap 1.25).",
+    "bond_on_return": 2.0,
+    "scarce_bonus": 0.35,
+    "foreign_bonus": 0.6,
+    "_market": "Sell price = base x rarity mult x the region's price mult x (1 + bonus). Bonus: foreign_bonus when no site in that region yields the good, scarce_bonus when the region lists it as scarce, else 0.",
+    "no_work": {
+      "_doc": "Fliers and horses stay mounts and never take harvest jobs (Jerome: 'flying will probably just reserve for like mounts').",
+      "species": ["akarima", "whalesy", "kazetsuru"],
+      "life_skills": ["courier_and_glide_ferry"]
+    },
+    "bug_species": {
+      "_doc": "There is no Bug element yet. These species count as bug for the insect job (fireflies, beetles). [TBD: Jerome]",
+      "species": ["flickwing", "glimby", "lumawick", "grubbo", "shellspark", "volthorn"]
+    }
+  },
+  "rarities": [
+    { "id": "common", "name": "Common", "mult": 1.0 },
+    { "id": "fine", "name": "Fine", "mult": 1.8 },
+    { "id": "rare", "name": "Rare", "mult": 4.0 }
+  ],
+  "jobs": {
+    "mining": { "name": "Mining", "verb": "mine", "elements": { "fire": 1.0, "earth": 1.0, "lightning": 0.4 }, "life_skills": ["miner", "miner_s_helper", "prospector", "digger_and_ground_clearer"] },
+    "logging": { "name": "Logging", "verb": "cut wood", "elements": { "earth": 0.8, "lightning": 0.6, "plant": 0.5, "fire": 0.3 }, "life_skills": ["lumber_hauler", "digger_and_ground_clearer", "plougher_and_hauler"] },
+    "picking": { "name": "Picking", "verb": "pick", "elements": { "plant": 1.0, "wind": 0.5, "water": 0.3 }, "life_skills": ["orchard_picker", "farmhand_and_nursery", "herbalist", "forager_and_handyman", "gardener", "gardening"] },
+    "tea": { "name": "Tea picking", "verb": "pick tea", "elements": { "plant": 1.0, "water": 0.5, "wind": 0.3 }, "life_skills": ["herbalist", "farmhand_and_nursery", "gardener", "gardening", "sower"] },
+    "fishing": { "name": "Fishing", "verb": "fish", "elements": { "water": 1.0, "frost": 0.4 }, "life_skills": ["fisher", "fishing_scout", "ferry_tow_and_pond_keeper"] },
+    "reeds": { "name": "Reed cutting", "verb": "cut reeds", "elements": { "water": 0.8, "plant": 0.8, "wind": 0.3 }, "life_skills": ["sower", "gardener", "gardening", "farmhand_and_nursery"] },
+    "insects": { "name": "Insect catching", "verb": "catch insects", "elements": { "wind": 1.0, "bug": 1.0, "light": 0.3 }, "life_skills": ["lamplighter", "night_guide_and_lamplighter", "forager_and_handyman"] }
+  },
+  "goods": {
+    "copper_ore": { "name": "Copper ore", "base": 4 },
+    "kiln_clay": { "name": "Kiln clay", "base": 3 },
+    "jade": { "name": "River jade", "base": 9 },
+    "tea_leaf": { "name": "Mist tea leaves", "base": 4 },
+    "tea_bud": { "name": "White tea buds", "base": 7 },
+    "reeds": { "name": "Reed bundle", "base": 2 },
+    "lotus_root": { "name": "Lotus root", "base": 4 },
+    "river_fish": { "name": "River carp", "base": 3 },
+    "silver_eel": { "name": "Silver eel", "base": 7 },
+    "berries": { "name": "Plum berries", "base": 3 },
+    "pumpkin": { "name": "Lantern pumpkin", "base": 5 },
+    "cedar_log": { "name": "Cedar log", "base": 4 },
+    "bamboo": { "name": "Bamboo pole", "base": 3 },
+    "fireflies": { "name": "Jar of fireflies", "base": 5 },
+    "silk_moth": { "name": "Silk moth cocoon", "base": 8 }
+  },
+  "sites": [
+    {
+      "id": "suiren_weirs", "name": "Suiren fish weirs", "region": "hunto", "town": "suiren", "job": "fishing",
+      "distance": 1, "work_sec": 60, "base_yield": 2,
+      "yields": [{ "good": "river_fish", "weight": 8 }, { "good": "silver_eel", "weight": 2 }]
+    },
+    {
+      "id": "suiren_reeds", "name": "Suiren reed beds", "region": "hunto", "town": "suiren", "job": "reeds",
+      "distance": 1, "work_sec": 50, "base_yield": 3,
+      "yields": [{ "good": "reeds", "weight": 8 }, { "good": "lotus_root", "weight": 3 }]
+    },
+    {
+      "id": "kirimori_terraces", "name": "Kirimori tea terraces", "region": "hunto", "town": "kirimori", "job": "tea",
+      "distance": 0, "work_sec": 80, "base_yield": 2,
+      "yields": [{ "good": "tea_leaf", "weight": 8 }, { "good": "tea_bud", "weight": 2 }]
+    },
+    {
+      "id": "kirimori_patch", "name": "Kirimori berry and pumpkin patch", "region": "hunto", "town": "kirimori", "job": "picking",
+      "distance": 0, "work_sec": 60, "base_yield": 3,
+      "yields": [{ "good": "berries", "weight": 6 }, { "good": "pumpkin", "weight": 3 }]
+    },
+    {
+      "id": "hanyao_quarry", "name": "Hanyao kiln quarry", "region": "hunto", "town": "hanyao", "job": "mining",
+      "distance": 1, "work_sec": 90, "base_yield": 2,
+      "yields": [{ "good": "copper_ore", "weight": 6 }, { "good": "kiln_clay", "weight": 5 }, { "good": "jade", "weight": 1 }]
+    },
+    {
+      "id": "town_7_cedars", "name": "Old cedar wood (logging allowed)", "region": "hunto", "town": "town_7", "job": "logging", "tbd": true,
+      "distance": 2, "work_sec": 90, "base_yield": 2,
+      "yields": [{ "good": "cedar_log", "weight": 6 }, { "good": "bamboo", "weight": 4 }]
+    },
+    {
+      "id": "town_7_meadow", "name": "Firefly meadow", "region": "hunto", "town": "town_7", "job": "insects", "tbd": true,
+      "distance": 2, "work_sec": 70, "base_yield": 2,
+      "yields": [{ "good": "fireflies", "weight": 7 }, { "good": "silk_moth", "weight": 2 }]
+    }
+  ],
+  "markets": {
+    "hunto": {
+      "name": "Hunto Harvest Market", "town": "kirimori",
+      "price_mult": 1.0,
+      "scarce": ["jade", "silk_moth", "silver_eel"],
+      "_doc": "Hunto's stall starts at the Kirimori tea house (roadmap step 6). Scarce goods sell with the scarce bonus. Goods from other regions (none yet) get the foreign bonus."
+    }
+  }
+}

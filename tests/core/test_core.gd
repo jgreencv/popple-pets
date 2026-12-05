@@ -73,6 +73,7 @@ func _init() -> void:
 	_v05_tests()
 	_v05_regions_tests()
 	_v05_dream_tests()
+	_v05_harvest_tests(db)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
 
@@ -557,3 +558,114 @@ func _v05_tests() -> void:
 	check(MountRules.save_position(false, water, shore) == water, "on foot the save keeps where the hero stands")
 	check(MountRules.save_position(true, water, Vector2.INF) == water, "no known ground: the current spot")
 	check(MountRules.is_ground("land") and MountRules.is_ground("bridge") and not MountRules.is_ground("water"), "land and bridges are ground, water is not")
+
+
+func _v05_harvest_tests(db: SpeciesDB) -> void:
+	print("v0.5 Harvest Market")
+	var sp := func(id: String) -> PoppleSpecies: return db.get_species(StringName(id))
+	# data
+	check(HarvestRules.max_workers() == 3, "up to 3 Popples per site")
+	var hs := HarvestRules.sites("hunto")
+	var ids: Array = hs.map(func(s: Dictionary) -> String: return String(s["id"]))
+	check(ids.has("hanyao_quarry") and ids.has("kirimori_terraces") and ids.has("suiren_reeds") and ids.has("suiren_weirs") and ids.has("kirimori_patch") and ids.has("town_7_cedars"), "Hunto sites: quarry, tea terraces, reed beds, fish weirs, berry patch, legal forest")
+	var bad := 0
+	for s in HarvestRules.data().get("sites", []):
+		if HarvestRules.job(String(s["job"])).is_empty() or not (Regions.get_region("hunto").get("towns", []) as Array).has(String(s["town"])):
+			bad += 1
+		for y in s.get("yields", []):
+			if HarvestRules.good(String(y["good"])).is_empty():
+				bad += 1
+	check(bad == 0, "every site has a known job, a Hunto town and known goods")
+	# unlock: data-driven via regions.json (3 badges) plus the debug flag
+	check(int(HarvestRules.region_rule("hunto").get("unlock_dojos", 0)) == 3, "regions.json: Hunto harvest opens at 3 dojo seals")
+	check(not HarvestRules.is_unlocked("hunto", PackedStringArray(["tide"])), "1 seal: Harvest still locked")
+	check(not HarvestRules.is_unlocked("hunto", PackedStringArray(["tide", "mist_temple"])), "2 seals: still locked")
+	check(HarvestRules.is_unlocked("hunto", PackedStringArray(["tide", "mist_temple", "kiln_court"])), "3rd seal opens Harvest and the Market")
+	check(HarvestRules.is_unlocked("hunto", PackedStringArray(), PackedStringArray([HarvestRules.DEBUG_FLAG])), "the debug flag force-unlocks")
+	check(not HarvestRules.is_unlocked("hoshirai", PackedStringArray(["a", "b", "c"])), "a region without a harvest block stays locked")
+	check(HarvestRules.unlock_text("hunto", PackedStringArray(["tide"])).contains("1 / 3"), "unlock text shows progress")
+	# affinity
+	check(HarvestRules.affinity(sp.call("foxkit"), "mining") >= 1.0, "fire mines well (Foxkit)")
+	check(HarvestRules.affinity(sp.call("rumblin"), "mining") > HarvestRules.affinity(sp.call("foxkit"), "mining"), "an earth miner (life skill) beats a plain fire Popple")
+	check(HarvestRules.affinity(sp.call("froggle"), "fishing") > HarvestRules.affinity(sp.call("foxkit"), "fishing"), "water fishes")
+	check(HarvestRules.affinity(sp.call("foxkit"), "fishing") == 0.0, "fire does not fish")
+	check(HarvestRules.affinity(sp.call("mossbit"), "picking") >= 1.0, "plant picks fruit")
+	check(HarvestRules.affinity(sp.call("driftmo"), "insects") >= 1.0 and HarvestRules.affinity(sp.call("grubbo"), "insects") >= 1.0, "wind and bug catch insects")
+	check(not HarvestRules.can_work(sp.call("kazetsuru")) and not HarvestRules.can_work(sp.call("akarima")) and not HarvestRules.can_work(sp.call("stiltwing")), "fliers and horses stay mounts")
+	check(HarvestRules.affinity(sp.call("kazetsuru"), "insects") == 0.0, "a flier gets no job affinity")
+	check(HarvestRules.affinity(sp.call("rumblin"), "mining") <= 1.25, "affinity caps at 1.25")
+	# timers
+	var quarry := HarvestRules.site("hanyao_quarry")
+	var fire := Popple.create(sp.call("foxkit"), 5)
+	fire.bond = 60
+	var wet := Popple.create(sp.call("froggle"), 5)
+	wet.bond = 60
+	var t_fire := HarvestRules.duration(quarry, [HarvestRules.snapshot(fire)])
+	var t_wet := HarvestRules.duration(quarry, [HarvestRules.snapshot(wet)])
+	check(t_fire < t_wet, "a good match works faster (%.0f s vs %.0f s)" % [t_fire, t_wet])
+	var low := Popple.create(sp.call("foxkit"), 5)
+	low.bond = 5
+	check(HarvestRules.duration(quarry, [HarvestRules.snapshot(low)]) > t_fire, "a low bond works slower")
+	var far := HarvestRules.site("town_7_cedars")
+	check(HarvestRules.duration(far, [HarvestRules.snapshot(fire)]) > HarvestRules.duration(HarvestRules.site("kirimori_patch"), [HarvestRules.snapshot(fire)]), "a farther site takes longer")
+	# yields and rarity
+	var w_fire := HarvestRules.snapshot(fire, 0)
+	var w_wet := HarvestRules.snapshot(wet, 0)
+	check(HarvestRules.worker_yield(quarry, w_fire) > HarvestRules.worker_yield(quarry, w_wet), "a good match carries more")
+	check(HarvestRules.worker_yield(quarry, w_wet) >= 1, "everyone brings at least one item")
+	var ch_lo: Dictionary = HarvestRules.rarity_chances(quarry, HarvestRules.snapshot(low, 0))
+	var ch_hi: Dictionary = HarvestRules.rarity_chances(quarry, {"species": sp.call("foxkit"), "bond": 100.0, "knowledge": 100})
+	check(float(ch_hi["rare"]) > float(ch_lo["rare"]) and float(ch_hi["fine"]) > float(ch_lo["fine"]), "bond and knowledge raise rarity")
+	var h1 := HarvestRules.roll_returns(quarry, [w_fire, w_wet], 1234)
+	var h2 := HarvestRules.roll_returns(quarry, [w_fire, w_wet], 1234)
+	check(h1 == h2 and not h1.is_empty(), "the same seed gives the same haul")
+	var items := 0
+	for g in h1:
+		check(["copper_ore", "kiln_clay", "jade"].has(g), "quarry goods only (%s)" % g)
+		items += int(h1[g][0]) + int(h1[g][1]) + int(h1[g][2])
+	check(items == HarvestRules.worker_yield(quarry, w_fire) + HarvestRules.worker_yield(quarry, w_wet), "haul size = sum of worker yields")
+	# market
+	check(HarvestRules.scarcity_bonus("copper_ore", "hunto") == 0.0, "local common goods: no bonus")
+	check(HarvestRules.scarcity_bonus("jade", "hunto") > 0.0, "jade is scarce in Hunto: bonus")
+	check(HarvestRules.scarcity_bonus("copper_ore", "hoshirai") == HarvestRules.num("foreign_bonus"), "goods sell higher in a region that does not produce them")
+	check(HarvestRules.price("copper_ore", HarvestRules.RARITY_RARE, "hunto") > HarvestRules.price("copper_ore", HarvestRules.RARITY_FINE, "hunto") and HarvestRules.price("copper_ore", HarvestRules.RARITY_FINE, "hunto") > HarvestRules.price("copper_ore", HarvestRules.RARITY_COMMON, "hunto"), "rarity raises the price")
+	check(HarvestRules.price("copper_ore", 0, "hunto") == 4, "copper ore sells for its base 4 in Hunto")
+	# state: dispatch, timers, collect, sell, save round trip
+	var st := HarvestRules.State.new()
+	check(HarvestRules.dispatch_error(st, "hanyao_quarry", [], 3, 1) != "", "an empty crew is refused")
+	check(HarvestRules.dispatch_error(st, "hanyao_quarry", [fire, wet, low, Popple.create(sp.call("rumblin"), 5)], 3, 1) != "", "4 Popples are refused")
+	check(HarvestRules.dispatch_error(st, "hanyao_quarry", [fire], 3, 0) != "", "the last party Popple stays with you")
+	check(HarvestRules.dispatch_error(st, "hanyao_quarry", [Popple.create(sp.call("kazetsuru"), 20)], 3, 1) != "", "a mount is refused")
+	check(HarvestRules.dispatch_error(st, "hanyao_quarry", [fire, wet], 3, 1) == "", "a crew of 2 may go")
+	st.dispatch("hanyao_quarry", [fire, wet], 100.0, 99, {"foxkit": 40})
+	check(st.busy("hanyao_quarry") and HarvestRules.dispatch_error(st, "hanyao_quarry", [low], 3, 1) != "", "one crew per site")
+	check(not st.is_done(0, 101.0) and st.remaining(0, 101.0) > 0.0, "not back yet")
+	check(st.collect(0, 101.0).is_empty(), "cannot collect early")
+	var dur := float(st.expeditions[0]["duration"])
+	var expect := st.haul(0)
+	var saved := st.to_dict()
+	var st2 := HarvestRules.State.from_dict(JSON.parse_string(JSON.stringify(saved)), db)
+	check(st2.expeditions.size() == 1 and is_equal_approx(st2.remaining(0, 101.0), st.remaining(0, 101.0)), "an expedition survives save and load (timer kept)")
+	check(st2.haul(0) == expect, "a reload never re-rolls the haul")
+	var bond0 := fire.bond
+	var got := st.collect(0, 100.0 + dur + 0.1)
+	check(not got.is_empty() and (got["workers"] as Array).size() == 2 and st.expeditions.is_empty(), "collect brings the crew home")
+	check(fire.bond > bond0, "working together adds bond")
+	check(st.total_items() == items_of(expect), "the haul goes to the storehouse")
+	st.goods = {"jade": [0, 0, 2], "copper_ore": [3, 0, 0]}
+	var pet := st.sell("jade", HarvestRules.RARITY_RARE, 1, "hunto")
+	check(pet == HarvestRules.price("jade", HarvestRules.RARITY_RARE, "hunto") and st.count("jade") == 1, "selling pays the regional price")
+	check(st.sell("jade", HarvestRules.RARITY_COMMON, 1, "hunto") == 0, "cannot sell what you do not have")
+	check(st.sell("copper_ore", 0, 5, "hunto") == 12 and st.count("copper_ore") == 0 and not st.goods.has("copper_ore"), "sell several (capped at the stock)")
+	check(st.sold == 4 and st.earned == pet + 12, "market totals")
+	var st3 := HarvestRules.State.from_dict({}, db)
+	check(st3.expeditions.is_empty() and st3.goods.is_empty(), "an empty block loads as an empty harvest")
+	var st4 := HarvestRules.State.from_dict({"goods": {"no_such": [1, 1, 1]}, "expeditions": [{"site": "nowhere", "workers": []}]}, db)
+	check(st4.goods.is_empty() and st4.expeditions.is_empty(), "unknown goods and sites are dropped on load")
+
+
+func items_of(g: Dictionary) -> int:
+	var n := 0
+	for k in g:
+		n += int(g[k][0]) + int(g[k][1]) + int(g[k][2])
+	return n
