@@ -207,7 +207,7 @@ func _process(delta: float) -> void:
 		_rain.set_meta(&"on", Game.weather == "rain")
 		_rain.queue_redraw()
 	# level-up cards, one at a time
-	if _card == null and not _cards.is_empty():
+	if _card == null and not _cards.is_empty() and not _story_talk_up():  # v06-story: wait for the story talk
 		_card = LevelUpCard.make(_cards.pop_front())
 		_root.add_child(_card)
 		_card.position = Vector2(140, Layout.safe().position.y + (90 if Layout.is_portrait() else 70))
@@ -222,7 +222,11 @@ func _process(delta: float) -> void:
 				_card.position.x = roundf((Layout.size().x - _card.size.x) / 2.0)).call_deferred()
 		_refresh_party()
 	if _card != null:
-		_card_t -= delta
+		# v06-story: a card already up hides and holds while a story talk is on screen
+		var talk := _story_talk_up()
+		_card.visible = not talk
+		if not talk:
+			_card_t -= delta
 		if _card_t <= 0.0:
 			var c := _card
 			_card = null
@@ -489,3 +493,16 @@ func _mount_portrait(id: String) -> Texture2D:
 		tex.set_meta(&"px_scale", 0.5)
 	_portraits[id] = tex
 	return tex
+
+
+# v06-story: level-up cards wait while a story talk or beat card is on screen (it would sit on top of it on phones).
+func _story_talk_up() -> bool:
+	var w := get_tree().current_scene
+	var st: Object = w.get(&"story") if w else null
+	return st != null and st.has_method(&"mode") and String(st.call(&"mode")) != ""
+
+
+## v06-story: the story talk pauses the tree (so _process stops): StoryDirector calls this when a talk opens.
+func story_hold() -> void:
+	if _card != null:
+		_card.visible = false

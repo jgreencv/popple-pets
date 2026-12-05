@@ -83,6 +83,14 @@ func _ready() -> void:
 	hero.add_child(cam)
 	cam.make_current()
 	_cam = cam
+	# v0.6 live-combat: wide top-down combat camera (zoom, look-ahead, pack framing) + Encounter (F9 dev patrol)
+	CombatCam.attach(self, cam)
+	add_child(Encounter.new())
+	# end v0.6 live-combat
+	# v0.6 lighting: moods, banded lantern pools, lit actors and light-aware shadows (docs/lighting/PLAN.md)
+	Lighting.attach(self, &"dusk", {"camera": cam})
+	Lighting.adopt_light(carry, &"carry")
+	Lighting.light_actors(actors)
 	_setup_launch()
 	pack_tokens = Combo.Tokens.new(int(CombatTuning.section("crowd").get("tokens", 2)))
 	Events.shake.connect(func(a: float) -> void: _shake = maxf(_shake, a))
@@ -362,8 +370,7 @@ func _setup_launch() -> void:
 		deck.draw_line(Vector2(-13, -2), Vector2(13, -2), Color("9fe0d8", 0.6), 1.0))
 	add_child(deck)  # flat on the ground: above the tile layers, below every actor
 	move_child(deck, $Actors.get_index())
-	var glow := FX.carry_light(deck, 0.6, 0.5, -20)
-	glow.color = Color("9fe0d8")
+	Lighting.add_light(deck, &"launch_deck", {"offset": Vector2(0, -8)})  # v0.6 lighting: was a raw FX.carry_light
 
 
 # ---------- v0.4a crowding packs ----------
@@ -375,6 +382,8 @@ func _update_packs(delta: float) -> void:
 		_debug_level60()
 	if Input.is_action_just_pressed(&"debug_pack") and _pack.is_empty():
 		spawn_pack(hero.global_position)
+		return
+	if StoryAct1.in_tutorial(Game.flags) or StoryAct1.hollows_ready(Game.flags):  # v06-story: no packs during the Froggle tutorial or the Hollows run-in
 		return
 	var z: Dictionary = CombatTuning.section("crowd").get("zone", {})
 	if z.is_empty() or not _pack.is_empty() or _pack_cd > 0.0:
@@ -435,7 +444,7 @@ var _evo_check_t := 0.0
 func _lane_c_ready() -> void:
 	# the first time a save has a mount: a short tip card (once per save, Game.flags "hint_mounts")
 	var owned := Game.owned_mounts()
-	if not owned.is_empty() and not Game.flags.has("hint_mounts") and Game.dream_pending == "":
+	if not owned.is_empty() and not Game.flags.has("hint_mounts") and Game.dream_pending == "" and not StoryAct1.in_tutorial(Game.flags):  # v06-story: after the tutorial
 		Game.flags.append("hint_mounts")
 		HintCard.show_on(self, "Mount Popples are ready!", MountRules.hint_lines(owned, Game.wants_touch()), 10.0)
 

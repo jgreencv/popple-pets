@@ -1,0 +1,44 @@
+{
+ "note": "v0.6 live combat (scripts/core/action_kit.gd). Per-class basic-attack chains for the field. A class id key wins; any other slash class uses default_slash; orb classes keep their old attack (no kit). Times are seconds from the step's start at speed 1 (they are NOT divided by speed). -1 = the end of the step's animation. skill_from \"hit\" = the step's first hit frame. lunge_px is the forward step along the (assisted) aim on the ground plane; lunge_time its length, lunge_delay when it starts. hit_frames [from, to] override the sheet's hit_frame (then from..from+1). reach / rx / ry = the hit ellipse (centre px ahead, radii). power = damage multiplier. knock_px / stagger / launch are read by enemies through Hero.hit_ctx. hit_stop = light | heavy | crit (data/combat_tuning.json feel). kick_px = camera kick along the swing.",
+ "default_slash": {
+  "buffer": 0.4,
+  "combo_window": 0.4,
+  "dodge_px": 46.0,
+  "assist": {"deg": 25.0, "deg_touch": 40.0, "reach": 48.0, "cone_deg": 70.0, "stop_px": 11.0},
+  "perfect": {"window": 0.14, "slowmo": 0.25, "slowmo_scale": 0.3, "reward_time": 1.5, "power": 1.6},
+  "steps": [
+   {"anim": "attack", "speed": 1.0, "lunge_px": 6.0, "lunge_time": 0.12, "lunge_delay": 0.02, "reach": 18.0, "rx": 24.0, "ry": 17.0,
+    "power": 1.0, "knock_px": 21.0, "stagger": 0.18, "launch": false, "hit_stop": "light", "kick_px": 0.0,
+    "chain_from": -1, "dodge_from": 0.18, "move_from": -1, "skill_from": -1, "arc": [-1.1, 1.0]},
+   {"anim": "combo2", "speed": 1.0, "lunge_px": 6.0, "lunge_time": 0.12, "lunge_delay": 0.02, "reach": 18.0, "rx": 24.0, "ry": 17.0,
+    "power": 1.0, "knock_px": 21.0, "stagger": 0.18, "launch": false, "hit_stop": "light", "kick_px": 0.0,
+    "chain_from": -1, "dodge_from": 0.18, "move_from": -1, "skill_from": -1, "arc": [1.1, -1.0]},
+   {"anim": "combo3", "speed": 1.0, "lunge_px": 6.0, "lunge_time": 0.12, "lunge_delay": 0.02, "reach": 18.0, "rx": 24.0, "ry": 17.0,
+    "power": 1.0, "knock_px": 21.0, "stagger": 0.18, "launch": false, "hit_stop": "light", "kick_px": 0.0,
+    "chain_from": -1, "dodge_from": 0.18, "move_from": -1, "skill_from": -1, "arc": [1.3, -1.3], "rise": true}
+  ]
+ },
+ "sword_master_sword": {
+  "buffer": 0.2,
+  "combo_window": 0.4,
+  "dodge_px": 46.0,
+  "assist": {"deg": 25.0, "deg_touch": 40.0, "reach": 48.0, "cone_deg": 70.0, "stop_px": 11.0},
+  "perfect": {"window": 0.14, "slowmo": 0.25, "slowmo_scale": 0.3, "reward_time": 1.5, "power": 1.6},
+  "steps": [
+   {"anim": "attack", "speed": 1.15, "lunge_px": 8.0, "lunge_time": 0.1, "lunge_delay": 0.03, "reach": 19.0, "rx": 25.0, "ry": 17.0,
+    "power": 1.0, "knock_px": 14.0, "stagger": 0.18, "launch": false, "hit_stop": "light", "kick_px": 0.0,
+    "chain_from": 0.21, "dodge_from": 0.06, "move_from": 0.28, "skill_from": "hit", "arc": [-1.2, 1.1]},
+   {"anim": "combo2", "speed": 1.15, "lunge_px": 10.0, "lunge_time": 0.1, "lunge_delay": 0.03, "reach": 19.0, "rx": 25.0, "ry": 17.0,
+    "power": 1.1, "knock_px": 16.0, "stagger": 0.22, "launch": false, "hit_stop": "light", "kick_px": 1.0,
+    "chain_from": 0.21, "dodge_from": 0.06, "move_from": 0.28, "skill_from": "hit", "arc": [1.2, -1.1]},
+   {"anim": "combo3", "speed": 1.3, "lunge_px": 16.0, "lunge_time": 0.13, "lunge_delay": 0.04, "reach": 20.0, "rx": 27.0, "ry": 19.0,
+    "power": 1.5, "knock_px": 28.0, "stagger": 0.4, "launch": true, "hit_stop": "heavy", "kick_px": 3.0,
+    "chain_from": -1, "dodge_from": 0.06, "move_from": 0.28, "skill_from": "hit", "arc": [1.4, -1.4], "rise": true}
+  ],
+  "skills": {
+   "sm_sword_draw_cut": {"step_px": 9.0, "step_time": 0.09, "hit_stop": "heavy", "kick_px": 2.5, "trail": true},
+   "sm_sword_iron_lunge": {"trail": true, "cancel_tail": true, "kick_px": 2.0},
+   "sm_javelin_toss": {"windup_squash": 0.16, "kick_px": 2.0}
+  }
+ }
+}

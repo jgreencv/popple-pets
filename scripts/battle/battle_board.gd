@@ -83,6 +83,11 @@ func row_node(y: int) -> Node2D:
 	return _ground[y]
 
 
+## The marks layer of every row (the battle makes them unlit: Lighting.make_unlit).
+func mark_nodes() -> Array[Node2D]:
+	return _marks
+
+
 func unit_z(c: Vector2i) -> int:
 	return Z0 + clampi(c.y, 0, map.size.y - 1) * 10 + 5
 

@@ -1,0 +1,907 @@
+{
+  "_doc": "v0.6 story lane: the full Act 1 script for Hunto as data (format: docs/changes/v06-story.md). Lines are [speaker, text]; speaker \"\" is narration. Placeholders: {hero} = Game.hero_name, {town} = the town's display name (data/regions.json or working_name here), {popple} = the lead Popple's name. Ids match data/regions.json (towns, dojos) so saves and other lanes can key on them. Every flag is a Game.flags string. Names with \"tbd\": true are working names for Jerome to confirm; never show the tbd marker to the player.",
+  "version": 1,
+  "region": "hunto",
+  "names": {
+    "hero_default": {
+      "boy": "Zeke",
+      "girl": "Mika"
+    },
+    "name_presets": {
+      "boy": [
+        "Zeke",
+        "Kai",
+        "Taro",
+        "Leo",
+        "Finn",
+        "Sora"
+      ],
+      "girl": [
+        "Mika",
+        "Nari",
+        "Yuna",
+        "Ivy",
+        "Lani",
+        "Suki"
+      ]
+    },
+    "faction": "Hollow Accord",
+    "soldiers": "Hollows",
+    "soldier_rank": "Binder",
+    "leader": "Ren",
+    "guide": "Lyra",
+    "first_hero": "Dora",
+    "home_town": {
+      "name": "Kaiolu Bay",
+      "tbd": true
+    },
+    "friends": [
+      {
+        "id": "ollo",
+        "name": "Ollo",
+        "race": "rillkin",
+        "tbd": true
+      },
+      {
+        "id": "suzu",
+        "name": "Suzu",
+        "race": "sagiri",
+        "tbd": true
+      },
+      {
+        "id": "bram",
+        "name": "Bram",
+        "race": "iwabe",
+        "tbd": true
+      }
+    ]
+  },
+  "flags": {
+    "tutorial_skipped": "act1_tutorial_skipped",
+    "home_done": "act1_home_done",
+    "crossed": "act1_crossed",
+    "woke": "act1_woke",
+    "froggle": "act1_froggle",
+    "talked": "act1_talked",
+    "mounted": "act1_mounted",
+    "explored": "act1_explored",
+    "hollows_met": "act1_hollows_met",
+    "scene2_open": "act1_scene2_open",
+    "arrival_prefix": "act1_arrive_",
+    "dojo_pre_prefix": "act1_dojo_pre_",
+    "dojo_post_prefix": "act1_dojo_post_",
+    "ren_prefix": "act1_ren_"
+  },
+  "opening": {
+    "_doc": "The v0.6 opening, in play order. Wired in v0.6: light (scripts/ui/intro.gd), choose (the same scene: hero, name, race, path, weapon), home (scripts/story/home_town.gd), login + night (scripts/story/login_night.gd), keep (the Pale Keep 'crossing' visit in data/dream_keep.json), wake (StoryDirector).",
+    "order": [
+      "light",
+      "choose",
+      "home",
+      "login",
+      "night",
+      "keep",
+      "wake"
+    ],
+    "light": {
+      "title": "THE SPARK",
+      "lines": [
+        "Before anything had a name, there was still water, and one small blue star.",
+        "Every Popple begins like this: a spark of Essence, waiting for someone to believe in it.",
+        "Worlds begin the same way. Someone imagines them. Then someone builds.",
+        "One of those sparks was you."
+      ]
+    },
+    "choose": {
+      "prompt": {
+        "pick": "THE SPARK CAN BECOME ANYONE. WHO ARE YOU?",
+        "name": "WHAT DO THEY CALL YOU?",
+        "race": "FIVE PEOPLES SHARE YOUR TOWN. WHICH ARE YOU?",
+        "path": "THREE PATHS. YOU CAN GROW ALONG ANY OF THEM.",
+        "weapon": "PICK WHAT FEELS RIGHT IN YOUR HAND.",
+        "class": "THESE OPEN LATER. LOOK ALL YOU LIKE."
+      }
+    },
+    "home": {
+      "title": "KAIOLU BAY, AFTER SCHOOL",
+      "goal_walk": "Walk over to your friends by the big tree",
+      "goal_second": "Talk to your other friend",
+      "goal_home": "Head home: the lit door on the right",
+      "arrive": [
+        ["", "The spark unfolds into an ordinary afternoon. The last bell rang ten minutes ago."],
+        ["", "Buses, phones, trade-wind rain on the way. Nobody here has any magic."],
+        ["", "Your friends are under the big tree in the school yard, heads down over their handhelds."]
+      ],
+      "friends": [
+        {
+          "id": "ollo",
+          "name": "OLLO",
+          "lines": [
+            ["OLLO", "{hero}! Over here. You have to see this. It's called Popple."],
+            ["OLLO", "Every creature in it starts as a little blue star. Essence. Then it grows into something real."],
+            ["OLLO", "This one's a Froggle. It just sits on its lily pad and trusts you. I'm building it a pond house."]
+          ],
+          "handheld": {
+            "kind": "popple",
+            "species": "froggle",
+            "caption": "POPPLE  -  A WILD FROGGLE APPEARED"
+          }
+        },
+        {
+          "id": "suzu",
+          "name": "SUZU",
+          "lines": [
+            ["SUZU", "You don't catch them. That's the part everyone gets wrong."],
+            ["SUZU", "You offer a Light Contract. A promise. The Popple decides if it believes you."],
+            ["SUZU", "And you only get a short time to offer it. Wait too long and the light fades."],
+            ["SUZU", "We're all logging in tonight. Bram too. Make an account, {hero}. Come find us."]
+          ],
+          "handheld": {
+            "kind": "contract",
+            "species": "froggle",
+            "caption": "LIGHT CONTRACT  -  A PROMISE, NOT A LEASH"
+          }
+        }
+      ],
+      "leave": [
+        ["OLLO", "Tonight! Don't fall asleep on us."],
+        ["", "The street lamps come on one by one. Time to go home."]
+      ]
+    },
+    "login": {
+      "title": "THAT EVENING",
+      "screen_title": "POPPLE",
+      "screen_sub": "ONLINE  -  HUNTO SERVER",
+      "name_label": "TAMER NAME",
+      "button": "LOG IN",
+      "lines": ["Dinner, homework, then the glow of the screen. Ollo, Suzu, Bram: their names light up one by one.", "You type your name, and a blue star turns slowly beside it."],
+      "play_lines": [
+        "WELCOME, {hero}.",
+        "A dock town built on water. Lanterns. A small green Popple watching you from a lily pad.",
+        "You play until the house goes quiet."
+      ]
+    },
+    "night": {
+      "title": "THAT NIGHT",
+      "lines": [
+        "Somewhere past one, your head goes down on the desk. You never sign out.",
+        "The game does not let go. The little blue star drifts out of the screen...",
+        "...and pulls you in after it."
+      ]
+    },
+    "keep": {
+      "visit": "crossing",
+      "_doc": "The lines live in data/dream_keep.json (visit 'crossing'): Lyra's welcome and the Dusk Mantle. Creation is no longer in the Keep."
+    },
+    "wake": {
+      "lines": [
+        ["", "Mist on a canal dock. Lanterns, a red bridge, water lilies, and the smell of rain."],
+        ["", "It looks like the game. It does not feel like a game. The boards are wet under your hands."],
+        ["", "On a lily pad by the dock, a small green Popple is watching you. A Froggle."]
+      ]
+    }
+  },
+  "tutorial": {
+    "_doc": "The Froggle Light Contract tutorial on the Suiren docks. Each step: id, the prompt for keys/pad and for touch. The systems lane owns the contract time window; the text only mentions it.",
+    "species": "froggle",
+    "level": 2,
+    "steps": [
+      {
+        "id": "approach",
+        "keys": "Walk up to the Froggle (WASD or the stick). It will not run.",
+        "touch": "Walk up to the Froggle with the stick. It will not run."
+      },
+      {
+        "id": "weaken",
+        "keys": "Wear it down a little: J to strike. Stop when its bar is low.",
+        "touch": "Wear it down a little: tap ATK. Stop when its bar is low."
+      },
+      {
+        "id": "offer",
+        "keys": "It is calm now! Press Space (or click it) to offer a Light Contract before the ring runs out.",
+        "touch": "It is calm now! Tap ACT, or tap the Froggle, to offer a Light Contract before the ring runs out."
+      },
+      {
+        "id": "confirm",
+        "keys": "The light draws a contract circle. Hold on... (any key skips the animation)",
+        "touch": "The light draws a contract circle. Hold on... (tap to skip the animation)"
+      },
+      {
+        "id": "done",
+        "keys": "Froggle joined you. A promise, not a leash.",
+        "touch": "Froggle joined you. A promise, not a leash."
+      }
+    ],
+    "intro_lines": [
+      ["", "The Froggle hops closer. It is not afraid of you. It is waiting for something."],
+      ["", "You remember what your friends said: you do not catch a Popple. You offer it a Light Contract."],
+      ["", "And you only have a short time to do it."]
+    ],
+    "done_lines": [
+      ["", "A thread of white light runs from your hand to the Froggle, and holds."],
+      ["", "Your first Light Contract. Froggle climbs onto your shoulder as if it has always sat there."],
+      ["", "A paper lantern bobs further along the dock. Someone is waiting there."]
+    ]
+  },
+  "suiren_chain": {
+    "_doc": "Act 1 scene 1 quest chain (StoryAct1.STEPS mirrors this). 'spots' are the three look-around markers in Suiren; positions are in world pixels of scenes/world/suiren_docks.tscn.",
+    "steps": [
+      {
+        "id": "froggle",
+        "goal": "Make a Light Contract with the Froggle on the docks",
+        "short": "Contract the Froggle"
+      },
+      {
+        "id": "talk",
+        "goal": "Talk to the Lantern Keeper on the docks",
+        "short": "Talk to the Lantern Keeper"
+      },
+      {
+        "id": "mount",
+        "goal": "Call a mount: hold M (or tap M)",
+        "short": "Call a mount (M)"
+      },
+      {
+        "id": "explore",
+        "goal": "Look around Suiren: visit the three lantern marks",
+        "short": "Look around Suiren"
+      },
+      {
+        "id": "hollows",
+        "goal": "Something is wrong at the edge of town. Go and see",
+        "short": "Go to the edge of town"
+      }
+    ],
+    "spots": [
+      {
+        "id": "bridge",
+        "name": "THE LILY-ARCH BRIDGE",
+        "line": "The red bridge at the heart of Suiren. Festivals start here, and every canal runs under it."
+      },
+      {
+        "id": "house",
+        "name": "THE POPPLE HOUSE",
+        "line": "The care-and-bond house. Rest here, and your Popples rest with you. Its lantern never goes out."
+      },
+      {
+        "id": "dojo",
+        "name": "THE EMBER TIDE DOJO",
+        "line": "Steam rises off the water by the dojo gate. Fire Popples train here, on a floor that floods at high tide."
+      }
+    ],
+    "keeper_first": [
+      ["LANTERN KEEPER", "You came down with the mist. I saw a light fall into the canal and thought: another one."],
+      ["LANTERN KEEPER", "And a Froggle chose you already. They do not do that for just anyone. Welcome to Suiren, {hero}."],
+      ["LANTERN KEEPER", "I keep the lanterns here for the Lantern Guild. One for every Popple and partner in town. Yours is lit now."],
+      ["LANTERN KEEPER", "Your Popples will carry you, too. Hold M to call a mount."],
+      ["LANTERN KEEPER", "Then look around. I have hung three lanterns: the bridge, the Popple House, the dojo gate. Walk to each."],
+      ["LANTERN KEEPER", "And keep your eyes open. Masked strangers have been asking which canal Popples have no partner."]
+    ],
+    "keeper_hint": {
+      "froggle": "There is a Froggle by the lily pads who keeps looking at you. Offer it a Light Contract.",
+      "mount": "Hold M and pick a mount. Akarima runs, Whalesy swims.",
+      "explore": "Three lanterns: the bridge, the Popple House, the dojo gate. Walk up to each.",
+      "hollows": "I heard a Popple cry out past the north gate. Go carefully, {hero}.",
+      "": "The road north is open. Guild lanterns light every town in Hunto. Your friends are out there somewhere."
+    }
+  },
+  "hollows": {
+    "_doc": "The first Hollows encounter at the north edge of Suiren (scripts/story/hollows_encounter.gd): cutscene, a field fight, then Ren named for the first time.",
+    "binder_name": "HOLLOW BINDER",
+    "count": 3,
+    "victim_species": "koiloo",
+    "before": [
+      ["", "At the north gate, three figures in slate coats stand around a small koi Popple. Their masks are blank."],
+      ["HOLLOW BINDER", "Hold still. A contract does not need you to agree."],
+      ["", "A violet thread winds around the Popple. It is nothing like the white light you made with Froggle."],
+      ["HOLLOW BINDER", "A Popple with no partner is nobody's loss. That is the rule. ...And who are you meant to be?"],
+      ["", "Froggle's light flares on your shoulder. The Binders slip three grey shapes off their leads."]
+    ],
+    "fight_goal": "Stop the three Hollows and free the koi Popple",
+    "after": [
+      ["", "The last grey shape folds into mist. The violet thread snaps, and the koi Popple dives for the canal."],
+      ["HOLLOW BINDER", "Nothing inside them, so nothing lost. You cannot say the same for yours."],
+      ["", "Out on the canal, a long black boat drifts in the mist. Someone stands at the prow, perfectly still."],
+      ["", "You cannot see a face. Only a tall shape, and one violet flame where a lantern should be."],
+      ["HOLLOW BINDER", "Ren has seen you now. The Hollow Accord does not forget a light."],
+      ["", "The boat turns into the mist. When you look back, the Binders are gone too."],
+      ["", "Ren. You have never heard the name before. You will not forget it."]
+    ],
+    "road_open_title": "THE ROAD NORTH IS OPEN",
+    "road_open_body": "The Hollows are in Hunto, and their leader has a name: Ren. Ten towns and four dojos lie along the road north."
+  },
+  "towns": [
+    {
+      "id": "suiren",
+      "order": 1,
+      "working_name": "Suiren",
+      "theme": "water-lily canal town, the start",
+      "dojo": "tide",
+      "arrival": [
+        ["", "{town}. Stilt houses, red bridges, lanterns doubled in the canals."],
+        ["", "Frogs sing under the boards. It feels like somewhere you have been before."]
+      ],
+      "friend": "",
+      "hollow_beat": "Ladder 1, the first run-in: three Binders force a contract at the north gate; Ren is named and seen only as a silhouette (see 'hollows', ren: suiren_boat)."
+    },
+    {
+      "id": "town_2",
+      "order": 2,
+      "working_name": "Ashibe",
+      "tbd": true,
+      "theme": "reed marsh and the mirror paddies",
+      "dojo": "",
+      "arrival": [
+        ["", "{town}. Reeds taller than you, and paddies that hold the whole sky."],
+        ["REED FARMER", "Two masked folk came through at dawn. Polite. Paid silver for any Popple that had no partner."],
+        ["REED FARMER", "I said no. My neighbour said yes. Now his paddy is quiet, and he will not look at me."]
+      ],
+      "friend": "",
+      "hollow_beat": "Ladder 2, grunt run-in: two Binders 'buying' partnerless Popples on the causeway; a short optional fight; one dropped blank mask."
+    },
+    {
+      "id": "kirimori",
+      "order": 3,
+      "working_name": "Kirimori",
+      "theme": "misty tea terraces, cold mountain air",
+      "dojo": "mist_temple",
+      "arrival": [
+        ["", "{town}. Tea terraces climbing into cloud. The mist up here has frost in it."],
+        ["OLLO", "{hero}?! It IS you! I've been here a week. A week! How long was it for you?"],
+        ["OLLO", "I rebuilt the tea-house water wheel. Gears and all. Nobody up here had ever seen gears."],
+        ["OLLO", "It's real, {hero}. All of it. And a masked man was on the temple steps yesterday, flashing a Lantern Guild pass."]
+      ],
+      "friend": "ollo",
+      "hollow_beat": "Ladder 3, grunt run-in: a Binder on the temple steps carries a Lantern Guild travel pass (everyone assumes it is stolen). A dropped ledger page names the kiln city."
+    },
+    {
+      "id": "town_4",
+      "order": 4,
+      "working_name": "Sugimine",
+      "tbd": true,
+      "theme": "cedar ridge, the sunset road",
+      "dojo": "",
+      "arrival": [
+        ["", "{town}. Cedar rows along the ridge, and a road that glows orange every evening."],
+        ["WOODCUTTER", "The river below has gone sour. Fish float. The canal Popples will not come to the bank."],
+        ["WOODCUTTER", "Masked men set a vat in the shallows. They showed the reeve a Guild paper, and he let them."]
+      ],
+      "friend": "",
+      "hollow_beat": "Ladder 4, vat 1 of 3: Binders sour the river under official-looking Guild papers; the reeve looked away. Break the vat."
+    },
+    {
+      "id": "town_5",
+      "order": 5,
+      "working_name": "Kanaoka",
+      "tbd": true,
+      "theme": "mining town on the hill, lamps in the shafts",
+      "dojo": "",
+      "arrival": [
+        ["", "{town}. Cart rails, lamp smoke, and the ring of picks from inside the hill."],
+        ["MINE BOSS", "Fire Popples dig best. So tell me why mine keep vanishing off the night shift."],
+        ["MINE BOSS", "Shaft Nine was sealed years ago. Now there's violet light under the door, and boots on the stairs."],
+        ["OLLO", "A sealed door? Give me ten minutes and a bent nail. We're going in, {hero}."]
+      ],
+      "friend": "",
+      "hollow_beat": "Ladder 5, THE HIDEOUT (region midpoint): infiltrate Shaft Nine, a Binder lodge with vat 2. Free the night-shift Popples. Orders on the wall are signed with a lantern mark, not a name."
+    },
+    {
+      "id": "town_6",
+      "order": 6,
+      "working_name": "Nagawa",
+      "tbd": true,
+      "theme": "river crossroads, barges and a toll bridge",
+      "dojo": "",
+      "arrival": [
+        ["", "{town}. Three rivers meet under one long toll bridge, and every barge in Hunto passes through."],
+        ["FERRYWOMAN", "The water ran violet for a day and a night. Then you came up the road and it cleared. Funny, that."],
+        ["FERRYWOMAN", "Mind the toll-house. The Accord pays the bridge guard better than the town does."]
+      ],
+      "friend": "",
+      "hollow_beat": "Ladder 6, vat 3 of 3: break the last vat, free the canal Popples. A Binder carries Ren's word and walks away (ren: river_word)."
+    },
+    {
+      "id": "hanyao",
+      "order": 7,
+      "working_name": "Hanyao",
+      "theme": "walled kiln city, storm clouds over the dragon kilns",
+      "dojo": "kiln_court",
+      "arrival": [
+        ["", "{town}. Ochre walls, a vermilion pagoda, and kilns that climb the slope like a sleeping dragon."],
+        ["", "Thunder rolls over the chimneys. The kiln smoke is the wrong colour. Violet."],
+        ["POTTER", "Storms every night now. The Court calls it a test. I say something under the quarry road is calling them."]
+      ],
+      "friend": "",
+      "hollow_beat": "Ladder 7, in the open: Binders try to take {popple}'s contract in the market. Your bond glows white, like Dora's. Ren speaks for the first time, face hidden (ren: hanyao_roof)."
+    },
+    {
+      "id": "town_8",
+      "order": 8,
+      "working_name": "Ishikiri",
+      "tbd": true,
+      "theme": "quarry town, cut stone and deep pits",
+      "dojo": "",
+      "arrival": [
+        ["", "{town}. White stone cut in steps, deeper than any building is tall."],
+        ["BRAM", "{hero}. You're real. Good. I was starting to think I'd made you all up."],
+        ["BRAM", "They had me hauling stone under the quarry. There are vats down there. Things growing with nothing inside."],
+        ["BRAM", "One of them looked at me. Hollows don't look at anything. I'm going back for it. With you."]
+      ],
+      "friend": "bram",
+      "hollow_beat": "Ladder 8, the Vatworks under the quarry, the Accord's Hunto works. Bram joins for the first co-op fight. Thesis beat: a newborn Hollow answers your spark and lights its first blue star."
+    },
+    {
+      "id": "town_9",
+      "order": 9,
+      "working_name": "Sagihara",
+      "tbd": true,
+      "theme": "heron marsh and watchtowers",
+      "dojo": "",
+      "arrival": [
+        ["", "{town}. Still water, tall grass, and watchtowers where herons used to nest. There are masks on every tower now."],
+        ["SUZU", "Don't move. ... There. The patrol's gone. Hello, {hero}."],
+        ["SUZU", "They took the towers last week with a Guild order. And there's a crane up there with a violet thread on its leg."],
+        ["SUZU", "A Dark Contract holds the body, not the heart. I think your light can undo it. Come and see."]
+      ],
+      "friend": "suzu",
+      "hollow_beat": "Ladder 9, occupation: the Accord holds the watchtowers under a Guild order. With Suzu, break your first Dark Contract and free the crane."
+    },
+    {
+      "id": "town_10",
+      "order": 10,
+      "working_name": "Tomoshibi",
+      "tbd": true,
+      "theme": "lantern river town, roots through old stone",
+      "dojo": "lantern_river",
+      "arrival": [
+        ["", "{town}. A river of floating lanterns, and banyan roots grown clean through the old stone walls."],
+        ["", "Above the water stands the Lantern Hall, seat of the Guild. Every lantern in Hunto is first lit there."],
+        ["LANTERN SELLER", "Hundreds of the hall's lanterns went dark this year. The Grand Lamplighter says it's only the damp."],
+        ["LANTERN SELLER", "The last dojo is across the water. Leaf and stone, old as the river. Light a lantern first. Everyone does."]
+      ],
+      "friend": "",
+      "hollow_beat": "Ladder 10, the reveal: Ren's face on the barge (ren: lantern_barge), then the Lantern Hall confession: the Guild's head fed the Accord, and Ren was his apprentice (ren: lantern_hall)."
+    }
+  ],
+  "dojos": [
+    {
+      "id": "tide",
+      "order": 1,
+      "town": "suiren",
+      "name": "Ember Tide Dojo",
+      "name_tbd": true,
+      "elements": [
+        "fire"
+      ],
+      "master": "Old Nami",
+      "floor_lead": "Kaito",
+      "_master_note": "Kaito is the trainer unit in the build today; proposed as Old Nami's head student who holds the lower floor.",
+      "pre": [
+        ["OLD NAMI", "Fire on water. Everyone thinks it cannot burn here. That is why it burns so well."],
+        ["OLD NAMI", "I heard about the north gate, {hero}. Driving off Hollows is brave. It is not the same as being ready."],
+        ["OLD NAMI", "Show me your bond holds when the floor is steaming."]
+      ],
+      "post": [
+        ["OLD NAMI", "There. Your Popples looked at you before every move, and you looked back."],
+        ["OLD NAMI", "Take the Ember Tide seal, and a warning with it: the Accord does not want strong tamers. It wants none."],
+        ["OLD NAMI", "Go north. The cold in Kirimori will teach you what my fire cannot."]
+      ],
+      "keep_visit": "tide_cleared"
+    },
+    {
+      "id": "mist_temple",
+      "order": 2,
+      "town": "kirimori",
+      "name": "Frost Mist Temple",
+      "name_tbd": true,
+      "elements": [
+        "frost"
+      ],
+      "master": "Abbot Hakue",
+      "master_tbd": true,
+      "pre": [
+        ["ABBOT HAKUE", "You climbed all those steps to be cold in a new place. Good. Sit."],
+        ["ABBOT HAKUE", "Frost does not attack. It waits, and what is weak cracks on its own."],
+        ["ABBOT HAKUE", "A masked one sat where you sit, three days ago. He showed a Guild pass and asked how long a bond lasts in the cold."],
+        ["ABBOT HAKUE", "Let us find out."]
+      ],
+      "post": [
+        ["ABBOT HAKUE", "Warm. Even here. I have not seen a bond stay warm in this hall for a long time."],
+        ["ABBOT HAKUE", "The Frost Mist seal is yours. The masked one went east over the ridge, toward the kilns."],
+        ["ABBOT HAKUE", "When you sleep tonight, {hero}, pay attention to the coat you are wearing."]
+      ],
+      "keep_visit": "mist_cleared"
+    },
+    {
+      "id": "kiln_court",
+      "order": 3,
+      "town": "hanyao",
+      "name": "Storm Kiln Court",
+      "name_tbd": true,
+      "elements": [
+        "lightning"
+      ],
+      "master": "Forgemistress Raika",
+      "master_tbd": true,
+      "pre": [
+        ["FORGEMISTRESS RAIKA", "You're the one whose contract glowed white in my market. Half the city saw it."],
+        ["FORGEMISTRESS RAIKA", "Lightning does not care who you are descended from. It goes where the path is clear."],
+        ["FORGEMISTRESS RAIKA", "So clear a path. Move fast, or the Court will move you."]
+      ],
+      "post": [
+        ["FORGEMISTRESS RAIKA", "Ha! You struck twice in the same place. They say that cannot be done."],
+        ["FORGEMISTRESS RAIKA", "The Storm Kiln seal. With three seals the Harvest Market will deal with you. Take a stall. Feed your crew."],
+        ["FORGEMISTRESS RAIKA", "And whatever is calling my storms from under the quarry road: go and break it."]
+      ],
+      "unlocks": ["harvest", "market"],
+      "keep_visit": "dora_line"
+    },
+    {
+      "id": "lantern_river",
+      "order": 4,
+      "town": "town_10",
+      "name": "Rootstone Lantern Dojo",
+      "name_tbd": true,
+      "elements": ["plant", "earth"],
+      "master": "Elder Moku",
+      "master_tbd": true,
+      "pre": [
+        ["ELDER MOKU", "Leaf and stone. One grows, one stays. A bond needs both, child."],
+        ["ELDER MOKU", "There is a black barge on my river tonight. It has been there since you crossed the bridge."],
+        ["ELDER MOKU", "Let it watch. Fight as if nobody is."]
+      ],
+      "post": [
+        ["ELDER MOKU", "Four seals. Hunto has nothing left to test you with. Only things left to ask of you."],
+        ["", "Out on the water, the barge's violet lantern swings toward you. For the first time, you see his face."],
+        ["ELDER MOKU", "I know that face. He lit lanterns on this river when he was a boy."],
+        ["ELDER MOKU", "Take the Rootstone seal to the Lantern Hall, {hero}, and ask the Grand Lamplighter about the boy."]
+      ],
+      "keep_visit": "act_close"
+    }
+  ],
+  "ren": [
+    {
+      "id": "suiren_boat",
+      "order": 1,
+      "town": "suiren",
+      "when": "after the first Hollows fight",
+      "seen_as": "a silhouette at the prow of a black boat, one violet lantern",
+      "speaks": false,
+      "lines": [
+        ["HOLLOW BINDER", "Ren has seen you now. The Hollow Accord does not forget a light."],
+        ["", "The boat turns into the mist and is gone."]
+      ]
+    },
+    {
+      "id": "river_word",
+      "order": 2,
+      "town": "town_6",
+      "when": "after the last vat on the river is broken",
+      "seen_as": "not seen; a Binder carries his words",
+      "speaks": false,
+      "lines": [
+        ["HOLLOW BINDER", "Ren says: let the canal ones go. The spark who freed them is worth more than all of them."],
+        ["", "The Binder drops a blank mask in the water and walks away, as if losing had been the point."]
+      ]
+    },
+    {
+      "id": "hanyao_roof",
+      "order": 3,
+      "town": "hanyao",
+      "when": "when the Accord tries to take your Popple's contract in the market",
+      "seen_as": "a figure on the pagoda roof against the storm, face still hidden",
+      "speaks": true,
+      "lines": [
+        ["", "The violet thread touches {popple}, and stops. Your contract is glowing white."],
+        ["REN", "There it is. I wondered whose light fell into the canal."],
+        ["REN", "A promise, they taught you. Promises break, {hero}. A contract that cannot be refused never does."],
+        ["REN", "Keep your Popple. I came for something older than it, and you just showed me where it is."],
+        ["", "Lightning. When your eyes clear, the roof is empty."]
+      ]
+    },
+    {
+      "id": "lantern_barge",
+      "order": 4,
+      "town": "town_10",
+      "when": "during and after the fourth dojo",
+      "seen_as": "the black barge among the floating lanterns; Ren's face is seen for the first time (court-dress look)",
+      "speaks": true,
+      "lines": [
+        ["", "The barge drifts close. A tall young man in ink-violet court dress, hands behind his back, calm as still water."],
+        ["REN", "Four seals. She chose well this time."],
+        ["REN", "Go and ask the old man in the Lantern Hall about me. He owes you the truth. He owes me more."],
+        ["", "The violet lantern goes out. Around the barge, a dozen floating lanterns go dark with it."]
+      ]
+    },
+    {
+      "id": "lantern_hall",
+      "order": 5,
+      "town": "town_10",
+      "requires_flag": "act1_ren_lantern_barge",
+      "gives": "skyship_ticket",
+      "when": "after the fourth dojo and the barge, inside the Lantern Hall, before the act_close Keep visit",
+      "seen_as": "not seen; the Grand Lamplighter, head of the Lantern Guild, tells who Ren was",
+      "speaks": false,
+      "lines": [
+        ["", "Inside the Lantern Hall, row on row of lanterns. Hundreds are dark. The Grand Lamplighter does not pretend anymore."],
+        ["GRAND LAMPLIGHTER", "Every dark one is a partnerless Popple whose name I gave the Accord. I told myself they would be cared for."],
+        ["GRAND LAMPLIGHTER", "Ren was my apprentice. He came to this river as a boy, with no family and one small Popple."],
+        ["GRAND LAMPLIGHTER", "One winter his Popple's lantern went dark, and I could not tell him why. He stopped believing in lanterns."],
+        ["GRAND LAMPLIGHTER", "He left you a skyship ticket. Take it. And {hero}... light one for him. I no longer can."],
+        ["", "You light a lantern for a boy you have never met. It burns violet for a moment, then white."]
+      ]
+    }
+  ],
+  "keep_visits": [
+    {
+      "id": "crossing",
+      "order": 0,
+      "when": "the opening, after the night scene",
+      "wired": true,
+      "summary": "Lyra's welcome and the Dusk Mantle. Lines in data/dream_keep.json."
+    },
+    {
+      "id": "first_rest",
+      "order": 1,
+      "when": "the first sleep or save in Hunto",
+      "wired": true,
+      "summary": "The Keep and the coat. Lines in data/dream_keep.json."
+    },
+    {
+      "id": "first_contract",
+      "order": 2,
+      "when": "a later rest",
+      "wired": true,
+      "summary": "A memory of Dora, the first Light Contract. Lines in data/dream_keep.json."
+    },
+    {
+      "id": "hollows_met",
+      "order": 3,
+      "when": "the first rest after the Hollows encounter",
+      "requires_flag": "act1_hollows_met",
+      "wired": true,
+      "lines": [
+        ["Lyra", "You met them. I felt it from here: a violet thread, and yours snapping it."],
+        ["Lyra", "They are the Hollow Accord. The ones on the road are Hollows. Binders. They forge Dark Contracts, a bond with no heart in it."],
+        ["Lyra", "And you heard a name. Ren."],
+        ["", "Lyra's hands go still on the white stone."],
+        ["Lyra", "He leads them. He was not always what he is. That is all I can tell you tonight, {hero}."]
+      ],
+      "lore": ["The Hollow Accord", "A faction that forges Dark Contracts: bonds a Popple cannot refuse. Its Binders wear blank masks. Its leader is called Ren."]
+    },
+    {
+      "id": "tide_cleared",
+      "order": 4,
+      "when": "after dojo 1",
+      "requires_dojo": "tide",
+      "wired": true,
+      "summary": "The Light Contracts are thinning. Lines in data/dream_keep.json."
+    },
+    {
+      "id": "mist_cleared",
+      "order": 5,
+      "when": "after dojo 2",
+      "requires_dojo": "mist_temple",
+      "wired": false,
+      "lines": [
+        ["Lyra", "Stand up. Tonight you do not watch a memory. You fight in one."],
+        ["", "The Dusk Mantle's seams blaze white. For the first time the coat moves with you like a second skin."],
+        ["Lyra", "This is your Mantle form. It is as strong as your bonds are, and not one spark stronger."],
+        ["Lyra", "Dora wore one like it. Do not ask me how I know its stitching."]
+      ],
+      "lore": ["The Dusk Mantle", "A black long-coat with white seams, worn only in the Pale Keep. Its light is the sum of your bonds."],
+      "gameplay": "a dream fight in Mantle form (not built)"
+    },
+    {
+      "id": "dora_line",
+      "order": 6,
+      "when": "after dojo 3",
+      "requires_dojo": "kiln_court",
+      "wired": false,
+      "lines": [
+        ["Lyra", "Your contract glowed white in Hanyao. In front of him."],
+        ["Lyra", "Only one line of tamers has ever made that light. I should have said it sooner. You carry Dora's line, {hero}."],
+        ["Lyra", "It is why the game pulled you in. It is why Ren let your Popple go. He does not want your partner."],
+        ["Lyra", "He wants what you can do."]
+      ],
+      "lore": ["Dora's line", "Dora made the first Light Contract and kept light and dark in balance. His descendants can rekindle bonds that others have given up on."]
+    },
+    {
+      "id": "act_close",
+      "order": 7,
+      "when": "the first rest after dojo 4 and the Lantern Hall",
+      "requires_dojo": "lantern_river",
+      "requires_flag": "act1_ren_lantern_hall",
+      "wired": false,
+      "lines": [
+        ["Lyra", "Four seals, and a ticket across the sea. The Guild is relighting the hall. You leave Hunto brighter than you found it."],
+        ["Lyra", "Ren said 'this time'? ... Not tonight, {hero}. Hoshirai first: academies, licences, tamers who think a bond is a score."],
+        ["", "Behind Lyra, where the cloud sea meets the white wall, a second shadow is standing. She does not turn around."],
+        ["Lyra", "Sleep well. I will be here. I am always here."]
+      ],
+      "lore": ["The second shadow", "Someone else is in the Pale Keep. Lyra has not said who."]
+    }
+  ],
+  "beats": [
+    {
+      "n": 1,
+      "id": "light",
+      "kind": "cutscene",
+      "where": "void",
+      "wired": true
+    },
+    {
+      "n": 2,
+      "id": "choose",
+      "kind": "creation",
+      "where": "void",
+      "wired": true
+    },
+    {
+      "n": 3,
+      "id": "home",
+      "kind": "play",
+      "where": "home_town",
+      "wired": true
+    },
+    {
+      "n": 4,
+      "id": "login",
+      "kind": "cutscene",
+      "where": "home_town",
+      "wired": true
+    },
+    {
+      "n": 5,
+      "id": "night",
+      "kind": "cutscene",
+      "where": "home_town",
+      "wired": true
+    },
+    {
+      "n": 6,
+      "id": "keep_crossing",
+      "kind": "keep",
+      "where": "pale_keep",
+      "wired": true
+    },
+    {
+      "n": 7,
+      "id": "wake",
+      "kind": "play",
+      "where": "suiren",
+      "wired": true
+    },
+    {
+      "n": 8,
+      "id": "froggle_contract",
+      "kind": "tutorial",
+      "where": "suiren",
+      "wired": true
+    },
+    {
+      "n": 9,
+      "id": "explore_suiren",
+      "kind": "quest",
+      "where": "suiren",
+      "wired": true
+    },
+    {
+      "n": 10,
+      "id": "hollows_first",
+      "kind": "fight",
+      "where": "suiren",
+      "sets": "act1_hollows_met",
+      "ren": "suiren_boat",
+      "wired": true
+    },
+    {
+      "n": 11,
+      "id": "dojo_tide",
+      "kind": "dojo",
+      "where": "suiren",
+      "dojo": "tide",
+      "wired": false
+    },
+    {
+      "n": 12,
+      "id": "arrive_town_2",
+      "kind": "arrival",
+      "where": "town_2",
+      "wired": false
+    },
+    {
+      "n": 13,
+      "id": "arrive_kirimori",
+      "kind": "arrival",
+      "where": "kirimori",
+      "friend": "ollo",
+      "wired": false
+    },
+    {
+      "n": 14,
+      "id": "dojo_mist_temple",
+      "kind": "dojo",
+      "where": "kirimori",
+      "dojo": "mist_temple",
+      "wired": false
+    },
+    {
+      "n": 15,
+      "id": "arrive_town_4",
+      "kind": "arrival",
+      "where": "town_4",
+      "wired": false
+    },
+    {
+      "n": 16,
+      "id": "arrive_town_5",
+      "kind": "arrival",
+      "where": "town_5",
+      "wired": false
+    },
+    {
+      "n": 17,
+      "id": "arrive_town_6",
+      "kind": "arrival",
+      "where": "town_6",
+      "ren": "river_word",
+      "wired": false
+    },
+    {
+      "n": 18,
+      "id": "arrive_hanyao",
+      "kind": "arrival",
+      "where": "hanyao",
+      "ren": "hanyao_roof",
+      "wired": false
+    },
+    {
+      "n": 19,
+      "id": "dojo_kiln_court",
+      "kind": "dojo",
+      "where": "hanyao",
+      "dojo": "kiln_court",
+      "wired": false
+    },
+    {
+      "n": 20,
+      "id": "arrive_town_8",
+      "kind": "arrival",
+      "where": "town_8",
+      "friend": "bram",
+      "wired": false
+    },
+    {
+      "n": 21,
+      "id": "arrive_town_9",
+      "kind": "arrival",
+      "where": "town_9",
+      "friend": "suzu",
+      "wired": false
+    },
+    {
+      "n": 22,
+      "id": "arrive_town_10",
+      "kind": "arrival",
+      "where": "town_10",
+      "wired": false
+    },
+    {
+      "n": 23,
+      "id": "dojo_lantern_river",
+      "kind": "dojo",
+      "where": "town_10",
+      "dojo": "lantern_river",
+      "ren": "lantern_barge",
+      "wired": false
+    },
+    {
+      "n": 24,
+      "id": "act_close",
+      "kind": "keep",
+      "where": "pale_keep",
+      "wired": false
+    }
+  ]
+}

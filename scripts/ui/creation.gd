@@ -26,6 +26,7 @@ var _dw2 := 266.0  ## full detail width
 ## v0.5: a guide line per step (the Pale Keep passes Lyra's lines, StoryAct1.GUIDE); it replaces the crumbs row.
 var guides: Dictionary = {}
 var backdrop := 0.55  ## the veil over the scene behind (the Pale Keep uses a lighter one)
+var hero_label := ""  ## v06-story: the typed name (name step) shown in the crumbs; "" = Zeke / Mika
 
 
 func _ready() -> void:
@@ -287,7 +288,7 @@ func _draw() -> void:
 	var title: String = {"race": "CHOOSE YOUR RACE", "path": "CHOOSE YOUR PATH", "weapon": "CHOOSE A MAIN WEAPON"}.get(step, "BRANCH CLASSES (TESTING)")
 	var ts := 2 if UITheme.text_width(title) * 2 <= vs.x - 16 else 1
 	_t(title, Vector2(roundf((vs.x - UITheme.text_width(title) * ts) / 2.0), 22 if ts == 2 else 28), UITheme.GOLD, ts)
-	var crumbs := "%s  >  %s" % [Game.HERO_NAMES.get(hero, hero), "RACE" if step == "race" else _race.display_name]
+	var crumbs := "%s  >  %s" % [hero_label.to_upper() if hero_label != "" else Game.HERO_NAMES.get(hero, hero), "RACE" if step == "race" else _race.display_name]
 	if step == "weapon":
 		crumbs += "  >  " + RaceClassDB.path_name(_path)
 	var guide := String(guides.get(step, ""))

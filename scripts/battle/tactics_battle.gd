@@ -91,6 +91,8 @@ var _logbg: ColorRect
 var _contract_btn: Control
 var _title: Control
 var _flash: ColorRect
+var _lights: BattleLights  ## v0.6 lighting: the Lighting autoload calls live in battle_lights.gd
+var _story_on := false  ## v0.6 story: a TownBeats dojo beat is playing
 
 
 func _ready() -> void:
@@ -126,7 +128,13 @@ func _ready() -> void:
 	_setup_hazards()
 	_spawn_units()
 	_refresh_turn_bar()
+	# v0.6 lighting: element mood, corner lanterns, lit units, unlit marks and FX (scripts/battle/battle_lights.gd)
+	_lights = BattleLights.new()
+	add_child(_lights)
+	_lights.setup(self, board, _units_root, _fx_root, _cam, run.data.get("elements", []), run.is_boss() and not run.is_encounter())
 	await _intro_transition()
+	if run.is_boss() and not run.is_encounter() and not run.rematch:
+		await _story_beat("pre")  # v0.6 story: the master's lines, once per save
 	_say(String(stage.get("intro", "%s: defeat the team!" % run.display_name())))
 	_hints = run.data.get("hints", [])
 	if not _hints.is_empty():
@@ -1146,9 +1154,28 @@ func _finish() -> void:
 	Game.award_hero_xp(xp)
 	if floor_first:
 		bonus = Game.award_dojo_floor_xp(maxi(1, Progression.town_index(String(run.data.get("town", "")))), run.is_boss())
+	if won and floor_result == "done" and not run.is_encounter():
+		await _story_beat("post")  # v0.6 story: once per save, before the seal card, the dream and the return
 	if won and not run.is_encounter():
 		Game.save_game()  # the floor flag (and the badge) are saved the moment the floor is cleared
 	_show_result_card(xp + bonus, petals, tea)
+
+
+## v0.6 story: the story farm's dojo beat (TownBeats.play_dojo: once per save, calls back at once if seen). The
+## talk box takes one tap / key per line and has its own SKIP (Esc on desktop); ?auto=1 skips it after a beat.
+func _story_beat(which: String) -> void:
+	var st := {"done": false}
+	_story_on = true
+	TownBeats.play_dojo(self, run.dojo_id, which, func() -> void: st["done"] = true)
+	var t := 0.0
+	while not st["done"]:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		if Game.url_param("auto") == "1" and t > 1.4:  # the web smoke run only: a player on AUTO still reads it
+			for c in get_children():
+				if c is StoryTalk:
+					(c as StoryTalk).skip()
+	_story_on = false
 
 
 func _show_result_card(xp: int, petals: int, tea: int) -> void:
@@ -1618,6 +1645,8 @@ func _after_action() -> void:
 # ---------- input ----------
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _story_on:
+		return
 	if _card_wait:
 		var press: bool = (event is InputEventKey and event.pressed and not event.echo) or (event is InputEventMouseButton and event.pressed) or (event is InputEventJoypadButton and event.pressed)
 		if press:
@@ -2100,6 +2129,7 @@ func _strike(a: BattleUnit, t: BattleUnit, mv: MoveData, kind: String = "", mult
 	kb.tween_property(t, "position", home + away, 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	kb.tween_property(t, "position", home, 0.12)
 	FX.hit_sparks(_fx_root, top, _spark_kind(mv.element))
+	_lights.hit(top, mv.element, res.crit)  # v0.6 lighting
 	if res.type_mult > 1.01:
 		_say("%s used %s! It's super effective!" % [a.display_name, mv.display_name])
 	elif TacticsRules.height_diff(map, a.cell, t.cell) > 0 and not chained:
@@ -2258,6 +2288,7 @@ func _shoot(a: BattleUnit, t: BattleUnit, mv: MoveData, kind: String) -> void:
 		dot.draw_circle(Vector2.ZERO, 7.0 if big else 5.0, Color(col, 0.3))
 		dot.draw_circle(Vector2.ZERO, 3.5 if big else 2.5, col.lightened(0.5)))
 	_fx_root.add_child(dot)
+	_lights.follow(dot, mv.element)  # v0.6 lighting: the shot carries its own light
 	var from := a.global_position + Vector2(a.facing * 8, -a.height_px * 0.55)
 	var to := t.global_position + Vector2(0, -t.height_px * 0.55)
 	dot.position = from
@@ -2364,6 +2395,7 @@ func _hazards_fire() -> void:
 			_say("The vents erupt!")
 			for v in map.cells_with("V"):
 				SkillFX.spawn(_fx_root, "burst", cell_pos(v) + Vector2(0, -6), {"life": 0.45, "r0": 4.0, "r1": 20.0, "color": Color("ff8a3a")})
+				_lights.burst(cell_pos(v), &"fire", 1.4)
 				var o := unit_at(v)
 				if o:
 					var ph := _pct_damage(o, float(fx.get("vent", {}).get("dmg", 0.12)), Color("ff8a3a"))
@@ -2375,6 +2407,7 @@ func _hazards_fire() -> void:
 						_add_status(n, "burn")
 		elif code == "R":
 			_say("The storm rods charge the plates!")
+			_lights.rod_discharge(_hazard_cells("R", round_no).map(func(c: Vector2i) -> Vector2: return cell_pos(c)))
 			for c in _hazard_cells("R", round_no):
 				SkillFX.spawn(_fx_root, "ring", cell_pos(c), {"life": 0.35, "r0": 3.0, "r1": 12.0, "color": Color("ffe36a")})
 				var o := unit_at(c)
@@ -2405,6 +2438,7 @@ func _phase_break(i: int) -> void:
 		boss.refresh_bar()
 		_ease_cam(boss.position + Vector2(0, -boss.height_px * 0.5), 1.18, 0.15)
 	_screen_flash(0.6, 0.3)
+	_lights.phase_beat(boss.position if boss else board.center())
 	_show_title("PHASE %d" % (i + 2), String(ph.get("name", "")).to_upper(), 0.45)
 	_say(String(ph.get("say", "")))
 	await get_tree().create_timer(0.3).timeout
