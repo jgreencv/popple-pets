@@ -352,19 +352,40 @@ class Dresser:
                 break
             r = self.rng.random()
             kid = "cattails" if r < 0.45 else ("reeds_tall" if r < 0.75 else "reeds")
-            if marsh and r > 0.93 and (x, y) not in self.urban:
+            if marsh and r > 0.86:
                 kid = "stilt_hut"
             if self.place(kid, [x + 0.5 + self.rng.uniform(-0.3, 0.3), y + 0.95], codes=GREEN | {"d"}, margin=0):
                 n += 1
+        near = 2 if not marsh else 5  # marshes: lilies and boats out on the open water too
         wet = [(x, y) for y in range(self.h) for x in range(self.w) if self.grid[y][x] == "~"
-               and any(self.code(x + dx, y + dy) in W.LAND for dx in (-2, 0, 2) for dy in (-2, 0, 2))]
+               and any(self.code(x + dx, y + dy) in W.LAND for dx in (-near, 0, near) for dy in (-near, 0, near))]
         self.rng.shuffle(wet)
         for (x, y) in wet:
             if n >= limit:
                 break
             r = self.rng.random()
-            kid = "lily_pad" if r < 0.6 else ("lily_lotus" if r < 0.85 else ("reeds" if r < 0.95 else "sampan"))
+            kid = "lily_pad" if r < 0.55 else ("lily_lotus" if r < 0.78 else ("reeds" if r < 0.88 else "sampan"))
             if self.place(kid, [x + 0.5, y + 0.8], codes={"~"}, margin=1 if kid != "sampan" else 2):
+                n += 1
+        return n
+
+    def rockfields(self, limit):
+        """Quarry floors and rocky ground: cut-stone stacks, carts, crates and boulders on a loose lattice."""
+        n = 0
+        rocks = [(x, y) for y in range(self.h) for x in range(self.w) if self.grid[y][x] == "r" and (x, y) not in self.urban]
+        if len(rocks) < 60:
+            return 0
+        ox = self.rng.randrange(5)
+        oy = self.rng.randrange(4)
+        pool = ["stone_stack", "rock_small", "rock_big", "crate_stack", "boulder_moss", "stone_stack", "rock_small",
+                "barrels", "mine_cart"]
+        for (x, y) in rocks:
+            if n >= limit:
+                break
+            if (x + ox) % 5 or (y + oy) % 4:
+                continue
+            jx = self.rng.randint(-1, 1)
+            if self.place(self.rng.choice(pool), [x + jx + 0.5, y + 0.9], codes={"r"}, margin=1):
                 n += 1
         return n
 
@@ -397,7 +418,9 @@ class Dresser:
             stats["frontage"] = self.frontage(int(room * 0.3))
             stats["plazas"] = self.plazas(int(room * 0.1))
             stats["gardens"] = self.gardens(int(room * 0.14))
-        stats["water"] = self.water(int((BUDGET - self.count) * (0.3 if is_town else 0.35)))
+        marsh = self.aid in ("town_9", "road_8_9", "road_1_2", "town_6", "road_9_10")
+        stats["water"] = self.water(int((BUDGET - self.count) * (0.5 if marsh else (0.3 if is_town else 0.35))))
+        stats["rock"] = self.rockfields(int((BUDGET - self.count) * 0.3))
         stats["wild"] = self.wild(BUDGET - self.count - 10)
         return stats
 

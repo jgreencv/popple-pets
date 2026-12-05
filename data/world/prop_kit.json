@@ -524,19 +524,19 @@
       "group": "grove"
     },
     "reeds_tall": {
-      "standin": {"shape": "reeds", "size": [48, 48], "colors": ["#a8a060", "#7a7040", "#d8c890"]},
+      "standin": {"shape": "reeds", "size": [48, 48], "colors": ["#9aa860", "#5f7442", "#d4d690"]},
       "foot": [0, 0],
       "solid": false,
       "group": "deco"
     },
     "thicket_reed": {
-      "standin": {"shape": "reeds", "size": [96, 64], "colors": ["#a8a060", "#7a7040", "#d8c890"]},
+      "standin": {"shape": "reeds", "size": [96, 64], "colors": ["#9aa860", "#5f7442", "#d4d690"]},
       "foot": [0, 0],
       "solid": false,
       "group": "deco"
     },
     "grass_tall": {
-      "standin": {"shape": "reeds", "size": [40, 32], "colors": ["#7a9a5a", "#5a7a48", "#a8c080"]},
+      "standin": {"shape": "reeds", "size": [40, 32], "colors": ["#7aa45a", "#4f7a44", "#b4d07e"]},
       "foot": [0, 0],
       "solid": false,
       "group": "deco"

@@ -167,7 +167,8 @@ static func paint(sd: Dictionary, pal: Dictionary = {}) -> Image:
 		"cart": _cart(cv, w, h, cols)
 		"stack": _stack(cv, w, h, cols)
 		_: _box(cv, w, h, cols)
-	_outline(img)
+	if shape != "reeds":  # thin blades would turn into outlined sticks
+		_outline(img)
 	if shape in ["deck", "flowers"] or bool(sd.get("flat", false)):
 		_shadow_under(img, w, h)
 		img.set_meta(&"anchor", Vector2(img.get_width() / 2.0, img.get_height() - 2.0))
@@ -335,28 +336,30 @@ static func _box(cv: Canvas, w: int, h: int, cols: Array) -> void:
 		cv.vline(i, 2, h - 1, _shade(c, 0.12))
 
 
+## A pagoda / watchtower: a stone plinth, then tiers that step in as they rise, each a posted body with lit lattice
+## windows and a balcony rail under a full tiled roof (lit left hip, shaded right, swept eaves), and a ringed spire.
 static func _tower(cv: Canvas, w: int, h: int, cols: Array, slots: Dictionary) -> void:
 	var roof := _col(cols, 0, String(slots.get("roof", "#c85a4a")))
 	var wall := _col(cols, 1, String(slots.get("wall", "#e8d8c0")))
 	var wood := _col(cols, 2, "#5a3428")
+	var accent := TerrainTiles.hex(slots.get("cloth", "#e8c070"), Color("e8c070")).lightened(0.2)
 	var tiers := clampi(int(round(float(h) / maxf(10.0, w * 0.55))), 3, 7)
 	var spire := maxi(8, h / 12)
-	var tier_h := float(h - spire) / tiers
-	# a stone plinth
-	cv.rect(int(w * 0.14), h - 3, int(w * 0.72), 3, _shade(wall, 0.35))
-	cv.hline(int(w * 0.14), int(w * 0.86), h - 3, _lit(wall, 0.05))
+	var tier_h := float(h - spire - 3) / tiers
+	cv.rect(int(w * 0.12), h - 3, int(w * 0.76), 3, _shade(wall, 0.35))
+	cv.hline(int(w * 0.12), int(w * 0.88), h - 3, _lit(wall, 0.1))
 	for i in tiers:
 		var t := float(i) / tiers
 		var y1 := h - 3 - i * tier_h
 		var y0 := y1 - tier_h
-		var bw := w * (0.58 - t * 0.28)
+		var bw := w * (0.56 - t * 0.26)
 		var x0 := w / 2.0 - bw / 2.0
-		var by0 := int(y0 + tier_h * 0.42)
+		var roof_bottom := int(y0 + tier_h * 0.5)
+		var by0 := roof_bottom
 		var bh := int(y1) - by0
-		# body: plaster between dark posts, lit lattice windows, the right side in shade
 		cv.rect(int(x0), by0, int(bw), bh, wall)
-		cv.rect(int(x0 + bw * 0.62), by0, int(bw * 0.38) + 1, bh, _shade(wall, 0.18))
-		var posts := 4 if bw > 24 else 3
+		cv.rect(int(x0 + bw * 0.64), by0, int(bw * 0.36) + 1, bh, _cool(_shade(wall, 0.2), 0.5))
+		var posts := 4 if bw > 22 else 3
 		for k in posts:
 			var px := int(x0 + k * (bw - 2) / (posts - 1))
 			cv.rect(px, by0, 2, bh, wood)
@@ -364,26 +367,20 @@ static func _tower(cv: Canvas, w: int, h: int, cols: Array, slots: Dictionary) -
 			var wx0 := int(x0 + k * (bw - 2) / (posts - 1)) + 3
 			var ww := int((bw - 2) / (posts - 1)) - 4
 			if ww >= 2 and bh > 5:
-				cv.rect(wx0, by0 + 2, ww, bh - 4, WINDOW if (i + k) % 3 != 1 else _shade(wood, 0.35))
-				cv.hline(wx0, wx0 + ww - 1, by0 + 2 + (bh - 4) / 2, _shade(WINDOW, 0.35))
-		cv.hline(int(x0) - 1, int(x0 + bw), int(y1) - 1, _shade(wood, 0.2))  # balcony rail
-		# roof with upturned eaves; the right half shaded, a lit ridge, a dark underside
-		var rw := w * (0.98 - t * 0.4)
-		var rx := w / 2.0 - rw / 2.0
-		var ry := y0 + tier_h * 0.44
-		var pts := PackedVector2Array([Vector2(rx - 1, ry - 4), Vector2(rx + rw * 0.1, ry - 1), Vector2(rx + rw * 0.3, y0 + 1),
-			Vector2(rx + rw * 0.7, y0 + 1), Vector2(rx + rw * 0.9, ry - 1), Vector2(rx + rw + 1, ry - 4), Vector2(rx + rw - 1, ry + 1), Vector2(rx + 1, ry + 1)])
-		cv.poly(pts, roof)
-		cv.poly(PackedVector2Array([Vector2(w / 2.0, y0 + 1), Vector2(rx + rw * 0.7, y0 + 1), Vector2(rx + rw * 0.9, ry - 1), Vector2(rx + rw + 1, ry - 4), Vector2(rx + rw - 1, ry + 1), Vector2(w / 2.0, ry + 1)]), _shade(roof, 0.2))
-		for yy in range(int(y0) + 3, int(ry), 2):
-			cv.over(int(rx), int(rx + rw), yy, _shade(roof, 0.3))
-		cv.hline(int(rx + rw * 0.3), int(rx + rw * 0.7), int(y0) + 1, _lit(roof, 0.28))
-		cv.hline(int(rx + 1), int(rx + rw - 1), int(ry) + 1, _shade(roof, 0.5))
-		cv.hline(int(x0), int(x0 + bw), int(ry) + 2, Color(0.1, 0.05, 0.15, 0.45))
-	# the spire with rings
-	cv.rect(w / 2 - 1, 0, 2, spire + 2, wood)
-	for k in 3:
-		cv.hline(w / 2 - 2, w / 2 + 1, 2 + k * 2, _lit(roof, 0.3))
+				var lit_w := (i + k) % 3 != 1
+				cv.rect(wx0, by0 + 3, ww, bh - 5, WINDOW if lit_w else _shade(wood, 0.35))
+				if lit_w:
+					for x in range(wx0 + 2, wx0 + ww - 1, 3):
+						cv.vline(x, by0 + 3, by0 + bh - 3, _shade(WINDOW, 0.35))
+		cv.rect(int(x0) - 2, int(y1) - 2, int(bw) + 4, 1, wood)  # balcony rail
+		for x in range(int(x0) - 1, int(x0 + bw) + 2, 2):
+			cv.px(x, int(y1) - 1, _shade(wood, 0.2))
+		cv.rect(int(x0), by0, int(bw), 2, Color(0.08, 0.05, 0.14, 0.5))
+		var rw := w * (0.96 - t * 0.42)
+		_roof(cv, int(w / 2.0 - rw / 2.0) + 2, int(w / 2.0 + rw / 2.0) - 2, int(y0) + 2, roof_bottom, roof, accent)
+	cv.rect(w / 2 - 1, 0, 2, spire + 3, wood)
+	for k in 4:
+		cv.hline(w / 2 - 2, w / 2 + 1, 2 + k * 2, _lit(accent, 0.1) if k % 2 == 0 else _shade(accent, 0.3))
 	cv.ellipse(w / 2.0, 1, 1.5, 1.5, WINDOW)
 
 
