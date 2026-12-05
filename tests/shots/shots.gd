@@ -496,6 +496,8 @@ func _run() -> void:
 		await _env(g, false)
 	if scenario in ["env_touch"]:
 		await _env(g, true)
+	if scenario in ["env_tour"]:  # compiler: a look at every area's landmark, arena and edge (ENV_AREAS=a,b limits it)
+		await _env_tour(g)
 	quit()
 
 
@@ -1857,7 +1859,8 @@ func _env(g: Node, touch: bool) -> void:
 			# and back the way we came
 			var back := db.travel_target(road, next)
 			var bex := db.find_exit(String(back["area"]), String(back["entry"]))
-			await _walk(-_face_vec(String(bex.get("face", "s"))), 3.0, touch)
+			await wait(0.6)  # the arrival fade
+			await _walk(-_face_vec(String(bex.get("face", "s"))), 4.0, touch)
 			await wait(1.0)
 			print("env walked back to ", g.area)
 			await shot(pre + "walk-back-%s" % g.area)
@@ -1971,6 +1974,58 @@ func _env(g: Node, touch: bool) -> void:
 		L2.set_touch(false)
 		await set_window(Vector2i(960, 540))
 	print("env done")
+
+
+## Compiler look pass: every area (or ENV_AREAS=id,id) at its spawn, beside its first colossal landmark, in its first
+## arena and on its first vista (pulled back). ENV_ZOOM=0.5 overrides the field zoom to compare camera widths.
+func _env_tour(g: Node) -> void:
+	var db: WorldDB = WorldDB.shared()
+	await set_window(Vector2i(960, 540))
+	g.reset_run()
+	g.choose_hero("boy")
+	g.flags.append("hint_mounts")
+	g.flags.append("hint_launch")
+	var only := OS.get_environment("ENV_AREAS")
+	var zoom := OS.get_environment("ENV_ZOOM")
+	for id in db.area_ids():
+		if only != "" and not only.split(",").has(id):
+			continue
+		g.travel(id, "")
+		await wait(1.0)
+		_hide_wilds()
+		var rt: Node = current_scene.get("area_rt")
+		if zoom != "":
+			rt.set("base_zoom", float(zoom))
+		await wait(0.9)
+		await shot("tour-%s-1-spawn" % id)
+		var a := db.area(id)
+		var lay: AreaLayout = db.layout(id)
+		for p in a.get("props", []):
+			if db.kit_entry(String(p.get("kit", ""))).get("class", "") == "colossal":
+				var c := AreaLayout.cell_of(p["at"])
+				var best := Vector2i(-1, -1)
+				for r in range(2, 9):  # the nearest walkable cell below or beside the landmark
+					for dx in range(-r, r + 1):
+						if best.x < 0 and lay.walkable(c.x + dx, c.y + r):
+							best = Vector2i(c.x + dx, c.y + r)
+					if best.x >= 0:
+						break
+				if best.x >= 0:
+					hero_node().global_position = AreaLayout.to_px([best.x, best.y])
+					await wait(0.9)
+					await shot("tour-%s-2-landmark" % id)
+					break
+		for ar in a.get("arenas", []):
+			hero_node().global_position = AreaLayout.rect_px(ar["rect"]).get_center()
+			await wait(0.9)
+			await shot("tour-%s-3-arena" % id)
+			break
+		for v in a.get("vistas", []):
+			hero_node().global_position = AreaLayout.rect_px(v["rect"]).get_center()
+			await wait(1.8)
+			await shot("tour-%s-4-vista" % id)
+			break
+	print("env tour done")
 
 
 func _face_vec(face: String) -> Vector2:

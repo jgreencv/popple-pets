@@ -19,6 +19,7 @@ var root: Node2D
 var props_root: Node2D
 var solids: StaticBody2D
 var chunks: Dictionary = {}  ## Vector2i -> Node2D
+var detail_chunks: Array = []  ## GroundDetail nodes (painted ground detail; culled like the prop chunks)
 var lights: Array = []  ## PointLight2D (culled and flickered by AreaRuntime)
 var reserved := PackedByteArray()  ## cells scatter must keep clear
 var prop_count := 0
@@ -58,6 +59,7 @@ func _build(pal: Dictionary) -> void:
 	var cliffs := _layer("Cliffs")
 	var shore := _layer("ShoreAndDeco")
 	_paint(water, ground, fringe, cliffs, shore)
+	_detail(pal)
 	var actors := Node2D.new()
 	actors.y_sort_enabled = true
 	_add(root, actors, "Actors")
@@ -82,6 +84,20 @@ func _build(pal: Dictionary) -> void:
 	gate.position = Vector2(-100000, -100000)
 	_add(root, gate, "DojoGate")
 	root.set_meta(&"map_size", Vector2(lay.w * TILE, lay.h * TILE))
+
+
+## Painted ground detail over the tile layers and under the actors, in the same 16 x 16 cell chunks as the props.
+## Chunks start hidden; AreaRuntime shows the ones near the camera (each draws once, when first shown).
+func _detail(pal: Dictionary) -> void:
+	var holder := Node2D.new()
+	_add(root, holder, "GroundDetail")
+	var salt := absi(hash(id)) % 9973
+	for cy in range(0, lay.h, CHUNK):
+		for cx in range(0, lay.w, CHUNK):
+			var g := GroundDetail.make(lay, tiles, Vector2i(cx, cy), CHUNK, pal, salt)
+			g.visible = false
+			holder.add_child(g)
+			detail_chunks.append(g)
 
 
 func _layer(nm: String) -> TileMapLayer:
@@ -310,7 +326,6 @@ func _markers() -> void:
 	_add(root, spawn, "PlayerSpawn")
 	var wilds := Node2D.new()
 	_add(root, wilds, "WildSpawns")
-	var band := db.level_band(id)
 	var levels: Dictionary = {}
 	for wd in area.get("wilds", []):
 		if not wd is Dictionary or not wd.get("at") is Array:
@@ -318,7 +333,7 @@ func _markers() -> void:
 		var m := Marker2D.new()
 		m.position = AreaLayout.to_px(wd["at"])
 		m.set_meta(&"species", StringName(String(wd.get("species", "ripplet"))))
-		var lv := int(wd.get("level", band[0]))
+		var lv := db.spawn_level(id, wd, randf())
 		m.set_meta(&"level", lv)
 		levels[m.position] = lv
 		wilds.add_child(m)

@@ -1,8 +1,9 @@
 {
-  "_doc": "v0.6 Hunto region graph (PLAN 3.2 + section 8). Links join two exits both ways. requires.flags_any: any one flag opens (test override flag env_open_all). requires.dojos: ids from data/regions.json. map is 0-100 on the travel map. music_mood is a note for the music lane (Music.play_for_area(area_id)).",
+  "_doc": "v0.6 Hunto region graph (PLAN 3.2 + section 8). Links join two exits both ways. requires.flags_any: any one flag opens (test override flag env_open_all). requires.dojos: ids from data/regions.json. map is 0-100 on the travel map. music_mood is a note for the music lane; music_theme is the key the game passes: Music.play_for_area(area_id, music_theme) (data/audio/music.json themes). levels 'progression': wild and pack levels follow Progression.area_level_of(town) (a road uses the lower town it joins) and each area's level numbers only say weaker / even / stronger inside its band; 'data' uses the numbers as written.",
   "region": "hunto",
   "tile": 32,
   "start": {"area": "suiren", "entry": "docks"},
+  "levels": "progression",
   "camera": {
     "zoom": 0.75,
     "combat_zoom": 0.7,
@@ -20,6 +21,7 @@
       "name_tbd": false,
       "theme": "water-lily canal town, the start",
       "music_mood": "canal town at dusk, frogs and lanterns",
+      "music_theme": "water",
       "level": [3, 5],
       "map": [22, 82]
     },
@@ -32,6 +34,7 @@
       "name_tbd": true,
       "theme": "reed marsh and the mirror paddies",
       "music_mood": "open sky, wind in reeds, slow and bright",
+      "music_theme": "canal",
       "level": [5, 7],
       "map": [16, 64]
     },
@@ -44,6 +47,7 @@
       "name_tbd": false,
       "theme": "misty tea terraces, cold mountain air",
       "music_mood": "mountain mist, temple bells, cold air",
+      "music_theme": "tea_mist",
       "level": [7, 9],
       "map": [12, 42]
     },
@@ -56,6 +60,7 @@
       "name_tbd": true,
       "theme": "cedar ridge, the sunset road",
       "music_mood": "golden hour on a ridge, woodcutters",
+      "music_theme": "mountain",
       "level": [9, 11],
       "map": [30, 24]
     },
@@ -68,6 +73,7 @@
       "name_tbd": true,
       "theme": "mining town on the hill, lamps in the shafts",
       "music_mood": "work rhythm, picks and lamps, night shift",
+      "music_theme": "kiln",
       "level": [11, 13],
       "map": [48, 14]
     },
@@ -80,6 +86,7 @@
       "name_tbd": true,
       "theme": "river crossroads, barges and a toll bridge",
       "music_mood": "busy river trade, ferry calls, flowing",
+      "music_theme": "market",
       "level": [13, 15],
       "map": [50, 40]
     },
@@ -92,6 +99,7 @@
       "name_tbd": false,
       "theme": "walled kiln city, storm clouds over the dragon kilns",
       "music_mood": "city drums, kiln fire, storm tension",
+      "music_theme": "kiln",
       "level": [15, 17],
       "map": [70, 30]
     },
@@ -104,6 +112,7 @@
       "name_tbd": true,
       "theme": "quarry town, cut stone and deep pits",
       "music_mood": "hammer and echo, deep and uneasy",
+      "music_theme": "mountain",
       "level": [17, 19],
       "map": [86, 16]
     },
@@ -116,6 +125,7 @@
       "name_tbd": true,
       "theme": "heron marsh and watchtowers",
       "music_mood": "still water, watchful, sparse",
+      "music_theme": "tea_mist",
       "level": [19, 21],
       "map": [84, 50]
     },
@@ -128,6 +138,7 @@
       "name_tbd": true,
       "theme": "lantern river town, roots through old stone",
       "music_mood": "floating lanterns, old and solemn, last dojo",
+      "music_theme": "capital",
       "level": [21, 22],
       "map": [64, 68]
     },
@@ -137,6 +148,7 @@
       "name": "Reedmarsh Causeway",
       "name_tbd": true,
       "theme": "willow causeway over the low marsh",
+      "music_theme": "road",
       "joins": ["suiren", "town_2"],
       "level": [4, 6],
       "map": [18, 74]
@@ -147,6 +159,7 @@
       "name": "Mistfoot Climb",
       "name_tbd": true,
       "theme": "foothill switchbacks, bamboo and a great waterfall",
+      "music_theme": "road",
       "joins": ["town_2", "kirimori"],
       "level": [6, 8],
       "map": [13, 53]
@@ -157,6 +170,7 @@
       "name": "Frostpine Pass",
       "name_tbd": true,
       "theme": "high pass between frozen spires, drop to the clouds",
+      "music_theme": "road",
       "joins": ["kirimori", "town_4"],
       "level": [8, 10],
       "map": [20, 32]
@@ -167,6 +181,7 @@
       "name": "Sunset Cedar Road",
       "name_tbd": true,
       "theme": "cedar avenue glowing orange at dusk",
+      "music_theme": "road",
       "joins": ["town_4", "town_5"],
       "level": [10, 12],
       "map": [40, 18]
@@ -177,6 +192,7 @@
       "name": "Old Cart Descent",
       "name_tbd": true,
       "theme": "abandoned mine rails down through hedgerows",
+      "music_theme": "road",
       "joins": ["town_5", "town_6"],
       "level": [12, 14],
       "map": [50, 27]
@@ -187,6 +203,7 @@
       "name": "Barge Towpath",
       "name_tbd": true,
       "theme": "towpath and locks along the trade canal",
+      "music_theme": "road",
       "joins": ["town_6", "hanyao"],
       "level": [14, 16],
       "map": [60, 36]
@@ -197,6 +214,7 @@
       "name": "Stonecutters' Way",
       "name_tbd": true,
       "theme": "ochre hills, broken kilns and spoil heaps",
+      "music_theme": "road",
       "joins": ["hanyao", "town_8"],
       "level": [16, 18],
       "map": [78, 22]
@@ -207,6 +225,7 @@
       "name": "Heron Fen Road",
       "name_tbd": true,
       "theme": "descent into fens past drowned watchtowers",
+      "music_theme": "road",
       "joins": ["town_8", "town_9"],
       "level": [18, 20],
       "map": [86, 34]
@@ -217,6 +236,7 @@
       "name": "Lantern Bank Road",
       "name_tbd": true,
       "theme": "river bank of roots and floating lanterns",
+      "music_theme": "road",
       "joins": ["town_9", "town_10"],
       "level": [20, 22],
       "map": [74, 60]

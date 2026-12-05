@@ -67,6 +67,21 @@ static func area_of(w: Node) -> String:
 	return String(v) if v != null and String(v) != "" else "suiren"
 
 
+## Called by world.gd at the top of _ready, before anything spawns: the scene's "town_id" meta (the systems lane's
+## Game.evo_visit reads it; "" on a road, so no town is marked) and Game.town_index, which wild levels follow (a road
+## uses the lower town it joins).
+static func prepare(w: Node) -> void:
+	var aid := area_of(w)
+	var db := WorldDB.shared()
+	if not db.has_area(aid):
+		return
+	if not w.has_meta(&"town_id"):
+		w.set_meta(&"town_id", db.town_of(aid))
+	var i := db.level_town_index(aid)
+	if i > 0:
+		Game.town_index = i
+
+
 ## The arrival toast: the area's name (Suiren keeps its line).
 static func arrival_text(area_id: String) -> String:
 	if area_id == "suiren":
@@ -95,7 +110,7 @@ func _ready() -> void:
 	if b is AreaBuilder:
 		factory = (b as AreaBuilder).factory
 		lights = (b as AreaBuilder).lights
-		chunks = (b as AreaBuilder).chunks.values()
+		chunks = (b as AreaBuilder).chunks.values() + (b as AreaBuilder).detail_chunks
 	elif has_data:
 		factory = PropFactory.make(db.kit, db.palette_for_area(id))
 	if has_data:
@@ -112,6 +127,7 @@ func _ready() -> void:
 	map.closed.connect(_unlock_soon)
 	map.picked.connect(_on_route_pick)
 	_arrive()
+	_cull.call_deferred()  # show the chunks around the hero before the first frame (ground detail starts hidden)
 
 
 func _arrive() -> void:
@@ -129,7 +145,7 @@ func _arrive() -> void:
 	Events.area_entered.emit.call_deferred(id, from)
 	var music := get_node_or_null("/root/Music")
 	if music and music.has_method(&"play_for_area"):
-		music.call(&"play_for_area", id)
+		music.call(&"play_for_area", id, db.music_theme(id) if has_data else "")
 	print("[popple] area %s (from %s) zoom %.2f exits %d spots %d lights %d" % [id, from if from != "" else "-", base_zoom, exits.size(), spots.size(), lights.size()])
 
 
@@ -218,18 +234,20 @@ func _build_exits() -> void:
 		marker.z_index = -1
 		var open := tgt.is_empty() or WorldDB.requires_met(tgt.get("requires", {}), Game.flags, Game.dojos_beaten)
 		var col := Color("ffe2a8") if open else Color("ff8a7a")
+		marker.set_meta(&"col", col)
 		marker.draw.connect(func() -> void:
+			var mc: Color = marker.get_meta(&"col")
 			var ang := out_dir.angle()
 			for k in 3:
 				var c := out_dir * (k * 9.0 - 9.0)
 				var a := c + Vector2(-4, -6).rotated(ang)
 				var tip := c + Vector2(4, 0).rotated(ang)
 				var b2 := c + Vector2(-4, 6).rotated(ang)
-				marker.draw_polyline(PackedVector2Array([a, tip, b2]), Color(col, 0.35 + 0.2 * k), 2.0))
+				marker.draw_polyline(PackedVector2Array([a, tip, b2]), Color(mc, 0.35 + 0.2 * k), 2.0))
 		_props_parent().get_parent().add_child(marker)
 		var dest := db.display_name(String(tgt.get("area", ""))) if not tgt.is_empty() else "The way on"
 		var tag := _tag(("To %s" % dest) if open else ("%s  (closed)" % dest), r.get_center() - out_dir * 22.0 + Vector2(0, -26), col)
-		exits.append({"id": String(e.get("id", "")), "rect": r, "target": tgt, "tag": tag, "marker": marker, "out": out_dir})
+		exits.append({"id": String(e.get("id", "")), "rect": r, "target": tgt, "tag": tag, "marker": marker, "out": out_dir, "open": open, "dest": dest})
 
 
 func _build_spots() -> void:
@@ -443,7 +461,9 @@ func _layout() -> void:
 	_card_line.custom_minimum_size = Vector2(w - 12, 0)
 	_card.size = Vector2(w, 0)
 	_card.reset_size()
-	_card.position = Vector2(roundf((vs.x - w) / 2.0), roundf(safe.position.y + vs.y * (0.12 if port else 0.1)))
+	# landscape: right of the HUD's level box and goal line (they reach about x 165), never over them
+	var cx := roundf((vs.x - w) / 2.0) if port else maxf(roundf((vs.x - w) / 2.0), minf(168.0, vs.x - w - 6.0))
+	_card.position = Vector2(cx, roundf(safe.position.y + vs.y * (0.12 if port else 0.1)))
 
 
 func _show_card(title: String, line: String, hold: float) -> void:
@@ -516,6 +536,16 @@ func _tick_exits(free: bool) -> void:
 			inside = e
 		var tag: Label = e["tag"]
 		var near := (e["rect"] as Rect2).grow(5 * TILE).has_point(p)
+		if near:  # a story flag or a dojo seal may have opened (or closed) the way since the area was built
+			var tg: Dictionary = e["target"]
+			var open_now := tg.is_empty() or WorldDB.requires_met(tg.get("requires", {}), Game.flags, Game.dojos_beaten)
+			if open_now != bool(e["open"]):
+				e["open"] = open_now
+				var col := Color("ffe2a8") if open_now else Color("ff8a7a")
+				tag.text = ("To %s" % e["dest"]) if open_now else ("%s  (closed)" % e["dest"])
+				tag.add_theme_color_override("font_color", col)
+				(e["marker"] as Node2D).set_meta(&"col", col)
+				(e["marker"] as Node2D).queue_redraw()
 		tag.modulate.a = move_toward(tag.modulate.a, 1.0 if near else 0.0, 0.08)
 	if inside.is_empty():
 		_exits_armed = true
@@ -812,5 +842,5 @@ func pack_zone(p: Vector2) -> Dictionary:
 		var c := AreaLayout.to_px(pk["at"])
 		var r := float(pk.get("r", 4.0)) * TILE
 		if p.distance_to(c) < r:
-			return {"x": c.x, "y": c.y, "r": r, "species": pk.get("species", ["ripplet"]), "level": int(pk.get("level", db.level_band(id)[0]))}
+			return {"x": c.x, "y": c.y, "r": r, "species": pk.get("species", ["ripplet"]), "level": db.spawn_level(id, pk, randf())}
 	return {"none": true}

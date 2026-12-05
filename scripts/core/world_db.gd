@@ -145,9 +145,71 @@ func size_cells(id: String) -> Vector2i:
 	return Vector2i(int(s[0]), int(s[1]))
 
 
-func level_band(id: String) -> Array:
+## The level band the data writes for an area (hunto.json `level`, else the area file's, else 3-5).
+func data_band(id: String) -> Array:
 	var l: Variant = meta(id).get("level", area(id).get("level", [3, 5]))
 	return l if l is Array and (l as Array).size() >= 2 else [3, 5]
+
+
+## True when levels follow Progression (hunto.json "levels": "progression"); otherwise the data's numbers are used.
+func levels_follow_progression() -> bool:
+	return String(region.get("levels", "data")) == "progression"
+
+
+## The 1-based town index (data/regions.json order) an area's levels follow: a town its own, a road the lower of
+## the two towns it joins. 0 when unknown.
+func level_town_index(id: String) -> int:
+	var m := meta(id)
+	var t := town_of(id)
+	if t != "":
+		return Progression.town_index(t)
+	var best := 0
+	for j in m.get("joins", []):
+		var i := Progression.town_index(String(j))
+		if i > 0 and (best == 0 or i < best):
+			best = i
+	return best
+
+
+## The level wild Popples sit around in an area: Progression.area_level of its town (the systems lane's curve).
+func base_level(id: String) -> int:
+	var i := level_town_index(id)
+	if not levels_follow_progression() or i <= 0:
+		var b := data_band(id)
+		return int(round((float(b[0]) + float(b[1])) / 2.0))
+	return Progression.area_level(i)
+
+
+## The band shown on the arrival card and used for defaults: Progression's spread around the base level, or the
+## data's own band.
+func level_band(id: String) -> Array:
+	if not levels_follow_progression() or level_town_index(id) <= 0:
+		return data_band(id)
+	var i := level_town_index(id)
+	return [Progression.wild_level(i, 0.0), Progression.wild_level(i, 0.999)]
+
+
+## The level of one wild or pack entry. With "levels": "progression" an explicit `level` only says weaker / even /
+## stronger inside the data's band (so a designer's strong pack stays strong) and no level rolls Progression's spread;
+## otherwise the explicit number is used as written (default: the low end of the band).
+func spawn_level(id: String, entry: Dictionary, roll: float = 0.5) -> int:
+	var i := level_town_index(id)
+	if not levels_follow_progression() or i <= 0:
+		return int(entry.get("level", data_band(id)[0]))
+	if not entry.has("level"):
+		return Progression.wild_level(i, roll)
+	var b := data_band(id)
+	var mid := (float(b[0]) + float(b[1])) / 2.0
+	var off := clampi(int(round(float(entry["level"]) - mid)), -1, 1)
+	return maxi(1, Progression.area_level(i) + off)
+
+
+## The music theme key for an area (data/audio/music.json "themes"): `music_theme`, else "road" for roads, else "".
+func music_theme(id: String) -> String:
+	var m := meta(id)
+	if m.has("music_theme"):
+		return String(m["music_theme"])
+	return "road" if String(m.get("kind", "")) == "road" else ""
 
 
 func kit_entry(id: String) -> Dictionary:
@@ -282,7 +344,9 @@ func entry_cell(area_id: String, entry_id: String) -> Vector2:
 
 
 ## Requirements: flags (all), flags_any (any one), dojos (all beaten). The env_open_all flag passes everything.
-static func requires_met(req: Variant, flags: PackedStringArray, dojos: PackedStringArray) -> bool:
+## A dojo that is not built yet (data/regions.json status other than "built") counts as beaten, so a town behind
+## it is not a dead end before the dojo farm ships it. `built` overrides the built list (tests); null reads regions.json.
+static func requires_met(req: Variant, flags: PackedStringArray, dojos: PackedStringArray, built: Variant = null) -> bool:
 	if not req is Dictionary or flags.has(OPEN_ALL_FLAG):
 		return true
 	var r: Dictionary = req
@@ -296,10 +360,25 @@ static func requires_met(req: Variant, flags: PackedStringArray, dojos: PackedSt
 			ok = ok or flags.has(String(f))
 		if not ok:
 			return false
-	for d in r.get("dojos", []):
-		if not dojos.has(String(d)):
-			return false
+	var need: Array = r.get("dojos", [])
+	if not need.is_empty():
+		var built_ids: Array = built if built is Array else built_dojos()
+		for d in need:
+			if not dojos.has(String(d)) and built_ids.has(String(d)):
+				return false
 	return true
+
+
+## Dojo ids whose status in data/regions.json is "built" (any region).
+static func built_dojos() -> Array:
+	var out: Array = []
+	for rg in Regions.all():
+		if not rg is Dictionary:
+			continue
+		for d in (rg as Dictionary).get("dojos", []):
+			if d is Dictionary and String(d.get("status", "")) == "built":
+				out.append(String(d.get("id", "")))
+	return out
 
 
 ## Areas reachable from `start` by links of the given modes (requirements ignored).
@@ -325,12 +404,12 @@ func routes() -> Array:
 
 
 ## Stops of routes of a mode that `seen` areas can use (each stop needs to be seen).
-func route_stops(mode: String, seen: PackedStringArray, flags: PackedStringArray, dojos: PackedStringArray) -> Array:
+func route_stops(mode: String, seen: PackedStringArray, flags: PackedStringArray, dojos: PackedStringArray, built: Variant = null) -> Array:
 	var out: Array = []
 	for r in routes():
 		if not r is Dictionary or String(r.get("mode", "")) != mode:
 			continue
-		if not requires_met(r.get("requires", {}), flags, dojos):
+		if not requires_met(r.get("requires", {}), flags, dojos, built):
 			continue
 		for s in r.get("stops", []):
 			if seen.has(String(s)) and not out.has(String(s)) and has_area(String(s)):

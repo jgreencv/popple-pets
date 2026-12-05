@@ -79,13 +79,13 @@ def build_kit():
     k["dojo_hall"] = stand("house", [288, 224], ["#c8503a", "#efe2c8", "#3a2420"], [256, 56], tint=R, group="house",
                            _note="dojo building; the door point sits in front of its centre")
     k["bell_tower"] = stand("tower", [112, 224], ["#c8503a", "#d8c8b0", "#3a2420"], [88, 36], tint=R, group="house")
-    k["stall_market"] = stand("box", [96, 80], ["#d86a4a", "#e8d8c0", "#5a3a30"], [88, 28], tint=CL, group="clutter")
-    k["stall_food"] = stand("box", [80, 72], ["#e8a04a", "#e8d8c0", "#5a3a30"], [72, 24], tint=CL, group="clutter")
+    k["stall_market"] = stand("stall", [96, 80], ["#d86a4a", "#e8d8c0", "#5a3a30"], [88, 28], tint=CL, group="clutter")
+    k["stall_food"] = stand("stall", [80, 72], ["#e8a04a", "#e8d8c0", "#5a3a30"], [72, 24], tint=CL, group="clutter")
     # landmarks (colossal: 5-14 tiles tall, the frame crops them)
     k["pagoda_colossal"] = stand("tower", [192, 448], ["#c8503a", "#3a2a30", "#e8c070"], [150, 60], tint=R, cls=1)
     k["granary_colossal"] = stand("house", [256, 352], ["#b8904a", "#e8d8b0", "#4a3428"], [224, 60], tint=R, cls=1,
                                   _note="the Sky Granary: stacked straw roofs on tall posts")
-    k["waterwheel_colossal"] = stand("arch", [224, 288], ["#7a5a3a", "#4a3428", "#a8d8e8"], [180, 40], cls=1)
+    k["waterwheel_colossal"] = stand("wheel", [224, 288], ["#7a5a3a", "#4a3428", "#a8d8e8"], [180, 40], cls=1)
     k["cedar_giant"] = stand("tree", [128, 352], ["#2f5a4a", "#1f3d38", "#6a4030"], [36, 16], tint=LF, cls=1)
     k["cedar_grandfather"] = stand("tree", [224, 512], ["#2f5a4a", "#1f3d38", "#6a4030"], [64, 24], tint=LF, cls=1)
     k["banyan_colossal"] = stand("tree", [352, 384], ["#3f6a4a", "#2a4a38", "#7a5a40"], [120, 40], tint=LF, cls=1)
@@ -107,19 +107,19 @@ def build_kit():
                                         _note="timber quarry crane with a hanging stone block")
     k["skyship_mast_colossal"] = stand("tower", [96, 512], ["#6a4a3a", "#2a1a1a", "#e8c070"], [64, 32], cls=1,
                                        _note="skyship mooring mast (the ship to Hoshirai comes later)")
-    k["city_gate_colossal"] = stand("arch", [288, 256], ["#c8503a", "#d8b070", "#3a2420"], [0, 0], solid=False, tint=R, cls=1,
+    k["city_gate_colossal"] = stand("citygate", [288, 256], ["#c8503a", "#d8b070", "#3a2420"], [0, 0], solid=False, tint=R, cls=1,
                                     _note="walk-through gatehouse; place on a city wall gap")
     k["rootbound_gate_colossal"] = stand("arch", [320, 384], ["#6a5a48", "#3f6a4a", "#a89a80"], [0, 0], solid=False, cls=1,
                                          _note="old stone gate swallowed by banyan roots; walk-through")
-    k["aqueduct_colossal"] = stand("arch", [384, 288], ["#a89a8a", "#6a5a50", "#88b8d8"], [0, 0], solid=False, cls=1,
+    k["aqueduct_colossal"] = stand("aqueduct", [384, 288], ["#a89a8a", "#6a5a50", "#88b8d8"], [0, 0], solid=False, cls=1,
                                    _note="overhead stone aqueduct span; walk under it")
-    k["paifang_colossal"] = stand("arch", [288, 320], ["#c8503a", "#3a2a30", "#e8c070"], [0, 0], solid=False, tint=R, cls=1,
+    k["paifang_colossal"] = stand("gate", [288, 320], ["#c8503a", "#3a2a30", "#e8c070"], [0, 0], solid=False, tint=R, cls=1,
                                   _note="towering memorial archway; walk-through")
     # gates and walls
-    k["paifang"] = stand("arch", [224, 176], ["#c8503a", "#3a2a30", "#e8c070"], [0, 0], solid=False, tint=R)
-    k["road_gate"] = stand("arch", [160, 144], ["#8a5a3a", "#3a2a20", "#e8c070"], [0, 0], solid=False, tint=R,
+    k["paifang"] = stand("gate", [224, 176], ["#c8503a", "#3a2a30", "#e8c070"], [0, 0], solid=False, tint=R)
+    k["road_gate"] = stand("gate", [160, 144], ["#8a5a3a", "#3a2a20", "#e8c070"], [0, 0], solid=False, tint=R,
                            _note="exit marker; walk-through")
-    k["shrine_gate"] = stand("arch", [128, 128], ["#c8503a", "#3a2420", "#e8c070"], [0, 0], solid=False, tint=R)
+    k["shrine_gate"] = stand("gate", [128, 128], ["#c8503a", "#3a2420", "#e8c070"], [0, 0], solid=False, tint=R)
     k["wall_city"] = stand("wall", [128, 112], ["#c8a070", "#8a6a48", "#c8503a"], [128, 40], tint=WL)
     k["wall_low"] = stand("wall", [64, 40], ["#b8a890", "#8a7a68", "#d8c8b0"], [64, 16], tint=WL)
     k["ruins_wall"] = stand("wall", [128, 80], ["#8a8278", "#5a5450", "#3f6a4a"], [120, 24], tint=ST)
@@ -129,7 +129,7 @@ def build_kit():
     # bridges, water
     k["bridge_long"] = stand("deck", [224, 64], ["#a8603a", "#5a3020", "#e8c070"], [0, 0], solid=False, tint=R, z=-1)
     k["bridge_moon"] = stand("deck", [128, 80], ["#c8503a", "#5a3020", "#e8c070"], [0, 0], solid=False, tint=R, z=-1)
-    k["waterwheel"] = stand("arch", [128, 144], ["#7a5a3a", "#4a3428", "#a8d8e8"], [96, 24])
+    k["waterwheel"] = stand("wheel", [128, 144], ["#7a5a3a", "#4a3428", "#a8d8e8"], [96, 24])
     k["barge"] = stand("boat", [192, 64], ["#6a4a3a", "#3a2a20", "#d8c8a0"], [0, 0], solid=False)
     k["sampan"] = stand("boat", [96, 40], ["#7a5a3a", "#3a2a20", "#d8c8a0"], [0, 0], solid=False)
     k["lantern_float"] = stand("pile", [24, 20], ["#ffb070", "#c85a4a", "#fff0c0"], [0, 0], solid=False,
@@ -160,7 +160,7 @@ def build_kit():
     k["rock_small"] = stand("rock", [32, 24], ["#8a8494", "#5e586a", "#aaa4b4"], [24, 10], tint=ST, group="rock")
     k["rock_big"] = stand("rock", [96, 72], ["#7a7488", "#55505c", "#9a94a8"], [80, 28], tint=ST, group="rock")
     k["boulder_moss"] = stand("rock", [64, 48], ["#6a7468", "#4a5448", "#8a9a78"], [52, 20], group="rock")
-    k["stone_stack"] = stand("box", [80, 56], ["#d8ccd0", "#a89aa8", "#f0e8e8"], [72, 24], tint=ST, group="clutter",
+    k["stone_stack"] = stand("stack", [80, 56], ["#d8ccd0", "#a89aa8", "#f0e8e8"], [72, 24], tint=ST, group="clutter",
                              _note="cut stone blocks")
     # statues, posts, clutter
     k["statue_guardian"] = stand("tower", [48, 112], ["#8a9aa0", "#5a6a70", "#c8d8d8"], [32, 16], tint=ST)
@@ -170,10 +170,10 @@ def build_kit():
                              _note="one segment of a stepped climbing kiln")
     k["mine_mouth"] = stand("arch", [128, 112], ["#5a4a52", "#2a1a1a", "#ffb060"], [96, 16], interact="harvest",
                             light=light([0, -60], 0.8, 0.8, "#ffa040"))
-    k["mine_cart"] = stand("box", [48, 36], ["#6a5a50", "#3a2a24", "#c87a4a"], [40, 16], group="clutter")
+    k["mine_cart"] = stand("cart", [48, 36], ["#6a5a50", "#3a2a24", "#c87a4a"], [40, 16], group="clutter")
     k["well"] = stand("pile", [48, 40], ["#8a8494", "#5e586a", "#5a8ab8"], [36, 20], group="clutter")
     k["drying_rack"] = stand("wall", [112, 56], ["#a88a5a", "#6a5030", "#d8c890"], [104, 14], group="clutter")
-    k["hay_cart"] = stand("box", [80, 48], ["#c8a85a", "#7a5a38", "#e8d890"], [64, 20], group="clutter")
+    k["hay_cart"] = stand("cart", [80, 48], ["#c8a85a", "#7a5a38", "#e8d890"], [64, 20], group="clutter")
     k["barrel_stack"] = stand("pile", [48, 40], ["#8a5a3a", "#5a3a28", "#c8a070"], [40, 16], group="clutter")
     k["banner_pole"] = stand("post", [16, 128], ["#c8503a", "#3a2420", "#e8c070"], [0, 0], solid=False, tint=CL)
     k["sign_post"] = stand("post", [24, 48], ["#8a5a3a", "#3a2420", "#e8d8b0"], [8, 6], interact="sign")
@@ -294,6 +294,10 @@ TOWNS = [
     ("town_10", 10, "Tomoshibi", True, "lantern river town, roots through old stone", [21, 22], [64, 68], "floating lanterns, old and solemn, last dojo"),
 ]
 
+# keys of data/audio/music.json "themes" (the game calls Music.play_for_area(area_id, music_theme))
+MUSIC_THEMES = {"suiren": "water", "town_2": "canal", "kirimori": "tea_mist", "town_4": "mountain", "town_5": "kiln",
+                "town_6": "market", "hanyao": "kiln", "town_8": "mountain", "town_9": "tea_mist", "town_10": "capital"}
+
 ROADS = [
     # id, a, b, name, theme, level, map
     ("road_1_2", "suiren", "town_2", "Reedmarsh Causeway", "willow causeway over the low marsh", [4, 6], [18, 74]),
@@ -335,10 +339,10 @@ def build_hunto():
     areas = []
     for tid, order, name, tbd, theme, lv, mp, mood in TOWNS:
         areas.append({"id": tid, "kind": "town", "town": tid, "order": order, "name": name, "name_tbd": tbd,
-                      "theme": theme, "music_mood": mood, "level": lv, "map": mp})
+                      "theme": theme, "music_mood": mood, "music_theme": MUSIC_THEMES[tid], "level": lv, "map": mp})
     for rid, a, b, name, theme, lv, mp in ROADS:
-        areas.append({"id": rid, "kind": "road", "name": name, "name_tbd": True, "theme": theme, "joins": [a, b],
-                      "level": lv, "map": mp})
+        areas.append({"id": rid, "kind": "road", "name": name, "name_tbd": True, "theme": theme, "music_theme": "road",
+                      "joins": [a, b], "level": lv, "map": mp})
     links = []
     for a, b, req, txt in LINKS:
         ln = {"a": a, "b": b, "mode": "walk"}
@@ -349,9 +353,13 @@ def build_hunto():
     return {
         "_doc": "v0.6 Hunto region graph (PLAN 3.2 + section 8). Links join two exits both ways. requires.flags_any: any one flag opens "
                 "(test override flag env_open_all). requires.dojos: ids from data/regions.json. map is 0-100 on the travel map. "
-                "music_mood is a note for the music lane (Music.play_for_area(area_id)).",
+                "music_mood is a note for the music lane; music_theme is the key the game passes: Music.play_for_area(area_id, "
+                "music_theme) (data/audio/music.json themes). levels 'progression': wild and pack levels follow "
+                "Progression.area_level_of(town) (a road uses the lower town it joins) and each area's level numbers only say "
+                "weaker / even / stronger inside its band; 'data' uses the numbers as written.",
         "region": "hunto", "tile": 32,
         "start": {"area": "suiren", "entry": "docks"},
+        "levels": "progression",
         "camera": {"zoom": 0.75, "combat_zoom": 0.7, "vista_zoom": 0.5, "fly_zoom": 0.6,
                    "_note": "field zoom is data; the live action combat and lighting farms tune these. Sprites keep their size."},
         "areas": areas,

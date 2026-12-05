@@ -49,6 +49,7 @@ func _ready() -> void:
 	FX.overlay = fx_layer
 	Game.current_scene = Game.WORLD_SCENE
 	Game.v06_enter_area(area_id)  # v0.6 environment: Game.area and its exploration match this world
+	AreaRuntime.prepare(self)  # v0.6 environment: town_id meta and Game.town_index before anything spawns
 	if Game.dream_pending != "":  # v0.5: a dojo clear (or boss) queued a Pale Keep visit
 		Game.enter_dream.call_deferred()
 	var url_hero := Game.url_param("hero")
@@ -497,7 +498,9 @@ func _systems6_ready() -> void:
 	add_child(contract_prompt)
 	# this scene's town (data/regions.json id): Popples out with you remember the place, wild levels follow it.
 	# WORLD LANE: set the scene's "town_id" meta (or call Game.evo_visit(id) on arrival) for the other nine towns.
-	Game.evo_visit(String(get_meta(&"town_id", "suiren")))
+	var town := String(get_meta(&"town_id", "suiren"))
+	if town != "":  # v0.6 environment: a road is no town (AreaRuntime.prepare sets "" and the road's level index)
+		Game.evo_visit(town)
 
 
 ## The nearest calm wild Popple on screen, in or out of offer range (the prompt card says "go closer").

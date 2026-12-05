@@ -186,14 +186,14 @@
       "group": "house"
     },
     "stall_market": {
-      "standin": {"shape": "box", "size": [96, 80], "colors": ["#d86a4a", "#e8d8c0", "#5a3a30"]},
+      "standin": {"shape": "stall", "size": [96, 80], "colors": ["#d86a4a", "#e8d8c0", "#5a3a30"]},
       "foot": [88, 28],
       "solid": true,
       "tint": "cloth",
       "group": "clutter"
     },
     "stall_food": {
-      "standin": {"shape": "box", "size": [80, 72], "colors": ["#e8a04a", "#e8d8c0", "#5a3a30"]},
+      "standin": {"shape": "stall", "size": [80, 72], "colors": ["#e8a04a", "#e8d8c0", "#5a3a30"]},
       "foot": [72, 24],
       "solid": true,
       "tint": "cloth",
@@ -215,7 +215,7 @@
       "class": "colossal"
     },
     "waterwheel_colossal": {
-      "standin": {"shape": "arch", "size": [224, 288], "colors": ["#7a5a3a", "#4a3428", "#a8d8e8"]},
+      "standin": {"shape": "wheel", "size": [224, 288], "colors": ["#7a5a3a", "#4a3428", "#a8d8e8"]},
       "foot": [180, 40],
       "solid": true,
       "class": "colossal"
@@ -316,7 +316,7 @@
       "class": "colossal"
     },
     "city_gate_colossal": {
-      "standin": {"shape": "arch", "size": [288, 256], "colors": ["#c8503a", "#d8b070", "#3a2420"]},
+      "standin": {"shape": "citygate", "size": [288, 256], "colors": ["#c8503a", "#d8b070", "#3a2420"]},
       "foot": [0, 0],
       "solid": false,
       "tint": "roof",
@@ -331,14 +331,14 @@
       "class": "colossal"
     },
     "aqueduct_colossal": {
-      "standin": {"shape": "arch", "size": [384, 288], "colors": ["#a89a8a", "#6a5a50", "#88b8d8"]},
+      "standin": {"shape": "aqueduct", "size": [384, 288], "colors": ["#a89a8a", "#6a5a50", "#88b8d8"]},
       "foot": [0, 0],
       "solid": false,
       "_note": "overhead stone aqueduct span; walk under it",
       "class": "colossal"
     },
     "paifang_colossal": {
-      "standin": {"shape": "arch", "size": [288, 320], "colors": ["#c8503a", "#3a2a30", "#e8c070"]},
+      "standin": {"shape": "gate", "size": [288, 320], "colors": ["#c8503a", "#3a2a30", "#e8c070"]},
       "foot": [0, 0],
       "solid": false,
       "tint": "roof",
@@ -346,20 +346,20 @@
       "class": "colossal"
     },
     "paifang": {
-      "standin": {"shape": "arch", "size": [224, 176], "colors": ["#c8503a", "#3a2a30", "#e8c070"]},
+      "standin": {"shape": "gate", "size": [224, 176], "colors": ["#c8503a", "#3a2a30", "#e8c070"]},
       "foot": [0, 0],
       "solid": false,
       "tint": "roof"
     },
     "road_gate": {
-      "standin": {"shape": "arch", "size": [160, 144], "colors": ["#8a5a3a", "#3a2a20", "#e8c070"]},
+      "standin": {"shape": "gate", "size": [160, 144], "colors": ["#8a5a3a", "#3a2a20", "#e8c070"]},
       "foot": [0, 0],
       "solid": false,
       "tint": "roof",
       "_note": "exit marker; walk-through"
     },
     "shrine_gate": {
-      "standin": {"shape": "arch", "size": [128, 128], "colors": ["#c8503a", "#3a2420", "#e8c070"]},
+      "standin": {"shape": "gate", "size": [128, 128], "colors": ["#c8503a", "#3a2420", "#e8c070"]},
       "foot": [0, 0],
       "solid": false,
       "tint": "roof"
@@ -410,7 +410,7 @@
       "z": -1
     },
     "waterwheel": {
-      "standin": {"shape": "arch", "size": [128, 144], "colors": ["#7a5a3a", "#4a3428", "#a8d8e8"]},
+      "standin": {"shape": "wheel", "size": [128, 144], "colors": ["#7a5a3a", "#4a3428", "#a8d8e8"]},
       "foot": [96, 24],
       "solid": true
     },
@@ -574,7 +574,7 @@
       "group": "rock"
     },
     "stone_stack": {
-      "standin": {"shape": "box", "size": [80, 56], "colors": ["#d8ccd0", "#a89aa8", "#f0e8e8"]},
+      "standin": {"shape": "stack", "size": [80, 56], "colors": ["#d8ccd0", "#a89aa8", "#f0e8e8"]},
       "foot": [72, 24],
       "solid": true,
       "tint": "stone",
@@ -612,7 +612,7 @@
       "light": {"at": [0, -60], "energy": 0.8, "scale": 0.8, "color": "#ffa040"}
     },
     "mine_cart": {
-      "standin": {"shape": "box", "size": [48, 36], "colors": ["#6a5a50", "#3a2a24", "#c87a4a"]},
+      "standin": {"shape": "cart", "size": [48, 36], "colors": ["#6a5a50", "#3a2a24", "#c87a4a"]},
       "foot": [40, 16],
       "solid": true,
       "group": "clutter"
@@ -630,7 +630,7 @@
       "group": "clutter"
     },
     "hay_cart": {
-      "standin": {"shape": "box", "size": [80, 48], "colors": ["#c8a85a", "#7a5a38", "#e8d890"]},
+      "standin": {"shape": "cart", "size": [80, 48], "colors": ["#c8a85a", "#7a5a38", "#e8d890"]},
       "foot": [64, 20],
       "solid": true,
       "group": "clutter"

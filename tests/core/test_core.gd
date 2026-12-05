@@ -1041,12 +1041,20 @@ func _v06_env_tests(sdb: SpeciesDB) -> void:
 	check(not WorldDB.requires_met(req, PackedStringArray(), PackedStringArray()), "road out of Suiren starts closed")
 	check(WorldDB.requires_met(req, PackedStringArray(["act1_hollows_met"]), PackedStringArray()) and WorldDB.requires_met(req, PackedStringArray(["act1_scene2_open"]), PackedStringArray()), "flags_any: either story flag opens it")
 	check(WorldDB.requires_met(req, PackedStringArray([WorldDB.OPEN_ALL_FLAG]), PackedStringArray()), "env_open_all opens every exit")
-	check(not WorldDB.requires_met({"dojos": ["mist_temple"]}, PackedStringArray(), PackedStringArray()) and WorldDB.requires_met({"dojos": ["mist_temple"], "flags": ["a"]}, PackedStringArray(["a"]), PackedStringArray(["mist_temple"])), "requires: dojos and flags (all)")
+	var none := PackedStringArray()
+	check(not WorldDB.requires_met({"dojos": ["mist_temple"]}, none, none, ["mist_temple"]) and WorldDB.requires_met({"dojos": ["mist_temple"], "flags": ["a"]}, PackedStringArray(["a"]), PackedStringArray(["mist_temple"]), ["mist_temple"]), "requires: dojos and flags (all)")
+	# compiler: a dojo that is not built yet (regions.json status) counts as beaten, so towns behind it are open
+	check(WorldDB.requires_met({"dojos": ["mist_temple"]}, none, none, ["tide"]) and not WorldDB.requires_met({"dojos": ["tide", "mist_temple"]}, none, none, ["tide"]), "requires: an unbuilt dojo counts as met, a built one must be beaten")
+	check(not WorldDB.requires_met({"dojos": ["mist_temple"], "flags": ["a"]}, none, none, ["tide"]), "requires: an unbuilt dojo does not waive the flags")
+	check(WorldDB.built_dojos().has("tide") and not WorldDB.requires_met({"dojos": ["tide"]}, none, none) and WorldDB.requires_met({"dojos": ["tide"]}, none, PackedStringArray(["tide"])), "requires: regions.json says which dojos are built (tide)")
+	for dj in Regions.dojos("hunto"):
+		if String(dj.get("status", "")) != "built":
+			check(WorldDB.requires_met({"dojos": [String(dj["id"])]}, none, none), "requires: %s is not built yet, its gate stands open" % dj["id"])
 	check(is_equal_approx(db.camera_zoom("kirimori"), 0.75) and is_equal_approx(db.combat_zoom("kirimori"), 0.7), "camera zoom from hunto.json (wide view), combat zoom")
 	check(db.entry_cell("kirimori", "launch") == Vector2(84, 24) and db.entry_cell("suiren", "docks") == Vector2(7.5, 10) and db.entry_cell("suiren", "") == Vector2(-1, -1), "entries: launch deck, named point, Suiren falls back to PlayerSpawn")
 	check(db.reachable_from("suiren").size() == 3, "graph: every fixture area reachable on foot")
 	check(db.route_stops("fly", PackedStringArray(["suiren", "kirimori"]), PackedStringArray(), PackedStringArray()) == ["suiren", "kirimori"], "fly route: seen stops")
-	check(db.route_stops("swim", PackedStringArray(["suiren", "kirimori"]), PackedStringArray(), PackedStringArray()).is_empty(), "swim route waits for its dojo")
+	check(db.route_stops("swim", PackedStringArray(["suiren", "kirimori"]), PackedStringArray(), PackedStringArray(), ["mist_temple"]).is_empty() and db.route_stops("swim", PackedStringArray(["suiren", "kirimori"]), PackedStringArray(), PackedStringArray(), []).size() == 2, "swim route waits for its dojo once that dojo is built")
 	check(db.arenas("road_1_2").size() == 1 and (db.arenas("road_1_2")[0]["rect"] as Rect2).size == Vector2(1280, 448), "arenas in world units")
 	var harvest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/harvest.json"))
 	var species := func(s: String) -> bool: return sdb.has(StringName(s))
@@ -1098,3 +1106,41 @@ func _v06_env_tests(sdb: SpeciesDB) -> void:
 				pairs_ok = false
 				printerr("       travel %s:%s does not pair back" % [id, ex.get("id", "")])
 	check(pairs_ok, "travel: every linked exit leads to its paired area and back")
+	# compiler: with only the story flag that opens Suiren's road and no dojo beaten, all 10 towns can be walked to
+	var story_flags := PackedStringArray(["act1_hollows_met"])
+	var seen_walk := {"suiren": true}
+	var queue: Array = ["suiren"]
+	while not queue.is_empty():
+		var cur: String = queue.pop_front()
+		for ex in real.area(cur).get("exits", []):
+			var tt := real.travel_target(cur, String(ex.get("id", "")))
+			if tt.is_empty() or String(tt.get("mode", "walk")) != "walk" or seen_walk.has(tt["area"]):
+				continue
+			if WorldDB.requires_met(tt.get("requires", {}), story_flags, PackedStringArray()):
+				seen_walk[tt["area"]] = true
+				queue.append(tt["area"])
+	check(seen_walk.size() == real.area_ids().size(), "all 10 towns and 9 roads are walkable before any planned dojo ships (%d of %d)" % [seen_walk.size(), real.area_ids().size()])
+	check(not WorldDB.requires_met(real.travel_target("suiren", "north_gate").get("requires", {}), PackedStringArray(), PackedStringArray()), "the road out of Suiren still waits for the story flag")
+	# compiler: levels follow the systems lane's Progression (a road uses the lower town it joins)
+	check(real.levels_follow_progression(), "hunto.json: levels follow Progression")
+	var lv_ok := true
+	for i in towns.size():
+		var tid := String(towns[i])
+		lv_ok = lv_ok and real.base_level(tid) == Progression.area_level_of(tid) and real.level_town_index(tid) == i + 1
+		for wd in real.area(tid).get("wilds", []):
+			lv_ok = lv_ok and absi(real.spawn_level(tid, wd) - Progression.area_level_of(tid)) <= 1
+		for pk in real.area(tid).get("packs", []):
+			lv_ok = lv_ok and absi(real.spawn_level(tid, pk) - Progression.area_level_of(tid)) <= 1
+	check(lv_ok, "every town's wild and pack levels sit within one of Progression.area_level_of(town)")
+	check(real.base_level("road_1_2") == Progression.area_level_of("suiren") and real.base_level("road_6_7") == Progression.area_level_of("town_6") and real.level_town_index("road_9_10") == 9, "a road's level is the lower town it joins")
+	check(real.spawn_level("suiren", {}, 0.0) == Progression.wild_level(1, 0.0) and real.spawn_level("town_5", {}, 0.99) == Progression.wild_level(5, 0.99), "a spawn with no level rolls Progression.wild_level")
+	var fixture_db := WorldDB.load_dir(WorldDB.FIXTURE_ROOT)
+	check(not fixture_db.levels_follow_progression() and fixture_db.spawn_level("road_1_2", {"level": 9}) == 9, "without the levels key the data's numbers are used as written")
+	# compiler: every area hands the Music autoload a theme that resolves to a track; evolved forms are valid wilds
+	var mm := MusicMap.load_map()
+	var theme_ok := true
+	for id in real.area_ids():
+		var th := real.music_theme(id)
+		theme_ok = theme_ok and th != "" and mm.theme_track(th) != "" and mm.has_track(mm.area_track(id, th))
+	check(theme_ok, "every area has a music theme that resolves to a track")
+	check(mm.area_track("town_6") != mm.area_track("town_2") and mm.area_track("road_3_4", "road") == mm.theme_track("road"), "music: town themes match the world spec, roads share the road theme")

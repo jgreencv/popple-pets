@@ -109,3 +109,37 @@ arrival spots, doors, nodes, decks, docks, signs, wilds and points (2 cells), pr
 - `scripts/ui/menus.gd` (Journey row) and `scripts/ui/contract_panel.gd` (contract check): the area name, not "Suiren".
 - `tests/core/test_core.gd`, `tests/save/test_save.gd`, `tests/shots/shots.gd`: one call line plus one function each
   (shots: the `env` / `env_touch` scenario and its helpers).
+
+## Compiler pass (Dec 5): integration with `test`, fixes, look
+
+- **Merged** env-design and env-dev onto `test` c406297 (both sides kept in `game_state.gd`, `world.gd` and the three test files).
+- **One rasteriser.** `AreaLayout` lines and ellipses now paint by cell centre exactly as `tools/world/worldlib.py`
+  does (the engine used to stamp squares along a line, so diagonal rivers were about 40% wider than the validator and
+  the previews showed, which cut Nagawa's three piers off from the shore). All 18 built areas are now cell-for-cell
+  identical between the tool and the game. Point convention is unchanged: a whole number is a cell centre in the game.
+- **Data fixes by hand** (mirrored in the generator sources; the generator is not deterministic for roads, do not
+  re-run it blindly): Suiren reeds node moved off the pond; kit shapes for gates, stalls, carts, wheels, the aqueduct.
+- **Dojo gates.** `WorldDB.requires_met` counts a dojo whose `data/regions.json` status is not `built` as beaten, so
+  Kirimori east, Hanyao north and the Lantern River swim route are open until the dojo farm ships those dojos; the
+  day a dojo becomes `built` its gate closes until it is beaten. `env_open_all` still opens everything.
+- **Hooks from `test`:** `AreaRuntime.prepare(world)` (top of `world._ready`) sets the scene meta `town_id` (a town's
+  id, "" on a road) and `Game.town_index` (a road uses the lower town it joins) before anything spawns; the systems
+  lane's `Game.evo_visit(town_id)` then runs for towns only. `Music.play_for_area(id, theme)` gets the area's
+  `music_theme` from `hunto.json` (keys of `data/audio/music.json` themes; roads `road`). Town themes in
+  `music.json`: Kanaoka `kiln`, Nagawa `market`, the rest as they were.
+- **Levels.** `hunto.json "levels": "progression"`: wild and pack levels come from `Progression.area_level` of the
+  area's town; the numbers written in the area files only say weaker / even / stronger inside the area's band (so a
+  strong pack stays strong), and a spawn with no level rolls `Progression.wild_level`. Suiren is Lv 1-2, Tomoshibi
+  20-22. Set `"levels": "data"` to use the written numbers again.
+- **Look.** `scripts/world/ground_detail.gd`: painted detail over the flat ground tiles per 16 x 16 cell chunk
+  (broad light and shade patches, ragged edges where grounds meet, tufts, flowers in the town's accent, pebbles,
+  ruts, cracks, moss), culled with the prop chunks. New stand-in painters: `gate` (torii or four-pillar paifang with
+  tiled roofs), `citygate`, `wheel`, `aqueduct`, `stall`, `cart`, `stack` (these were a rock mound or a flat box).
+- **Small fixes.** Exit tags and arrows update when a story flag opens a gate while you stand there; the area and
+  vista card no longer covers the HUD goal line in landscape; web / desktop / mobile export presets list
+  `data/world/*.json` and `data/world/areas/*.json` explicitly.
+- **Shots.** New scenario `env_tour` (spawn, colossal landmark, arena and vista of every area; `ENV_AREAS=a,b`
+  limits it, `ENV_ZOOM=0.5` overrides the field zoom to compare camera widths).
+- **Not done / known:** Suiren's five overlay `wilds` are not spawned (the hand-built scene keeps its own markers);
+  no web export was run (no export templates on this machine); `rootbound_gate`, `banyan_root_arch`, boats and the
+  colossal trees' trunks are still plain stand-ins; houses have warm windows but cast no light.

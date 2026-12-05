@@ -117,6 +117,12 @@ static func paint(sd: Dictionary, pal: Dictionary = {}) -> Image:
 		"boat": _boat(cv, w, h, cols)
 		"deck": _deck(cv, w, h, cols)
 		"gate": _gate(cv, w, h, cols, slots)
+		"stall": _stall(cv, w, h, cols)
+		"citygate": _citygate(cv, w, h, cols)
+		"wheel": _wheel(cv, w, h, cols)
+		"aqueduct": _aqueduct(cv, w, h, cols)
+		"cart": _cart(cv, w, h, cols)
+		"stack": _stack(cv, w, h, cols)
 		_: _box(cv, w, h, cols)
 	_outline(img)
 	_shadow_under(img, w, h)
@@ -429,6 +435,108 @@ static func _arch(cv: Canvas, w: int, h: int, cols: Array) -> void:
 	cv.rect(int(w / 2.0) - 1, int(h * 0.62), 2, 2, WINDOW)  # a lamp deep inside
 
 
+## A market stall: a striped awning with a scalloped hem on two posts, a counter with goods, a dark back.
+static func _stall(cv: Canvas, w: int, h: int, cols: Array) -> void:
+	var cloth := _col(cols, 0, "#d86a4a")
+	var pale := _col(cols, 1, "#e8d8c0")
+	var wood := _col(cols, 2, "#5a3a30")
+	var ah := maxi(6, int(h * 0.36))  # awning
+	var ch := maxi(6, int(h * 0.3))  # counter
+	cv.rect(2, ah - 1, w - 4, h - ah - ch + 1, _shade(wood, 0.45))  # the shade inside
+	for x in [2, w - 4]:
+		cv.rect(x, ah - 2, 2, h - ah + 2, wood)
+		cv.vline(x + 1, ah - 2, h - 1, _shade(wood, 0.3))
+	# shelves and hanging goods in the dark
+	cv.hline(5, w - 6, ah + 3, _lit(wood, 0.1))
+	for i in range(6, w - 7, 5):
+		cv.rect(i, ah + 4, 2, 3, pale if (i / 5) % 2 == 0 else _lit(cloth, 0.2))
+	# counter
+	cv.rect(1, h - ch, w - 2, ch, _lit(wood, 0.25))
+	cv.rect(1, h - ch, w - 2, 2, _lit(wood, 0.5))
+	cv.rect(1, h - 2, w - 2, 2, _shade(wood, 0.2))
+	for i in range(4, w - 4, 6):
+		cv.vline(i, h - ch + 2, h - 3, _shade(wood, 0.05))
+	# goods on the counter
+	var gx := 4
+	var k := 0
+	while gx < w - 7:
+		var gc: Color = [pale, _lit(cloth, 0.3), Color("9ac86a"), Color("f0c85a")][k % 4]
+		cv.rect(gx, h - ch - 3, 4, 3, gc)
+		cv.hline(gx, gx + 3, h - ch - 3, _lit(gc, 0.3))
+		cv.px(gx + 3, h - ch - 1, _shade(gc, 0.3))
+		gx += 6
+		k += 1
+	# awning: slanted stripes, a lit top edge, a scalloped hem
+	for x in w:
+		var stripe := (x / 4) % 2 == 0
+		var c := cloth if stripe else pale
+		cv.vline(x, 1, ah - 2, c)
+		cv.px(x, 0, _lit(c, 0.25))
+		cv.px(x, ah - 2, _shade(c, 0.18))
+		if (x % 4) != 3:
+			cv.px(x, ah - 1, _shade(c, 0.1))
+			if (x % 4) == 1:
+				cv.px(x, ah, _shade(c, 0.1))
+	cv.rect(0, ah / 2, w, 1, Color(0, 0, 0, 0.12))
+
+
+## A cart: a loaded box on two spoked wheels with a handle.
+static func _cart(cv: Canvas, w: int, h: int, cols: Array) -> void:
+	var body := _col(cols, 0, "#6a5a50")
+	var dark := _col(cols, 1, "#3a2a24")
+	var load := _col(cols, 2, "#c87a4a")
+	var r := maxi(3, int(h * 0.26))
+	var by := h - r - maxi(5, int(h * 0.42))  # body top
+	var bh := h - r - by
+	# the load heaped above the rim
+	cv.ellipse(w * 0.5, by + 1.0, w * 0.36, maxf(2.0, h * 0.2), load)
+	cv.ellipse(w * 0.4, by - 0.5, w * 0.18, maxf(1.5, h * 0.1), _lit(load, 0.25))
+	for i in range(int(w * 0.2), int(w * 0.8), 3):
+		cv.over(i, i, by - 1 + (i % 2), _shade(load, 0.25))
+	cv.rect(2, by, w - 5, bh, body)
+	cv.rect(2, by, w - 5, 1, _lit(body, 0.3))
+	cv.rect(2, by + bh - 1, w - 5, 1, _shade(body, 0.3))
+	for i in range(4, w - 4, 4):
+		cv.vline(i, by + 1, by + bh - 2, _shade(body, 0.15))
+	cv.rect(2, by + bh / 2, w - 5, 1, dark)
+	cv.hline(w - 4, w - 1, by + 2, dark)  # handle
+	for cx in [int(w * 0.26), int(w * 0.72)]:
+		cv.ellipse(cx, h - r, r, r, dark)
+		cv.ellipse(cx, h - r, r - 1.2, r - 1.2, _lit(dark, 0.35))
+		cv.ellipse(cx, h - r, 1.0, 1.0, dark)
+		cv.hline(cx - r + 1, cx + r - 2, h - r, dark)
+		cv.vline(cx, h - 2 * r + 1, h - 2, dark)
+
+
+## Cut blocks stacked in courses, each with a lit top and a shaded side; the top course is short.
+static func _stack(cv: Canvas, w: int, h: int, cols: Array) -> void:
+	var c := _col(cols, 0, "#d8ccd0")
+	var sh := _col(cols, 1, "#a89aa8")
+	var hi := _col(cols, 2, "#f0e8e8")
+	var bh := maxi(5, h / 3)
+	var rows := maxi(1, h / bh)
+	for row in rows:
+		var y := h - (row + 1) * bh
+		var inset := row * maxi(2, w / 9)
+		var x := inset + (2 if row % 2 == 1 else 0)
+		var x_end := w - inset
+		var k := row
+		while x < x_end - 3:
+			var bw := mini(x_end - x, 8 + ((k * 5) % 5))
+			if x_end - (x + bw) < 4:
+				bw = x_end - x
+			cv.rect(x, y, bw, bh, c)
+			cv.rect(x, y, bw, 2, hi)
+			cv.rect(x + bw - 2, y + 2, 2, bh - 2, sh)
+			cv.rect(x, y + bh - 1, bw, 1, _shade(sh, 0.2))
+			cv.vline(x, y, y + bh - 1, _shade(sh, 0.1))
+			if (k % 3) == 0 and bw > 6:
+				cv.px(x + 3, y + bh / 2, sh)
+				cv.px(x + 4, y + bh / 2 + 1, sh)
+			x += bw
+			k += 1
+
+
 static func _wall(cv: Canvas, w: int, h: int, cols: Array) -> void:
 	var c := _col(cols, 0, "#8a8698")
 	cv.rect(0, 2, w, h - 2, c)
@@ -495,16 +603,204 @@ static func _deck(cv: Canvas, w: int, h: int, cols: Array) -> void:
 	cv.hline(0, w - 1, top_h - 1, _shade(wood, 0.35))
 
 
+## One tiled roof with an overhang and upturned tips: ridge highlight, tile rows, a shadow line under the eave.
+static func _eave(cv: Canvas, x0: int, x1: int, y: int, th: int, tile: Color) -> void:
+	for i in th:
+		var grow := int(round(float(i) * 2.0 / maxf(1.0, th - 1.0) * 2.0))  # the roof widens downwards
+		cv.hline(x0 - grow, x1 + grow, y + i, tile if i % 2 == 0 else _shade(tile, 0.14))
+	cv.hline(x0, x1, y, _lit(tile, 0.28))
+	var lo := y + th - 1
+	cv.hline(x0 - 4, x1 + 4, lo, _shade(tile, 0.3))
+	for sx in [x0 - 5, x1 + 5]:  # upturned tips
+		cv.px(sx, lo - 1, tile)
+		cv.px(sx + (-1 if sx < x0 else 1), lo - 2, tile)
+	cv.hline(x0, x1, lo + 1, Color(0, 0, 0, 0.35))
+
+
+## A gate you walk under: a torii for small sizes, a paifang (four pillars, stepped tiled roofs, a gold plaque, painted
+## beams) for wide ones. cols: [pillar and beam paint, roof tile, gold].
 static func _gate(cv: Canvas, w: int, h: int, cols: Array, slots: Dictionary) -> void:
 	var red := _col(cols, 0, String(slots.get("roof", "#c84a3a")))
 	var dark := _col(cols, 1, "#2a1a1a")
-	var pw := maxi(2, w / 9)
-	cv.rect(int(w * 0.18), 4, pw, h - 4, red)
-	cv.rect(int(w * 0.82) - pw, 4, pw, h - 4, red)
-	cv.rect(int(w * 0.18) + pw - 1, 4, 1, h - 4, _shade(red))
-	cv.rect(int(w * 0.82) - 1, 4, 1, h - 4, _shade(red))
-	cv.poly(PackedVector2Array([Vector2(0, 2), Vector2(w, 2), Vector2(w - 2, 5), Vector2(2, 5)]), dark)
-	cv.rect(1, 0, w - 2, 2, _lit(dark, 0.2))
-	cv.rect(int(w * 0.12), 8, int(w * 0.76), 2, red)
-	cv.rect(int(w * 0.18), h - 2, pw, 2, dark)
-	cv.rect(int(w * 0.82) - pw, h - 2, pw, 2, dark)
+	var gold := _col(cols, 2, "#e8c070")
+	var four := w >= 60
+	var pw := maxi(2, w / (16 if four else 9))
+	var xs: Array = [int(w * 0.1), int(w * 0.9) - pw]
+	if four:
+		xs = [int(w * 0.07), int(w * 0.31), int(w * 0.69) - pw, int(w * 0.93) - pw]
+	var th := clampi(h / 12, 3, 9)  # roof thickness
+	var top_mid := 1
+	var top_side := (th + maxi(4, h / 9)) if four else 1
+	# pillars: lit left edge, shaded right edge, stone feet
+	for i in xs.size():
+		var x: int = xs[i]
+		var y0 := (top_mid if (not four or i == 1 or i == 2) else top_side) + th
+		cv.rect(x, y0, pw, h - y0, red)
+		cv.vline(x, y0, h - 1, _lit(red, 0.2))
+		cv.rect(x + pw - maxi(1, pw / 3), y0, maxi(1, pw / 3), h - y0, _shade(red, 0.25))
+		cv.rect(x - 1, h - maxi(3, h / 14), pw + 2, maxi(3, h / 14), _shade(Color("9a94a4"), 0.1))
+		cv.hline(x - 1, x + pw, h - maxi(3, h / 14), Color("c8c2d0"))
+	# beams between the pillars, a painted band and the plaque
+	var bh := maxi(2, h / 16)
+	var by := top_side + th + maxi(2, h / 20)
+	cv.rect(xs[0], by, xs[-1] + pw - xs[0], bh, red)
+	cv.hline(xs[0], xs[-1] + pw - 1, by, _lit(red, 0.25))
+	cv.hline(xs[0], xs[-1] + pw - 1, by + bh - 1, _shade(red, 0.3))
+	for x in range(xs[0] + 2, xs[-1] + pw - 2, 4):
+		cv.px(x, by + bh / 2, gold)
+	if four:
+		var by2 := by + bh + maxi(3, h / 10)
+		cv.rect(xs[1], by2, xs[2] + pw - xs[1], bh, red)
+		cv.hline(xs[1], xs[2] + pw - 1, by2, gold)
+		var pl_w := maxi(8, (xs[2] - xs[1]) / 3)
+		var pl_h := maxi(5, by2 - by - bh - 1)
+		var plx := w / 2 - pl_w / 2
+		cv.rect(plx, by + bh, pl_w, pl_h + 1, _shade(dark, 0.1))
+		cv.rect(plx + 1, by + bh + 1, pl_w - 2, pl_h - 1, Color("26304e"))
+		for x in range(plx + 3, plx + pl_w - 3, 3):
+			cv.px(x, by + bh + pl_h / 2, gold)
+			cv.px(x, by + bh + pl_h / 2 + 1, gold)
+		# side roofs, then the taller middle roof
+		_eave(cv, xs[0] - 1, xs[1] + pw, top_side, th, dark)
+		_eave(cv, xs[2] - 1, xs[3] + pw, top_side, th, dark)
+		cv.rect(xs[1], top_mid + th, xs[2] + pw - xs[1], top_side - top_mid, _shade(red, 0.12))
+		for x in range(xs[1] + 3, xs[2] + pw - 2, 5):
+			cv.vline(x, top_mid + th + 1, top_side + th - 2, gold if (x / 5) % 2 == 0 else _shade(red, 0.3))
+	_eave(cv, xs[1 if four else 0] - 3, xs[2 if four else 1] + pw + 2, top_mid, th, dark)
+	cv.hline(xs[1 if four else 0] + 2, xs[2 if four else 1] + pw - 3, 0, gold)
+
+
+## A city gate: a stone wall with an arched way through, and a red pillared gatehouse under a tiled roof on top.
+## cols: [gatehouse paint, wall stone, roof and shadow].
+static func _citygate(cv: Canvas, w: int, h: int, cols: Array) -> void:
+	var red := _col(cols, 0, "#c8503a")
+	var stone := _col(cols, 1, "#d8b070")
+	var dark := _col(cols, 2, "#3a2420")
+	var wall_y := int(h * 0.46)
+	# the wall: courses of stone, crenels on top, a lit top edge
+	cv.rect(0, wall_y, w, h - wall_y, stone)
+	for y in range(wall_y + 4, h, 5):
+		cv.hline(0, w - 1, y, _shade(stone, 0.2))
+		for x in range((3 if (y / 5) % 2 == 0 else 8), w, 10):
+			cv.vline(x, y - 4, y - 1, _shade(stone, 0.14))
+	for x in range(0, w, 8):
+		cv.rect(x, wall_y - 3, 5, 3, stone)
+		cv.hline(x, x + 4, wall_y - 3, _lit(stone, 0.25))
+	cv.hline(0, w - 1, wall_y, _lit(stone, 0.2))
+	cv.rect(w - 4, wall_y, 4, h - wall_y, _shade(stone, 0.16))
+	# the way through
+	var ow := int(w * 0.3)
+	var ox := w / 2 - ow / 2
+	var oy := wall_y + int((h - wall_y) * 0.42)
+	cv.ellipse(w / 2.0, oy, ow / 2.0 + 2.0, (oy - wall_y) * 0.8 + 2.0, _shade(stone, 0.3))
+	cv.rect(ox - 2, oy, ow + 4, h - oy, _shade(stone, 0.3))
+	cv.ellipse(w / 2.0, oy, ow / 2.0, (oy - wall_y) * 0.8, dark)
+	cv.rect(ox, oy, ow, h - oy, dark)
+	cv.rect(ox, oy, 3, h - oy, _lit(dark, 0.12))
+	cv.rect(w / 2 - 1, oy - 2, 2, 3, WINDOW)
+	# the gatehouse: pillars, lit paper windows, two roofs
+	var gx0 := int(w * 0.16)
+	var gx1 := int(w * 0.84)
+	var th := clampi(h / 11, 4, 10)
+	var g_top := th + int(h * 0.1)
+	cv.rect(gx0, g_top, gx1 - gx0, wall_y - 3 - g_top, _shade(red, 0.1))
+	for x in range(gx0 + 4, gx1 - 6, 9):
+		cv.rect(x, g_top + 3, 6, wall_y - 8 - g_top, WINDOW if (x / 9) % 2 == 0 else _shade(WINDOW, 0.45))
+	for x in range(gx0, gx1, 9):
+		cv.rect(x, g_top, 2, wall_y - 3 - g_top, red)
+		cv.vline(x, g_top, wall_y - 4, _lit(red, 0.25))
+	cv.hline(gx0, gx1 - 1, wall_y - 4, _shade(red, 0.3))
+	_eave(cv, gx0 - 3, gx1 + 2, g_top - th + 2, th, dark)
+	var tx0 := int(w * 0.32)
+	var tx1 := int(w * 0.68)
+	cv.rect(tx0 + 2, th, tx1 - tx0 - 4, g_top - th - th + 3, _shade(red, 0.18))
+	_eave(cv, tx0, tx1, 1, th, dark)
+
+
+## A waterwheel on its frame: rim, inner ring, eight spokes, paddles, a chute above and white water below.
+## cols: [wood, dark wood, water].
+static func _wheel(cv: Canvas, w: int, h: int, cols: Array) -> void:
+	var wood := _col(cols, 0, "#7a5a3a")
+	var dark := _col(cols, 1, "#4a3428")
+	var water := _col(cols, 2, "#a8d8e8")
+	var r := minf(w * 0.46, h * 0.44)
+	var c := Vector2(w * 0.5, h - r - 3.0)
+	# the chute and the falling water
+	var chute_y := int(c.y - r) - 4
+	cv.rect(0, chute_y, int(c.x) + 2, 3, wood)
+	cv.hline(0, int(c.x) + 1, chute_y, water)
+	cv.rect(0, chute_y + 3, 2, h - chute_y - 3, dark)
+	for y in range(chute_y + 1, int(c.y), 1):
+		if y % 3 != 0:
+			cv.px(int(c.x) + 2, y, water)
+			cv.px(int(c.x) + 3 + (y % 2), y + 1, Color(water, 0.7))
+	# the wheel
+	var rim := maxf(2.0, r * 0.1)
+	for y in range(int(c.y - r) - 1, int(c.y + r) + 2):
+		for x in range(int(c.x - r) - 1, int(c.x + r) + 2):
+			var v := Vector2(x + 0.5, y + 0.5) - c
+			var d := v.length()
+			if d > r:
+				continue
+			var ang := fposmod(v.angle(), PI / 4.0)
+			var off := minf(ang, PI / 4.0 - ang)
+			if d >= r - rim:
+				cv.px(x, y, wood if d < r - 1.0 else _shade(wood, 0.25))
+			elif absf(d - r * 0.55) < 0.9:
+				cv.px(x, y, _shade(wood, 0.1))
+			elif d * sin(off) < 0.75:
+				cv.px(x, y, _lit(wood, 0.12) if v.y < 0 else _shade(wood, 0.12))
+			elif d < r * 0.14:
+				cv.px(x, y, dark)
+	for k in 8:  # paddles
+		var dir := Vector2.RIGHT.rotated(k * PI / 4.0 + PI / 8.0)
+		var pp := c + dir * (r - rim * 0.5)
+		cv.rect(int(pp.x) - 1, int(pp.y) - 1, 3, 3, dark)
+		cv.px(int(pp.x), int(pp.y) - 1, _lit(wood, 0.3))
+	# the frame in front, and the splash
+	cv.poly(PackedVector2Array([c + Vector2(-1.5, 0), c + Vector2(1.5, 0), Vector2(c.x + r * 0.5 + 1.5, h), Vector2(c.x + r * 0.5 - 1.5, h)]), dark)
+	cv.poly(PackedVector2Array([c + Vector2(-1.5, 0), c + Vector2(1.5, 0), Vector2(c.x - r * 0.5 + 1.5, h), Vector2(c.x - r * 0.5 - 1.5, h)]), dark)
+	cv.ellipse(c.x, c.y, 2.0, 2.0, _lit(wood, 0.35))
+	for x in range(int(c.x - r * 0.8), int(c.x + r * 0.8), 2):
+		cv.px(x, h - 1 - (x % 3), water)
+		cv.px(x + 1, h - 1, Color(1, 1, 1, 0.8))
+
+
+## A run of tall stone arches carrying a water channel. cols: [stone, shade, water].
+static func _aqueduct(cv: Canvas, w: int, h: int, cols: Array) -> void:
+	var stone := _col(cols, 0, "#a89a8a")
+	var sh := _col(cols, 1, "#6a5a50")
+	var water := _col(cols, 2, "#88b8d8")
+	var deck := maxi(6, int(h * 0.14))
+	var n := maxi(2, int(round(w / 40.0)))
+	var bay := float(w) / n
+	var pier := maxf(4.0, bay * 0.24)
+	var spring := deck + (bay - pier) * 0.5 + 3.0
+	for y in h:
+		for x in w:
+			if y < deck:
+				cv.px(x, y, stone)
+				continue
+			var fx := fmod(float(x) + 0.5, bay)
+			var inner := fx > pier * 0.5 and fx < bay - pier * 0.5
+			if inner:
+				if y >= spring:
+					continue
+				var ex := (fx - bay * 0.5) / ((bay - pier) * 0.5)
+				var ey := (float(y) + 0.5 - spring) / (spring - deck - 2.0)
+				if ex * ex + ey * ey <= 1.0:
+					continue
+			var side := fx > bay - pier * 0.5 - 1.5 and fx <= bay - pier * 0.5 + 0.5
+			cv.px(x, y, _shade(stone, 0.2) if side else stone)
+	for y in range(deck + 4, h, 5):
+		cv.over(0, w - 1, y, _shade(stone, 0.16))
+	cv.over(0, w - 1, deck - 1, sh)
+	cv.hline(0, w - 1, 0, _lit(stone, 0.25))
+	cv.rect(0, 1, w, 2, water)
+	for x in range(1, w, 5):
+		cv.px(x, 1, Color(1, 1, 1, 0.7))
+	for x in range(0, w, 8):
+		cv.px(x, 3, sh)
+	for y in range(deck, h, 9):  # moss and stains on the piers
+		for k in n + 1:
+			cv.over(int(k * bay) - 1, int(k * bay) + 1, y + (k % 3), Color(0.3, 0.45, 0.32, 0.6))
