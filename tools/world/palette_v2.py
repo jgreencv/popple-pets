@@ -3,7 +3,9 @@
 Why: pass 1 gave every town the same mid green grass and a grey stone, so with the dusk ambient on top every town read
 as one dark colour. Here each town gets pastel, lighter ground that leans to its own hue:
   grass  green pulled 10-45 degrees toward the town hue (straw-gold grass in Ashibe, mint in Kirimori, olive in Hanyao)
-  stone  the town hue at low saturation (ochre pavers in Hanyao, slate in Kanaoka, chalk mauve in Ishikiri)
+  stone  the town hue at low saturation in warm towns (ochre pavers in Hanyao, chalk mauve in Ishikiri); cool towns
+         (Kirimori, Kanaoka, Nagawa, Tomoshibi) get warm stone, so their hue lives in roofs, water and leaves and
+         the dusk light does not turn the whole screen one blue
   dirt / field / rock / cliff  warm earth, bright crop green, town-tinted rock
 Each terrain is [base, shade, light]: shade steps darker and cooler (toward blue), light steps lighter and warmer (toward
 gold), so the ground carries warm/cool accents instead of one tint. Roads blend the two towns they join. Roof slots are
@@ -24,14 +26,14 @@ ORDER = ["suiren", "town_2", "kirimori", "town_4", "town_5", "town_6", "hanyao",
 TOWN = {
     "suiren":   (140, 0.38, 268, 0.10, 0.00),
     "town_2":   (78, 0.46, 44, 0.20, 0.03),    # Ashibe: straw gold
-    "kirimori": (150, 0.36, 175, 0.12, 0.04),  # Kirimori: frost mint
+    "kirimori": (150, 0.36, 38, 0.1, 0.04),    # Kirimori: frost mint (warm pale stone against the mint)
     "town_4":   (88, 0.44, 22, 0.22, 0.02),    # Sugimine: sunset orange
-    "town_5":   (152, 0.34, 232, 0.16, 0.00),  # Kanaoka: slate indigo
-    "town_6":   (138, 0.40, 205, 0.14, 0.03),  # Nagawa: river blue
+    "town_5":   (140, 0.34, 32, 0.14, 0.00),   # Kanaoka: slate indigo roofs over warm sandstone
+    "town_6":   (138, 0.40, 40, 0.13, 0.03),   # Nagawa: river blue water and roofs, warm quay stone
     "hanyao":   (82, 0.42, 26, 0.30, 0.02),    # Hanyao: ochre walls, vermilion
     "town_8":   (112, 0.32, 325, 0.10, 0.06),  # Ishikiri: chalk mauve
     "town_9":   (96, 0.34, 90, 0.12, 0.03),    # Sagihara: sage
-    "town_10":  (140, 0.44, 150, 0.16, 0.02),  # Tomoshibi: jade
+    "town_10":  (140, 0.44, 30, 0.12, 0.02),   # Tomoshibi: jade roofs and leaves, warm lantern-lit stone
 }
 
 

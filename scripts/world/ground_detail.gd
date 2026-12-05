@@ -174,15 +174,24 @@ func _plaza(cx: int, cy: int) -> void:
 	var kerb := TerrainTiles.warm(light, 0.6)
 	var bx := posmod(cx + salt, 7) == 0
 	var by := posmod(cy + salt / 3, 5) == 0
+	# paving panels between the kerb bands alternate warm and cool, so a big square reads as laid in sections
+	var pnx := floori(float(cx + salt) / 7.0)
+	var pny := floori(float(cy + salt / 3) / 5.0)
+	if posmod(pnx + pny, 2) == 0:
+		_px(x0, y0, TILE, TILE, Color(TerrainTiles.warm(light, 1.0), 0.3))
+	else:
+		_px(x0, y0, TILE, TILE, Color(TerrainTiles.cool(shade, 1.0), 0.26))
 	if bx:  # a north-south band of long kerb stones
-		_px(x0 + 12, y0, 8, TILE, Color(kerb, 0.8))
-		_px(x0 + 12, y0, PX, TILE, Color(shade.darkened(0.2), 0.7))
-		_px(x0 + 18, y0, PX, TILE, Color(shade.darkened(0.2), 0.7))
+		_px(x0 + 10, y0, 12, TILE, Color(kerb, 0.9))
+		_px(x0 + 10, y0, PX, TILE, Color(shade.darkened(0.3), 0.85))
+		_px(x0 + 20, y0, PX, TILE, Color(shade.darkened(0.3), 0.85))
+		_px(x0 + 12, y0, PX, TILE, Color(light.lightened(0.2), 0.6))
 		_px(x0 + 12, y0 + 14, 8, PX, Color(shade.darkened(0.2), 0.6))
 	if by:
-		_px(x0, y0 + 12, TILE, 8, Color(kerb, 0.8))
-		_px(x0, y0 + 12, TILE, PX, Color(shade.darkened(0.2), 0.7))
-		_px(x0, y0 + 18, TILE, PX, Color(shade.darkened(0.2), 0.7))
+		_px(x0, y0 + 10, TILE, 12, Color(kerb, 0.9))
+		_px(x0, y0 + 10, TILE, PX, Color(shade.darkened(0.3), 0.85))
+		_px(x0, y0 + 20, TILE, PX, Color(shade.darkened(0.3), 0.85))
+		_px(x0, y0 + 12, TILE, PX, Color(light.lightened(0.2), 0.6))
 		_px(x0 + 14, y0 + 12, PX, 8, Color(shade.darkened(0.2), 0.6))
 	if bx and by:  # a small square stone at the crossing
 		_px(x0 + 10, y0 + 10, 12, 12, Color(accent.darkened(0.2), 0.5))
