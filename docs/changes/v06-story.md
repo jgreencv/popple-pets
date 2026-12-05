@@ -175,3 +175,37 @@ Reviewed `9f06f66..HEAD` (DEV 5c61bfe, 5d7115f, 1848c63 + the DESIGN data). Fixe
 - Windows and the room use the `pool` texture (the `window` texture's pane pattern read as spotlight cones on the
   side-view walls).
 - Shots: `/mnt/project-files/popple-pets/farm/story/v06/shots/lit-*.png`.
+
+## Story walk (Dec 5, on test 3a5b81c: 10 towns, 9 roads, 4 built dojos)
+**Goal line per town.** The Suiren chain ("GOAL 2/5 Talk to the Lantern Keeper") showed in every town. Now
+`StoryDirector.goal_text()` = `StoryAct1.area_goal_line(area_id, flags, contracts, dojos, dream_seen)` (pure):
+Suiren shows the chain until the Hollows; every other area (and Suiren after) shows `StoryAct1.town_goal`, in order:
+a pending Ren beat's `goal` (act1.json ren `lantern_hall`: "Visit the Lantern Hall") > the town's optional act1.json
+`goal` string (`{town}` filled; overrides the lines below) > an unbeaten built dojo from regions.json ("Find the
+dojo in <town>" until its pre lines played, then "Beat the <dojo name>") > after the ticket "Rest: the Pale Keep is
+calling" (until `act_close` is seen) > "Head on to <next town>" (regions.json order; a road `road_a_b` points at
+town b). Core tests: `_v06_story_goal_tests`.
+
+**`story_walk` shots scenario** (`tests/shots/shots.gd`, 960x540 then 3 portrait arrivals at 540x960). Flags as
+after the Hollows (`skip_tutorial_flags` + scene 2 open). Every move is a real exit: the hero is put in the forward
+exit rect, `AreaRuntime` travels (`Game.travel`) like a road transition, Suiren > road_1_2 > town_2 > ... > town_10.
+Checks per area: the arrival beat plays once and sets `act1_arrive_<town>` (Ashibe re-entered: no replay), the goal
+line, the closed exits before the Frost Mist Temple (kirimori:east) and the Storm Kiln Court (hanyao:north), dojo
+pre lines (once) > goal "Beat the ..." > badge added the way `TacticsBattle` adds it > post lines > the Keep visit it
+queues (tide_cleared, mist_cleared, dora_line; none for dojo 4) > the town reloads with no replay. Dojo 4: post
+lines end with Ren on the barge; back in town_10 the Lantern Hall plays, the ticket is handed over, the goal turns
+to "Rest", and the next save queues `act_close`. Dojo fights are not driven: `TownBeats.play_dojo` is called on
+the world with the tree paused (as in the battle scene).
+
+**Layout.** The talk SKIP button (world talks and `StoryTalk`) sat in the screen's top-right corner, where the
+environment's area-name banner and the level-up card come down on a town arrival; it now sits on the talk box's
+top-right corner. The home town keeps it in the corner (`StoryTalk.skip_in_corner`): there the talk's tap catcher
+covers the scene's own SKIP >, so the talk SKIP sits on top of it as before.
+
+**Seen in the walk, other farms' side**
+- Systems / environment: on arrival the level-up card (story XP for the arrival) and the area-name banner overlap
+  in the top middle when the arrival talk is skipped quickly; at a closed exit (hanyao:north) the locked-text toast
+  sits under both.
+- Environment: town_9 (Sagihara) spawns the hero behind the pagoda (hidden in the arrival shot).
+- Shots: a `SceneTree` script must not name `StoryTalk` (or other classes that use the autoloads) as a type: it
+  compiles before the autoloads and the class stays broken for the run (`play_dojo` then failed in the shots only).

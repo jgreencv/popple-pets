@@ -11,6 +11,7 @@ signal finished(skipped: bool)
 const CHAR_TIME := 0.022
 
 var active := false
+var skip_in_corner := false  ## true: SKIP sits in the screen's top-right corner, over the scene's own SKIP > (home town)
 var _lines: Array = []
 var _line := 0
 var _shown := 0.0
@@ -77,7 +78,11 @@ func _layout() -> void:
 	_box.size = Vector2(w, 0)
 	_text.custom_minimum_size = Vector2(w - 12, 0)
 	_box.position = Vector2(roundf((vs.x - w) / 2.0), safe.end.y - (96 if port else 64))
-	_skip.position = Vector2(safe.end.x - 62, safe.position.y + 6)
+	# v0.6 walk: SKIP sits on the talk box's top-right corner, not the screen corner, where the area name banner
+	# and the level-up card came down over it on a town arrival
+	_skip.position = Vector2(_box.position.x + w - _skip.size.x, _box.position.y - _skip.size.y - 2)
+	if skip_in_corner:  # the talk's catcher covers the scene's buttons: sit on top of the scene's SKIP > instead
+		_skip.position = Vector2(safe.end.x - 62, safe.position.y + 6)
 
 
 ## v0.6: one-call helper for other farms (dojo pre/post lines, Ren beats): adds a box to `host`, plays the
