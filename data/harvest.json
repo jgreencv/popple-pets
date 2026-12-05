@@ -84,12 +84,12 @@
       "yields": [{ "good": "copper_ore", "weight": 6 }, { "good": "kiln_clay", "weight": 5 }, { "good": "jade", "weight": 1 }]
     },
     {
-      "id": "town_7_cedars", "name": "Old cedar wood (logging allowed)", "region": "hunto", "town": "town_7", "job": "logging", "tbd": true,
+      "id": "hanyao_cedars", "name": "Old cedar wood (logging allowed)", "region": "hunto", "town": "hanyao", "job": "logging",
       "distance": 2, "work_sec": 90, "base_yield": 2,
       "yields": [{ "good": "cedar_log", "weight": 6 }, { "good": "bamboo", "weight": 4 }]
     },
     {
-      "id": "town_7_meadow", "name": "Firefly meadow", "region": "hunto", "town": "town_7", "job": "insects", "tbd": true,
+      "id": "hanyao_meadow", "name": "Firefly meadow", "region": "hunto", "town": "hanyao", "job": "insects",
       "distance": 2, "work_sec": 70, "base_yield": 2,
       "yields": [{ "good": "fireflies", "weight": 7 }, { "good": "silk_moth", "weight": 2 }]
     }

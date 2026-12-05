@@ -567,7 +567,7 @@ func _v05_harvest_tests(db: SpeciesDB) -> void:
 	check(HarvestRules.max_workers() == 3, "up to 3 Popples per site")
 	var hs := HarvestRules.sites("hunto")
 	var ids: Array = hs.map(func(s: Dictionary) -> String: return String(s["id"]))
-	check(ids.has("hanyao_quarry") and ids.has("kirimori_terraces") and ids.has("suiren_reeds") and ids.has("suiren_weirs") and ids.has("kirimori_patch") and ids.has("town_7_cedars"), "Hunto sites: quarry, tea terraces, reed beds, fish weirs, berry patch, legal forest")
+	check(ids.has("hanyao_quarry") and ids.has("kirimori_terraces") and ids.has("suiren_reeds") and ids.has("suiren_weirs") and ids.has("kirimori_patch") and ids.has("hanyao_cedars"), "Hunto sites: quarry, tea terraces, reed beds, fish weirs, berry patch, legal forest")
 	var bad := 0
 	for s in HarvestRules.data().get("sites", []):
 		if HarvestRules.job(String(s["job"])).is_empty() or not (Regions.get_region("hunto").get("towns", []) as Array).has(String(s["town"])):
@@ -606,7 +606,7 @@ func _v05_harvest_tests(db: SpeciesDB) -> void:
 	var low := Popple.create(sp.call("foxkit"), 5)
 	low.bond = 5
 	check(HarvestRules.duration(quarry, [HarvestRules.snapshot(low)]) > t_fire, "a low bond works slower")
-	var far := HarvestRules.site("town_7_cedars")
+	var far := HarvestRules.site("hanyao_cedars")
 	check(HarvestRules.duration(far, [HarvestRules.snapshot(fire)]) > HarvestRules.duration(HarvestRules.site("kirimori_patch"), [HarvestRules.snapshot(fire)]), "a farther site takes longer")
 	# yields and rarity
 	var w_fire := HarvestRules.snapshot(fire, 0)
