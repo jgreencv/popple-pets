@@ -205,3 +205,31 @@ static func unlock_body() -> String:
 ## you are already on the docks with Froggle contracted.
 static func skip_flags() -> PackedStringArray:
 	return PackedStringArray([SKIPPED_FLAG, HOME_FLAG, CROSSED_FLAG, WOKE_FLAG, FROGGLE_FLAG])
+
+
+# ---------- v0.6 hooks for other farms ----------
+
+## True once the road out of Suiren is open (after the Hollows run-in; v0.5 saves with scene 2 open count too).
+static func road_open(flags: PackedStringArray) -> bool:
+	return flags.has(HOLLOWS_FLAG) or flags.has(SCENE2_FLAG)
+
+
+## True until the Froggle Light Contract tutorial is done. Other farms hold back packs, random dreams and hints.
+static func in_tutorial(flags: PackedStringArray) -> bool:
+	return not flags.has(FROGGLE_FLAG)
+
+
+## Old saves (v0.5 and before have no "hero_name" key) start after the tutorial: they get skip_flags(), and a save
+## that had already opened scene 2 also gets the rest of the Suiren chain with the road open. Pure: returns the
+## new flag list; the caller adds Froggle to the party if `has_froggle` is false (old saves have it as a starter).
+static func migrate_flags(flags: PackedStringArray, _has_froggle: bool, is_old: bool) -> PackedStringArray:
+	var out := flags.duplicate()
+	if not is_old:
+		return out
+	var add := Array(skip_flags())
+	if flags.has(SCENE2_FLAG) or flags.has(HOLLOWS_FLAG):
+		add.append_array([TALKED_FLAG, MOUNTED_FLAG, EXPLORED_FLAG, HOLLOWS_FLAG, SCENE2_FLAG])
+	for f in add:
+		if not out.has(f):
+			out.append(f)
+	return out

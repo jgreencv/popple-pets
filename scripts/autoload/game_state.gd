@@ -952,9 +952,18 @@ func from_dict(d: Dictionary) -> void:
 	world_pos = Vector2(float(pos[0]), float(pos[1]))
 	has_world_pos = bool(d.get("has_pos", false))
 	current_scene = WORLD_SCENE
-	hero_name_custom = ""  # v0.6 story lane: older saves have no name and use the default (Zeke / Mika)
+	# v0.6 story: older saves have no name and use the default (Zeke / Mika)
+	hero_name_custom = ""
 	if String(d.get("hero_name", "")) != "":
 		set_hero_name(String(d["hero_name"]))
+	# v0.6 story: saves from before v0.6 (no "hero_name" key) start after the Froggle tutorial (no SAVE_VERSION bump)
+	var had_froggle := false
+	for p in party.members:
+		had_froggle = had_froggle or String(p.species.id) == StoryAct1.TUTORIAL_SPECIES
+	flags = StoryAct1.migrate_flags(flags, had_froggle, not d.has("hero_name"))
+	if not d.has("hero_name") and not dream_seen.has(StoryAct1.CROSSING_VISIT):
+		dream_seen.append(StoryAct1.CROSSING_VISIT)
+	# end v0.6 story
 
 
 ## Writes the save. `pos` comes from the world (the hero's feet) when called there.

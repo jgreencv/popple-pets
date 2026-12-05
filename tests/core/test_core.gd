@@ -76,7 +76,8 @@ func _init() -> void:
 	_v05_harvest_tests(db)
 
 	_v05_lane_c_tests(db)
-	_v05_story_tests()
+	_v06_story_tests()  # v06-story
+	_v06_story_data_tests()  # v06-story
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
 
@@ -519,52 +520,149 @@ func _v05_dream_tests() -> void:
 			check(DreamKeep.TRIGGERS.has(t), "visit %s trigger %s is known" % [v.get("id"), t])
 
 
-func _v05_story_tests() -> void:
-	print("v0.5 story play (Act 1 scenes 1-3, the Suiren exit test)")
-	check(StoryAct1.INTRO.size() == 3, "the intro is the first 3 scenes")
-	var ids: Array = StoryAct1.INTRO.map(func(sc: Dictionary) -> String: return String(sc["id"]))
-	check(ids == ["spark", "everyday", "night"], "spark, everyday world, the night the game pulls you in")
-	var chars := 0
-	for sc in StoryAct1.INTRO:
-		check((sc["lines"] as Array).size() >= 3, "scene %s has 3+ lines" % sc["id"])
-		for l in sc["lines"]:
-			chars += String(l).length()
-	# typewriter at 0.032 s a character plus a 2.4 s hold per line: well under 4 minutes of just watching
-	var secs: float = chars * 0.032 + StoryAct1.intro_line_count() * 2.4
-	check(secs > 30.0 and secs < 150.0, "intro plays in about %d s" % int(secs))
-	# the crossing visit hosts creation and never fires from a save
-	check(not DreamKeep.visit(StoryAct1.CROSSING_VISIT).is_empty(), "the crossing visit exists")
-	check(DreamKeep.lines(StoryAct1.CROSSING_VISIT, "Ren").size() >= 3 and DreamKeep.lines(StoryAct1.CROSSING_VISIT, "Ren", "after_lines").size() >= 3, "crossing has lines before and after choose yourself")
-	check(String(DreamKeep.lines(StoryAct1.CROSSING_VISIT, "Mika", "after_lines")[1][1]).contains("Mika"), "after lines name the hero")
+# v0.6 story
+func _v06_story_tests() -> void:
+	print("v0.6 story (Act 1 opening, the Froggle tutorial, the Suiren chain, the Hollows)")
 	var none := PackedStringArray()
-	for t in ["save", "sleep", "dojo", "boss"]:
-		check(DreamKeep.next_visit(t, none, PackedStringArray(["tide"])) != StoryAct1.CROSSING_VISIT, "a %s never replays the crossing" % t)
-	check(DreamKeep.next_visit("save", PackedStringArray([StoryAct1.CROSSING_VISIT]), none) == "first_rest", "after the crossing, the first save still opens first_rest")
-	for k in ["pick", "race", "path", "weapon", "class"]:
-		check(String(StoryAct1.GUIDE.get(k, "")).begins_with("LYRA"), "Lyra guides the %s step" % k)
-	# the exit test
+	# the light cutscene: short
+	var secs := StoryAct1.light_seconds(0.032, 2.4)
+	check(secs > 3.0 and secs < 30.0, "the light cutscene plays in under 30 s (%d s)" % int(secs))
+	# the chain: froggle > talk > mount > explore > hollows
+	var ids: Array = StoryAct1.STEPS.map(func(st: Dictionary) -> String: return String(st["id"]))
+	check(ids == ["froggle", "talk", "mount", "explore", "hollows"], "chain order froggle, talk, mount, explore, hollows")
 	var f := PackedStringArray()
-	check(StoryAct1.current(f, 0, none) == "talk", "first goal: talk to the Lantern Keeper")
-	check(StoryAct1.goal_line(f, 0, none).begins_with("GOAL 1/4"), "goal line 1/4")
+	check(StoryAct1.current(f) == "froggle" and StoryAct1.in_tutorial(f), "a new run starts in the Froggle tutorial")
+	check(StoryAct1.goal_line(f).begins_with("GOAL 1/5"), "goal line 1/5")
+	check(not StoryAct1.road_open(f) and not StoryAct1.hollows_ready(f), "the road is closed, no Hollows yet")
+	f.append(StoryAct1.FROGGLE_FLAG)
+	check(StoryAct1.current(f) == "talk" and not StoryAct1.in_tutorial(f), "after the contract: talk to the Lantern Keeper")
 	f.append(StoryAct1.TALKED_FLAG)
-	check(StoryAct1.current(f, 0, none) == "contract", "then a Light Contract")
-	check(StoryAct1.current(f, 1, none) == "mount", "a contract counts")
-	check(StoryAct1.current(f, 0, PackedStringArray(["tide"])) == "contract", "steps can be done out of order (dojo first)")
 	f.append(StoryAct1.MOUNTED_FLAG)
-	check(StoryAct1.current(f, 1, none) == "tide" and StoryAct1.done_count(f, 1, none) == 3, "then the Tide Dojo, 3 of 4 done")
-	check(not StoryAct1.should_unlock(f, 1, none), "no unlock before the dojo")
-	var dj := PackedStringArray(["tide"])
-	check(StoryAct1.current(f, 1, dj) == "" and StoryAct1.should_unlock(f, 1, dj), "all four done: unlock scene 2")
-	check(StoryAct1.goal_line(f, 1, dj) == "", "no goal line when done")
-	f.append(StoryAct1.SCENE2_FLAG)
-	check(not StoryAct1.should_unlock(f, 1, dj), "the unlock beat shows once")
-	var first: Array = StoryAct1.keeper_lines(PackedStringArray(), 0, none, "Ren")
-	check(first.size() >= 3 and String(first[1][1]).contains("Ren"), "the Keeper's welcome names the hero")
-	var hint: Array = StoryAct1.keeper_lines(PackedStringArray([StoryAct1.TALKED_FLAG]), 0, none, "Ren")
-	check(hint.size() == 1 and String(hint[0][1]).contains("contract"), "after the welcome the Keeper hints at the current goal")
-	# locked names only; no placeholder tag in the story text
-	var all_text := JSON.stringify(StoryAct1.INTRO) + JSON.stringify(DreamKeep.visit(StoryAct1.CROSSING_VISIT))
-	check(all_text.contains("Lyra") and all_text.contains("Pale Keep") and not all_text.contains("PLACEHOLDER"), "story text uses the locked names")
+	check(StoryAct1.current(f) == "explore" and StoryAct1.goal_line(f).ends_with("0/3"), "explore shows 0/3")
+	f.append(StoryAct1.spot_flag("bridge"))
+	f.append(StoryAct1.spot_flag("dojo"))
+	check(StoryAct1.spots_seen(f) == 2 and StoryAct1.goal_line(f).ends_with("2/3"), "two lantern marks: 2/3")
+	check(not StoryAct1.hollows_ready(f), "no Hollows before the third mark")
+	f.append(StoryAct1.spot_flag("house"))
+	check(StoryAct1.current(f) == "hollows" and StoryAct1.hollows_ready(f), "three marks: the Hollows appear")
+	f.append(StoryAct1.HOLLOWS_FLAG)
+	check(StoryAct1.road_open(f) and StoryAct1.goal_line(f) == "" and not StoryAct1.hollows_ready(f), "after the Hollows: road open, no goal line")
+	check(StoryAct1.road_open(PackedStringArray([StoryAct1.SCENE2_FLAG])), "v0.5 scene 2 also opens the road")
+	# tutorial steps
+	check(StoryAct1.tutorial_step(false, false, false, false) == "approach", "tutorial: approach")
+	check(StoryAct1.tutorial_step(false, true, false, false) == "weaken", "tutorial: near > weaken")
+	check(StoryAct1.tutorial_step(false, true, true, false) == "offer", "tutorial: downed > offer")
+	check(StoryAct1.tutorial_step(false, true, true, true) == "confirm", "tutorial: panel open > confirm")
+	check(StoryAct1.tutorial_step(true, false, false, false) == "done", "tutorial: contracted > done")
+	check(StoryAct1.tutorial_prompt("weaken", true).contains("ATK") and StoryAct1.tutorial_prompt("weaken", false).contains("J"), "tutorial prompts worded for touch and keys")
+	# skip
+	var sk := StoryAct1.skip_flags()
+	check(sk.has(StoryAct1.FROGGLE_FLAG) and sk.has(StoryAct1.CROSSED_FLAG) and StoryAct1.current(sk) == "talk", "skip the tutorial: Froggle done, next the Lantern Keeper")
+	# migration (pure)
+	var old := StoryAct1.migrate_flags(PackedStringArray(["act1_talked"]), true, true)
+	check(old.has(StoryAct1.FROGGLE_FLAG) and StoryAct1.current(old) == "mount", "old save: tutorial done, chain goes on")
+	var old2 := StoryAct1.migrate_flags(PackedStringArray(["act1_scene2_open"]), true, true)
+	check(old2.has(StoryAct1.HOLLOWS_FLAG) and StoryAct1.current(old2) == "", "old save with scene 2: the whole chain is done")
+	check(StoryAct1.migrate_flags(none, false, false).is_empty(), "a v0.6 save is left alone")
+	# names
+	check(StoryScript.clean_name("  zeke  the   great!!", "boy") == "zeke the g", "names: trimmed, single spaces, 10 chars, no symbols")
+	check(StoryScript.clean_name("", "girl") == "Mika" and StoryScript.clean_name("@@@", "boy") == "Zeke", "empty name: Zeke / Mika")
+	check(StoryScript.default_name("boy") == "Zeke" and StoryScript.default_name("girl") == "Mika", "default names Zeke and Mika")
+	# keeper and wake lines name the hero
+	var first: Array = StoryAct1.keeper_lines(none, 0, none, "Nova")
+	check(first.size() >= 3 and JSON.stringify(first).contains("Nova"), "the Keeper's welcome names the hero")
+	var hint: Array = StoryAct1.keeper_lines(PackedStringArray([StoryAct1.TALKED_FLAG, StoryAct1.FROGGLE_FLAG]), 0, none, "Nova")
+	check(hint.size() == 1, "after the welcome the Keeper gives one hint line")
+	check(StoryAct1.wake_lines("Nova").size() >= 2, "wake lines exist")
+	check(StoryAct1.unlock_body() != "", "the road-open card has a body")
+	# the Keep: hollows_met only after the flag
+	check(DreamKeep.next_visit("save", PackedStringArray(["crossing", "first_rest", "first_contract"]), none, none) != "hollows_met", "no Hollows visit before the run-in")
+
+
+## v0.6 story: the act1.json data contract (ANALYSIS.md section 4). DESIGN edits the text; these keep it in shape.
+func _v06_story_data_tests() -> void:
+	print("v0.6 story data contract")
+	var d := StoryScript.data()
+	check(int(d.get("version", 0)) == 1, "act1.json version 1")
+	var long_lines := []
+	var walk := func(self_ref: Callable, v: Variant) -> void:
+		if v is Dictionary:
+			for k in v:
+				if String(k) != "_doc" and String(k) != "beats":
+					self_ref.call(self_ref, v[k])
+		elif v is Array:
+			if v.size() == 2 and v[0] is String and v[1] is String and String(v[0]).length() < 30:
+				if String(v[1]).length() > 150:
+					long_lines.append(String(v[1]).left(40))
+			else:
+				for e in v:
+					self_ref.call(self_ref, e)
+	for key in ["opening", "tutorial", "suiren_chain", "hollows", "towns", "dojos", "ren"]:
+		walk.call(walk, d.get(key))
+	check(long_lines.is_empty(), "every spoken line is at most 150 characters %s" % str(long_lines))
+	var light: Array = StoryAct1.light_lines()
+	check(light.size() >= 3 and light.size() <= 5, "light cutscene has 3 to 5 lines")
+	var order: Array = StoryScript.section("opening").get("order", [])
+	check(order == ["light", "choose", "home", "login", "night", "keep", "wake"], "opening order is fixed")
+	var town_ids := ["suiren", "town_2", "kirimori", "town_4", "town_5", "town_6", "hanyao", "town_8", "town_9", "town_10"]
+	for id in town_ids:
+		var n := StoryScript.town_arrival(id, "Zeke").size()
+		check(n >= 2 and n <= 4, "town %s has 2-4 arrival lines (%d)" % [id, n])
+	for id in ["tide", "mist_temple", "kiln_court", "lantern_river"]:
+		var pre := StoryScript.dojo_lines(id, "pre", "Zeke").size()
+		var post := StoryScript.dojo_lines(id, "post", "Zeke").size()
+		check(pre >= 2 and pre <= 4 and post >= 2 and post <= 4, "dojo %s has 2-4 pre and post lines" % id)
+	var friends: Array = StoryScript.opening("home").get("friends", [])
+	var fr_ok := friends.size() == 2
+	for fr in friends:
+		fr_ok = fr_ok and fr is Dictionary and fr.has("id") and fr.has("name") and (fr.get("lines", []) as Array).size() > 0 and fr.get("handheld") is Dictionary \
+			and (fr["handheld"] as Dictionary).has("kind") and (fr["handheld"] as Dictionary).has("species") and (fr["handheld"] as Dictionary).has("caption")
+	check(fr_ok, "home town: exactly 2 friends with id, name, lines, handheld{kind, species, caption}")
+	var steps: Array = StoryAct1.tutorial().get("steps", [])
+	var step_ids: Array = steps.map(func(st: Variant) -> String: return String((st as Dictionary).get("id", "")))
+	check(step_ids == ["approach", "weaken", "offer", "confirm", "done"], "tutorial step ids fixed")
+	var both := true
+	for st in steps:
+		both = both and String(st.get("keys", "")) != "" and String(st.get("touch", "")) != ""
+	check(both, "every tutorial step has keys and touch wording")
+	var chain_ids: Array = (StoryScript.section("suiren_chain").get("steps", []) as Array).map(func(st: Variant) -> String: return String((st as Dictionary).get("id", "")))
+	check(chain_ids == ["froggle", "talk", "mount", "explore", "hollows"], "suiren_chain ids match StoryAct1.STEPS")
+	var spot_ids: Array = StoryAct1.spots().map(func(st: Variant) -> String: return String((st as Dictionary).get("id", "")))
+	check(spot_ids == StoryAct1.SPOT_IDS, "spots bridge, house, dojo")
+	var h := StoryAct1.hollows()
+	var hk := true
+	for k in ["before", "fight_goal", "after", "road_open_title", "road_open_body", "count", "victim_species"]:
+		hk = hk and h.has(k)
+	check(hk, "hollows block keeps its keys")
+	var flags: Dictionary = StoryScript.section("flags")
+	check(String(flags.get("hollows_met", "")) == StoryAct1.HOLLOWS_FLAG and String(flags.get("froggle", "")) == StoryAct1.FROGGLE_FLAG, "flag names match StoryAct1")
+	var texts := []
+	var collect := func(self_ref: Callable, v: Variant) -> void:
+		if v is String:
+			texts.append(v)
+		elif v is Array:
+			for e in v:
+				self_ref.call(self_ref, e)
+		elif v is Dictionary:
+			for k in v:
+				if String(k) != "_doc":
+					self_ref.call(self_ref, v[k])
+	for key in ["opening", "tutorial", "suiren_chain", "hollows", "towns", "dojos", "ren"]:
+		collect.call(collect, d.get(key))
+	var braces := RegEx.create_from_string("\\{(?!hero\\}|town\\}|popple\\})")
+	var bad_braces := texts.filter(func(t: String) -> bool: return braces.search(t) != null)
+	check(bad_braces.is_empty(), "only {hero}, {town}, {popple} placeholders %s" % str(bad_braces))
+	check(not texts.any(func(t: String) -> bool: return t.to_lower() == "tbd" or t.contains("[TBD")), "no tbd text shown to the player")
+	# dream_keep.json
+	var cross := DreamKeep.visit(StoryAct1.CROSSING_VISIT)
+	check(not cross.is_empty() and Array(cross.get("trigger", [])) == ["intro"], "the crossing visit exists, trigger intro")
+	var cl := (cross.get("lines", []) as Array).size()
+	check(cl >= 3, "the crossing has lines")
+	if JSON.stringify(cross.get("lines", [])).contains("choose yourself") or not JSON.stringify(cross.get("lines", [])).contains("{hero}"):
+		print("  warn crossing still has v0.5 creation wording / no {hero} (DESIGN lane rewrites it)")
+	for id in ["hollows_met", "mist_cleared", "dora_line", "act_close"]:
+		if DreamKeep.visit(id).is_empty():
+			print("  warn dream_keep.json has no visit %s yet (DESIGN lane adds it)" % id)
 
 
 func _v05_regions_tests() -> void:

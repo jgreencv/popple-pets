@@ -3,9 +3,9 @@ extends Node2D
 ## plays one visit from data/dream_keep.json, shows its lore card, then wakes the hero in the world.
 ## Drawn in code so it reflows for portrait and landscape: white stone over a cloud sea, pale arches, gold rim
 ## light; the hero is the only dark shape (the Dusk Mantle, black with glowing white seams).
-## v0.5 story play: the "crossing" visit (StoryAct1.CROSSING_VISIT, sent by the intro) hosts character creation.
-## Before you choose, you are a blue star; Lyra talks, then the hero pick and the CreationPanel float over the
-## Keep with Lyra's line on each step; then her after_lines play and you wake on the Suiren docks.
+## v0.6 story: the "crossing" visit (StoryAct1.CROSSING_VISIT, sent by the night scene) is a plain visit now:
+## creation happens before the home town (scripts/ui/intro.gd). Lyra's lines (plus any after_lines), then you
+## wake on the Suiren docks. Skip / Esc (one tap) jumps straight to the docks.
 
 const CHAR_TIME := 0.022
 const SKY_TOP := Color("f4f1ff")
@@ -33,12 +33,9 @@ var _lines: Array = []
 var _line := 0
 var _shown := 0.0
 var _t := 0.0
-var _phase := "talk"  ## talk | pick | create | lore | out
+var _phase := "talk"  ## talk | lore | out
 var _mouse_down := false
-var crossing := false  ## the v0.5 intro visit: creation happens here
-var _after := false  ## crossing: playing the lines after creation
-var _pick: HeroPick
-var _create: CreationPanel
+var crossing := false  ## the opening visit: after it you wake on the Suiren docks
 var _stage: Control
 var _box: PanelContainer
 var _who: Label
@@ -58,6 +55,8 @@ func _ready() -> void:
 	_mantle_tex = load(MANTLE_SHEET) as Texture2D if ResourceLoader.exists(MANTLE_SHEET) else null
 	_seam_tex = load(MANTLE_SEAMS) as Texture2D if ResourceLoader.exists(MANTLE_SEAMS) else null
 	_lines = DreamKeep.lines(visit_id, Game.hero_name())
+	if crossing:  # v0.6: the old after-creation lines (if the data still has them) follow straight on
+		_lines.append_array(DreamKeep.lines(visit_id, Game.hero_name(), "after_lines"))
 	if _lines.is_empty():
 		_lines = [["", "White stone, white cloud, and quiet."]]
 	var ui := CanvasLayer.new()
@@ -112,19 +111,6 @@ func _ready() -> void:
 	if lore.size() >= 2:
 		_lore_title.text = String(lore[0])
 		_lore_body.text = String(lore[1])
-	if crossing:
-		_pick = HeroPick.new()
-		_pick.heading = "WHO LOOKS BACK FROM THE WATER?"
-		_pick.visible = false
-		root.add_child(_pick)
-		_pick.picked.connect(_on_picked)
-		_create = CreationPanel.new()
-		_create.visible = false
-		_create.guides = StoryAct1.GUIDE
-		_create.backdrop = 0.38
-		root.add_child(_create)
-		_create.done.connect(_on_created)
-		_create.back.connect(_begin_pick)
 	_layout()
 	Layout.changed.connect(func(_m: String) -> void: _layout())
 	_show_line()
@@ -159,8 +145,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _phase == "pick" or _phase == "create" or _phase == "out":
-		return  # the hero pick and the CreationPanel read their own input
+	if _phase == "out":
+		return
 	# v0.5 fix: touch arrives as an emulated mouse press too, so ScreenTouch is not read (one tap = one step).
 	# A tap acts on its release, and only after a press seen here (a stray release never skips a line).
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
@@ -195,8 +181,6 @@ func advance() -> void:
 			_line += 1
 			if _line < _lines.size():
 				_show_line()
-			elif crossing and not _after:
-				_begin_pick()
 			elif _lore_title.text != "" and not crossing:
 				_phase = "lore"
 				_box.visible = false
@@ -217,57 +201,9 @@ func _show_line() -> void:
 	_text.visible_characters = 0
 
 
-## The Skip button / Esc: in the crossing, skip Lyra's talk to the hero pick (or the after lines to the docks).
+## The Skip button / Esc: one tap ends the visit (the crossing wakes you on the docks).
 func skip() -> void:
-	if _phase == "pick" or _phase == "create":
-		return
-	if crossing and not _after and _phase == "talk":
-		_begin_pick()
-		return
 	_finish()
-
-
-func _begin_pick() -> void:
-	_phase = "pick"
-	_box.visible = false
-	_hint.visible = false
-	_skip.visible = false
-	_create.visible = false
-	_pick.visible = true
-	_pick.layout()
-	_pick.modulate.a = 0.0
-	create_tween().tween_property(_pick, "modulate:a", 1.0, 0.3)
-
-
-func _on_picked(h: String) -> void:
-	if _phase != "pick":
-		return
-	_phase = "create"
-	_pick.visible = false
-	_create.begin(h)
-
-
-## "Choose yourself" is done: make the character, mark the crossing, then Lyra's last lines.
-func _on_created(h: String, r: String, c: String) -> void:
-	if _phase != "create":
-		return
-	_create.visible = false
-	Game.create_character(h, r, c)  # a fresh run (clears dream_pending and flags)
-	if not Game.dream_seen.has(StoryAct1.CROSSING_VISIT):
-		Game.dream_seen.append(StoryAct1.CROSSING_VISIT)
-	if not Game.flags.has(StoryAct1.CROSSED_FLAG):
-		Game.flags.append(StoryAct1.CROSSED_FLAG)
-	_after = true
-	_lines = DreamKeep.lines(visit_id, Game.hero_name(), "after_lines")
-	if _lines.is_empty():
-		_finish()
-		return
-	_line = 0
-	_phase = "talk"
-	_box.visible = true
-	_hint.visible = true
-	_skip.visible = true
-	_show_line()
 
 
 func _finish() -> void:
@@ -275,6 +211,10 @@ func _finish() -> void:
 		return
 	_phase = "out"
 	if crossing:
+		if not Game.dream_seen.has(StoryAct1.CROSSING_VISIT):
+			Game.dream_seen.append(StoryAct1.CROSSING_VISIT)
+		if not Game.flags.has(StoryAct1.CROSSED_FLAG):
+			Game.flags.append(StoryAct1.CROSSED_FLAG)
 		print("[popple] crossing done: waking in Suiren")
 		Game.dream_pending = ""
 		Game.goto_scene(Game.WORLD_SCENE)  # wake on the Suiren docks (autosaves)
@@ -322,8 +262,8 @@ func _draw_keep() -> void:
 		_sheet(c, _lyra_tex, Vector2(mx, fy), 1.0)
 	else:
 		_figure(c, Vector2(mx, fy), Color("fbf7ff"), RIM, 0.0)
-	# the hero in the Dusk Mantle, right of centre: the only dark shape (in the crossing, a blue star until you choose)
-	if crossing and not _after:
+	# the hero in the Dusk Mantle, right of centre: the only dark shape (the crossing's first line: still a blue star)
+	if crossing and _line == 0 and _phase == "talk":
 		_spark(c, Vector2(vs.x / 2.0 + 44, fy - 20 + sin(_t * 1.8) * 2.0))
 	elif _mantle_tex:
 		var hp := Vector2(vs.x / 2.0 + 44, fy)

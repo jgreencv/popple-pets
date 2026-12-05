@@ -96,7 +96,7 @@ func bind(w: Node, h: Hero, spawn: Vector2) -> void:
 	if Game.flags.has(StoryAct1.CROSSED_FLAG) and not Game.flags.has(StoryAct1.WOKE_FLAG) and Game.dream_pending == "":
 		(func() -> void:
 			_flag(StoryAct1.WOKE_FLAG)
-			say(StoryAct1.WAKE, func() -> void: Events.toast.emit("Goal: " + String(StoryAct1.step(StoryAct1.current(Game.flags, Game.contracted.size(), Game.dojos_beaten)).get("short", ""))))).call_deferred()
+			say(StoryAct1.wake_lines(Game.hero_name()), func() -> void: Events.toast.emit("Goal: " + String(StoryAct1.step(StoryAct1.current(Game.flags, Game.contracted.size(), Game.dojos_beaten)).get("short", ""))))).call_deferred()
 
 
 func _flag(f: String) -> void:
@@ -274,7 +274,8 @@ func _process(delta: float) -> void:
 	if _check_t <= 0.0:
 		_check_t = 0.5
 		_goal.queue_redraw()
-		if free and Game.dream_pending == "" and StoryAct1.should_unlock(Game.flags, Game.contracted.size(), Game.dojos_beaten):
+		# v0.6: the road opens after the Hollows run-in (HOLLOWS_FLAG); the card shows once (SCENE2_FLAG)
+		if free and Game.dream_pending == "" and Game.flags.has(StoryAct1.HOLLOWS_FLAG) and not Game.flags.has(StoryAct1.SCENE2_FLAG):
 			show_unlock()
 
 
@@ -320,7 +321,7 @@ func _build_beat() -> void:
 	var t := UITheme.label(StoryAct1.UNLOCK_TITLE, UITheme.GOLD, 1, true)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
-	var b := UITheme.label(StoryAct1.UNLOCK_BODY, UITheme.PAPER)
+	var b := UITheme.label(StoryAct1.unlock_body(), UITheme.PAPER)
 	_beat_body = b
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
