@@ -58,6 +58,8 @@ func click(p: Vector2) -> void:
 func shot(name: String) -> void:
 	await process_frame
 	await process_frame
+	if DisplayServer.get_name() == "headless":
+		return  # v0.6 dojo: `--headless --fixed-fps 30 ... dojo_auto` is the fast balance run (no pictures)
 	var img := root.get_texture().get_image()
 	img.save_png(out.path_join(name + ".png"))
 	print("shot ", name)
@@ -503,6 +505,15 @@ func _run() -> void:
 		await _harvest(g)
 	if scenario in ["v06", "music", "mobile_music"]:
 		await _music(g, scenario == "mobile_music")
+	if scenario in ["v06", "dojo"]:  # v0.6 dojo
+		await _dojo(g, false)
+	if scenario in ["v06", "mobile_dojo"]:  # v0.6 dojo
+		await _dojo(g, true)
+	if scenario in ["dojo_auto", "mobile_dojo_auto"]:  # v0.6 dojo: every dojo start to badge on auto-battle
+		var a3 := OS.get_cmdline_user_args()
+		await _dojo_auto(g, scenario == "mobile_dojo_auto", String(a3[2]) if a3.size() > 2 else "", int(a3[3]) if a3.size() > 3 else 0, String(a3[4]) if a3.size() > 4 else "", String(a3[5]) if a3.size() > 5 else "")
+
+
 	# v0.6 live-combat: plug-in scenarios tests/shots/lc_*.gd (`extends RefCounted`, `func run(s)`, s = this tree)
 	if scenario in ["lc_hero", "lc_world"]:
 		await _lc_run("res://tests/shots/%s.gd" % scenario)
@@ -1397,7 +1408,7 @@ func _mobile(g: Node, part: String) -> void:
 			await wait(0.25)
 		await shot("mobile-portrait-battle-grid")
 		# tap a move cell on the grid, then aim Attack when it has a target
-		for turn in 8:
+		for turn in 16:  # v0.6 dojo: AP/MP turns and heights take a few more turns to close in
 			for i in 160:
 				if b.get("mode") == 1:
 					break
@@ -2051,6 +2062,400 @@ func _systems6(g: Node, mobile: bool) -> void:
 		await wait(4.0)
 	if mobile:
 		await set_window(Vector2i(540, 960))
+
+
+# ---------- v0.6 dojo combat (DOJO-COMBAT-v0.6.md 6.3) ----------
+## Desktop: --resolution 960x540, scenario "dojo" (keys and mouse). Mobile: --resolution 540x960, scenario
+## "mobile_dojo" (touch forced, single taps only; one landscape shot). Runs "tide" (the sample stands in while
+## data/dojos/tide.json is missing): entrance + floor ladder, floor 1 with heights and terrain, the move path,
+## a height-bonus target tip, a hazard warning, a wild guest's contract window and the ceremony, the victory card
+## with Next floor / Rest outside, the boss floor, a phase break, and the seal card.
+
+func _wait_mode(b: Node, m: int = 1, tries: int = 200) -> bool:
+	for i in tries:
+		if not is_instance_valid(b) or b.get("mode") == m or b.get("_card_wait"):
+			return is_instance_valid(b) and b.get("mode") == m
+		await wait(0.1)
+	return false
+
+
+func _dojo_tap_or_click(b: Node, wp: Vector2, mobile: bool) -> void:
+	var ui: Vector2 = b.get_viewport().get_canvas_transform() * wp
+	if mobile:
+		await tap(ui)
+	else:
+		await click(to_screen(b, wp))
+
+
+func _dojo(g: Node, mobile: bool) -> void:
+	var pre := "mobile-dojo-" if mobile else "dojo-"
+	if mobile:
+		var L := layout()
+		L.force_touch = true
+		L.set_touch(true)
+		L.set("_applied", "")
+		L.call("_on_size_changed")
+	g.choose_hero("boy")
+	for id in [&"ripplet", &"dipdot", &"kindlit"]:
+		if g.db.has(id):
+			g.party.add(Popple.create(g.db.get_species(id), 6))
+	g.flags = PackedStringArray()
+	g.dojos_beaten = PackedStringArray()
+	g.essence = 80.0
+	g.enter_dojo("tide", Vector2(1180, 650))
+	await wait(3.2)
+	await shot(pre + "entrance")
+	if mobile:
+		await tap(Vector2(100, 100))
+	else:
+		await key(KEY_SPACE)
+	await wait(0.5)
+	await shot(pre + "pick")
+	if mobile:
+		var e: Node = current_scene
+		var pk: Control = e.get("_pick")
+		var n: int = (e.get("_picked") as Array).size()
+		await tap(pk.position + (e.call("_row_rect", n) as Rect2).get_center())
+	else:
+		await key(KEY_ENTER)
+	await wait(1.6)
+	var b: Node = current_scene
+	print("dojo battle scene: ", b.name, " map ", b.get("map").size)
+	await _wait_mode(b)
+	await shot(pre + "floor1")
+	# move: hover (desktop) or look at the farthest blue cell, then take it
+	var mc: Array = b.get("move_cells")
+	if not mc.is_empty():
+		var best: Vector2i = mc[0]
+		for c2 in mc:
+			if c2.x > best.x or (c2.x == best.x and c2.y < best.y):
+				best = c2
+		var wp: Vector2 = b.call("cell_pos", best) - Vector2(0, 4)
+		if not mobile:
+			var mm := InputEventMouseMotion.new()
+			mm.position = to_screen(b, wp)
+			mm.global_position = mm.position
+			root.push_input(mm)
+			await wait(0.3)
+			await shot(pre + "move-path")
+		await _dojo_tap_or_click(b, wp, mobile)
+		await _wait_mode(b)
+	# a height-bonus target: the acting unit stands one level above a foe next to it
+	var cur: Node = b.get("current")
+	var m: Object = b.get("map")
+	var foe: Node = null
+	for u in b.get("units"):
+		if u.hp > 0 and u.team == 1:
+			foe = u
+			break
+	if cur and foe:
+		var hi := Vector2i(-1, -1)
+		var lo := Vector2i(-1, -1)
+		for y in m.size.y:
+			for x in m.size.x - 1:
+				var a2 := Vector2i(x, y)
+				var b2 := Vector2i(x + 1, y)
+				if m.walkable(a2) and m.walkable(b2) and m.height(a2) == m.height(b2) + 1 and (b.call("unit_at", a2) == null or b.call("unit_at", a2) == cur) and (b.call("unit_at", b2) == null or b.call("unit_at", b2) == foe):
+					hi = a2
+					lo = b2
+				elif m.walkable(a2) and m.walkable(b2) and m.height(b2) == m.height(a2) + 1 and m.terrain(b2) == "." and (b.call("unit_at", b2) == null or b.call("unit_at", b2) == cur) and (b.call("unit_at", a2) == null or b.call("unit_at", a2) == foe) and hi.x < 0:
+					hi = b2
+					lo = a2
+		if hi.x >= 0:
+			for pair in [[cur, hi], [foe, lo]]:
+				pair[0].cell = pair[1]
+				pair[0].position = b.call("cell_pos", pair[1])
+				pair[0].z_index = b.get("board").unit_z(pair[1])
+			cur.ap = 6
+			b.call("_begin_player_turn")
+			await wait(0.2)
+			if mobile:
+				await _dojo_tap_or_click(b, foe.position - Vector2(0, 10), true)  # quick attack: the first tap arms Attack
+			else:
+				await key(KEY_1)
+				var mm2 := InputEventMouseMotion.new()
+				mm2.position = to_screen(b, foe.position - Vector2(0, 10))
+				mm2.global_position = mm2.position
+				root.push_input(mm2)
+			await wait(0.3)
+			await shot(pre + "target-height")
+			if mobile:
+				await _dojo_tap_or_click(b, foe.position - Vector2(0, 10), true)  # ... the second confirms
+			else:
+				await key(KEY_ENTER)
+			await _wait_mode(b)
+			await shot(pre + "after-attack")
+	# hazard warning (vents erupt on round 3: the warning shows the round before)
+	if b.get("mode") == 1:
+		b.set("round_no", 2)
+		b.call("_update_warnings")
+		await wait(0.25)
+		if not mobile:
+			await shot(pre + "hazard-warn")
+	# the wild guest runs in; weaken it to open the contract window
+	var w: Node = null
+	var had_wild := false
+	for def in (b.get("waiting") as Array).duplicate():
+		if String(def.get("kind", "")) == "wild":
+			(b.get("waiting") as Array).erase(def)
+			await b.call("_appear", def)
+			had_wild = true
+	if not had_wild:  # this floor has no guest in the data: one runs in for the contract shots
+		await b.call("_appear", {"kind": "wild", "species": "uribun", "level": 5, "cell": [3, 0]})
+	for u in b.get("units"):
+		if u.kind == "wild" and u.hp > 0:
+			w = u
+	if w and b.get("mode") == 1:
+		w.hp = int(w.max_hp * 0.4)
+		b.call("_deal", w, int(ceil(w.max_hp * (0.41 - ContractWindow.weaken_at()))), Color.WHITE)  # to the shared weaken line
+		b.call("_begin_player_turn")
+		await wait(0.4)
+		await shot(pre + "contract-window")
+		var btn: Control = b.get("_contract_btn")
+		print("contract button visible=", btn.visible, " chance=", b.call("_contract_chance", w))
+		if btn.visible:
+			b.set("tutorial", true)  # the tutorial rule (chance 100%) so the shot shows the success ceremony
+			if mobile:
+				await tap(btn.position + btn.size / 2.0)
+			else:
+				await key(KEY_C)
+			await wait(0.9)
+			await shot(pre + "ceremony")
+			print("party after contract: ", g.party.members.size(), " harvest ", g.party.harvest.size())
+			await wait(4.5)
+			await _wait_mode(b, 1, 60)
+	# finish the floor on auto
+	await key(KEY_F2)
+	for i in 600:
+		if b.get("_card_wait"):
+			break
+		await wait(0.1)
+	b.set("auto_play", false)
+	await wait(0.3)
+	await shot(pre + "victory-floor")
+	print("flags after floor 1: ", g.flags)
+	# the designer's dojos have 2-3 trainer floors: skip to the master floor for the boss shots
+	var drun: DojoRun = b.get("run")
+	for fi in range(1, drun.stage_count() - 1):
+		if not g.flags.has(drun.flag_for(fi)):
+			g.flags.append(drun.flag_for(fi))
+	drun.floor_i = maxi(drun.floor_i, drun.stage_count() - 2)
+	if mobile:
+		var card: Control = b.get("_card")
+		var nb := _find_button(card, "NEXT FLOOR")
+		if nb:
+			await tap(nb.get_global_rect().get_center())
+	else:
+		await key(KEY_ENTER)
+	await wait(2.2)
+	b = current_scene
+	await _dojo_story(b, pre + "story-pre", mobile, mobile)  # v0.6 story: desktop reads every line, touch taps SKIP
+	await _wait_mode(b)
+	await shot(pre + "boss-floor")
+	if mobile:
+		await set_window(Vector2i(960, 540))
+		await wait(0.5)
+		await shot(pre + "landscape")
+		await set_window(Vector2i(540, 960))
+		await wait(0.5)
+	# phase break: one big hit on the boss stops at the line and fires phase 2
+	var boss: Node = b.get("boss")
+	if boss and b.get("mode") == 1:
+		var ph: int = b.call("_deal", boss, boss.max_hp, Color.WHITE)
+		print("phase fired: ", ph, " boss hp ", boss.hp, "/", boss.max_hp)
+		if ph >= 0:
+			b.call("_phase_break", ph)
+			await wait(0.5)
+			await shot(pre + "phase")
+			await wait(1.4)
+			await shot(pre + "phase-after")
+			if b.get("mode") != 3:
+				b.call("_begin_player_turn")
+	await key(KEY_F2)
+	for i in 900:
+		if b.get("_card_wait"):
+			break
+		if b.get("_story_on"):
+			await _dojo_story(b, pre + "story-post", mobile, not mobile)  # desktop Esc skips, touch taps each line
+		await wait(0.1)
+	b.set("auto_play", false)
+	await wait(0.3)
+	await shot(pre + "seal")
+	print("dojos_beaten: ", g.dojos_beaten, " flags: ", g.flags)
+	if mobile:
+		var nb2 := _find_button(b.get("_card"), "LEAVE")
+		if nb2:
+			await tap(nb2.get_global_rect().get_center())
+	else:
+		await key(KEY_ENTER)
+	await wait(2.0)
+	print("back in: ", current_scene.name, " run=", g.dojo_run)
+
+
+## v0.6 dojo: plays a dojo (or all four) from the entrance hall to the badge on auto-battle, with a team at the
+## level the map expects (Progression.dojo_level of the dojo's town, +`level_plus`). A lost floor is retried from
+## the hall (cleared floors stay cleared), up to 6 visits. One shot of every floor, and of the master floor.
+##   ... --script res://tests/shots/shots.gd -- OUTDIR dojo_auto [dojo_id] [level_plus] [master | f<n>] [base]
+## "master" / "f<n>": start at that floor with a fresh team (f<n> plays that one floor once). "base": keep the
+## team in its first forms. "new": a new run's team (the starters and one local contract, 2 tea). Balance runs: add `--headless --fixed-fps 30` before --path (seconds per dojo, no shots).
+##   ... --resolution 540x960 ... -- OUTDIR mobile_dojo_auto [dojo_id] [level_plus]   (touch, portrait)
+func _dojo_auto(g: Node, mobile: bool, only: String, level_plus: int, from: String = "", team_kind: String = "") -> void:
+	var base_forms := team_kind == "base" or team_kind == "new"
+	var master_only := from == "master"
+	var one_floor := int(from.trim_prefix("f")) if from.begins_with("f") else 0  # "f2": only floor 2, fresh, once
+	var pre := "mobile-auto-" if mobile else "auto-"
+	if mobile:
+		var L := layout()
+		L.force_touch = true
+		L.set_touch(true)
+		L.set("_applied", "")
+		L.call("_on_size_changed")
+	var ids: Array = [only] if only != "" else ["tide", "mist_temple", "kiln_court", "lantern_river"]
+	for id: String in ids:
+		var data: Dictionary = DojoRun.load_dojo(id)
+		var ti := maxi(1, Progression.town_index(String(data.get("town", "suiren"))))
+		var lv := Progression.dojo_level(ti, true) + level_plus
+		g.choose_hero("boy")
+		g.hero_level = lv
+		for p in g.party.members:
+			p.level = lv
+		for sid in ([&"ripplet"] if team_kind == "new" else [&"ripplet", &"mudlet", &"kindlit"]):
+			if g.db.has(sid):
+				g.party.add(Popple.create(g.db.get_species(sid), maxi(1, lv - 1)))
+		# a team at this level has its first evolutions (data/evolutions.json: stage 2 at Lv 6-13, stage 3 at 18-22):
+		# each Popple is at stage 2 once it is two levels past that stage's level, as a player's would be
+		for p: Popple in g.party.members:
+			var nxt = p.species.next_stage()
+			if not base_forms and nxt != null and g.db.has(nxt.species_id) and EvoRules.stage_index(String(p.species.id)) == 0 and p.level >= int(nxt.min_level) + 2:
+				if p.meet_next_stage(g.db) and p.evolve(g.db):
+					p.level = maxi(1, lv - 1) if p.level < lv else lv
+		print("DOJO_AUTO %s team: Lv %d hero, %s" % [id, lv, ", ".join(g.party.members.map(func(p: Popple) -> String: return "%s Lv %d" % [p.species.id, p.level]))])
+		g.flags = PackedStringArray()
+		g.dojos_beaten = PackedStringArray()
+		g.essence = 80.0
+		g.bag.items["tea"] = 2 if team_kind == "new" else 3
+		if master_only or one_floor > 0:  # a fifth argument "master" / "f<n>": the floors before it count as cleared
+			for fi in ((data.get("stages", []) as Array).size() - 1 if master_only else one_floor - 1):
+				g.flags.append("dojo_%s_f%d" % [id, fi + 1])
+		var visits := 0
+		var floors_won := 0
+		var floors_lost := 0
+		var shot_master := false
+		while not g.dojos_beaten.has(id) and visits < (1 if one_floor > 0 else 6) and not bool(data.get("kind", "dojo") == "encounter" and visits > 0):
+			visits += 1
+			for p in g.party.members:
+				p.hp = p.max_hp()
+			Engine.time_scale = 1.0
+			g.enter_dojo(id, Vector2(1180, 650))
+			await wait(3.2)
+			if current_scene.get("auto_play") == null:  # the entrance hall (an encounter goes straight to the fight)
+				if visits == 1:
+					await shot(pre + id + "-hall")
+				if mobile:
+					await tap(Vector2(100, 100))
+				else:
+					await key(KEY_SPACE)
+				await wait(0.5)
+				if mobile:
+					var e: Node = current_scene
+					var pk: Control = e.get("_pick")
+					var n: int = (e.get("_picked") as Array).size()
+					await tap(pk.position + (e.call("_row_rect", n) as Rect2).get_center())
+				else:
+					await key(KEY_ENTER)
+				await wait(1.6)
+			while current_scene != null and current_scene.get("auto_play") != null:
+				var b: Node = current_scene
+				var run: DojoRun = b.get("run")
+				var fl := run.floor_i + 1
+				if run.is_boss():
+					await _dojo_story(b, "%s%s-story-pre" % [pre, id], mobile, not mobile)
+				await _wait_mode(b)
+				var tag := "%s%s-%s" % [pre, id, "master" if run.is_boss() else "f%d" % fl]
+				if not run.is_boss() or not shot_master:
+					await shot(tag)
+					shot_master = shot_master or run.is_boss()
+				Engine.time_scale = 4.0
+				b.call("_toggle_auto")
+				var guard := 0
+				while is_instance_valid(b) and not b.get("_card_wait") and guard < 4000:
+					guard += 1
+					if b.get("_story_on"):
+						Engine.time_scale = 1.0
+						await _dojo_story(b, "%s%s-story-post" % [pre, id], mobile, mobile)
+						Engine.time_scale = 4.0
+					await wait(0.2)
+				if not is_instance_valid(b) or guard >= 4000:
+					print("DOJO_AUTO %s floor %d: STUCK (no result card)" % [id, fl])
+					break
+				var won: bool = b.get("won")
+				print("DOJO_AUTO %s floor %d (%s): %s in %d rounds, visit %d" % [id, fl, run.stage().get("name", ""), "WON" if won else "LOST", b.get("round_no"), visits])
+				var left := PackedStringArray()
+				for u in b.get("units"):
+					if u.hp > 0:
+						left.append("%s%s %d/%d" % ["" if u.team == 0 else ("foe " if u.team == 1 else "wild "), u.display_name, u.hp, u.max_hp])
+				print("  standing: ", ", ".join(left))
+				if won:
+					floors_won += 1
+				else:
+					floors_lost += 1
+				if run.is_boss() and won:
+					Engine.time_scale = 1.0
+					await wait(0.4)
+					await shot(tag + "-seal")
+					Engine.time_scale = 4.0
+				if one_floor > 0:
+					g.dojo_run = null
+					break
+				while is_instance_valid(b) and current_scene == b:
+					await wait(0.2)  # auto mode leaves the card by itself (next floor, or outside)
+				await wait(1.2)
+			Engine.time_scale = 1.0
+			await wait(1.0)
+		print("DOJO_AUTO %s RESULT: badge=%s visits=%d floors_won=%d floors_lost=%d team_lv=%d flags=%s" % [id, g.dojos_beaten.has(id), visits, floors_won, floors_lost, lv, g.flags])
+	Engine.time_scale = 1.0
+
+
+## v0.6 story: a TownBeats dojo beat on the master floor. Waits for the talk box, takes one shot, then either the
+## one-tap SKIP (the SKIP button on touch, Esc on desktop) or one tap / Space per line to the end.
+func _dojo_story(b: Node, tag: String, mobile: bool, use_skip: bool) -> void:
+	for i in 30:
+		if not is_instance_valid(b) or b.get("_story_on") or b.get("mode") == 1:
+			break
+		await wait(0.1)
+	if not is_instance_valid(b) or not b.get("_story_on"):
+		return
+	await wait(0.7)
+	await shot(tag)
+	if use_skip:
+		var sb := _find_button(b, "SKIP >")
+		if mobile and sb:
+			await tap(sb.get_global_rect().get_center())
+		else:
+			await key(KEY_ESCAPE)
+	var taps := 0
+	while is_instance_valid(b) and b.get("_story_on") and taps < 30:
+		taps += 1
+		if mobile:
+			await tap(Vector2(layout().size().x * 0.5, layout().size().y * 0.4))
+		else:
+			await key(KEY_SPACE)
+		await wait(0.3)
+	print("DOJO_STORY %s: %s (%s, %d line taps)" % [tag, "done" if is_instance_valid(b) and not b.get("_story_on") else "STUCK", "skip" if use_skip else "read", taps])
+
+
+func _find_button(n: Node, text: String) -> Button:
+	if n == null:
+		return null
+	if n is Button and (n as Button).text == text:
+		return n
+	for c in n.get_children():
+		var r := _find_button(c, text)
+		if r:
+			return r
+	return null
+
+
 # ---------- v0.6 lighting (docs/lighting/PLAN.md) ----------
 ## "lighting" (960x540): before/after pairs, "before" = Lighting.set_enabled(false) (the legacy look):
 ##   light-field-dusk, light-field-night, light-battle, light-spell (mid hit, flash visible), and the Light Lab in

@@ -33,6 +33,7 @@ func _ready() -> void:
 	_harvest_tests(gs)
 	_v06_story_save_tests(gs)
 	_v06_systems_tests(gs)
+	_v06_dojo_save_tests(gs)  # v0.6 dojo
 	Game.from_dict(keep)
 	print("failures: %d" % failures)
 	get_tree().quit(1 if failures > 0 else 0)
@@ -162,3 +163,20 @@ func _v06_systems_tests(gs: Node) -> void:
 	gs.evo_sync()
 	check(gs.evolve_ready().has(ott) and gs.evolve_popple(ott)["ok"] and gs.harvest_state.count("silver_eel") == 1, "the Silver eel readies Swirlwake and one is used up")
 	gs.evo_visit("suiren")
+
+
+## v0.6 dojo: badges and floor flags stay additive (SAVE_VERSION unchanged), the run is never saved.
+func _v06_dojo_save_tests(gs: Node) -> void:
+	print("save tests (v0.6 dojo)")
+	gs.from_dict({"version": 6, "hero": "boy", "dojos": ["tide"]})
+	check(gs.dojos_beaten.has("tide") and not gs.harvest_unlocked(), "old save: the tide badge loads, Harvest rules unchanged")
+	var run: DojoRun = DojoRun.create("tide", gs.flags, gs.dojos_beaten)
+	check(run.rematch and run.is_boss(), "old save with the tide badge: the gate offers the master rematch")
+	gs.flags.append("dojo_tide_f1")
+	gs.dojo_run = DojoRun.create("tide", gs.flags, PackedStringArray())
+	var d: Dictionary = gs.to_dict()
+	gs.from_dict(JSON.parse_string(JSON.stringify(d)))
+	check(gs.flags.has("dojo_tide_f1"), "floor flags round-trip through a save")
+	check(int(d["version"]) == gs.SAVE_VERSION and gs.SAVE_VERSION == 6, "SAVE_VERSION is still 6")
+	check(not d.has("dojo_run") and not JSON.stringify(d).contains("dojo_run"), "the dojo run is not in the save")
+	gs.dojo_run = null

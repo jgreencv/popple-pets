@@ -157,6 +157,110 @@
    },
    "glow": false
   },
+  "dojo_fire": {
+   "ambient": "#b39a94",
+   "key": {
+    "color": "#ffc890",
+    "energy": 0.3,
+    "dir": [
+     0.3,
+     0.7
+    ],
+    "z": 0.55
+   },
+   "lift": [
+    1.2,
+    1.14,
+    1.1
+   ],
+   "light_scale": 1.1,
+   "shadow": {
+    "dir": [
+     -0.2,
+     -0.4
+    ],
+    "alpha": 0.32
+   },
+   "glow": false
+  },
+  "dojo_frost": {
+   "ambient": "#97a6c6",
+   "key": {
+    "color": "#d4e8ff",
+    "energy": 0.3,
+    "dir": [
+     0.3,
+     0.7
+    ],
+    "z": 0.55
+   },
+   "lift": [
+    1.14,
+    1.17,
+    1.22
+   ],
+   "light_scale": 1.1,
+   "shadow": {
+    "dir": [
+     -0.2,
+     -0.4
+    ],
+    "alpha": 0.32
+   },
+   "glow": false
+  },
+  "dojo_lightning": {
+   "ambient": "#9d98b4",
+   "key": {
+    "color": "#fff2b0",
+    "energy": 0.3,
+    "dir": [
+     0.3,
+     0.7
+    ],
+    "z": 0.55
+   },
+   "lift": [
+    1.18,
+    1.17,
+    1.16
+   ],
+   "light_scale": 1.15,
+   "shadow": {
+    "dir": [
+     -0.2,
+     -0.4
+    ],
+    "alpha": 0.32
+   },
+   "glow": false
+  },
+  "dojo_plant": {
+   "ambient": "#9aae96",
+   "key": {
+    "color": "#eef2b4",
+    "energy": 0.3,
+    "dir": [
+     0.3,
+     0.7
+    ],
+    "z": 0.55
+   },
+   "lift": [
+    1.15,
+    1.2,
+    1.12
+   ],
+   "light_scale": 1.1,
+   "shadow": {
+    "dir": [
+     -0.2,
+     -0.4
+    ],
+    "alpha": 0.32
+   },
+   "glow": false
+  },
   "battle_spell": {
    "ambient": "#8a83b8",
    "key": {
