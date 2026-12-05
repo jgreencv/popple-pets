@@ -55,7 +55,14 @@
     "cedar_log": { "name": "Cedar log", "base": 4 },
     "bamboo": { "name": "Bamboo pole", "base": 3 },
     "fireflies": { "name": "Jar of fireflies", "base": 5 },
-    "silk_moth": { "name": "Silk moth cocoon", "base": 8 }
+    "silk_moth": { "name": "Silk moth cocoon", "base": 8 },
+    "paddy_rice": { "name": "Mirror rice", "base": 3 },
+    "cedar_resin": { "name": "Cedar resin", "base": 6 },
+    "silver_ore": { "name": "Silver ore", "base": 8 },
+    "river_pearl": { "name": "River pearl", "base": 10 },
+    "white_stone": { "name": "Cut white stone", "base": 5 },
+    "marsh_lily": { "name": "Marsh lily", "base": 5 },
+    "banyan_fig": { "name": "Banyan fig", "base": 6 }
   },
   "sites": [
     {
@@ -92,6 +99,42 @@
       "id": "hanyao_meadow", "name": "Firefly meadow", "region": "hunto", "town": "hanyao", "job": "insects",
       "distance": 2, "work_sec": 70, "base_yield": 2,
       "yields": [{ "good": "fireflies", "weight": 7 }, { "good": "silk_moth", "weight": 2 }]
+    },
+    {
+      "_v06": "v0.6 environment: every Hunto town has a site with a node in the world (data/world/areas/<town>.json harvest_nodes).",
+      "id": "ashibe_paddies", "name": "Ashibe mirror paddies", "region": "hunto", "town": "town_2", "job": "picking",
+      "distance": 1, "work_sec": 60, "base_yield": 3,
+      "yields": [{ "good": "paddy_rice", "weight": 8 }, { "good": "lotus_root", "weight": 2 }]
+    },
+    {
+      "id": "sugimine_cedars", "name": "Sugimine cedar rows", "region": "hunto", "town": "town_4", "job": "logging",
+      "distance": 1, "work_sec": 90, "base_yield": 2,
+      "yields": [{ "good": "cedar_log", "weight": 6 }, { "good": "cedar_resin", "weight": 2 }, { "good": "bamboo", "weight": 2 }]
+    },
+    {
+      "id": "kanaoka_mine", "name": "Kanaoka lamp shafts", "region": "hunto", "town": "town_5", "job": "mining",
+      "distance": 2, "work_sec": 100, "base_yield": 2,
+      "yields": [{ "good": "copper_ore", "weight": 6 }, { "good": "silver_ore", "weight": 2 }, { "good": "jade", "weight": 1 }]
+    },
+    {
+      "id": "nagawa_fishing", "name": "Nagawa barge wharf fishing", "region": "hunto", "town": "town_6", "job": "fishing",
+      "distance": 2, "work_sec": 70, "base_yield": 2,
+      "yields": [{ "good": "river_fish", "weight": 7 }, { "good": "silver_eel", "weight": 3 }, { "good": "river_pearl", "weight": 1 }]
+    },
+    {
+      "id": "ishikiri_quarry", "name": "Ishikiri great steps quarry", "region": "hunto", "town": "town_8", "job": "mining",
+      "distance": 3, "work_sec": 100, "base_yield": 2,
+      "yields": [{ "good": "white_stone", "weight": 7 }, { "good": "kiln_clay", "weight": 2 }, { "good": "jade", "weight": 1 }]
+    },
+    {
+      "id": "sagihara_marsh", "name": "Sagihara heron marsh", "region": "hunto", "town": "town_9", "job": "reeds",
+      "distance": 3, "work_sec": 60, "base_yield": 3,
+      "yields": [{ "good": "reeds", "weight": 6 }, { "good": "marsh_lily", "weight": 3 }, { "good": "lotus_root", "weight": 2 }]
+    },
+    {
+      "id": "tomoshibi_grove", "name": "Tomoshibi banyan grove", "region": "hunto", "town": "town_10", "job": "picking",
+      "distance": 3, "work_sec": 70, "base_yield": 2,
+      "yields": [{ "good": "banyan_fig", "weight": 6 }, { "good": "berries", "weight": 3 }]
     }
   ],
   "markets": {
