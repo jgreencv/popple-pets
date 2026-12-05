@@ -21,7 +21,7 @@ func _initialize() -> void:
 		var e: Dictionary = kit[id]
 		if not e.get("standin") is Dictionary or e.get("src") is Dictionary:
 			continue
-		var img: Image = PropFactory.paint(e["standin"], pal)
+		var img: Image = PropFactory.paint_lit(e["standin"], pal)
 		img.resize(img.get_width() * 2, img.get_height() * 2, Image.INTERPOLATE_NEAREST)
 		imgs.append([id, img])
 	print("painted %d in %d ms" % [imgs.size(), Time.get_ticks_msec() - t0])

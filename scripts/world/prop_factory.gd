@@ -93,7 +93,7 @@ func _texture(id: String, variant := 0) -> Dictionary:
 			sd["tint_color"] = slots[slot]
 			sd["tint_slot"] = slot
 		sd["variant"] = variant
-		var img := paint(sd, palette)
+		var img := paint_lit(sd, palette)
 		var anchor: Vector2 = img.get_meta(&"anchor", Vector2(img.get_width() / 2.0, img.get_height() - 2.0))
 		out = {"tex": ImageTexture.create_from_image(img), "offset": -anchor, "scale": 2.0, "art": false}
 	_cache[key] = out
@@ -106,8 +106,8 @@ static func _col(cols: Array, i: int, fallback: String) -> Color:
 	return TerrainTiles.hex(cols[i] if i < cols.size() else fallback, Color(fallback))
 
 
-## Paints a stand-in into an image (art pixels; drawn at 2x). Public so tools and tests can preview the kit.
-## The result carries meta `anchor` (the ground contact point in image pixels) because the cast shadow widens it.
+## Paints a stand-in into an image (art pixels; drawn at 2x), w + 2 by h + 3. Public so tools and tests can preview
+## the kit. The game uses paint_lit(), which adds the cast shadow.
 static func paint(sd: Dictionary, pal: Dictionary = {}) -> Image:
 	var sz: Array = sd.get("size", [32, 32])
 	var w := clampi(int(round(float(sz[0]) / 2.0)), 4, 200)
@@ -169,11 +169,22 @@ static func paint(sd: Dictionary, pal: Dictionary = {}) -> Image:
 		_: _box(cv, w, h, cols)
 	if shape != "reeds":  # thin blades would turn into outlined sticks
 		_outline(img)
+	img.set_meta(&"wh", Vector2i(w, h))
 	if shape in ["deck", "flowers"] or bool(sd.get("flat", false)):
 		_shadow_under(img, w, h)
-		img.set_meta(&"anchor", Vector2(img.get_width() / 2.0, img.get_height() - 2.0))
+		img.set_meta(&"flat", true)
+	img.set_meta(&"anchor", Vector2(img.get_width() / 2.0, img.get_height() - 2.0))
+	return img
+
+
+## The stand-in as the game draws it: paint() plus its baked cast shadow (a wider image; meta `anchor` is the
+## ground contact point). Flat things (decks, beds of flowers) keep paint()'s soft contact shadow only.
+static func paint_lit(sd: Dictionary, pal: Dictionary = {}) -> Image:
+	var img := paint(sd, pal)
+	if img.has_meta(&"flat"):
 		return img
-	return _cast(img, w, h, float(sd.get("cast", 1.0)))
+	var wh: Vector2i = img.get_meta(&"wh")
+	return _cast(img, wh.x, wh.y, float(sd.get("cast", 1.0)))
 
 
 ## Ground shadow direction per art pixel of height (the evening sun sits up and to the left of the camera).

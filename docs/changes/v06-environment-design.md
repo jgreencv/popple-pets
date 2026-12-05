@@ -78,7 +78,8 @@ Files: `scripts/world/{terrain_tiles,ground_detail,prop_factory,backdrop}.gd` (d
   Faceted rocks and spires, waterfall, dragon kiln, reeds (no outline), bushes, flower beds, barrels, crates,
   planters, stone lanterns (unlit), laundry lines, benches, wells, fences.
   Every stand-in with height bakes a **cast shadow** (projected silhouette, eased for tall props) plus a contact band;
-  texture meta `anchor` keeps the ground point. Palette slot colours are painted into the tinted part only (roof,
+  texture meta `anchor` keeps the ground point. `paint()` keeps its old contract (w + 2 by h + 3, what test_core checks);
+  `paint_lit()` adds the shadow and is what the game draws. Palette slot colours are painted into the tinted part only (roof,
   leaves, cloth, stone) instead of modulating the whole sprite. `flip` on a stand-in now selects a second painted
   variant (other seed, sibling roof hue) instead of mirroring, so light and shadow stay consistent.
 - **Kit** (`tools/world/kit_v2.py`): 24 kits upgraded to the new shapes, 16 dressing kits added (`crate_stack`,
