@@ -7,10 +7,10 @@
       "levels": [1, 22], "deviation_pct": [5, 7], "species_target": 152, "base_creatures": [20, 50],
       "towns": ["suiren", "town_2", "kirimori", "town_4", "town_5", "town_6", "hanyao", "town_8", "town_9", "town_10"], "_towns_note": "Jerome, Dec 4: the 3rd dojo (Kiln Court) sits in the 7th town, Hanyao, where Harvest and Market unlock",
       "dojos": [
-        { "id": "tide", "town": "suiren", "name": "Tide Dojo", "element": "water", "status": "built" },
-        { "id": "mist_temple", "town": "kirimori", "name": "Mist Temple Dojo", "element": "wind", "status": "planned" },
-        { "id": "kiln_court", "town": "hanyao", "name": "Kiln Court Dojo", "element": "fire", "status": "planned" },
-        { "id": "lantern_river", "town": "town_10", "name": "Lantern River Dojo", "element": "light", "status": "planned", "tbd": true }
+        { "id": "tide", "town": "suiren", "name": "Ember Tide Dojo", "element": "fire", "status": "built" },
+        { "id": "mist_temple", "town": "kirimori", "name": "Frost Mist Temple", "element": "ice", "status": "built" },
+        { "id": "kiln_court", "town": "hanyao", "name": "Storm Kiln Court", "element": "lightning", "status": "built" },
+        { "id": "lantern_river", "town": "town_10", "name": "Rootstone Lantern Dojo", "element": "leaf", "elements": ["leaf", "earth"], "status": "built", "tbd": true }
       ],
       "life_skills": ["fishing", "tea", "kiln", "gathering"],
       "businesses": [{ "id": "tea_house", "town": "kirimori", "status": "planned" }],
