@@ -43,7 +43,9 @@ func _layout() -> void:
 	var sa := Layout.safe()
 	var w := minf(260.0, sa.size.x - 12.0)
 	var h := 16.0 + 11.0 * lines.size()
-	var y := sa.position.y + (78.0 if Layout.is_portrait() else 42.0)
+	# v0.6 nav: landscape sat at 42 over the story goal chip (left, y 58-70, up to half the width): sit under it.
+	# Portrait keeps 78 (the goal chip is top-right at 43-55).
+	var y := sa.position.y + (78.0 if Layout.is_portrait() else 74.0)
 	_card.position = Vector2(roundf((vs.x - w) / 2.0), roundf(y))
 	_card.size = Vector2(roundf(w), h)
 

@@ -31,6 +31,7 @@ var _panel: Control  ## the frame Control: shell chrome is drawn here, the page 
 var _overlay: Control  ## above the page: the message toast in portrait
 var _page: NavPage
 var _harvest: HarvestScreen  ## v0.5 Harvest Market screen (untouched), opened from the Harvest page
+var _map: WorldMap  ## follow-up: the environment farm's travel map in its "view" mode (Scroll > Map), made on first use
 var _lay: Dictionary = {}
 var _sections: Array = []
 var _chapters: Array = []
@@ -143,6 +144,8 @@ func _ready() -> void:
 	add_child(_harvest)
 	_harvest.closed.connect(func() -> void:
 		if is_open():
+			if _page and _page.has_method(&"on_harvest_closed") and bool(_page.call(&"on_harvest_closed")):
+				return  # a world harvest node opened it: back to the field
 			_rebuild())
 
 
@@ -167,6 +170,8 @@ func open(p_mode: String) -> void:
 
 
 func close() -> void:
+	if map_open():
+		_map.close()
 	if _page:
 		_page.on_leave()
 		_page.queue_free()
@@ -208,6 +213,41 @@ func goto(p_route: String, arg: String = "") -> bool:
 
 func current_page() -> NavPage:
 	return _page
+
+
+## Follow-up: a world harvest node (AreaRuntime) comes through the shell: the Harvest page focused on that site, the
+## HarvestScreen on top when Harvest is open (closing it returns to the field), or the locked page naming the site.
+func open_harvest_site(site_id: String) -> void:
+	var was_open := is_open()
+	goto("harvest", site_id)
+	if not was_open:
+		mode = "harvest_node"
+
+
+## Follow-up: the Hunto map (WorldMap, view mode: no travel) above the shell. The shell hides its frame and ignores
+## input while the map is up, so the two never overlap or both read a key; closing the map shows the page again.
+func open_map() -> void:
+	if not is_open():
+		goto("scroll/map")
+	if _map == null:
+		_map = WorldMap.new()
+		add_child(_map)
+		_map.closed.connect(func() -> void:
+			if _panel:
+				_panel.visible = true
+			if is_open():
+				_rebuild())
+	_panel.visible = false
+	_map.open("view", Game.area)
+
+
+func map_open() -> bool:
+	return _map != null and _map.is_open()
+
+
+## A screen of another farm is up over the shell (the Harvest screen or the map): it owns the input.
+func _covered() -> bool:
+	return (_harvest != null and _harvest.is_open()) or map_open()
 
 
 ## A 2-second message in the footer.
@@ -333,6 +373,7 @@ func _relayout() -> void:
 func _process(delta: float) -> void:
 	if not is_open():
 		return
+	_panel.visible = not _covered()  # follow-up: the Harvest screen or the map is up: the shell steps aside
 	if _rev != NavRegistry.revision and _page:
 		_rev = NavRegistry.revision
 		_geom_key = ""
@@ -469,7 +510,7 @@ func _action_of(event: InputEvent) -> StringName:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _harvest != null and _harvest.is_open():
+	if _covered():
 		return
 	if not is_open() or not (event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion):
 		return
@@ -553,7 +594,7 @@ func _target_at(p: Vector2) -> String:
 
 
 func _on_panel_input(event: InputEvent) -> void:
-	if _harvest != null and _harvest.is_open():
+	if _covered():
 		return
 	# Touch arrives as emulated mouse events (emulate_mouse_from_touch), so only mouse events are read here:
 	# reading the touch events too counted one tap twice.

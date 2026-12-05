@@ -116,3 +116,71 @@ progress bars and stage pips, Feed into carried sets) with the equipped set in t
 - Tests: `_v06_nav_integration_tests()` in test_core (class rows, Now a / an, BagView with a real Equipment).
   Shots: `nav` / `nav_portrait` drive the one-tap flows and Hero > Class; `mobile_menus` evolves with one tap on
   the Evolve chip; `systems6_mobile` focuses Froggle before tapping its line strip.
+
+## Follow-up after the towns, roads and dojos merge (Dec 5)
+
+The integrator merged all 10 Hunto towns, 9 roads and the four dojos and asked the lane to check the menu in
+every town. What was broken, and the fix:
+
+1. **Scroll > Journey and Scroll > Dojos outside Suiren.**
+   - Journey: after the road north opened, `StoryAct1.journey_rows` returns the road block and "Next seal: <name>
+     / In <town>. Seals n / 4", but the page still drew the five Suiren steps in row 1, so the next seal and its
+     town never showed. Now (`page_scroll_journey.gd`) row 1 is the next seal (or the Lantern Hall / skyship
+     line) and the road through the ten towns in two columns, in order: seen towns in ink, the rest pale, dojo
+     towns with their seal (stamped when won, ringed when next), "here" on the hero's town. The ledger starts
+     with the current area and its own explored share, then time in the region, towns reached n / 10, the old
+     counters, and every other area seen with its explored share (`Game.explored_areas` over the area's
+     `WorldDB.layout(id).walk_bytes()`; "seen" when the sizes do not match). The landscape "Region time" footer
+     became a ledger row. The Suiren chain (road closed) is drawn as before.
+   - Dojos: town names were hardcoded ("Town 10"). `ScrollPaper.Model.dojo_rows` now takes the town from
+     `data/regions.json` (`WorldDB.DOJO_TOWNS` fallback), its name from the world db (hunto.json "name":
+     Tomoshibi, Ashibe ...; then the story's working names), its number from the region's town order, the
+     elements and master from `data/dojos/<id>.json`, the element label from regions.json ("Leaf and earth").
+     The detail says "you are here" in the dojo's town. New pure helpers: `Model.town_label`,
+     `Model.explored_pct`, `Model.road_towns`.
+   - Hub: the Scroll tile said "Act 1, scene 2 unlocked" in every town after the road opened; it now names the
+     next seal and its town. The Harvest tile counts seals ("Locked: seals 1 / 3").
+2. **Harvest nodes.** The 14 nodes opened AreaRuntime's own second HarvestScreen directly (or a toast when
+   locked), past the shell. Now `_use_harvest` (small marked edit in `area_runtime.gd`) calls
+   `GameMenu.open_harvest_site(site_id)` = `goto("harvest", site_id)`: the Harvest page puts the site's row first
+   and, when Harvest is open, opens the shell's HarvestScreen straight on that site (its crew picker, or the crew
+   already out there); one tap / key at the node, and closing that screen returns to the field (mode
+   `harvest_node`). Locked, the page names the site ("Kirimori tea terraces (locked)") with the seal count;
+   Back returns to the field. The shell's frame steps aside while the HarvestScreen is up. AreaRuntime's own
+   screen is kept only as the fallback for a world without a menu.
+3. **The travel map.** New chapter **Scroll > Map** (`page_scroll_map.gd`, a built-in NavRegistry entry
+   `scroll/map`, order 50): the Hunto map on parchment (links, towns at their hunto.json spots, the hero's area
+   ringed, dojo seals) and the ten towns with explored share and dojo. Confirm "Open map" (or one tap on the map)
+   calls `GameMenu.open_map()`, which shows the environment farm's `WorldMap` in a new **view** mode (no travel
+   stops, only Close; you still fly from a crane deck and sail from a river dock). While the map is up the shell
+   hides its frame and ignores keys and taps (`_covered()`), so the map and the ribbon never overlap or both
+   read a key; Esc / Close brings the Map page back. The deck / dock map is unchanged (the tree is paused and the
+   touch chips are hidden while it is up, so the menu cannot open over it).
+4. **HUD.**
+   - The hint card (`hint_card.gd`) sat at y 42 in landscape over the story goal chip (y 58-70); it now sits at
+     y 74, under the chip (portrait was already clear). `story_director.gd` hid the goal chip while a card
+     existed, but only on its next redraw and nothing redrew it when the card faded, so the chip could vanish
+     for a long time: that hide is removed (both show, apart).
+   - The contract prompt (`contract_prompt.gd`) ran off the bottom in landscape (touch and desktop) with the
+     longest chance list (an earlier try, low Essence: six lines); it is now kept inside the safe area.
+   - The Froggle tutorial card (`froggle_tutorial.gd`) placed itself under ContractPanel's readout at the confirm
+     step, but `offer_now` never shows that readout; its stale spot (y 52) put the card on the toast line ("The
+     light draws a contract circle..."). It only follows the readout when it is visible now.
+   - `ContractPanel.open()` (the readout, kept for callers) labelled its buttons "Offer [Space]" / "Leave [K]"
+     on touch with 15-unit hit boxes: "Offer" / "Leave", 34 tall, on touch.
+
+Shared-file edits, all marked `# v0.6 nav`: `scripts/world/area_runtime.gd` (`_use_harvest`), `scripts/ui/world_map.gd`
+(view mode: three lines), `scripts/ui/hint_card.gd`, `scripts/ui/contract_prompt.gd`, `scripts/ui/contract_panel.gd`,
+`scripts/story/froggle_tutorial.gd`, `scripts/world/story_director.gd`, `tests/shots/shots.gd` (one call line in `_nav`;
+the `env` scenario reads the shell's HarvestScreen and closes the locked page), `tests/core/test_core.gd` (Scroll
+chapters now end with Map; `_v06_nav_followup_tests`).
+
+Tests: `_v06_nav_followup_tests` (dojo towns / numbers / masters / elements, the road, explored share, town
+labels). Shots: `tests/shots/nav_followup_steps.gd` (`NavFollowupSteps.run`), called at the end of `nav` and
+`nav_portrait`: Journey in Kirimori, Hanyao and Tomoshibi with 1, 2 and 4 seals; Dojos names, masters and seals;
+the Kirimori tea terraces node locked then open; Scroll > Map and the WorldMap above the shell (keys do not leak);
+the hint card against the goal chip and the contract prompt in landscape (touch). Run with `--resolution 960x540`.
+
+Left for other farms: the WorldMap (environment) clips a town name at the right edge of its sheet (Ishikiri in
+portrait); the map could offer a "fly / sail from here" hint per town once decks and docks are in the world db
+API. Journey's next-seal text comes from `StoryAct1.journey_rows` (story farm).

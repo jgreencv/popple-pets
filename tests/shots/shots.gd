@@ -2836,13 +2836,16 @@ func _env(g: Node, touch: bool) -> void:
 	await _act(touch)
 	await wait(0.3)
 	await shot(pre + "harvest-node-locked")
+	current_scene.get("menus").call("close")  # v0.6 nav: the locked node shows the Harvest page; back to the field
+	await wait(0.4)
 	g.harvest_force_unlock(true)
 	await wait(0.2)
 	await _act(touch)
 	await wait(0.5)
 	await shot(pre + "harvest-node-open")
-	print("env harvest open=", rt.get("harvest_screen").call("is_open"), " view=", rt.get("harvest_screen").get("view"), " site=", rt.get("harvest_screen").get("site_id"))
-	rt.get("harvest_screen").call("close")
+	var hs_env: Node = current_scene.get("menus").get("_harvest")  # v0.6 nav: harvest nodes open the menu shell's HarvestScreen
+	print("env harvest open=", hs_env.call("is_open"), " view=", hs_env.get("view"), " site=", hs_env.get("site_id"))
+	hs_env.call("close")
 	await wait(0.4)
 	# a sealed dojo door
 	for d in ta.get("doors", []):
@@ -3261,6 +3264,7 @@ func _nav(g: Node, portrait: bool) -> void:
 		await _nav_touch(g, pre)
 	else:
 		await _nav_keys(g, pre)
+	await NavFollowupSteps.run(self, g, portrait)  # v0.6 nav follow-up: towns, dojos, harvest nodes, the map, HUD
 
 
 func _nav_keys(g: Node, pre: String) -> void:

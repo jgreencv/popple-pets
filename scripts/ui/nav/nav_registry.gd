@@ -23,6 +23,7 @@ const BUILTIN := [
 	{"route": "scroll/skills", "title": "Skills", "order": 20, "script": PAGE_DIR + "page_scroll_skills.gd"},
 	{"route": "scroll/dojos", "title": "Dojos", "order": 30, "script": PAGE_DIR + "page_scroll_dojos.gd"},
 	{"route": "scroll/journey", "title": "Journey", "order": 40, "script": PAGE_DIR + "page_scroll_journey.gd"},
+	{"route": "scroll/map", "title": "Map", "order": 50, "script": PAGE_DIR + "page_scroll_map.gd"},  # follow-up: opens WorldMap (view)
 	{"route": "harvest", "title": "Harvest", "order": 50, "script": PAGE_DIR + "page_harvest.gd"},
 	{"route": "system", "title": "System", "order": 60, "script": PAGE_DIR + "page_system.gd"},
 ]

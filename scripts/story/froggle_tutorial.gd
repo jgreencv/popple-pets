@@ -144,7 +144,7 @@ func _layout() -> void:
 	if step == "confirm":  # the contract panel fills the top: sit right under it
 		var c: Object = world.get("contract") if world else null
 		var pn: Control = c.get("_panel") as Control if c != null and c.get("_panel") is Control else null
-		y = (pn.position.y + pn.size.y + 6.0) if pn != null else safe.end.y - _card.size.y - 40.0
+		y = (pn.position.y + pn.size.y + 6.0) if pn != null and pn.visible else y  # v0.6 nav: offer_now never shows the readout; its stale spot put this card on the toast line
 	_card.position = Vector2(roundf((vs.x - w) / 2.0), roundf(y))
 
 

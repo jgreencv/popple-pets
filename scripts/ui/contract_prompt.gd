@@ -107,4 +107,5 @@ func _process(delta: float) -> void:
 	var x := s.position.x + (s.size.x - _card.size.x) / 2.0
 	if Layout.is_portrait() and Game.wants_touch():
 		x = maxf(s.position.x + 4.0, minf(x, s.position.x + s.size.x - 82.0 - _card.size.x))  # clear of the ACT / L / M buttons
+	y = minf(y, s.end.y - _card.size.y - 4.0)  # v0.6 nav: five chance lines ran off the bottom in landscape (touch)
 	_card.position = Vector2(roundf(x), roundf(y))

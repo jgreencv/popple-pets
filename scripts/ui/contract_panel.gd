@@ -71,8 +71,12 @@ func open(w: WildPopple) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	_body.add_child(row)
-	var offer := _button("Offer  [Space]", _offer)
-	var leave := _button("Leave  [K]", _leave)
+	var touch := Game.wants_touch()  # v0.6 nav: no key names on touch, and finger-sized buttons
+	var offer := _button("Offer" if touch else "Offer  [Space]", _offer)
+	var leave := _button("Leave" if touch else "Leave  [K]", _leave)
+	if touch:
+		offer.custom_minimum_size.y = 34
+		leave.custom_minimum_size.y = 34
 	row.add_child(offer)
 	row.add_child(leave)
 	_panel.visible = true
