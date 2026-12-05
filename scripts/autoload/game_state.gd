@@ -481,6 +481,27 @@ func award_story_xp(p_town_index: int = -1, beat_id: String = "") -> int:
 
 
 ## A Light Contract held: XP for the hero and the team (more for a species you had not contracted before).
+## Integrator (v0.6): the one place a Light Contract's result is applied, for the field (ContractPanel) and for
+## dojo battles (BattleContract). Pays Essence, and on success creates the Popple at `join_hp` of max HP, adds it
+## to the party or the Harvest, records a first contract and pays contract XP. Returns "party" / "harvest", or ""
+## on failure.
+func complete_contract(species_id: StringName, level: int, ok: bool, join_hp: float = -1.0) -> String:
+	if not ok:
+		add_essence(-float(Contract.ESSENCE["fail_cost"]))
+		return ""
+	add_essence(-float(Contract.ESSENCE["contract_cost"]))
+	var p := Popple.create(db.get_species(species_id), level)
+	var frac := join_hp if join_hp > 0.0 else float(Contract.CAPTURE["join_hp"])
+	p.hp = maxi(1, int(round(p.max_hp() * frac)))
+	p.bond = Contract.BOND["contracted"]
+	var where: String = party.add(p)
+	var first := not contracted.has(String(species_id))
+	if first:
+		contracted.append(String(species_id))
+	award_contract_xp(level, first)
+	return where
+
+
 func award_contract_xp(level: int, first_species: bool) -> int:
 	return award_team_xp(Progression.xp_for_contract(level, first_species), "new friend" if first_species else "contract")
 

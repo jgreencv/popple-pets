@@ -36,6 +36,7 @@ func _ready() -> void:
 	_v06_dojo_save_tests(gs)  # v0.6 dojo
 	_v06_env_tests(gs)  # v0.6 environment
 	_nav_equipment_tests(gs)  # v0.6 nav
+	_complete_contract_tests(gs)  # integrator
 	Game.from_dict(keep)
 	print("failures: %d" % failures)
 	get_tree().quit(1 if failures > 0 else 0)
@@ -247,3 +248,18 @@ func _nav_equipment_tests(gs: Node) -> void:
 	gs.award_hero_xp(gs.hero_xp_to_next() + 1)
 	check(gs.hero_level == 60 and gs.equipment.items.size() == n0 + 7 and gs.equipment.equipped_id("body") == "light_bearer_c_body", "reaching Lv 60 grants and wears tier C")
 	gs.pending_levelups.clear()
+
+
+## Integrator: Game.complete_contract is the shared result for field and dojo contracts.
+func _complete_contract_tests(gs: Node) -> void:
+	print("save tests (complete_contract)")
+	gs.from_dict({"version": 6, "hero": "boy"})
+	var e0: float = gs.essence
+	var n0: int = gs.party.members.size() if "members" in gs.party else -1
+	var where: String = gs.complete_contract(&"froggle", 3, true)
+	check(where == "party" or where == "harvest", "a held contract places the Popple (%s)" % where)
+	check(gs.contracted.has("froggle"), "a first contract is recorded")
+	check(gs.essence <= e0, "a contract costs Essence")
+	check(gs.complete_contract(&"froggle", 3, false) == "", "a broken contract returns no place")
+	if n0 >= 0:
+		check(gs.party.members.size() == n0 + (1 if where == "party" else 0), "a broken contract adds no Popple")

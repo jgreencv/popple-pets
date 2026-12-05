@@ -176,19 +176,10 @@ func _offer() -> void:
 		return
 	var nm := _w.popple.display_name() if _w.popple else "Popple"
 	var where := ""
+	where = Game.complete_contract(_w.species_id, _w.level, ok)  # integrator: shared with dojo battles
 	if ok:
-		Game.add_essence(-Contract.ESSENCE["contract_cost"])
-		var p := Popple.create(Game.db.get_species(_w.species_id), _w.level)
-		p.hp = maxi(1, int(round(p.max_hp() * Contract.CAPTURE["join_hp"])))
-		p.bond = Contract.BOND["contracted"]
-		where = Game.party.add(p)
-		var first := not Game.contracted.has(String(_w.species_id))
-		if first:
-			Game.contracted.append(String(_w.species_id))
-		Game.award_contract_xp(_w.level, first)  # v0.6 systems: contracts pay XP (more for a new species)
 		Events.toast.emit("The contract holds! %s joins %s" % [nm, "your party" if where == "party" else "the Harvest"])
 	else:
-		Game.add_essence(-Contract.ESSENCE["fail_cost"])
 		Events.toast.emit("%s breaks free!" % nm)
 	var hero := get_tree().get_first_node_in_group(&"player") as Node2D
 	if hero and not _skip_cast:
