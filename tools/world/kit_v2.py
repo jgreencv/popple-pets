@@ -54,6 +54,8 @@ NEW = {
     "tree_round": {"standin": {"shape": "tree", "size": [72, 96], "colors": ["#4f8a5a", "#2f5a48", "#6a4a34"]}, "foot": [14, 8], "solid": True, "tint": "leaf", "group": "tree"},
     "tree_round_big": {"standin": {"shape": "tree", "size": [112, 144], "colors": ["#4a8058", "#2a5040", "#6a4a34"]}, "foot": [20, 10], "solid": True, "tint": "leaf", "group": "tree"},
     "grove_round": {"standin": {"shape": "grove", "kind": "broad", "size": [176, 176], "colors": ["#4a8058", "#2a5040", "#6a4a34"]}, "foot": [48, 16], "solid": True, "tint": "leaf", "group": "grove"},
+    "field_lantern": {"standin": {"shape": "stone_lantern", "size": [24, 36], "colors": ["#b0a8b4", "#5e586a", "#ffcf8a"]}, "foot": [0, 0], "solid": False, "tint": "stone", "group": "light",
+                      "light": {"at": [0, -18], "energy": 0.95, "scale": 1.0, "color": "#ffc070"}, "_note": "low lit lantern with no collider: light for fight fields (arenas)"},
     "stilt_hut": {"standin": {"shape": "house", "stilts": True, "size": [96, 112], "colors": ["#8a9a6a", "#e0d8c0", "#4a3428"]}, "foot": [72, 20], "solid": True, "tint": "roof", "group": "house"},
 }
 

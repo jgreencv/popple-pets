@@ -190,3 +190,42 @@ arrival spots, doors, nodes, decks, docks, signs, wilds and points (2 cells), pr
 - **Open.** Lighting's mood ambient replaces each town's palette tint (`palette.tint` only shows with lighting off);
   the lighting farm could take a per-scene ambient tint. Windows lose budget slots to lanterns (priority 1 vs 2) in
   lantern-dense plazas. The story goal line ("Talk to the Lantern Keeper") shows in every town (story farm).
+
+## Compiler pass 2 (Dec 5): fight-width arenas, checks, shots-v3
+
+- **Arenas.** `tools/world/widen_arenas.py` (new, deterministic, idempotent) gives every data-built area one
+  fight-width arena: towns 50 x 29 cells (Kirimori 53 x 31 for its own camera zoom), roads 56 x 30. It slides the
+  rect to the cheapest open spot (no exit, door, node, deck, dock, sign, named landmark, colossal, bridge or gate
+  inside), fills the few non-land cells with ground (ops marked `"_arena"`), removes designed solid props inside,
+  moves lamps to the field's edge, splits solid scatter rects around it, adds worn dirt patches and up to six
+  `field_lantern`s (new kit: lit, no collider). An old arena that overlaps is grown (id kept); otherwise the field
+  is a new arena (`terrace_field` Kirimori, `west_field` Kanaoka and Hanyao, `north_meadow` road_6_7). Side arenas
+  are also cleared of solid props. Suiren is scene-backed (60 x 36): its two arenas stay 14 x 5 and 48 x 6.
+  Run order: `widen_arenas.py`, `dress.py`, `validate_world.py`. `gen_world.py` was not re-run and its sources do
+  not carry these edits (re-running it would undo them).
+- **Hand edits inside the tool:** Hanyao's west moat, wall, gate and bridge moved 6 cells east (the west field was
+  44 cells wide; the house row against the old wall is gone); Sugimine's cedar clearing is pushed north into the
+  cliff top (rows 14-42); road_4_5's sixth giant cedar moved from x 172 to 186; Sagihara's field is raised out of
+  the marsh with a ragged shore (809 water cells became land); Kirimori's field cuts 160 cells of one cliff band.
+- **dress.py:** arenas are no longer fully reserved: nothing solid goes in, but tall grass and flowers do
+  (`arena_cover`, about one per 30 cells), so the fields are not bare lawn.
+- **Rules and tests.** `AreaRules.areas_without_fight_field` and `fight_field_min` (core test: empty for the data
+  areas; only side fields and Suiren's two remain in `small_arenas`, 24 of 42; every cell of a fight-width arena is
+  walkable). `AreaRules.safe_cell`: on a load (not a travel) a saved spot that is no longer ground moves to the
+  nearest walkable cell (Hanyao's moat moved); it does not check prop colliders.
+- **The real combat view is 25 x 14 cells, not 50 x 28.** `project.godot` has `window/stretch/scale=2.0`, so
+  `CombatCam.view_size()` is 480 x 270 in any 16:9 window (env_tour prints it per arena). At combat zoom 0.6 a fight
+  sees 25 x 14 cells; the explore zoom 0.75 sees 20 x 11. The 50 x 28 figure in "Integration pass 2" assumed
+  960 x 540. The new fields are twice the present view each way; seeing a whole one needs zoom 0.3 (CombatCam's
+  floor is `min_zoom` 0.4) or stretch scale 1. That choice is the combat farm's and the lead's.
+- **Shots.** `env_tour`: the arena shot is the widest arena at CombatCam's combat zoom; `ENV_ZOOM` sets
+  `override_zoom` (it already did) and now lowers `min_zoom` for the comparison; `ENV_WINDOW=1920x1080` sets the
+  window. Load time, headless desktop: 144-435 ms per area to build, of which 98-365 ms is painting 32-103
+  stand-in textures; under the 1.5 s bar, so no cross-area cache was added (palettes differ per area anyway).
+- **Review of the int and look merge in `prop_factory.gd` / `area_builder.gd`:** no conflict found. Lit kits with a
+  sideways bulb offset are atlas art (mirrored by `flip`, and the light offset mirrors with them); lit stand-ins
+  have x offset 0, so the look pass's "flip picks a variant" does not move a light. Window glows use the kit's
+  stand-in size, not the texture with its baked shadow.
+- **Known:** kit key `z` (-1 on lilies, bridges, decks) is not read by the engine; the story goal line "Talk to the
+  Lantern Keeper" still shows in every town (story farm); two road spawns sit inside a vista rect, so the vista
+  card opens on arrival (road_4_5, road_9_10).

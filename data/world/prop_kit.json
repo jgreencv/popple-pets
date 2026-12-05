@@ -790,6 +790,15 @@
       "solid": true,
       "tint": "roof",
       "group": "house"
+    },
+    "field_lantern": {
+      "standin": {"shape": "stone_lantern", "size": [24, 36], "colors": ["#b0a8b4", "#5e586a", "#ffcf8a"]},
+      "foot": [0, 0],
+      "solid": false,
+      "tint": "stone",
+      "group": "light",
+      "light": {"at": [0, -18], "energy": 0.95, "scale": 1.0, "color": "#ffc070"},
+      "_note": "low lit lantern with no collider: light for fight fields (arenas)"
     }
   }
 }

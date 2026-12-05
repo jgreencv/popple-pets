@@ -1347,10 +1347,38 @@ func _v06_env_pass2_tests() -> void:
 		check(AreaRules.camera_meta(real, "suiren") == {"explore_zoom": real.camera_zoom("suiren")}, "CombatCam gets the data zoom as explore_zoom")
 		var km := AreaRules.camera_meta(real, "kirimori")
 		check(is_equal_approx(float(km["explore_zoom"]), real.camera_zoom("kirimori")) and float(km.get("combat_zoom", 0.0)) < float(km["explore_zoom"]), "an area's own camera_zoom scales CombatCam's combat zoom too")
-		# report only (the arenas are DESIGN data): arenas smaller than the combat view at 960x540 and CombatCam's zoom
+		# pass 2: every data-built area has one arena that holds a 960 x 540 world-unit view at CombatCam's zoom
+		# (the brief's size; today's real view_size() is 480 x 270, so a fight sees 25 x 14 cells of the field)
+		# (towns 50 x 28 cells or more, roads 56 x 30; an area with its own camera_zoom needs its wider view);
+		# the second arena of an area may stay small, and scene-backed Suiren (60 x 36) keeps its two
 		var cz := CombatFeel.num(CombatFeel.camera_params("road_1_2"), "combat_zoom", 0.6)
+		var missing := AreaRules.areas_without_fight_field(real, Vector2(960, 540), cz)
+		check(missing.is_empty(), "every data-built area has a fight-width arena (missing: %s)" % str(missing))
 		var small := AreaRules.small_arenas(real, Vector2(960, 540), cz)
-		print("  note %d of %d arenas are smaller than the %s-cell combat view at zoom %.2f" % [small.size(), real.area_ids().reduce(func(n: int, i: String) -> int: return n + real.arenas(i).size(), 0), small[0]["view"] if not small.is_empty() else "-", cz])
+		var small_ok := true
+		var per_area := {}
+		for sm in small:
+			per_area[sm["area"]] = int(per_area.get(sm["area"], 0)) + 1
+		for id in real.area_ids():
+			var scene_backed := String(real.area(id).get("scene", "")) != ""
+			small_ok = small_ok and (scene_backed or int(per_area.get(id, 0)) <= real.arenas(id).size() - 1)
+		check(small_ok and small.size() == 24, "small_arenas: only the side fields and Suiren's two are under the combat view (%d of %d)" % [small.size(), real.area_ids().reduce(func(n: int, i: String) -> int: return n + real.arenas(i).size(), 0)])
+		check(AreaRules.fight_field_min("road_3_4") == Vector2(56, 30) and AreaRules.fight_field_min("kirimori") == Vector2(50, 28), "fight-width minimum: roads 56 x 30, towns 50 x 28")
+		var open_ok := true
+		for id in real.area_ids():
+			if String(real.area(id).get("scene", "")) != "":
+				continue
+			var lay := AreaLayout.build(real.area(id))
+			for ar in real.arenas(id):
+				var r: Rect2 = ar["rect"]
+				if r.size.x / 32.0 < AreaRules.fight_field_min(id).x or r.size.y / 32.0 < AreaRules.fight_field_min(id).y:
+					continue
+				for yy in range(int(r.position.y / 32.0), int(r.end.y / 32.0)):
+					for xx in range(int(r.position.x / 32.0), int(r.end.x / 32.0)):
+						open_ok = open_ok and lay.walkable(xx, yy)
+		check(open_ok, "every cell of a fight-width arena is walkable ground")
+		var hl := real.layout("hanyao")
+		check(not hl.walkable(53, 40) and AreaRules.safe_cell(hl, Vector2i(53, 40)) == Vector2i(51, 40) and AreaRules.safe_cell(hl, Vector2i(30, 40)) == Vector2i(30, 40), "a saved spot in Hanyao's moved moat steps to the nearest ground")
 
 
 func _v06_lighting_tests() -> void:

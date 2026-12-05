@@ -2284,10 +2284,14 @@ func _env(g: Node, touch: bool) -> void:
 
 
 ## Compiler look pass: every area (or ENV_AREAS=id,id) at its spawn, beside its first colossal landmark, in its first
-## arena and on its first vista (pulled back). ENV_ZOOM=0.5 overrides the field zoom to compare camera widths.
+## arena and on its first vista (pulled back). ENV_ZOOM=0.5 overrides the field zoom to compare camera widths
+## (it sets CombatCam.override_zoom); the arena shot is the widest arena at CombatCam's combat zoom.
 func _env_tour(g: Node) -> void:
 	var db: WorldDB = WorldDB.shared()
-	await set_window(Vector2i(960, 540))
+	# pass 2: project.godot stretches canvas items x2, so a 960x540 window sees 480 x 270 world units at zoom 1;
+	# ENV_WINDOW=1920x1080 shoots what a desktop window sees (960 x 540: 50 x 28 cells at the combat zoom 0.6)
+	var win := OS.get_environment("ENV_WINDOW").split("x")
+	await set_window(Vector2i(int(win[0]), int(win[1])) if win.size() == 2 else Vector2i(960, 540))
 	g.reset_run()
 	g.choose_hero("boy")
 	g.flags.append("hint_mounts")
@@ -2309,6 +2313,8 @@ func _env_tour(g: Node) -> void:
 			var cc: Node = rt.get("ccam")
 			if cc:
 				cc.set("override_zoom", float(zoom))  # pass 2: CombatCam owns the zoom
+				var cp: Dictionary = cc.get("params")
+				cp["min_zoom"] = minf(float(cp.get("min_zoom", 0.4)), float(zoom))  # a comparison zoom may go under the game's floor
 		await wait(0.9)
 		await shot("tour-%s-1-spawn" % id)
 		var a := db.area(id)
@@ -2328,11 +2334,23 @@ func _env_tour(g: Node) -> void:
 					await wait(0.9)
 					await shot("tour-%s-2-landmark" % id)
 					break
+		# pass 2: the widest arena, at CombatCam's combat zoom (what a fight there sees), then back to the field zoom
+		var wide: Dictionary = {}
 		for ar in a.get("arenas", []):
-			hero_node().global_position = AreaLayout.rect_px(ar["rect"]).get_center()
+			if wide.is_empty() or float(ar["rect"][2]) * float(ar["rect"][3]) > float(wide["rect"][2]) * float(wide["rect"][3]):
+				wide = ar
+		if not wide.is_empty():
+			hero_node().global_position = AreaLayout.rect_px(wide["rect"]).get_center()
+			var cc2: Node = rt.get("ccam")
+			if cc2 and zoom == "":
+				cc2.set("override_zoom", CombatFeel.num(cc2.get("params"), "combat_zoom", 0.6))
 			await wait(0.9)
+			if cc2:
+				var vs: Vector2 = cc2.call("view_size") / float(cc2.call("current_zoom"))
+				print("arena %s %s %dx%d cells, view %.1f x %.1f cells (view_size %s, zoom %.2f)" % [id, wide.get("id", ""), int(wide["rect"][2]), int(wide["rect"][3]), vs.x / 32.0, vs.y / 32.0, cc2.call("view_size"), float(cc2.call("current_zoom"))])
 			await shot("tour-%s-3-arena" % id)
-			break
+			if cc2 and zoom == "":
+				cc2.set("override_zoom", 0.0)
 		for v in a.get("vistas", []):
 			hero_node().global_position = AreaLayout.rect_px(v["rect"]).get_center()
 			await wait(1.8)

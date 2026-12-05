@@ -4,7 +4,8 @@ Adds explicit props (marked "dress": 1) on top of the designed props, and remove
 is idempotent and safe to re-run after the layout changes. Seeded per area: the same input gives the same output.
 
 Passes, in order (each skips reserved cells: exits, spawns, doors, harvest nodes, launch decks, docks, signs, story
-points, wilds and packs with a margin, arenas and vistas; and never puts a solid foot on a path or plaza edge):
+points, wilds and packs with a margin, and vistas; and never puts a solid foot on a path or plaza edge). Arenas stay
+clear of everything solid: only tall grass and flowers grow inside them:
   1. street-front houses: grass along the north side of a street in town gets houses whose fronts face the street
   2. frontage clutter: planters, barrels, crates, benches, stone lanterns, laundry lines, fences, carts by the houses
   3. plaza features: deep stone plazas get planted trees, lantern pairs, benches and wells on a loose lattice, with
@@ -32,6 +33,7 @@ ROOT = W.ROOT
 BUDGET = 880
 PATH = set("sdb=v")
 GREEN = set("gf")
+ARENA_COVER = ("grass_tall", "flowers")
 
 
 def kit_cells(kit, kid, at, w, h):
@@ -56,6 +58,7 @@ class Dresser:
         self.rng = random.Random(sum(ord(c) * (i + 1) for i, c in enumerate(aid)) * 7919)
         self.blk = W.blocked_cells(a, self.grid, kit)
         self.res = set()
+        self.arena = set()
         self.used = set()  # cells taken by dressing (solid or not): keeps things from piling on each other
         self.visual = set()  # cells covered by a building's body: no other building drawn over them
         self._reserve()
@@ -101,7 +104,11 @@ class Dresser:
         for pk in a.get("packs", []):
             self._mark(W.cell(pk["at"]), int(math.ceil(pk.get("r", 3))))
         for ar in a.get("arenas", []):
-            self._rect(ar["rect"], 1)
+            # arenas stay clear of anything solid; only low ground cover (tall grass, flowers) may grow inside
+            x, y, rw, rh = ar["rect"]
+            for j in range(int(y) - 1, int(y + rh) + 1):
+                for i in range(int(x) - 1, int(x + rw) + 1):
+                    self.arena.add((i, j))
         for v in a.get("vistas", []):
             self._rect(v["rect"], 1)
         for p in a.get("props", []):
@@ -186,6 +193,9 @@ class Dresser:
             solid = False
         else:
             solid = True
+        if self.arena and any(c in self.arena for c in cells):
+            if solid or kid not in ARENA_COVER:
+                return False
         if not self.free(cells, codes):
             return False
         if body:
@@ -408,10 +418,28 @@ class Dresser:
                 n += 1
         return n
 
+    def arena_cover(self):
+        """Tall grass and flowers on a loose lattice inside the fight-width arenas (about one per 30 cells)."""
+        n = 0
+        for ar in self.area.get("arenas", []):
+            x, y, rw, rh = [int(v) for v in ar["rect"]]
+            if rw * rh < 1200:
+                continue
+            for j in range(y + 1, y + rh - 1, 5):
+                for i in range(x + 1 + (j // 5 % 2) * 3, x + rw - 1, 6):
+                    cx = i + self.rng.randint(-2, 2)
+                    cy = j + self.rng.randint(-1, 2)
+                    if self.code(cx, cy) != "g":
+                        continue
+                    kid = "flowers" if self.rng.random() < 0.4 else "grass_tall"
+                    if self.place(kid, [cx + 0.5 + self.rng.uniform(-0.3, 0.3), cy + 0.9], margin=0):
+                        n += 1
+        return n
+
     def run(self):
+        stats = {"arena": self.arena_cover()}
         room = BUDGET - self.count
         is_town = not self.aid.startswith("road_")
-        stats = {}
         if is_town:
             stats["houses"] = self.street_houses(int(room * 0.12))
             stats["infill"] = self.infill(int(room * 0.12))

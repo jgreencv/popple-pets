@@ -148,6 +148,13 @@ func _arrive() -> void:
 	Game.travel_air = false
 	if carried != "" and hero and Game.owned_mounts().has(carried):
 		_mount_now(carried, air)
+	# pass 2: a saved spot that a later layout change turned into water or a wall moves to the nearest ground
+	if has_data and lay and hero and from == "" and world.get(&"builder") is AreaBuilder:
+		var hc := Vector2i((hero.global_position / float(AreaLayout.TILE)).floor())
+		var sc := AreaRules.safe_cell(lay, hc)
+		if sc != hc and sc.x >= 0:
+			hero.global_position = AreaLayout.to_px([sc.x, sc.y])
+			print("[popple] saved spot %s is not ground any more, moved to %s" % [hc, sc])
 	_exits_armed = not _in_any_exit(hero.global_position) if hero else true
 	if has_data and from != "" and not Game.returning_from_battle:
 		_show_title()
