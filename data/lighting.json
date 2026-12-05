@@ -1,0 +1,46 @@
+{
+  "_doc": "v0.6 dynamic lighting presets (docs/lighting/PLAN.md). Colours hex, dir = ground vector toward the light (x east, y south), key z = DirectionalLight2D height 0..1, lift = character readability multiplier, light_scale = multiplier on every placed light.",
+  "moods": {
+    "dawn": { "ambient": "#c3b3d6", "key": { "color": "#ffc79c", "energy": 0.3, "dir": [0.8, 0.35], "z": 0.45 },
+      "lift": [1.1, 1.08, 1.05], "light_scale": 0.6, "shadow": { "dir": [-0.8, -0.2], "alpha": 0.28 }, "glow": false },
+    "day": { "ambient": "#fbf6ee", "key": { "color": "#fff4e0", "energy": 0.22, "dir": [-0.6, 0.45], "z": 0.75 },
+      "lift": [1.0, 1.0, 1.0], "light_scale": 0.25, "shadow": { "dir": [0.5, -0.3], "alpha": 0.3 }, "glow": false },
+    "dusk": { "ambient": "#8078bd", "key": { "color": "#ffb466", "energy": 0.35, "dir": [0.55, 0.6], "z": 0.6 },
+      "lift": [1.2, 1.2, 1.1], "light_scale": 1.0, "shadow": { "dir": [-0.5, 0.3], "alpha": 0.3 }, "glow": false },
+    "night": { "ambient": "#6b70b3", "key": { "color": "#a9bcff", "energy": 0.28, "dir": [-0.4, 0.6], "z": 0.7 },
+      "lift": [1.3, 1.3, 1.25], "light_scale": 1.3, "shadow": { "dir": [0.3, -0.3], "alpha": 0.25 }, "glow": false },
+    "dojo_day": { "ambient": "#ebe6f2", "key": { "color": "#fff0d8", "energy": 0.25, "dir": [-0.5, 0.55], "z": 0.7 },
+      "lift": [1.05, 1.05, 1.03], "light_scale": 0.4, "shadow": { "dir": [0.45, -0.3], "alpha": 0.3 }, "glow": false },
+    "dojo_interior": { "ambient": "#9e8c99", "key": { "color": "#ffcf9a", "energy": 0.3, "dir": [0.3, 0.7], "z": 0.55 },
+      "lift": [1.2, 1.15, 1.12], "light_scale": 1.1, "shadow": { "dir": [-0.2, -0.4], "alpha": 0.32 }, "glow": false },
+    "battle_spell": { "ambient": "#8a83b8", "key": { "color": "#d8d0ff", "energy": 0.15, "dir": [0.0, 0.8], "z": 0.6 },
+      "lift": [1.15, 1.15, 1.12], "light_scale": 1.25, "shadow": { "dir": [0.0, -0.4], "alpha": 0.3 }, "glow": false }
+  },
+  "kinds": {
+    "lantern": { "color": "#ffb466", "energy": 1.25, "radius": 62, "z": 30, "flicker": 0.06, "priority": 2, "tex": "pool" },
+    "torch": { "color": "#ff9a4a", "energy": 1.35, "radius": 50, "z": 22, "flicker": 0.16, "priority": 2, "tex": "pool", "halo": true },
+    "window": { "color": "#ffd08a", "energy": 0.95, "radius": 40, "z": 26, "flicker": 0.0, "priority": 1, "tex": "window" },
+    "carry": { "color": "#ffd9a8", "energy": 0.65, "radius": 56, "z": 18, "flicker": 0.03, "priority": 3, "tex": "pool" },
+    "hit": { "color": "#fff4dc", "energy": 1.6, "radius": 40, "z": 12, "life": 0.18, "priority": 5, "tex": "spark" },
+    "spell_fire": { "color": "#ffb070", "energy": 1.4, "radius": 46, "z": 12, "flicker": 0.12, "priority": 4, "tex": "pool", "halo": true },
+    "spell_frost": { "color": "#cfeeff", "energy": 1.2, "radius": 44, "z": 12, "flicker": 0.04, "priority": 4, "tex": "pool", "halo": true },
+    "spell_lightning": { "color": "#ffe36a", "energy": 1.5, "radius": 50, "z": 14, "flicker": 0.3, "priority": 4, "tex": "pool", "halo": true },
+    "spell_plant": { "color": "#8fd18a", "energy": 1.1, "radius": 40, "z": 10, "flicker": 0.05, "priority": 4, "tex": "pool", "halo": true },
+    "spell_earth": { "color": "#d8b47e", "energy": 1.0, "radius": 40, "z": 8, "flicker": 0.03, "priority": 4, "tex": "pool", "halo": true },
+    "spell_water": { "color": "#9ad4f4", "energy": 1.15, "radius": 44, "z": 10, "flicker": 0.06, "priority": 4, "tex": "pool", "halo": true },
+    "spell_wind": { "color": "#cfe8e0", "energy": 1.0, "radius": 44, "z": 14, "flicker": 0.08, "priority": 4, "tex": "pool", "halo": true },
+    "spell_light": { "color": "#fff3c8", "energy": 1.5, "radius": 52, "z": 16, "flicker": 0.04, "priority": 4, "tex": "pool", "halo": true },
+    "spell_shadow": { "color": "#b4a0e0", "energy": 1.0, "radius": 40, "z": 12, "flicker": 0.06, "priority": 4, "tex": "pool", "halo": true }
+  },
+  "tiers": {
+    "low": { "max_lights": 6, "key_light": false, "silhouette": false, "occluders": 0, "glow": false, "tick": 0.1 },
+    "med": { "max_lights": 10, "key_light": true, "silhouette": true, "occluders": 0, "glow": false, "tick": 0.05 },
+    "high": { "max_lights": 14, "key_light": true, "silhouette": true, "occluders": 2, "glow": true, "tick": 0.0 }
+  },
+  "rigs": {
+    "cloud_shrine": [
+      { "kind": "lantern", "pos": [74, 160], "z": 14 },
+      { "kind": "lantern", "pos": [458, 160], "z": 14 }
+    ]
+  }
+}

@@ -22,6 +22,8 @@ boot_splash/show_image=false
 Events="*res://scripts/autoload/events.gd"
 Layout="*res://scripts/autoload/layout.gd"
 Game="*res://scripts/autoload/game_state.gd"
+; v0.6 lighting: the Lighting autoload (docs/lighting/PLAN.md)
+Lighting="*res://scripts/autoload/lighting.gd"
 Help="*res://scripts/ui/controls_overlay.gd"
 Music="*res://scripts/autoload/music.gd"
 

@@ -492,6 +492,11 @@ func _run() -> void:
 		await _harvest(g)
 	if scenario in ["v06", "music", "mobile_music"]:
 		await _music(g, scenario == "mobile_music")
+	# v0.6 lighting: before/after pairs + the Light Lab (docs/lighting/PLAN.md section 6)
+	if scenario == "lighting":
+		await _lighting(g)
+	if scenario == "lighting_touch":
+		await _lighting_touch(g)
 	quit()
 
 
@@ -1768,3 +1773,162 @@ func _systems6(g: Node, mobile: bool) -> void:
 		await wait(4.0)
 	if mobile:
 		await set_window(Vector2i(540, 960))
+# ---------- v0.6 lighting (docs/lighting/PLAN.md) ----------
+## "lighting" (960x540): before/after pairs, "before" = Lighting.set_enabled(false) (the legacy look):
+##   light-field-dusk, light-field-night, light-battle, light-spell (mid hit, flash visible), and the Light Lab in
+##   four moods. "lighting_touch" (540x960): the lab by single taps, portrait then landscape, tier LOW.
+
+func lighting_node() -> Node:
+	return root.get_node("/root/Lighting")
+
+
+func _light_pair(name: String) -> void:
+	var lt := lighting_node()
+	lt.call("set_enabled", true)
+	await wait(0.25)
+	await shot(name + "-after")
+	lt.call("set_enabled", false)
+	await wait(0.25)
+	await shot(name + "-before")
+	lt.call("set_enabled", true)
+
+
+func _lighting(g: Node) -> void:
+	var lt := lighting_node()
+	lt.call("set_enabled", true)
+	# field at dusk: the same moment as field-girl-ember (compare /tmp/before/field-girl-ember.png)
+	g.choose_hero("girl")
+	g.world_pos = Vector2(1180, 650)
+	g.has_world_pos = true
+	await goto(g.WORLD_SCENE)
+	await wait(0.5)
+	await press(&"move_right", 0.2)
+	await press(&"attack")
+	await wait(0.3)
+	await press(&"skill_1")
+	await wait(0.35)
+	await shot("light-field-dusk-after")
+	lt.call("set_enabled", false)
+	await wait(0.6)
+	await press(&"skill_1")
+	await wait(0.35)
+	await shot("light-field-dusk-before")
+	lt.call("set_enabled", true)
+	# field at night beside a lantern post (976, 668)
+	g.world_pos = Vector2(940, 700)
+	g.has_world_pos = true
+	await goto(g.WORLD_SCENE)
+	lt.call("set_mood", &"night", 0.0)
+	await wait(0.6)
+	await press(&"move_right", 0.25)
+	await wait(0.4)
+	await _light_pair("light-field-night")
+	print("field stats ", lt.call("stats"))
+	# dojo battle: first player turn (compare /tmp/before/battle-turn.png)
+	g.choose_hero("boy")
+	for id in [&"ripplet", &"dipdot"]:
+		if g.db.has(id) and g.party.members.size() < 3:
+			g.party.add(Popple.create(g.db.get_species(id), 5))
+	await goto(g.BATTLE_SCENE)
+	var b: Node = current_scene
+	for i in 160:
+		if b.get("mode") == 1:
+			break
+		await wait(0.25)
+	await wait(0.3)
+	await _light_pair("light-battle")
+	print("battle stats ", lt.call("stats"))
+	# a real strike (the tactics_battle.gd hook calls Lighting.hit_flash): shot mid hit
+	for on in [true, false]:
+		lt.call("set_enabled", on)
+		await wait(0.2)
+		var a: Node2D = null
+		var t: Node2D = null
+		for u in b.get("units"):
+			if u.get("hp") > 0 and u.get("team") == 0 and a == null:
+				a = u
+			if u.get("hp") > 0 and u.get("team") == 1 and t == null:
+				t = u
+		if a and t:
+			a.call("play_attack", Vector2(t.global_position - a.global_position))
+			b.call("_strike", a, t, a.get("attack_move"))
+			await wait(0.05)
+		await shot("light-spell-" + ("after" if on else "before"))
+		await wait(0.8)
+	lt.call("set_enabled", true)
+	# the Light Lab in four moods, plus a cast and the legacy look
+	await goto("res://scenes/lighting/lighting_lab.tscn")
+	var lab: Node = current_scene
+	await wait(1.0)
+	for m in [["dusk", &"dusk"], ["night", &"night"], ["day", &"day"], ["dojo", &"dojo_day"], ["dojo-interior", &"dojo_interior"]]:
+		lab.call("set_mood_now", m[1])
+		await wait(0.7)
+		await shot("light-lab-" + m[0])
+	lab.call("set_mood_now", &"night")
+	await wait(0.4)
+	lab.call("do_action", 2)
+	await wait(0.3)
+	await shot("light-lab-cast")
+	await wait(0.6)
+	lab.call("do_action", 0)
+	await wait(0.4)
+	await shot("light-lab-night-before")
+	lab.call("do_action", 0)
+	print("lab stats ", lt.call("stats"), " moods ", lt.call("mood_ids"))
+
+
+func _lighting_touch(g: Node) -> void:
+	var lt := lighting_node()
+	lt.call("set_enabled", true)
+	var L := layout()
+	L.force_touch = true
+	L.set_touch(true)
+	L.set("_applied", "")
+	L.call("_on_size_changed")
+	g.choose_hero("girl")
+	await goto("res://scenes/lighting/lighting_lab.tscn")
+	var lab: Node = current_scene
+	await wait(1.0)
+	check_c(lt.call("quality") == 0, "touch: tier reads LOW (%s)" % lt.call("quality"))
+	await shot("light-touch-portrait")
+	var on: bool = lt.call("is_enabled")
+	await tap(lab.call("button_pos", 0))
+	await wait(0.3)
+	check_c(lt.call("is_enabled") != on, "tap 1: before/after toggles")
+	await shot("light-touch-portrait-before")
+	await tap(lab.call("button_pos", 0))
+	await wait(0.2)
+	check_c(lt.call("is_enabled") == on, "tap 1 again: lighting back on")
+	var m0: StringName = lt.call("mood")
+	await tap(lab.call("button_pos", 1))
+	await wait(0.8)
+	check_c(lt.call("mood") != m0 or (lt.call("mood_ids") as PackedStringArray).size() < 2, "tap 2: mood %s -> %s" % [m0, lt.call("mood")])
+	await shot("light-touch-portrait-mood")
+	await tap(lab.call("button_pos", 2))
+	await wait(0.15)
+	check_c(lab.get("last_element") != &"", "tap 3: cast %s" % lab.get("last_element"))
+	await shot("light-touch-portrait-cast")
+	await wait(0.6)
+	await tap(lab.call("button_pos", 3))
+	await wait(0.2)
+	check_c(lt.call("quality") == 1, "tap 4: tier LOW -> MED (%s)" % lt.call("quality"))
+	await tap(lab.call("button_pos", 3))
+	await tap(lab.call("button_pos", 3))
+	await wait(0.2)
+	check_c(lt.call("quality") == 0, "tap 4 twice more: back to LOW")
+	await tap(lab.call("button_pos", 4))
+	await wait(1.5)
+	check_c(lab.get("sweeping"), "tap 5: time sweep runs (%.1f h)" % lab.get("hour"))
+	await shot("light-touch-portrait-time")
+	await tap(lab.call("button_pos", 4))
+	await wait(0.2)
+	check_c(not lab.get("sweeping"), "tap 5 again: sweep stops")
+	await set_window(Vector2i(960, 540))
+	await wait(0.5)
+	await shot("light-touch-landscape")
+	await tap(lab.call("button_pos", 2))
+	await wait(0.3)
+	await shot("light-touch-landscape-cast")
+	await set_window(Vector2i(540, 960))
+	L.force_touch = false
+	L.set_touch(false)
