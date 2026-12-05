@@ -523,7 +523,7 @@ func _tick_exits(free: bool) -> void:
 	if not _exits_armed or not free:
 		return
 	var tgt: Dictionary = inside["target"]
-	if tgt.is_empty():
+	if tgt.is_empty() or not (db.has_area(String(tgt["area"])) or String(tgt["area"]) == "suiren"):
 		if _locked_cd <= 0.0:
 			_locked_cd = 2.5
 			Events.toast.emit("This way is not open yet.")
@@ -574,7 +574,12 @@ func leave(to_area: String, entry: String, mount_override := "") -> void:
 	Game.travel_air = mount_override == "" and hero.mount != null and hero.mount.airborne
 	Game.travel_from = id
 	print("[popple] exit %s -> %s:%s mount=%s" % [id, to_area, entry, Game.travel_mount])
-	Game.travel(to_area, entry)
+	if not Game.travel(to_area, entry):
+		_leaving = false
+		hero.input_locked = false
+		Game.travel_mount = ""
+		Game.travel_from = ""
+		Events.toast.emit("This way is not open yet.")
 
 
 func _tick_vistas(delta: float, free: bool) -> void:

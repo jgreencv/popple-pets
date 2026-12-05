@@ -165,6 +165,13 @@ class Canvas:
 		for x in range(x0, x1 + 1):
 			px(x, y, c)
 
+	## Paints only over pixels already drawn (texture lines that stay inside a shape).
+	func over(x0: int, x1: int, y: int, c: Color) -> void:
+		for x in range(x0, x1 + 1):
+			var p := Vector2i(x, y) + o
+			if p.x >= 0 and p.y >= 0 and p.x < img.get_width() and p.y < img.get_height() - 2 and img.get_pixelv(p).a > 0.5:
+				px(x, y, c)
+
 	func vline(x: int, y0: int, y1: int, c: Color) -> void:
 		for y in range(y0, y1 + 1):
 			px(x, y, c)
@@ -223,31 +230,50 @@ static func _house(cv: Canvas, w: int, h: int, cols: Array, slots: Dictionary) -
 	var wood := _col(cols, 2, "#6a4030")
 	var roof_h := int(h * 0.45)
 	var body_top := roof_h - 2
-	# walls and timber frame
-	cv.rect(2, body_top, w - 4, h - body_top, wall)
-	cv.rect(w - 6, body_top, 4, h - body_top, _shade(wall, 0.15))
-	cv.rect(2, h - 3, w - 4, 3, _shade(wood, 0.1))
-	for x in [2, w / 2 - 1, w - 4]:
-		cv.rect(x, body_top, 2, h - body_top, wood)
+	var bh := h - body_top
+	# stone footing, plaster walls, timber frame, the right side in shade
+	cv.rect(2, body_top, w - 4, bh, wall)
+	cv.rect(int(w * 0.62), body_top, w - 2 - int(w * 0.62), bh, _shade(wall, 0.14))
+	cv.rect(1, h - 3, w - 2, 3, _shade(wall, 0.45))
+	cv.hline(1, w - 2, h - 3, _shade(wall, 0.25))
+	var bays := 2 if w < 70 else 4
+	for k in bays + 1:
+		var x := 2 + int(k * (w - 6) / float(bays))
+		cv.rect(x, body_top, 2, bh - 3, wood)
 	cv.rect(2, body_top + 2, w - 4, 1, wood)
-	# door and lit windows
-	var dw := maxi(4, w / 6)
-	cv.rect(w / 2 - dw / 2, h - int(h * 0.3), dw, int(h * 0.3), _shade(wood, 0.45))
-	cv.rect(w / 2 - dw / 2, h - int(h * 0.3), dw, 1, _shade(wood, 0.2))
-	for wx in [w / 4 - 2, (3 * w) / 4 - 2]:
-		var wy := body_top + (h - body_top) / 3
-		cv.rect(wx, wy, 5, 4, WINDOW)
-		cv.rect(wx, wy, 5, 1, WINDOW.lightened(0.3))
-		cv.vline(wx + 2, wy, wy + 3, wood)
-	# the roof: a wide hipped shape with upturned eaves
-	var pts := PackedVector2Array([Vector2(-1, roof_h), Vector2(w / 2.0 - w * 0.18, 1), Vector2(w / 2.0 + w * 0.18, 1), Vector2(w + 1, roof_h),
-		Vector2(w + 1, roof_h - 2), Vector2(w, roof_h + 1), Vector2(0, roof_h + 1), Vector2(-1, roof_h - 2)])
+	# lit lattice windows in every bay but the door's
+	var door_w := maxi(5, w / 6)
+	var door_h := maxi(7, int(bh * 0.55))
+	var dx := w / 2 - door_w / 2
+	var ww := maxi(5, int((w - 6) / float(bays)) - 8)
+	var wh := maxi(4, int(bh * 0.32))
+	for k in bays:
+		var bx0 := 2 + int(k * (w - 6) / float(bays)) + 2
+		var bx1 := 2 + int((k + 1) * (w - 6) / float(bays))
+		var cx := (bx0 + bx1) / 2
+		if absi(cx - w / 2) < door_w:
+			continue
+		var wy := body_top + 4 + int(bh * 0.12)
+		cv.rect(cx - ww / 2, wy, ww, wh, WINDOW)
+		cv.rect(cx - ww / 2, wy, ww, 1, WINDOW.lightened(0.35))
+		cv.vline(cx, wy, wy + wh - 1, _shade(wood, 0.1))
+		cv.hline(cx - ww / 2, cx - ww / 2 + ww - 1, wy + wh / 2, _shade(WINDOW, 0.3))
+		cv.rect(cx - ww / 2 - 1, wy + wh, ww + 2, 1, _shade(wood, 0.2))
+	# the door: dark with a warm crack of light, a short noren curtain
+	cv.rect(dx, h - 3 - door_h, door_w, door_h, _shade(wood, 0.5))
+	cv.vline(dx + door_w / 2, h - 3 - door_h + 2, h - 4, WINDOW.darkened(0.25))
+	cv.rect(dx - 1, h - 3 - door_h, door_w + 2, maxi(2, door_h / 4), roof.lightened(0.1))
+	# the roof: hipped, eaves turned up at the corners, ridge cap, the right half shaded, a dark eave line
+	var pts := PackedVector2Array([Vector2(-1, roof_h - 2), Vector2(1, roof_h - 1), Vector2(w / 2.0 - w * 0.2, 2), Vector2(w / 2.0 + w * 0.2, 2),
+		Vector2(w - 1, roof_h - 1), Vector2(w + 1, roof_h - 2), Vector2(w, roof_h + 1), Vector2(0, roof_h + 1)])
 	cv.poly(pts, roof)
-	cv.poly(PackedVector2Array([Vector2(w / 2.0, 1), Vector2(w / 2.0 + w * 0.18, 1), Vector2(w + 1, roof_h), Vector2(w / 2.0, roof_h)]), _shade(roof, 0.18))
-	for y in range(4, roof_h, 3):
-		cv.hline(int(w * 0.1), int(w * 0.9), y, _shade(roof, 0.28))
-	cv.hline(int(w / 2.0 - w * 0.18), int(w / 2.0 + w * 0.18), 1, _lit(roof, 0.25))
-	cv.hline(0, w - 1, roof_h, _shade(roof, 0.4))
+	cv.poly(PackedVector2Array([Vector2(w / 2.0, 2), Vector2(w / 2.0 + w * 0.2, 2), Vector2(w - 1, roof_h - 1), Vector2(w + 1, roof_h - 2), Vector2(w, roof_h + 1), Vector2(w / 2.0, roof_h + 1)]), _shade(roof, 0.16))
+	for y in range(5, roof_h, 3):
+		cv.over(0, w - 1, y, _shade(roof, 0.26))
+	cv.rect(int(w / 2.0 - w * 0.2), 1, int(w * 0.4) + 1, 2, _shade(roof, 0.45))
+	cv.hline(int(w / 2.0 - w * 0.2), int(w / 2.0 + w * 0.2), 1, _lit(roof, 0.3))
+	cv.hline(0, w - 1, roof_h + 1, _shade(roof, 0.5))
+	cv.hline(2, w - 3, roof_h + 2, Color(0.1, 0.05, 0.15, 0.4))
 
 
 static func _tree(cv: Canvas, w: int, h: int, cols: Array) -> void:
@@ -270,17 +296,35 @@ static func _tree(cv: Canvas, w: int, h: int, cols: Array) -> void:
 			cv.poly(PackedVector2Array([Vector2(w / 2.0 - half + 1, cy + th * 0.4), Vector2(w / 2.0, cy - th * 0.6), Vector2(w / 2.0 + half * 0.3, cy + th * 0.4)]), leaf)
 			cv.hline(int(w / 2.0 - half * 0.6), int(w / 2.0 - half * 0.1), int(cy + th * 0.1), _lit(leaf, 0.2))
 	else:
-		# broadleaf: trunk, three blobs, a dark underside and a lit crown
-		cv.rect(w / 2 - tw / 2, int(h * 0.55), tw, h - int(h * 0.55), bark)
-		cv.rect(w / 2 + tw / 2 - 1, int(h * 0.55), 1, h - int(h * 0.55), _shade(bark))
-		var r := w * 0.3
-		cv.ellipse(w * 0.3, h * 0.42, r, r * 0.9, deep)
-		cv.ellipse(w * 0.7, h * 0.42, r, r * 0.9, deep)
-		cv.ellipse(w * 0.5, h * 0.28, r * 1.2, r, deep)
-		cv.ellipse(w * 0.32, h * 0.38, r * 0.85, r * 0.75, leaf)
-		cv.ellipse(w * 0.62, h * 0.36, r * 0.85, r * 0.75, leaf)
-		cv.ellipse(w * 0.48, h * 0.24, r * 0.95, r * 0.75, leaf)
-		cv.ellipse(w * 0.42, h * 0.2, r * 0.45, r * 0.32, _lit(leaf, 0.22))
+		# broadleaf: a trunk with a root flare, a clustered crown (dark under-mass, mid leaves, lit clumps top-left)
+		tw = maxi(2, w / 5) if h > 60 else maxi(2, w / 7)
+		var crown_bottom := h * 0.68
+		cv.rect(w / 2 - tw / 2, int(h * 0.45), tw, h - int(h * 0.45), bark)
+		cv.rect(w / 2 + tw / 2 - maxi(1, tw / 3), int(h * 0.45), maxi(1, tw / 3), h - int(h * 0.45), _shade(bark))
+		cv.rect(w / 2 - tw / 2 - 1, h - 2, tw + 2, 2, _shade(bark, 0.1))
+		var rng := RandomNumberGenerator.new()
+		rng.seed = w * 31 + h
+		var cy := crown_bottom * 0.5
+		var rx := w * 0.5
+		var ry := crown_bottom * 0.5
+		var blobs: Array = []
+		for i in 9:
+			var a := TAU * i / 9.0 + rng.randf() * 0.4
+			blobs.append(Vector3(w / 2.0 + cos(a) * rx * 0.55, cy + sin(a) * ry * 0.5, minf(rx, ry) * (0.42 + rng.randf() * 0.12)))
+		blobs.append(Vector3(w / 2.0, cy, minf(rx, ry) * 0.6))
+		for bl in blobs:
+			cv.ellipse(bl.x, bl.y + 1, bl.z, bl.z * 0.9, deep)
+		for bl in blobs:
+			cv.ellipse(bl.x - bl.z * 0.12, bl.y - bl.z * 0.15, bl.z * 0.8, bl.z * 0.7, leaf)
+		for bl in blobs:
+			if bl.x < w * 0.6 and bl.y < cy + ry * 0.1:
+				cv.ellipse(bl.x - bl.z * 0.3, bl.y - bl.z * 0.35, bl.z * 0.35, bl.z * 0.28, _lit(leaf, 0.18))
+		# leaf texture: dark flecks in the lit mass, a few bright ones
+		for i in int(w * crown_bottom / 18.0):
+			var fx := rng.randi_range(1, w - 2)
+			var fy := rng.randi_range(1, int(crown_bottom) - 1)
+			if cv.img.get_pixel(fx + 1, fy).a > 0.5:
+				cv.px(fx, fy, _shade(leaf, 0.3) if rng.randf() < 0.7 else _lit(leaf, 0.3))
 
 
 static func _rock(cv: Canvas, w: int, h: int, cols: Array, seed: int) -> void:
@@ -320,25 +364,51 @@ static func _tower(cv: Canvas, w: int, h: int, cols: Array, slots: Dictionary) -
 	var wall := _col(cols, 1, String(slots.get("wall", "#e8d8c0")))
 	var wood := _col(cols, 2, "#5a3428")
 	var tiers := clampi(int(round(float(h) / maxf(10.0, w * 0.55))), 3, 7)
-	var tier_h := float(h - 6) / tiers
+	var spire := maxi(8, h / 12)
+	var tier_h := float(h - spire) / tiers
+	# a stone plinth
+	cv.rect(int(w * 0.14), h - 3, int(w * 0.72), 3, _shade(wall, 0.35))
+	cv.hline(int(w * 0.14), int(w * 0.86), h - 3, _lit(wall, 0.05))
 	for i in tiers:
 		var t := float(i) / tiers
-		var y1 := h - i * tier_h
+		var y1 := h - 3 - i * tier_h
 		var y0 := y1 - tier_h
-		var bw := w * (0.62 - t * 0.3)
+		var bw := w * (0.58 - t * 0.28)
 		var x0 := w / 2.0 - bw / 2.0
-		cv.rect(int(x0), int(y0 + tier_h * 0.35), int(bw), int(tier_h * 0.65) + 1, wall)
-		cv.rect(int(x0 + bw) - 2, int(y0 + tier_h * 0.35), 2, int(tier_h * 0.65) + 1, _shade(wall, 0.2))
-		for k in 3:
-			cv.rect(int(x0 + 2 + k * (bw - 6) / 2.0), int(y0 + tier_h * 0.55), 2, maxi(2, int(tier_h * 0.25)), WINDOW if (i + k) % 2 == 0 else _shade(wood, 0.3))
-		var rw := w * (0.98 - t * 0.42)
+		var by0 := int(y0 + tier_h * 0.42)
+		var bh := int(y1) - by0
+		# body: plaster between dark posts, lit lattice windows, the right side in shade
+		cv.rect(int(x0), by0, int(bw), bh, wall)
+		cv.rect(int(x0 + bw * 0.62), by0, int(bw * 0.38) + 1, bh, _shade(wall, 0.18))
+		var posts := 4 if bw > 24 else 3
+		for k in posts:
+			var px := int(x0 + k * (bw - 2) / (posts - 1))
+			cv.rect(px, by0, 2, bh, wood)
+		for k in posts - 1:
+			var wx0 := int(x0 + k * (bw - 2) / (posts - 1)) + 3
+			var ww := int((bw - 2) / (posts - 1)) - 4
+			if ww >= 2 and bh > 5:
+				cv.rect(wx0, by0 + 2, ww, bh - 4, WINDOW if (i + k) % 3 != 1 else _shade(wood, 0.35))
+				cv.hline(wx0, wx0 + ww - 1, by0 + 2 + (bh - 4) / 2, _shade(WINDOW, 0.35))
+		cv.hline(int(x0) - 1, int(x0 + bw), int(y1) - 1, _shade(wood, 0.2))  # balcony rail
+		# roof with upturned eaves; the right half shaded, a lit ridge, a dark underside
+		var rw := w * (0.98 - t * 0.4)
 		var rx := w / 2.0 - rw / 2.0
-		var ry := y0 + tier_h * 0.38
-		cv.poly(PackedVector2Array([Vector2(rx - 1, ry - 2), Vector2(rx + rw * 0.25, y0 + 1), Vector2(rx + rw * 0.75, y0 + 1), Vector2(rx + rw + 1, ry - 2), Vector2(rx + rw, ry + 1), Vector2(rx, ry + 1)]), roof)
-		cv.hline(int(rx + rw * 0.25), int(rx + rw * 0.75), int(y0 + 1), _lit(roof, 0.25))
-		cv.hline(int(rx), int(rx + rw), int(ry + 1), _shade(roof, 0.4))
-	cv.rect(w / 2 - 1, 0, 2, 7, wood)
-	cv.ellipse(w / 2.0, 2, 2, 2, _lit(roof, 0.35))
+		var ry := y0 + tier_h * 0.44
+		var pts := PackedVector2Array([Vector2(rx - 1, ry - 4), Vector2(rx + rw * 0.1, ry - 1), Vector2(rx + rw * 0.3, y0 + 1),
+			Vector2(rx + rw * 0.7, y0 + 1), Vector2(rx + rw * 0.9, ry - 1), Vector2(rx + rw + 1, ry - 4), Vector2(rx + rw - 1, ry + 1), Vector2(rx + 1, ry + 1)])
+		cv.poly(pts, roof)
+		cv.poly(PackedVector2Array([Vector2(w / 2.0, y0 + 1), Vector2(rx + rw * 0.7, y0 + 1), Vector2(rx + rw * 0.9, ry - 1), Vector2(rx + rw + 1, ry - 4), Vector2(rx + rw - 1, ry + 1), Vector2(w / 2.0, ry + 1)]), _shade(roof, 0.2))
+		for yy in range(int(y0) + 3, int(ry), 2):
+			cv.over(int(rx), int(rx + rw), yy, _shade(roof, 0.3))
+		cv.hline(int(rx + rw * 0.3), int(rx + rw * 0.7), int(y0) + 1, _lit(roof, 0.28))
+		cv.hline(int(rx + 1), int(rx + rw - 1), int(ry) + 1, _shade(roof, 0.5))
+		cv.hline(int(x0), int(x0 + bw), int(ry) + 2, Color(0.1, 0.05, 0.15, 0.45))
+	# the spire with rings
+	cv.rect(w / 2 - 1, 0, 2, spire + 2, wood)
+	for k in 3:
+		cv.hline(w / 2 - 2, w / 2 + 1, 2 + k * 2, _lit(roof, 0.3))
+	cv.ellipse(w / 2.0, 1, 1.5, 1.5, WINDOW)
 
 
 static func _arch(cv: Canvas, w: int, h: int, cols: Array) -> void:
