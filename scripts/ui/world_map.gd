@@ -195,7 +195,11 @@ func _draw_map() -> void:
 			if id == here:
 				_map.draw_arc(p, 7.0, 0, TAU, 16, Color("b8443a"), 1.5)
 			var nm := db.display_name(id) if seen else "?"
-			_map.draw_string(f, p + Vector2(6, 3), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FONT_PX, INK if seen else INK_SOFT)
+			var at := p + Vector2(6, 3)
+			var w := f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FONT_PX).x
+			if at.x + w > sz.x - 3.0:  # v0.6 environment: names near the right edge go left of the dot (portrait clipped "Ishikiri")
+				at.x = maxf(3.0, p.x - 6.0 - w)
+			_map.draw_string(f, at, nm, HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FONT_PX, INK if seen else INK_SOFT)
 		else:
 			_map.draw_circle(p, 1.5, Color(INK_SOFT, 0.7))
 
