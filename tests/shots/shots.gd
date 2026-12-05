@@ -476,7 +476,145 @@ func _run() -> void:
 		await _mobile(g, "battle")
 	if scenario in ["mobile", "mobile_creation"]:
 		await _mobile(g, "creation")
+	if scenario in ["v05", "harvest"]:
+		await _harvest(g)
 	quit()
+
+
+## v0.5 Harvest Market (step 10): the Scroll's Harvest tab locked and open, the sites, picking a crew by keyboard,
+## crews working and back, the market stall; then the same by touch in portrait (540x960).
+func _harvest(g: Node) -> void:
+	await set_window(Vector2i(960, 540))
+	g.choose_hero("boy")
+	for id in ["rumblin", "mossbit", "driftmo", "eddywhisk"]:
+		g.party.add(Popple.create(g.db.get_species(StringName(id)), 6))
+	g.party.harvest.append(Popple.create(g.db.get_species(&"kindlit"), 7))
+	g.world_pos = Vector2(1180, 900)
+	g.has_world_pos = true
+	await goto(g.WORLD_SCENE)
+	await wait(0.4)
+	_hide_wilds()
+	await press(&"scroll")
+	await wait(0.4)
+	var m: Node = null
+	for n in current_scene.get_children():
+		if n.has_method("_set_tab"):
+			m = n
+	m.call("_set_tab", 7)
+	await wait(0.2)
+	await shot("harvest-l-tab-locked")
+	g.harvest_force_unlock(true)
+	m.call("_rebuild")
+	await wait(0.1)
+	await shot("harvest-l-tab")
+	m.call("_activate", 0)
+	await wait(0.2)
+	var h: Node = m.get("_harvest")
+	await shot("harvest-l-sites")
+	# keyboard: J on the first site (fish weirs) opens the crew picker; J, S, J picks the two best fishers
+	await key(KEY_J)
+	await wait(0.15)
+	await key(KEY_J)
+	await key(KEY_S)
+	await key(KEY_J)
+	await wait(0.15)
+	await shot("harvest-l-pick")
+	h.call("_send")
+	await wait(0.15)
+	var fox: Popple = g.party.members[0]
+	var rum: Popple = g.party.get_uid(fox.uid + 2)
+	print("quarry: ", g.harvest_dispatch("hanyao_quarry", [fox.uid, rum.uid if rum else -1]))
+	var moss: Popple = null
+	for p in g.party.members:
+		if String(p.species.id) == "mossbit":
+			moss = p
+	print("patch: ", g.harvest_dispatch("kirimori_patch", [moss.uid]))
+	var st = g.harvest_state
+	var pi: int = st.expedition_at("kirimori_patch")
+	st.expeditions[pi]["start"] = g.play_time - float(st.expeditions[pi]["duration"])
+	g.play_time += 25.0
+	h.call("_rebuild")
+	await wait(0.2)
+	await shot("harvest-l-sites-working")
+	h.call("_collect", st.expedition_at("kirimori_patch"))
+	await wait(0.2)
+	await shot("harvest-l-collected")
+	st.add_goods({"jade": [0, 0, 1], "copper_ore": [4, 1, 0], "tea_leaf": [3, 0, 0]})
+	h.call("_set_view", "market")
+	await wait(0.2)
+	await shot("harvest-l-market")
+	await key(KEY_S)
+	await key(KEY_J)
+	await wait(0.15)
+	await shot("harvest-l-market-sold")
+	await key(KEY_K)
+	await wait(0.2)
+	await shot("harvest-l-tab-crews")
+	# portrait, by touch
+	var L := layout()
+	L.force_touch = true
+	L.set_touch(true)
+	await set_window(Vector2i(540, 960))
+	m.call("_set_tab", 7)
+	await wait(0.2)
+	await shot("harvest-p-tab")
+	var pnl: Control = m.get("_panel")
+	var rr: Rect2 = m.call("_row_rect", 0)
+	await tap(pnl.position + rr.get_center())
+	await wait(0.1)
+	await tap(pnl.position + rr.get_center())
+	await wait(0.3)
+	print("harvest screen open: ", h.call("is_open"))
+	await shot("harvest-p-sites")
+	await tap(_hbtn(h, "site_suiren_reeds"))
+	await wait(0.2)
+	await shot("harvest-p-pick-empty")
+	for i in 2:
+		var pops: Array = []  # the screen rebuilds after each tap: look the buttons up again
+		_hbtns(h, "pop_", pops)
+		if i < pops.size():
+			await tap((pops[i] as Control).get_global_rect().get_center())
+			await wait(0.15)
+	await shot("harvest-p-pick")
+	await tap(_hbtn(h, "send"))
+	await wait(0.2)
+	await shot("harvest-p-sites-sent")
+	await tap(_hbtn(h, "tab_market"))
+	await wait(0.2)
+	await shot("harvest-p-market")
+	var alls: Array = []
+	_hbtns(h, "sellall_", alls)
+	if not alls.is_empty():
+		await tap((alls[0] as Control).get_global_rect().get_center())
+		await wait(0.2)
+	await shot("harvest-p-market-sold")
+	await tap(_hbtn(h, "close"))
+	await wait(0.2)
+	m.call("_set_tab", 0)
+	await wait(0.2)
+	await shot("harvest-p-scroll-tabs")
+	m.call("close")
+	await set_window(Vector2i(960, 540))
+	L.force_touch = false
+	L.set_touch(false)
+
+
+func _hbtns(h: Node, prefix: String, out: Array, n: Node = null) -> void:
+	for c in (h if n == null else n).get_children():
+		if c is Button and String(c.get_meta(&"key", "")).begins_with(prefix):
+			out.append(c)
+		_hbtns(h, prefix, out, c)
+
+
+## A Harvest screen button's centre in UI units (for tap()).
+func _hbtn(h: Node, key_s: String) -> Vector2:
+	var bs: Array = []
+	_hbtns(h, key_s, bs)
+	for b in bs:
+		if String(b.get_meta(&"key", "")) == key_s:
+			return (b as Control).get_global_rect().get_center()
+	print("no harvest button ", key_s)
+	return Vector2(-100, -100)
 
 
 ## v0.5 Pale Keep: a save queues the first visit; shoot a line, the lore card, and the wake-up.

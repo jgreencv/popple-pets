@@ -8,11 +8,12 @@ extends CanvasLayer
 ## a ready skill, 1 / 2 (pad: left trigger) swap between the two saved loadouts (out of combat only).
 ## Gear (v0.3): the equipped Resonance Gear set, per-element progress, free attuning, and switching to a carried
 ## set by feeding the equipped one into it.
+## Harvest (v0.5 step 10): crews out and back, the stall's stock; its rows open HarvestScreen (dispatch, collect, sell).
 ## Keys: A / D change tab, W / S move, J / Space / Enter confirm, K / Esc / Tab close. Mouse and touch: tap.
 
 signal closed
 
-const TABS := ["Hero", "Popples", "Bond", "Skills", "Gear", "Dojos", "Journey"]
+const TABS := ["Hero", "Popples", "Bond", "Skills", "Gear", "Dojos", "Journey", "Harvest"]
 const GEAR_ELEMENTS := [Elements.Type.WATER, Elements.Type.FIRE, Elements.Type.PLANT, Elements.Type.EARTH, Elements.Type.WIND,
 	Elements.Type.LIGHTNING, Elements.Type.FROST, Elements.Type.LIGHT, Elements.Type.SHADOW]
 const PAPER := Color("f3e2c0")
@@ -57,6 +58,7 @@ const P_TABS_H := 50.0  ## portrait: two rows of tabs, the body starts below
 const P_SKILL_HEAD := 170.0  ## portrait Skills: loadout chips + the three slots stay put above the scrolling board
 const P_SKILL_FOOT := 64.0  ## portrait Skills: the selected card's details stay put at the bottom
 const P_FOOT := 24.0
+var _harvest: HarvestScreen  ## v0.5 Harvest Market screen, opened from the Harvest tab
 
 
 func _ready() -> void:
@@ -84,6 +86,11 @@ func _ready() -> void:
 	_apply_geometry()
 	Layout.changed.connect(func(_m: String) -> void: _relayout())
 	get_tree().root.size_changed.connect(_relayout)
+	_harvest = HarvestScreen.new()
+	add_child(_harvest)
+	_harvest.closed.connect(func() -> void:
+		if is_open():
+			_rebuild())
 
 
 func _portrait() -> bool:
@@ -286,6 +293,8 @@ func _rebuild() -> void:
 				"Dojos":
 					var beaten := Game.dojos_beaten.has("tide")
 					_rows.append({"text": "Tide Dojo, Suiren", "sub": ("Seal earned. Master Kaito" if beaten else "Not yet beaten. Master Kaito"), "seal": beaten})
+				"Harvest":
+					_harvest_rows()
 				"Journey":
 					var t := int(Game.region_time)
 					_rows = [
@@ -299,6 +308,31 @@ func _rebuild() -> void:
 	sel = clampi(sel, 0, maxi(0, _rows.size() - 1))
 	_content.queue_redraw()
 	_panel.queue_redraw()
+
+
+## v0.5 Harvest tab: locked note, or the two doors (sites, market stall) and one row per crew.
+func _harvest_rows() -> void:
+	if not Game.harvest_unlocked():
+		_rows = [{"text": "Harvest  (locked)", "sub": HarvestRules.unlock_text(Game.HARVEST_REGION, Game.dojos_beaten), "color": INK_SOFT},
+			{"text": "Popples gather goods in towns", "sub": "Mines, tea, fish, berries, wood. You sell them at your stall.", "color": INK_SOFT}]
+		return
+	var st := Game.harvest_state
+	var ready := Game.harvest_ready_count()
+	_rows.append({"text": "Harvest sites", "sub": "Crews %d / %d out   %s" % [st.expeditions.size(), Game.harvest_slots(), ("%d back!" % ready) if ready > 0 else "send Popples to work"],
+		"act": func() -> void: _harvest.open("harvest")})
+	_rows.append({"text": "Harvest Market stall", "sub": "%d goods, worth %d petals   Petals %d" % [st.total_items(), st.value(Game.HARVEST_REGION), Game.bag.petals],
+		"act": func() -> void: _harvest.open("market")})
+	for i in st.expeditions.size():
+		var e: Dictionary = st.expeditions[i]
+		var ii: int = i
+		var done := st.is_done(i, Game.play_time)
+		var t := int(ceil(st.remaining(i, Game.play_time)))
+		_rows.append({"text": String(HarvestRules.site(String(e["site"])).get("name", "")),
+			"sub": ("Back! Use to collect" if done else "Back in %d:%02d   %d Popples" % [t / 60, t % 60, (e["workers"] as Array).size()]),
+			"color": Color("4f7a3a") if done else INK, "act": func() -> void:
+				var r := Game.harvest_collect(ii)
+				_say("The crew is home. Goods at your stall." if not r.is_empty() else "Not back yet.")
+				_rebuild()})
 
 
 func _after_item(who: String, n: int) -> void:
@@ -349,6 +383,8 @@ func _skills_tab() -> bool:
 # ---------- input ----------
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _harvest != null and _harvest.is_open():
+		return
 	if not is_open() or not (event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion):
 		return
 	if not event.is_pressed() or event.is_echo():
@@ -439,6 +475,8 @@ func _arrow_rect(up: bool) -> Rect2:
 
 
 func _on_panel_input(event: InputEvent) -> void:
+	if _harvest != null and _harvest.is_open():
+		return
 	# Touch arrives as emulated mouse events (emulate_mouse_from_touch), so only mouse events are read here:
 	# reading the touch events too counted one tap twice (a single tap used a row).
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
@@ -706,9 +744,12 @@ func _chip_rect(i: int) -> Rect2:
 
 func _tab_rect(i: int) -> Rect2:
 	if _portrait() and mode == "scroll":
-		var w := floorf((_panel.size.x - 20.0 - 6.0) / 4.0)
-		return Rect2(10 + (i % 4) * (w + 2), 8 + (i / 4) * 20, w, 18)
-	return Rect2(10 + i * 56, 8, 54, 14)
+		# two rows of tabs plus the Close cell (v0.5: 8 tabs + Close = 5 columns)
+		var cols := ceili((TABS.size() + 1) / 2.0)
+		var w := floorf((_panel.size.x - 20.0 - 2.0 * (cols - 1)) / cols)
+		return Rect2(10 + (i % cols) * (w + 2), 8 + (i / cols) * 20, w, 18)
+	var step := floorf((_panel.size.x - 36.0) / TABS.size())
+	return Rect2(8 + i * step, 8, step - 2, 14)
 
 
 func _list_origin() -> Vector2:
