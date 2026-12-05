@@ -528,7 +528,7 @@ class Model:
 		{"id": "tide", "name": "Ember Tide Dojo", "town": "Suiren", "town_no": 1, "element": "Fire", "els": [Elements.Type.FIRE]},
 		{"id": "mist_temple", "name": "Frost Mist Temple", "town": "Kirimori", "town_no": 3, "element": "Ice", "els": [Elements.Type.FROST]},
 		{"id": "kiln_court", "name": "Storm Kiln Court", "town": "Hanyao", "town_no": 7, "element": "Lightning", "els": [Elements.Type.LIGHTNING], "note": "Harvest and the Market open here."},
-		{"id": "lantern_river", "name": "Rootstone Lantern Dojo", "town": "Town 10", "town_no": 10, "element": "Leaf and earth", "els": [Elements.Type.PLANT, Elements.Type.EARTH]},
+		{"id": "lantern_river", "name": "Rootstone Lantern Dojo", "town": "Tomoshibi", "town_no": 10, "element": "Leaf and earth", "els": [Elements.Type.PLANT, Elements.Type.EARTH]},
 	]
 
 	## Pure row model, in the tested order. Each spec: {kind: evolve | member | test | harvest | mount, popple, to}.
@@ -605,18 +605,96 @@ class Model:
 		return v if v is Dictionary else {}
 
 	## One row per dojo, in contract order: {id, text, sub, seal: bool, dojo: Dictionary}.
+	## Follow-up: the town (id, display name and number), the elements and the master come from data: the town from
+	## data/regions.json (WorldDB.DOJO_TOWNS as a fallback) named by the world db (data/world/hunto.json, then the
+	## story's working names), the elements and the master from data/dojos/<id>.json. DOJOS is only the fallback.
 	static func dojo_rows(beaten: PackedStringArray) -> Array:
 		var out: Array = []
+		var reg := {}
+		for rd in Regions.dojos("hunto"):
+			if rd is Dictionary:
+				reg[String(rd.get("id", ""))] = rd
+		var towns: Array = Regions.get_region("hunto").get("towns", [])
 		for d0 in DOJOS:
 			var d: Dictionary = (d0 as Dictionary).duplicate()
-			var data := dojo_data(String(d["id"]))  # the dojo farm's data/dojos/<id>.json names win over the working names
+			var id := String(d["id"])
+			var data := dojo_data(id)  # the dojo farm's data/dojos/<id>.json names win over the working names
+			var rd: Dictionary = reg.get(id, {})
 			if data.has("name"):
 				d["name"] = String(data["name"])
+			elif rd.has("name"):
+				d["name"] = String(rd["name"])
 			if data.get("master") is Dictionary and (data["master"] as Dictionary).has("name"):
 				d["master"] = String(data["master"]["name"])
-			var won := beaten.has(String(d["id"]))
+			var town_id := String(rd.get("town", data.get("town", WorldDB.DOJO_TOWNS.get(id, ""))))
+			if town_id != "":
+				d["town_id"] = town_id
+				d["town"] = town_label(town_id, String(d["town"]))
+				if towns.has(town_id):
+					d["town_no"] = towns.find(town_id) + 1
+			var els: Array = []
+			for e in data.get("elements", []):
+				var t := Elements.from_name(String(e))
+				if t != Elements.Type.NEUTRAL and not els.has(t):
+					els.append(t)
+			if not els.is_empty():
+				d["els"] = els
+			var names: Array = rd.get("elements", [rd["element"]] if rd.has("element") else [])
+			if not names.is_empty():
+				var parts := PackedStringArray()
+				for x in names:
+					parts.append(String(x).to_lower())
+				d["element"] = " and ".join(parts).capitalize() if parts.size() == 1 else parts[0].capitalize() + " and " + " and ".join(parts.slice(1))
+			var won := beaten.has(id)
 			out.append({"id": d["id"], "text": d["name"], "sub": "%s, town %d   %s   %s" % [d["town"], d["town_no"], d["element"], "Seal earned" if won else "Not yet beaten"],
 				"seal": won, "dojo": d})
+		return out
+
+	## A town's display name: the world db (hunto.json "name"), else the story's working name, else `fallback`.
+	static func town_label(id: String, fallback := "") -> String:
+		var db := WorldDB.shared()
+		if db.has_area(id) and db.meta(id).has("name"):
+			return String(db.meta(id)["name"])
+		var sn := StoryScript.town_name(id)
+		if sn != "" and sn != id.capitalize():
+			return sn
+		return fallback if fallback != "" else id.capitalize()
+
+	## Percent of an area's walkable cells visited: `visited` is the saved byte per cell, `walk` the layout's walkable
+	## bytes. -1 when the two do not match (no layout for it in this build).
+	static func explored_pct(visited: PackedByteArray, walk: PackedByteArray) -> int:
+		if walk.is_empty() or visited.size() != walk.size():
+			return -1 if not visited.is_empty() else 0
+		var n := 0
+		var v := 0
+		for i in walk.size():
+			if walk[i]:
+				n += 1
+				if visited[i]:
+					v += 1
+		return int(round(100.0 * v / n)) if n > 0 else 0
+
+	## The road through the region's towns for the Journey page, in town order: [{id, name, no, seen, here, dojo,
+	## dojo_name, seal, next}]. `towns`: town ids; `names`: id -> display name; `seen`: Game.areas_seen;
+	## `here_town`: the town the hero is in ("" on a road); `dojos`: dojo rows (dojo_rows); `next_id`: the next dojo.
+	static func road_towns(towns: Array, names: Dictionary, seen: PackedStringArray, here_town: String, dojos: Array, next_id: String) -> Array:
+		var by_town := {}
+		for r in dojos:
+			var d: Dictionary = (r as Dictionary).get("dojo", {})
+			if d.has("town_id"):
+				by_town[String(d["town_id"])] = r
+		var out: Array = []
+		for i in towns.size():
+			var id := String(towns[i])
+			var e := {"id": id, "name": String(names.get(id, id.capitalize())), "no": i + 1, "seen": seen.has(id), "here": id == here_town,
+				"dojo": "", "dojo_name": "", "seal": false, "next": false}
+			if by_town.has(id):
+				var r: Dictionary = by_town[id]
+				e["dojo"] = String(r["id"])
+				e["dojo_name"] = String(r["text"])
+				e["seal"] = bool(r["seal"])
+				e["next"] = String(r["id"]) == next_id
+			out.append(e)
 		return out
 
 	## The Journey rows come from the story farm (StoryAct1.journey_rows): the Suiren chain, then the road north.

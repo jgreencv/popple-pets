@@ -51,7 +51,7 @@ func open(p_mode: String, p_here: String) -> void:
 	mode = p_mode
 	here = p_here
 	var db := WorldDB.shared()
-	stops = db.route_stops(mode, Game.areas_seen, Game.flags, Game.dojos_beaten)
+	stops = [] if mode == "view" else db.route_stops(mode, Game.areas_seen, Game.flags, Game.dojos_beaten)  # v0.6 nav: "view" = the menu's look (no travel)
 	_root.visible = true
 	if not get_tree().paused:
 		get_tree().paused = true
@@ -87,6 +87,8 @@ func _rebuild() -> void:
 	col.add_theme_constant_override("separation", 4)
 	_panel.add_child(col)
 	_title = UITheme.label("Crane line: fly to a deck you have seen" if mode == "fly" else "River route: sail to a dock you have seen", INK, 1, true)
+	if mode == "view":  # v0.6 nav
+		_title.text = "Hunto: the towns and roads you have seen"
 	_title.add_theme_font_override("font", UITheme.bold_ink())
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_title.custom_minimum_size = Vector2(w - 12, 0)
@@ -115,6 +117,8 @@ func _rebuild() -> void:
 			first = b
 	if stops.size() <= 1:
 		var l := UITheme.label("Visit another town with a %s first." % ("crane deck" if mode == "fly" else "river dock"), INK_SOFT)
+		if mode == "view":  # v0.6 nav
+			l.text = "To travel, fly from a crane deck or sail from a river dock."
 		l.add_theme_font_override("font", UITheme.ink_font())
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size = Vector2(w - 12, 0)

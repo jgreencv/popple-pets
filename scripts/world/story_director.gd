@@ -530,10 +530,8 @@ func _draw_goal() -> void:
 	var line := goal_text()
 	if line == "" or _mode == "beat":
 		return
-	if world:  # v0.6: a one-time tip card sits in the same spot; the goal line comes back when it fades
-		for ch in world.get_children():
-			if ch is HintCard:
-				return
+	# v0.6 nav: the tip card (HintCard) now sits under the goal chip in both orientations, so the chip stays. Hiding
+	# it here only took effect on the next redraw, and nothing redrew it when the card faded.
 	var s := Layout.safe()
 	var port := Layout.is_portrait()
 	if port:

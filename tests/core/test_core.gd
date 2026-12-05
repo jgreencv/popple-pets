@@ -1787,7 +1787,7 @@ func _v06_nav_tests() -> void:
 	var ids: Array = secs.map(func(e: Dictionary) -> String: return String(e["route"]))
 	check(ids == ["hero", "popples", "bag", "scroll", "harvest", "system"], "built-in sections in order (%s)" % [ids])
 	var chs: Array = NavRegistry.chapters("scroll").map(func(e: Dictionary) -> String: return String(e["route"]))
-	check(chs == ["scroll/log", "scroll/skills", "scroll/dojos", "scroll/journey"], "Scroll chapters in order")
+	check(chs == ["scroll/log", "scroll/skills", "scroll/dojos", "scroll/journey", "scroll/map"], "Scroll chapters in order (v0.6 nav follow-up: + Map)")
 	check(NavRegistry.first_route("hero") == "hero/gear" and NavRegistry.first_route("bag") == "bag", "a section opens at its first chapter")
 	NavRegistry.register_section("lore", "Lore", func() -> Array: return [{"text": "x"}], {"order": 35})
 	ids = NavRegistry.sections().map(func(e: Dictionary) -> String: return String(e["route"]))
@@ -1926,6 +1926,30 @@ func _v06_nav_pages_tests(db: SpeciesDB) -> void:
 	var dr := M.dojo_rows(PackedStringArray(["kiln_court"]))
 	check(dr.map(func(r: Dictionary) -> String: return String(r["id"])) == ["tide", "mist_temple", "kiln_court", "lantern_river"], "dojo rows: tide, mist_temple, kiln_court, lantern_river")
 	check(not bool(dr[0]["seal"]) and bool(dr[2]["seal"]) and String(dr[2]["text"]) == "Storm Kiln Court", "only the beaten dojo has its seal")
+	_v06_nav_followup_tests(dr)
+
+
+## v0.6 nav follow-up: dojo towns, elements and masters from data; the Journey road; per-area exploration.
+func _v06_nav_followup_tests(dr: Array) -> void:
+	var M = load("res://scripts/ui/nav/scroll_paper.gd").Model
+	var towns: Array = dr.map(func(r: Dictionary) -> String: return String(r["dojo"]["town"]))
+	check(towns == ["Suiren", "Kirimori", "Hanyao", "Tomoshibi"], "dojo towns named from the world db, no \"Town 10\" (%s)" % [towns])
+	check(dr.map(func(r: Dictionary) -> int: return int(r["dojo"]["town_no"])) == [1, 3, 7, 10], "dojo town numbers from regions.json")
+	check(String(dr[3]["dojo"]["master"]) == "Warden Iwane" and String(dr[0]["dojo"]["master"]) == "Old Nami", "masters from data/dojos/<id>.json")
+	check(dr[1]["dojo"]["els"] == [Elements.Type.FROST] and dr[3]["dojo"]["els"] == [Elements.Type.PLANT, Elements.Type.EARTH], "elements from data/dojos")
+	check(String(dr[1]["dojo"]["element"]) == "Ice" and String(dr[3]["dojo"]["element"]) == "Leaf and earth", "element labels from regions.json (%s)" % dr[3]["dojo"]["element"])
+	var db := WorldDB.shared()
+	var names := {}
+	for id in db.town_ids():
+		names[id] = M.town_label(String(id))
+	var road: Array = M.road_towns(db.town_ids(), names, PackedStringArray(["suiren", "town_2", "kirimori"]), "kirimori", dr, "mist_temple")
+	check(road.size() == 10 and String(road[2]["name"]) == "Kirimori" and bool(road[2]["here"]) and bool(road[2]["next"]), "road: Kirimori is here and holds the next seal")
+	check(String(road[9]["name"]) == "Tomoshibi" and String(road[9]["dojo"]) == "lantern_river" and not bool(road[9]["seen"]), "road: Tomoshibi has the Lantern dojo, not reached")
+	check(bool(road[6]["seal"]) and String(road[6]["dojo"]) == "kiln_court", "road: a beaten dojo's town carries its seal")
+	var walk := PackedByteArray([1, 1, 0, 1])
+	check(M.explored_pct(PackedByteArray([1, 0, 1, 0]), walk) == 33 and M.explored_pct(PackedByteArray(), walk) == 0, "explored share counts walkable cells only")
+	check(M.explored_pct(PackedByteArray([1, 1]), walk) == -1, "a size mismatch is unknown (-1), not a wrong number")
+	check(M.town_label("town_10") == "Tomoshibi" and M.town_label("town_2") == "Ashibe", "town labels for numbered towns")
 
 
 ## v0.6 nav integration: Hero > Class rows (ClassChangeView over ClassPaths) and BagView with a real Equipment.

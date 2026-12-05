@@ -92,7 +92,8 @@ func _draw() -> void:
 			var ex := 8.0
 			for el in d["els"]:
 				ex += P.el_tag(self, Vector2(ex, y), el, true) + 3
-			P.text(self, Vector2(ex + 4, y), "%s, town %d" % [d["town"], d["town_no"]], P.INK_SOFT, true)
+			var here := String(d.get("town_id", "")) != "" and WorldDB.shared().town_of(Game.area) == String(d.get("town_id", ""))
+			P.text(self, Vector2(ex + 4, y), "%s, town %d%s" % [d["town"], d["town_no"], "   you are here" if here else ""], P.INK_SOFT, true)
 			y += 14
 			if d.has("master"):
 				P.text(self, Vector2(8, y), "Master " + String(d["master"]), P.INK, true)
@@ -117,7 +118,7 @@ func _draw() -> void:
 		P.text(self, rr.position + Vector2(6, 4), P.fit(String(r.get("text", "")), rr.size.x - 34, true), r.get("color", P.INK), true, true)
 		if r.has("dojo"):
 			var d: Dictionary = r["dojo"]
-			P.text(self, rr.position + Vector2(6, 16), P.fit("%s   %s" % [d["town"], d["element"]], rr.size.x - 34), P.INK_SOFT, true)
+			P.text(self, rr.position + Vector2(6, 16), P.fit("%s, town %d   %s" % [d["town"], d["town_no"], d["element"]], rr.size.x - 34), P.INK_SOFT, true)
 			P.seal(self, Vector2(rr.end.x - 14, rr.get_center().y), bool(r["seal"]), 10.0)
 		elif r.has("sub"):
 			P.text(self, rr.position + Vector2(6, 16), P.fit(String(r["sub"]), rr.size.x - 12), P.INK_SOFT, true)

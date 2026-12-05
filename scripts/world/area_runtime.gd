@@ -865,6 +865,12 @@ func _use_door(s: Dictionary) -> void:
 
 func _use_harvest(s: Dictionary) -> void:
 	var site_id := String((s["data"] as Dictionary).get("site", ""))
+	var menus: Object = world.get(&"menus")  # v0.6 nav: through the menu shell (Harvest page on the site, locked or open)
+	if menus != null and menus.has_method(&"open_harvest_site"):
+		hero.input_locked = true  # world._on_menu_closed unlocks
+		menus.call(&"open_harvest_site", site_id)
+		print("[popple] harvest node via the menu ", site_id, " open=", Game.harvest_unlocked())
+		return
 	if not Game.harvest_unlocked():
 		Events.toast.emit("%s. %s" % [String(s["label"]), HarvestRules.unlock_text(Game.HARVEST_REGION, Game.dojos_beaten)])
 		print("[popple] harvest node locked ", site_id)

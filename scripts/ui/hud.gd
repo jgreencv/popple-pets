@@ -36,6 +36,7 @@ var _card_box: PanelContainer
 
 func _ready() -> void:
 	layer = 10
+	add_to_group(&"hud")  # v0.6 nav: hint cards ask levelup_up() and wait while a level-up card shows
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -164,6 +165,11 @@ func _refresh_party() -> void:
 			else ("Lv %d  %s %s" % [Game.hero_level, Game.race_name(), Game.class_name_str()])
 
 
+## v0.6 nav: true while a level-up card is on screen or queued (hint cards hold until it is gone).
+func levelup_up() -> bool:
+	return (_card != null and is_instance_valid(_card)) or not _cards.is_empty()
+
+
 func _on_toast(text: String) -> void:
 	_toast.text = text
 	_toast_t = 2.4
@@ -191,6 +197,15 @@ func _process(delta: float) -> void:
 	_combo_t -= delta
 	_toast_t -= delta
 	_toast.modulate.a = clampf(_toast_t / 0.4, 0.0, 1.0)
+	# v0.6 nav: a toast never sits on the level-up card; while a card is up the toast line moves just under it
+	var s_top := Layout.safe().position.y
+	var toast_y := s_top + (62 if Layout.is_portrait() else 30)
+	if _card != null and is_instance_valid(_card) and _card.visible:
+		var cr := Rect2(_card.position, _card.size)
+		if cr.intersects(Rect2(0, toast_y - 1, Layout.size().x, 12)) or toast_y > cr.position.y:
+			toast_y = cr.end.y + 4
+	_toast.position.y = toast_y
+	# end v0.6 nav
 	_hint_t -= delta
 	if _hint_inputs < HINT_INPUTS:
 		_hint_t = maxf(_hint_t, 1.0)  # hold at full until enough inputs have been made

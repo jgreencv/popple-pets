@@ -48,7 +48,7 @@ func _live(r: String, e: Dictionary) -> String:
 			return _goal()
 		"harvest":
 			if not Game.harvest_unlocked():
-				return "Locked: 3 Hunto seals"
+				return "Locked: seals %d / 3" % mini(3, Regions.badges(Game.HARVEST_REGION, Game.dojos_beaten))
 			var back := Game.harvest_ready_count()
 			return ("%d crew%s back" % [back, "" if back == 1 else "s"]) if back > 0 else "%d / %d crews out" % [Game.harvest_state.expeditions.size(), Game.harvest_slots()]
 		"system":
@@ -58,8 +58,11 @@ func _live(r: String, e: Dictionary) -> String:
 
 static func _goal() -> String:
 	var f := Game.flags
-	if f.has(StoryAct1.SCENE2_FLAG):
-		return "Act 1, scene 2 unlocked"
+	if StoryAct1.road_open(f):  # follow-up: on the road north the tile names the next seal and its town
+		var jr := StoryAct1.journey_rows(f, Game.dojos_beaten)
+		if jr.size() > 1:
+			return "%s. %s" % [String(jr[1].get("text", "")), String(jr[1].get("sub", "")).get_slice(".", 0)]
+		return "Act 1: the road north"
 	var cur := StoryAct1.current(f, Game.contracted.size(), Game.dojos_beaten)
 	return String(StoryAct1.step(cur).get("goal", "Explore Suiren"))
 
