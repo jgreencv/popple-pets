@@ -95,23 +95,8 @@ static func recover_hp(hp: int, max_hp: int, after_failed_offer: bool = false) -
 	return maxi(hp, int(round(max_hp * ContractWindow.recover_frac(after_failed_offer))))
 
 
-## TEMPORARY (remove when the systems lane publishes a Game.complete_contract helper; at test c406297 there is
-## none, the field applies the result inside ContractPanel._offer): the same result application, so the battle
-## and the field give the same thing, including the contract XP. `game` is the Game autoload.
+## Applies a contract result through Game.complete_contract. `game` is the Game autoload.
 ## Returns "party" / "harvest" on success, "" on failure.
 static func apply_result(game: Object, species_id: StringName, level: int, ok: bool) -> String:
-	if not ok:
-		game.call("add_essence", -float(Contract.ESSENCE["fail_cost"]))
-		return ""
-	game.call("add_essence", -float(Contract.ESSENCE["contract_cost"]))
-	var p := Popple.create(game.get("db").get_species(species_id), level)
-	p.hp = maxi(1, int(round(p.max_hp() * float(numbers()["join_hp"]))))
-	p.bond = Contract.BOND["contracted"]
-	var where: String = game.get("party").add(p)
-	var list: PackedStringArray = game.get("contracted")
-	var first := not list.has(String(species_id))
-	if first:
-		list.append(String(species_id))
-		game.set("contracted", list)
-	game.call("award_contract_xp", level, first)
-	return where
+	## Thin forward to the shared Game.complete_contract (field and dojo use the same result rules).
+	return String(game.call("complete_contract", species_id, level, ok, float(numbers()["join_hp"])))
