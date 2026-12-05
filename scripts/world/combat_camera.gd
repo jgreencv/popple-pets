@@ -117,6 +117,13 @@ func _absorb_hero_zoom() -> void:
 	_mount_target = 0.9 if (m is Node and is_instance_valid(m) and bool((m as Node).get("airborne"))) else 1.0
 
 
+## Calm (downed, waiting for a Light Contract), defeated or hidden enemies do not pull the camera into a fight.
+static func _is_threat(e: Node) -> bool:
+	if not (e is Node2D) or not (e as Node2D).is_visible_in_tree():
+		return false
+	return e.get("downed") != true and e.get("defeated") != true
+
+
 func _physics_process(_delta: float) -> void:
 	_absorb_hero_zoom()
 
@@ -129,6 +136,8 @@ func _process(delta: float) -> void:
 	var er := CombatFeel.num(params, "engage_radius", 160.0)
 	var near := false
 	for e in get_tree().get_nodes_in_group(&"enemies"):
+		if not _is_threat(e):
+			continue
 		var p: Vector2 = (e as Node2D).global_position
 		enemies.append(p)
 		if p.distance_to(hero.global_position) <= er:
