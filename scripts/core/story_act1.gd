@@ -36,6 +36,7 @@ const STEPS := [
 	{"id": "hollows", "goal": "Something is wrong at the edge of town. Go and see", "short": "Go to the edge of town"},
 ]
 
+const TICKET_BEAT := "lantern_hall"  ## the Ren beat that hands over the skyship ticket (flag act1_ren_lantern_hall)
 const KEEPER_NAME := "LANTERN KEEPER"
 const UNLOCK_TITLE := "THE ROAD NORTH IS OPEN"
 
@@ -207,6 +208,26 @@ static func skip_flags() -> PackedStringArray:
 	return PackedStringArray([SKIPPED_FLAG, HOME_FLAG, CROSSED_FLAG, WOKE_FLAG, FROGGLE_FLAG])
 
 
+## SKIP TUTORIAL (title row, home town button): the whole Suiren chain counts as done and the road north is
+## open (act1_hollows_met). SCENE2_FLAG is left out on purpose: StoryDirector shows the road-open card once on the
+## docks (it names the Hollows and Ren for a player who skipped the run-in) and saves.
+static func skip_tutorial_flags() -> PackedStringArray:
+	var out := skip_flags()
+	out.append_array(PackedStringArray([TALKED_FLAG, MOUNTED_FLAG, EXPLORED_FLAG, HOLLOWS_FLAG]))
+	for id in SPOT_IDS:
+		out.append(spot_flag(id))
+	return out
+
+
+## `flags` plus skip_tutorial_flags() (no duplicates). Pure.
+static func with_tutorial_skipped(flags: PackedStringArray) -> PackedStringArray:
+	var out := flags.duplicate()
+	for f in skip_tutorial_flags():
+		if not out.has(f):
+			out.append(f)
+	return out
+
+
 # ---------- v0.6 hooks for other farms ----------
 
 ## True once the road out of Suiren is open (after the Hollows run-in; v0.5 saves with scene 2 open count too).
@@ -252,7 +273,11 @@ static func journey_rows(flags: PackedStringArray, dojos: PackedStringArray) -> 
 			next = d
 			break
 	if next.is_empty():
-		rows.append({"text": "All four Hunto seals", "sub": "A skyship waits. Hoshirai is next."})
+		# the skyship ticket is handed over in the Lantern Hall (ren beat lantern_hall), after Ren's barge
+		if flags.has(StoryScript.ren_flag(TICKET_BEAT)):
+			rows.append({"text": "All four Hunto seals", "sub": "You hold a skyship ticket. Hoshirai is next."})
+		else:
+			rows.append({"text": "All four Hunto seals", "sub": "Someone in the Lantern Hall in " + StoryScript.town_name("town_10") + " owes you the truth."})
 	else:
 		rows.append({"text": "Next seal: " + String(next.get("name", "")), "sub": "In " + StoryScript.town_name(String(next.get("town", ""))) + ". Seals %d / 4" % mini(dojos.size(), 4)})
 	return rows

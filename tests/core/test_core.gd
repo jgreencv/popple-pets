@@ -587,6 +587,38 @@ func _v06_story_tests() -> void:
 	check(String(jr[1]["text"]).contains(String(StoryScript.dojo("mist_temple").get("name", "?"))), "after the road opens, Journey names the next seal")
 	# the Keep: hollows_met only after the flag
 	check(DreamKeep.next_visit("save", PackedStringArray(["crossing", "first_rest", "first_contract"]), none, none) != "hollows_met", "no Hollows visit before the run-in")
+	# compiler review: SKIP TUTORIAL opens the road; the quick-start / old-save set does not
+	var full := StoryAct1.skip_tutorial_flags()
+	check(full.has(StoryAct1.HOLLOWS_FLAG) and StoryAct1.road_open(full) and StoryAct1.current(full) == "" and not StoryAct1.in_tutorial(full), "SKIP TUTORIAL: chain done, act1_hollows_met set, road open")
+	check(not full.has(StoryAct1.SCENE2_FLAG), "SKIP TUTORIAL: the road-open card still shows once")
+	check(not StoryAct1.road_open(sk), "the tutorial-only skip (quick starts, old saves) keeps the road closed")
+	var merged := StoryAct1.with_tutorial_skipped(PackedStringArray(["x", StoryAct1.FROGGLE_FLAG]))
+	check(merged.has("x") and merged.count(StoryAct1.FROGGLE_FLAG) == 1 and merged.has(StoryAct1.HOLLOWS_FLAG), "with_tutorial_skipped keeps flags, adds no duplicates")
+	# Ren in the Lantern Hall: after the barge, in town_10, once; then the ticket
+	var barge := PackedStringArray([StoryScript.ren_flag("lantern_barge")])
+	check(TownBeats.pending_ren("town_10", none, "Nova").is_empty(), "no Lantern Hall beat before the barge")
+	var hall := TownBeats.pending_ren("town_10", barge, "Nova")
+	check(String(hall.get("id", "")) == "lantern_hall" and (hall.get("lines", []) as Array).size() >= 3, "the Lantern Hall beat plays after act1_ren_lantern_barge")
+	check(JSON.stringify(hall.get("lines", [])).contains("skyship ticket") and JSON.stringify(hall.get("lines", [])).contains("Nova"), "it hands over the skyship ticket and names the hero")
+	check(TownBeats.pending_ren("hanyao", barge, "Nova").is_empty(), "only in town_10")
+	barge.append(StoryScript.ren_flag("lantern_hall"))
+	check(TownBeats.pending_ren("town_10", barge, "Nova").is_empty(), "the Lantern Hall beat plays once")
+	var four := PackedStringArray(["tide", "mist_temple", "kiln_court", "lantern_river"])
+	check(not String(StoryAct1.journey_rows(full, four)[1]["sub"]).contains("ticket"), "Journey: no ticket before the Lantern Hall")
+	check(String(StoryAct1.journey_rows(barge + full, four)[1]["sub"]).contains("ticket"), "Journey: the ticket after the Lantern Hall")
+	# the Keep: gated visits play when their need is met and never block later ones
+	var seen0 := PackedStringArray(["crossing"])
+	check(DreamKeep.next_visit("dojo", PackedStringArray(["crossing", "first_rest"]), PackedStringArray(["tide"]), none) == "tide_cleared", "dojo 1 clear: tide_cleared goes before the open first_contract visit")
+	check(DreamKeep.next_visit("save", seen0, none, PackedStringArray([StoryAct1.HOLLOWS_FLAG])) == "hollows_met", "after the run-in: hollows_met at the next rest, before first_rest")
+	check(DreamKeep.next_visit("save", seen0, none, none) == "first_rest", "an unmet hollows_met does not block first_rest")
+	check(DreamKeep.next_visit("dojo", seen0, PackedStringArray(["tide", "mist_temple"]), none) == "tide_cleared", "two dojo visits pending: the older one first")
+	check(DreamKeep.next_visit("save", PackedStringArray(["crossing", "tide_cleared"]), PackedStringArray(["tide", "mist_temple"]), none) == "mist_cleared", "a missed dojo visit catches up at the next rest")
+	check(DreamKeep.next_visit("dojo", PackedStringArray(["crossing", "hollows_met", "tide_cleared", "mist_cleared"]), PackedStringArray(["tide", "mist_temple", "kiln_court"]), none) == "dora_line", "dojo 3 clear: dora_line")
+	var late := PackedStringArray(["crossing", "first_rest", "first_contract", "hollows_met", "tide_cleared", "mist_cleared", "dora_line"])
+	check(DreamKeep.next_visit("dojo", late, four, full) == "", "dojo 4 clear: act_close waits for the Lantern Hall")
+	check(DreamKeep.next_visit("save", late, four, barge + full) == "act_close", "after the Lantern Hall: act_close at the next rest")
+	late.append("act_close")
+	check(DreamKeep.next_visit("save", late, four, barge + full) == "", "then the Keep has nothing new")
 
 
 ## v0.6 story: the act1.json data contract (ANALYSIS.md section 4). DESIGN edits the text; these keep it in shape.
@@ -671,8 +703,28 @@ func _v06_story_data_tests() -> void:
 	if JSON.stringify(cross.get("lines", [])).contains("choose yourself") or not JSON.stringify(cross.get("lines", [])).contains("{hero}"):
 		print("  warn crossing still has v0.5 creation wording / no {hero} (DESIGN lane rewrites it)")
 	for id in ["hollows_met", "mist_cleared", "dora_line", "act_close"]:
-		if DreamKeep.visit(id).is_empty():
-			print("  warn dream_keep.json has no visit %s yet (DESIGN lane adds it)" % id)
+		check(not DreamKeep.visit(id).is_empty(), "dream_keep.json has the visit %s" % id)
+	# compiler review: lore is a [title, body] array everywhere the code reads it; Keep lines are [speaker, text]
+	var lore_ok := true
+	var lines_ok := true
+	for v in DreamKeep.visits():
+		if v.has("lore"):
+			lore_ok = lore_ok and v["lore"] is Array and (v["lore"] as Array).size() == 2 and DreamKeep.lore(String(v["id"])).size() == 2
+		var n := (v.get("lines", []) as Array).size()
+		lines_ok = lines_ok and n >= 3 and n <= 6
+		for l in v.get("lines", []):
+			lines_ok = lines_ok and l is Array and (l as Array).size() == 2 and String(l[1]).length() <= 150
+	for v in d.get("keep_visits", []):
+		if (v as Dictionary).has("lore"):
+			lore_ok = lore_ok and v["lore"] is Array and (v["lore"] as Array).size() == 2
+	check(lore_ok, "lore cards are [title, body] arrays in dream_keep.json and act1.json")
+	check(lines_ok, "every Keep visit has 3-6 [speaker, text] lines of at most 150 characters")
+	check(String(DreamKeep.visit("act_close").get("requires_flag", "")) == StoryScript.ren_flag("lantern_hall"), "act_close waits for the Lantern Hall beat")
+	check(String(StoryScript._find("ren", "lantern_hall").get("requires_flag", "")) == StoryScript.ren_flag("lantern_barge"), "lantern_hall follows lantern_barge")
+	# the tutorial names the real ContractPanel buttons: "Offer  [Space]" on keys, "Offer" on touch
+	check(StoryAct1.tutorial_prompt("confirm", false).contains("Offer [Space]") and StoryAct1.tutorial_prompt("confirm", false).contains("Space"), "tutorial confirm (keys) names the Offer [Space] button")
+	var tc := StoryAct1.tutorial_prompt("confirm", true)
+	check(tc.contains("Tap Offer") and not tc.contains("[Space]") and not tc.contains("OFFER CONTRACT") and not tc.contains("Enter"), "tutorial confirm (touch) says Tap Offer")
 
 
 func _v05_regions_tests() -> void:

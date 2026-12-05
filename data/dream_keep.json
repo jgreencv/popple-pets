@@ -67,9 +67,7 @@
     },
     {
       "id": "tide_cleared",
-      "trigger": [
-        "dojo"
-      ],
+      "trigger": ["dojo", "save", "sleep"],
       "beat": 4,
       "requires_dojo": "tide",
       "lines": [
@@ -82,9 +80,7 @@
     },
     {
       "id": "mist_cleared",
-      "trigger": [
-        "dojo"
-      ],
+      "trigger": ["dojo", "save", "sleep"],
       "beat": 5,
       "requires_dojo": "mist_temple",
       "lines": [
@@ -97,9 +93,7 @@
     },
     {
       "id": "dora_line",
-      "trigger": [
-        "dojo"
-      ],
+      "trigger": ["dojo", "save", "sleep"],
       "beat": 6,
       "requires_dojo": "kiln_court",
       "lines": [
@@ -112,11 +106,10 @@
     },
     {
       "id": "act_close",
-      "trigger": [
-        "dojo"
-      ],
+      "trigger": ["dojo", "save", "sleep"],
       "beat": 7,
       "requires_dojo": "lantern_river",
+      "requires_flag": "act1_ren_lantern_hall",
       "lines": [
         ["Lyra", "Four seals, and a ticket across the sea. The Guild is relighting the hall. You leave Hunto brighter than you found it."],
         ["Lyra", "Ren said 'this time'? ... Not tonight, {hero}. Hoshirai first: academies, licences, tamers who think a bond is a score."],

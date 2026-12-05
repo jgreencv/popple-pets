@@ -15,6 +15,7 @@ var target_x := -1.0  ## tap-to-walk target (-1 = none)
 var _pending_friend := -1  ## walk up to this friend, then talk
 var talked: Array[bool] = [false, false]
 var _done := false
+var _gone := false  ## a scene change was asked for (Game.goto_scene is not re-entrant)
 var _t := 0.0
 var _cam := 0.0
 var _width := 900.0
@@ -227,6 +228,9 @@ func _leave() -> void:
 
 
 func _finish() -> void:
+	if _gone:  # a second tap on SKIP while the screen fades must not change scene twice
+		return
+	_gone = true
 	if not Game.flags.has(StoryAct1.HOME_FLAG):
 		Game.flags.append(StoryAct1.HOME_FLAG)
 	print("[popple] home town done: to the login night")
@@ -235,6 +239,8 @@ func _finish() -> void:
 
 ## SKIP >: during a talk, end the talk; otherwise end the scene.
 func skip() -> void:
+	if _gone:
+		return
 	if talk.active:
 		talk.skip()
 		return
@@ -244,9 +250,14 @@ func skip() -> void:
 
 ## SKIP TUTORIAL: straight to the Suiren docks with Froggle contracted.
 func skip_tutorial() -> void:
+	if _gone:
+		return
+	_gone = true
 	_done = true
 	talk.active = false
+	talk.visible = false
 	Game.apply_tutorial_skip()
+	Game.flags = StoryAct1.with_tutorial_skipped(Game.flags)  # the whole Suiren chain; the road north is open
 	print("[popple] home town: tutorial skipped, to the Suiren docks")
 	Game.goto_scene(Game.WORLD_SCENE)
 

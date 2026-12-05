@@ -666,6 +666,7 @@ func _dream(g: Node) -> void:
 # v06-story: shots for the v0.6 opening and the Suiren chain (scenarios opening, opening_portrait, skip_tutorial,
 # froggle, froggle_touch, hollows, old_save; story / story_portrait are aliases of the opening).
 func _story_window(port: bool) -> void:
+	paused = false  # a scenario that ended inside a world talk leaves the tree paused (the game's goto_scene unpauses)
 	var L := layout()
 	L.force_touch = port
 	L.set_touch(port)
@@ -1590,8 +1591,15 @@ func _skip_tutorial(g: Node) -> void:
 	for p in g.get("party").members:
 		has_fr = has_fr or String(p.species.id) == "froggle"
 	check_dream(fl.has("act1_froggle") and has_fr, "Froggle is contracted and in the party")
-	await wait(0.6)
+	check_dream(fl.has("act1_hollows_met") and StoryAct1.road_open(fl) and StoryAct1.goal_line(fl) == "", "skip tutorial: act1_hollows_met is set, the road north is open")
+	await wait(1.2)
+	var st: Node = current_scene.get("story")
+	check_dream(st != null and st.call("mode") == "beat", "skip tutorial: the road-open card shows once on the docks")
 	await shot("skip-02-docks")
+	await key(KEY_SPACE)
+	await wait(0.6)
+	check_dream(st.call("mode") == "" and (g.get("flags") as PackedStringArray).has("act1_scene2_open"), "one key closes the card")
+	await shot("skip-03-docks-free")
 
 
 ## The Froggle Light Contract tutorial, step by step (keys, or single taps with the touch UI).
@@ -1602,7 +1610,15 @@ func _froggle(g: Node, touch: bool) -> void:
 	var st: Node = current_scene.get("story")
 	check_dream(st.call("mode") == "talk", "waking on the docks plays the wake lines")
 	await shot(pre + "01-wake")
-	await _close_talk(st, touch)
+	if touch:  # compiler review: the world talk has a one-tap SKIP too
+		var sb: Control = st.get("_skip")
+		check_dream(sb.visible, "the wake talk shows SKIP")
+		await tap(sb.global_position + sb.size / 2.0)
+		await wait(0.4)
+		check_dream(st.call("mode") == "", "ONE tap on SKIP ends the wake talk")
+		check_dream((g.get("flags") as PackedStringArray).has("act1_woke"), "the skipped talk still sets act1_woke")
+	else:
+		await _close_talk(st, touch)
 	var tut: Node = st.get("tutorial")
 	check_dream(tut != null, "the Froggle tutorial starts")
 	for at in [Vector2(200, 384), Vector2(1008, 400), Vector2(800, 330), Vector2(480, 830), Vector2(1760, 400)]:
@@ -1664,7 +1680,7 @@ func _froggle(g: Node, touch: bool) -> void:
 ## The first Hollows run-in: walk up, the before lines, three grey Hollows, Ren's boat, the road-open card.
 func _hollows(g: Node) -> void:
 	await _story_window(false)
-	await _fresh_docks(g, ["act1_tutorial_skipped", "act1_crossed", "act1_woke", "act1_froggle", "act1_talked", "act1_mounted"])
+	await _fresh_docks(g, ["act1_tutorial_skipped", "act1_crossed", "act1_woke", "act1_froggle", "act1_talked", "act1_mounted", "hint_mounts"])  # hint_mounts: no tip card over the shots
 	var st: Node = current_scene.get("story")
 	var sp: Node = st.get("spots")
 	var hn := hero_node()
@@ -1692,8 +1708,9 @@ func _hollows(g: Node) -> void:
 	await wait(0.6)
 	check_dream(st.call("mode") == "talk", "walking up plays the before lines")
 	await shot("hollows-05-before")
-	await _close_talk(st, false)
+	await key(KEY_ESCAPE)  # compiler review: Esc skips the whole talk, the fight still starts
 	await wait(0.6)
+	check_dream(st.call("mode") == "" and ho.get("phase") == "fight", "Esc skips the before lines and the fight starts")
 	await shot("hollows-06-fight")
 	ho.call("win_now")
 	await wait(1.2)
@@ -1713,6 +1730,24 @@ func _hollows(g: Node) -> void:
 	await wait(0.5)
 	check_dream(st.call("mode") == "" and (g.get("flags") as PackedStringArray).has("act1_scene2_open"), "one key closes the card")
 	await shot("hollows-10-after")
+	# compiler review: town 10 after dojo 4: the arrival beat, then the Lantern Hall (Ren's story, the skyship ticket)
+	var f10: PackedStringArray = g.get("flags")
+	f10.append("act1_ren_lantern_barge")
+	g.set("flags", f10)
+	var d10: Node = (load("res://scripts/world/story_director.gd") as GDScript).call(&"attach", current_scene, hn, "town_10", hn.global_position)  # loaded late: needs the autoloads
+	await wait(0.5)
+	check_dream(d10.call("mode") == "talk" and (g.get("flags") as PackedStringArray).has("act1_arrive_town_10"), "StoryDirector.attach plays the town_10 arrival beat")
+	await shot("hollows-11-town10-arrival")
+	await _close_talk(d10, false)
+	await wait(1.0)
+	check_dream(d10.call("mode") == "talk" and (g.get("flags") as PackedStringArray).has("act1_ren_lantern_hall"), "after the barge the Lantern Hall beat plays in town_10")
+	await shot("hollows-12-lantern-hall")
+	await key(KEY_ESCAPE)
+	await wait(0.5)
+	check_dream(d10.call("mode") == "", "Esc skips the Lantern Hall talk")
+	check_dream(DreamKeep.next_visit("save", PackedStringArray(["crossing", "first_rest", "first_contract", "hollows_met", "tide_cleared", "mist_cleared", "dora_line"]),
+		PackedStringArray(["tide", "mist_temple", "kiln_court", "lantern_river"]), g.get("flags")) == "act_close", "then act_close is the next Keep visit")
+	d10.queue_free()
 
 
 ## A v0.5 save loads with a sane goal line (no Froggle lesson).

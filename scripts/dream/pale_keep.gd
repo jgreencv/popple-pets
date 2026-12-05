@@ -107,7 +107,7 @@ func _ready() -> void:
 	root.add_child(_lore)
 	StoryDirector.ignore_mouse(_box)  # taps on the text go through to advance()
 	StoryDirector.ignore_mouse(_lore)
-	var lore: Array = DreamKeep.visit(visit_id).get("lore", [])
+	var lore: Array = DreamKeep.lore(visit_id)
 	if lore.size() >= 2:
 		_lore_title.text = String(lore[0])
 		_lore_body.text = String(lore[1])

@@ -73,3 +73,78 @@ act1_dojo_pre_<dojo>, act1_dojo_post_<dojo>, act1_ren_<id>`.
 ## act1.json contract
 See the analysis (farm/story/v06/ANALYSIS.md, section 4). `_v06_story_data_tests` checks it; missing Keep visits
 and old crossing wording print `warn` lines rather than failing while the DESIGN lane edits.
+
+## Compiler review (Dec 5)
+Reviewed `9f06f66..HEAD` (DEV 5c61bfe, 5d7115f, 1848c63 + the DESIGN data). Fixes:
+
+**Bugs**
+- **SKIP TUTORIAL did not open the road.** It set only the tutorial flags, so a skipper still had to do the Keeper,
+  mount, lantern marks and Hollows steps. Title row and the home-town button now add
+  `StoryAct1.skip_tutorial_flags()` (whole Suiren chain + `act1_hollows_met`). `act1_scene2_open` is left out on
+  purpose, so the road-open card shows once on the docks (it names the Hollows and Ren) and saves.
+  `skip_flags()` (tutorial only) is unchanged: old-save migration and the quick-start test hooks still use it.
+- **World talks had no SKIP.** `StoryDirector` talks (wake, tutorial lines, Keeper, Hollows before/after, town
+  arrival, Ren) now show a one-tap `SKIP >` button for two lines or more; Esc / pad Start skips on keys. The
+  talk's `done` still runs, so flags and the fight are never lost.
+- **The Hollows run-in could lock the road for good.** `HollowsEncounter` used `director.say()`, which drops the
+  call when another talk is up; `_done` (sets `act1_hollows_met`) then never ran. Both talks use `say_when_free`.
+- **Ren's boat froze on the water** (its timer only ran in one phase, and the paused talk stopped it). It now
+  slides away during the after lines and always leaves.
+- **Hollow Popples were red, not grey**, under the dock lanterns (a dark modulate only). They use the wild sprite's
+  own luminance recolor now. Their "is down. Space: Light Contract" toast is replaced by "The Hollow folds into mist".
+- **Home town:** a second tap on SKIP / SKIP TUTORIAL during the fade changed scene twice (`Game.goto_scene` is not
+  re-entrant). Guarded.
+- **Pale Keep order:** an open visit (`first_contract`) could take a dojo clear's slot and push every dojo visit
+  one dojo late, so `act_close` might never play. `DreamKeep.next_visit` now picks a gated visit whose need is
+  met first; an unmet gate never blocks later visits; the four dojo visits also fire on `save` / `sleep` to catch up.
+- **Login night:** "TAP LOG IN" stayed on screen after switching to keys. It follows the input mode now.
+- **Portrait goal line** sat on top of the party line (and one row lower, on the toast). In portrait it is now
+  right-aligned under the II / BAG / SCROLL row, without the "GOAL" word.
+- Shots: scenarios run back to back left the tree paused after a world talk (test-only); `_story_window` unpauses.
+
+**Design-to-dev integration**
+- **Ren beat `lantern_hall`** (order 5, town_10): act1.json entry gets `requires_flag: act1_ren_lantern_barge`.
+  `TownBeats.pending_ren(area_id, flags, hero, popple)` returns it; `StoryDirector` (attached to town_10) plays it
+  once, sets `act1_ren_lantern_hall`, toasts "Skyship ticket received" and saves. The Journey tab shows the ticket
+  only after it. `act_close` in dream_keep.json now also needs `requires_flag: act1_ren_lantern_hall`, so the order
+  is: dojo 4 post lines + barge > Lantern Hall > the next rest plays `act_close`.
+- **Tutorial wording** matches the real buttons: keys "Press Space, the Offer [Space] button", touch "Tap Offer".
+- **Lore format** is a `[title, body]` array in both JSON files (the analysis said `{title, body}`); `DreamKeep.lore(id)`
+  reads the array and tolerates a dictionary. Tested.
+- Core tests: new checks in `_v06_story_tests` / `_v06_story_data_tests` (skip flags, Lantern Hall, Keep order,
+  lore and line format, tutorial wording). The four new Keep visits are now required, not a warning.
+
+**Hooks other farms must provide** (story works without them through fallbacks; each is used when present)
+- **Environment**
+  - `StoryMarkers` (Node2D) in `suiren_docks.tscn` with Marker2D children `froggle`, `spot_bridge`, `spot_house`,
+    `spot_dojo`, `hollows`, `north_gate`. Until then `StoryDirector.FALLBACK` pixels are used (the boat and the
+    Binders sit close to the pier there).
+  - In town_10: optional `StoryMarkers/lantern_hall`. With it the Lantern Hall beat plays when the hero walks
+    within 70 px; without it the beat plays as soon as town_10 loads after the barge.
+  - One line per `area_*.gd`: `StoryDirector.attach(self, hero, "<area_id>", spawn)` (arrival beat once, goal line,
+    Ren beats, road-open card).
+  - Road gate: every exit from Suiren checks `StoryAct1.road_open(Game.flags)`; when false call
+    `story.say_road_closed()` and stop. Nothing closes the road today.
+- **Integrator (systems / actors)**
+  - `WildPopple.tutorial := false` (no flee, no lunge, never slips away) and `WildPopple.hollow := false` (grey,
+    no Essence, no XP, cannot be contracted, defeated instead of downed, no "is down" toast). Story sets both with
+    `"tutorial" in w` / `"hollow" in w` checks.
+  - `ContractPanel.is_open() -> bool` (story reads the private `_open` today) and
+    `ContractPanel.open(w, opts := {})` with `opts.tutorial` (longer window, timeout restarts at no cost, the offer
+    always holds). The world opens the panel, so `world._interact` must pass `{"tutorial": w.get_meta("story_tutorial", false)}`.
+  - ContractPanel button label: "Offer  [Space]" on keys and "Offer" on touch (it shows `[Space]` on touch today;
+    the tutorial text already says "Tap Offer").
+  - `data/regions.json` still lists the old dojo elements (water, wind, fire, light) and `skyship_dock: hanyao`;
+    act1.json uses fire, ice, lightning, leaf and earth, and hands the ticket over in town_10.
+- **Dojo farm**
+  - `TownBeats.play_dojo(self, dojo_id, "pre", cb)` before the master fight and `TownBeats.play_dojo(self, dojo_id,
+    "post", cb)` after a win, then the existing `Game.request_dream("dojo")`. Dojo 4's post call plays Ren's barge
+    and sets `act1_ren_lantern_barge`, which unlocks the Lantern Hall. Not called anywhere yet.
+
+**Still open**
+- `creation.gd` (class paths farm): in portrait "TAP TO CHOOSE, THEN NEXT" runs under the NEXT button; in landscape
+  the path card's last line runs under the hero sprite.
+- After SKIP TUTORIAL the mount tip card and the road-open card show together (the tip sits dimmed behind).
+- The Pale Keep shows one Dusk Mantle figure for both heroes (v0.5 sheet).
+- A save from the pause menu during the Froggle tutorial can still open the first Keep visit (`request_dream` does
+  not read `StoryAct1.in_tutorial`).

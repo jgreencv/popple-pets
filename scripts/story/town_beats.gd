@@ -17,6 +17,21 @@ static func pending_arrival(area_id: String, flags: PackedStringArray, hero_name
 	return StoryScript.town_arrival(area_id, hero_name, display)
 
 
+## The next Ren beat that plays by itself in this town: an entry in act1.json "ren" with `town` == area_id and a
+## `requires_flag` that is set, not played yet (act1_ren_<id>). Returns {"id", "lines"} or {}.
+## v0.6 uses it for `lantern_hall` (town_10, after act1_ren_lantern_barge): the skyship ticket.
+static func pending_ren(area_id: String, flags: PackedStringArray, hero_name: String, popple := "your Popple") -> Dictionary:
+	for r in StoryScript.ren_appearances():
+		if not (r is Dictionary) or String(r.get("town", "")) != area_id:
+			continue
+		var need := String(r.get("requires_flag", ""))
+		var id := String(r.get("id", ""))
+		if need == "" or id == "" or not flags.has(need) or flags.has(StoryScript.ren_flag(id)):
+			continue
+		return {"id": id, "lines": StoryScript.ren_lines(id, hero_name, popple)}
+	return {}
+
+
 ## The dojo lines for `which` ("pre" / "post") if not seen yet; dojo 4's post lines end with Ren on the barge.
 static func pending_dojo(dojo_id: String, which: String, flags: PackedStringArray, hero_name: String, popple := "your Popple") -> Array:
 	if flags.has(StoryScript.dojo_flag(dojo_id, which)):

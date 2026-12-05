@@ -35,6 +35,7 @@ func setup(d: StoryDirector, w: Node, h: Node2D, at: Vector2) -> void:
 
 func _ready() -> void:
 	z_index = 2
+	process_mode = Node.PROCESS_MODE_ALWAYS  # the boat keeps sliding while the after lines hold the tree paused
 	var sp := String(StoryAct1.hollows().get("victim_species", "koiloo"))
 	_victim = AnimatedSprite2D.new()
 	if Game.db.has(StringName(sp)):
@@ -50,6 +51,10 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	queue_redraw()
+	if phase in ["boat", "done"]:
+		_boat_t += delta  # also after the talk, so the boat always leaves (it used to freeze on the water)
+	if get_tree().paused:
+		return
 	match phase:
 		"wait":
 			if hero and director and director.mode() == "" and hero.global_position.distance_to(global_position) < TRIGGER:
@@ -61,8 +66,6 @@ func _process(delta: float) -> void:
 					_dissolve(w)
 			if hollows.is_empty():
 				_after()
-		"boat":
-			_boat_t += delta
 
 
 ## Walk-up: the before lines, then the fight. Public so the shots can drive it.
@@ -71,7 +74,7 @@ func begin() -> void:
 		return
 	phase = "before"
 	_music("hollows")
-	director.say(StoryScript.fill_lines(StoryAct1.hollows().get("before", []), Game.hero_name()), _fight)
+	director.say_when_free(StoryScript.fill_lines(StoryAct1.hollows().get("before", []), Game.hero_name()), _fight)
 
 
 func _fight() -> void:
@@ -89,8 +92,14 @@ func _fight() -> void:
 		w.position = global_position + Vector2(cos(a), sin(a) * 0.6) * 46.0 + Vector2(0, 30)
 		w.set_meta(&"home", w.position)
 		w.set_meta(&"story_hollow", true)
-		w.modulate = Color(0.58, 0.56, 0.66)  # grey, colourless copies with no glow
+		w.modulate = Color(0.82, 0.8, 0.92)
 		actors.add_child(w)
+		# grey, colourless copies: the wild sprite's own shader re-tints by luminance (a dark modulate alone left
+		# them red under the warm lanterns); WildPopple.hollow replaces this when the integrator adds it
+		var m: Variant = w.get("_mat")
+		if m is ShaderMaterial:
+			(m as ShaderMaterial).set_shader_parameter(&"recolor", 1.0)
+			(m as ShaderMaterial).set_shader_parameter(&"recolor_color", Color(0.62, 0.6, 0.74))
 		hollows.append(w)
 
 
@@ -101,6 +110,7 @@ func _dissolve(w: WildPopple) -> void:
 	w.remove_from_group(&"wilds")
 	w.remove_from_group(&"enemies")
 	FX.poof(w.get_parent(), w.global_position + Vector2(0, -8))
+	Events.toast.emit("The Hollow folds into mist. Nothing to contract.")  # replaces the wild "is down" toast
 	var tw := w.create_tween()
 	tw.tween_property(w, "modulate", Color(0.4, 0.2, 0.6, 0.0), 0.4)
 	tw.tween_callback(w.queue_free)
@@ -126,7 +136,8 @@ func _after() -> void:
 	tw.parallel().tween_property(_victim, "modulate:a", 0.0, 0.8)
 	phase = "boat"
 	_boat_t = 0.0
-	director.say(StoryScript.fill_lines(StoryAct1.hollows().get("after", []), Game.hero_name()), _done)
+	# waits for any other talk or the pause menu: a dropped say() would leave the road closed for good
+	director.say_when_free(StoryScript.fill_lines(StoryAct1.hollows().get("after", []), Game.hero_name()), _done)
 
 
 func _done() -> void:

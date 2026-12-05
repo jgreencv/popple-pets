@@ -224,6 +224,7 @@ func _on_created(h: String, r: String, c: String) -> void:
 	Game.set_hero_name(_hero_name)
 	if quick:
 		Game.apply_tutorial_skip()
+		Game.flags = StoryAct1.with_tutorial_skipped(Game.flags)  # the whole Suiren chain; the road north is open
 		print("[popple] intro done: tutorial skipped, to the Suiren docks")
 		Game.goto_scene(Game.WORLD_SCENE)
 	else:

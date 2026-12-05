@@ -112,6 +112,8 @@ func _layout() -> void:
 	_title.position = Vector2(0, _text.position.y - 16)
 	_hint.text = "TAP: NEXT LINE" if Game.wants_touch() else "SPACE: NEXT   ESC: SKIP"
 	_hint.position = Vector2(8, safe.end.y - 14)
+	if phase == "wait":  # touch <-> keys changed while the LOG IN button waits
+		_wait_text()
 	_skip.position = Vector2(safe.end.x - 62, safe.position.y + 6)
 	var sr := screen_rect()
 	_btn.size = Vector2(80, 24)
@@ -167,8 +169,7 @@ func next_line() -> void:
 	match phase:
 		"login":
 			phase = "wait"
-			_text.text = "TAP LOG IN" if Game.wants_touch() else "PRESS ENTER TO LOG IN"
-			_text.visible_characters = -1
+			_wait_text()
 		"play":
 			phase = "night"
 			_phase_t = 0.0
@@ -176,6 +177,11 @@ func next_line() -> void:
 			_start(_night.get("lines", []))
 		"night":
 			phase = "out"
+
+
+func _wait_text() -> void:
+	_text.text = "TAP LOG IN" if Game.wants_touch() else "PRESS ENTER TO LOG IN"
+	_text.visible_characters = -1
 
 
 ## One tap / key: finish the line or go on. Public so the shots can drive it.

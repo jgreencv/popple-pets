@@ -32,6 +32,7 @@ var _box: PanelContainer
 var _who: Label
 var _text: Label
 var _more: Label
+var _skip: Button  ## one-tap SKIP for a talk of two lines or more (Esc on keys)
 var _beat: PanelContainer
 var _beat_body: Label
 var _beat_ok: Label
@@ -92,6 +93,14 @@ func _ready() -> void:
 	col.add_child(_more)
 	_box.visible = false
 	_root.add_child(_box)
+	_skip = Button.new()
+	_skip.text = "SKIP >"
+	_skip.focus_mode = Control.FOCUS_NONE
+	_skip.custom_minimum_size = Vector2(56, 22)
+	_skip.size = Vector2(56, 22)
+	_skip.visible = false
+	_skip.pressed.connect(skip_talk)
+	_root.add_child(_skip)  # after the catcher, so it gets its own tap
 	_build_beat()
 	ignore_mouse(_box)
 	ignore_mouse(_beat)
@@ -288,6 +297,7 @@ func say(lines: Array, done: Callable = Callable()) -> void:
 	_mode = "talk"
 	_open()
 	_box.visible = true
+	_skip.visible = lines.size() > 1
 	_show_line()
 
 
@@ -305,6 +315,7 @@ func _close() -> void:
 	_mode = ""
 	_catch.visible = false
 	_box.visible = false
+	_skip.visible = false
 	_beat.visible = false
 	get_tree().paused = false
 	var cb := _on_done
@@ -345,6 +356,12 @@ func advance() -> void:
 				_close()
 
 
+## The SKIP button / Esc: end the whole talk at once (its `done` still runs, so no flag or fight is lost).
+func skip_talk() -> void:
+	if _mode == "talk" and _open_t > 0.15:
+		_close()
+
+
 func _on_catch_input(ev: InputEvent) -> void:
 	# touch = emulated mouse. Act on the release: hiding this control on the press left Godot's mouse focus on a
 	# hidden control, and every later tap was dropped (the unlock beat could not be closed by touch).
@@ -358,7 +375,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not event.is_pressed() or event.is_echo():
 		return
-	if event.is_action_pressed(&"interact") or event.is_action_pressed(&"confirm") or event.is_action_pressed(&"attack") \
+	if _mode == "talk" and (event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel")):
+		skip_talk()  # Esc / pad Start: skip the whole talk
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"interact") or event.is_action_pressed(&"confirm") or event.is_action_pressed(&"attack") \
 			or event.is_action_pressed(&"ui_accept") or event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
 		advance()
 		get_viewport().set_input_as_handled()
@@ -388,6 +408,27 @@ func _process(delta: float) -> void:
 		# v0.6: the road opens after the Hollows run-in (HOLLOWS_FLAG); the card shows once (SCENE2_FLAG)
 		if free and Game.dream_pending == "" and Game.flags.has(StoryAct1.HOLLOWS_FLAG) and not Game.flags.has(StoryAct1.SCENE2_FLAG):
 			show_unlock()
+		elif free and Game.dream_pending == "" and area_id != "suiren":
+			_check_ren()
+
+
+## A Ren beat that plays by itself in this town once its `requires_flag` is set (act1.json "ren"): in v0.6 the
+## Lantern Hall in town_10 after the barge (act1_ren_lantern_barge), which hands over the skyship ticket.
+## If the environment farm places StoryMarkers/<beat id> (e.g. `lantern_hall`) it plays when the hero walks there;
+## without the marker it plays as soon as the town is entered.
+func _check_ren() -> void:
+	var lead: Popple = Game.party.lead() if Game.party != null else null
+	var rb := TownBeats.pending_ren(area_id, Game.flags, Game.hero_name(), lead.display_name() if lead != null else "your Popple")
+	if rb.is_empty():
+		return
+	var id := String(rb["id"])
+	if world and world.has_node("StoryMarkers/" + id) and hero.global_position.distance_to(marker(id)) > 70.0:
+		return
+	_flag(StoryScript.ren_flag(id))
+	say(rb["lines"], func() -> void:
+		if id == StoryAct1.TICKET_BEAT:
+			Events.toast.emit("Skyship ticket received")
+		Game.save_game())
 
 
 ## The exit test is passed: set the flag, show the beat, save.
@@ -464,6 +505,7 @@ func _layout() -> void:
 	_beat.size = Vector2(bw, 0)
 	_beat.reset_size()
 	_beat.position = Vector2(roundf((vs.x - bw) / 2.0), roundf(vs.y * (0.3 if port else 0.24)))
+	_skip.position = Vector2(safe.end.x - 62, safe.position.y + 6)
 	_goal.queue_redraw()
 
 
@@ -477,15 +519,20 @@ func _draw_goal() -> void:
 			if ch is HintCard:
 				return
 	var s := Layout.safe()
-	var p := s.position + Vector2(4, 50 if Layout.is_portrait() else 58)  # clear of the party line and the toast
+	var port := Layout.is_portrait()
+	if port:
+		line = line.trim_prefix("GOAL ")  # the narrow screen keeps "2/5  Talk to the Lantern Keeper"
 	var f := UITheme.font()
 	var tw := UITheme.text_width(line)
-	var maxw := Layout.size().x * (0.62 if Layout.is_portrait() else 0.5)
+	var maxw := Layout.size().x * (0.5 if port else 0.5)
 	if tw > maxw:
 		while line.length() > 4 and UITheme.text_width(line + "..") > maxw:
 			line = line.substr(0, line.length() - 1)
 		line += ".."
 		tw = UITheme.text_width(line)
+	# landscape: left, under the party line and the toast. Portrait: right, under the II / BAG / SCROLL row
+	# (on the left it sat on top of the party line, and one row lower on top of the toast).
+	var p := Vector2(s.end.x - 4 - (tw + 14), s.position.y + 43) if port else s.position + Vector2(4, 58)
 	_goal.draw_rect(Rect2(p, Vector2(tw + 14, 12)), Color(UITheme.INK, 0.78))
 	_goal.draw_rect(Rect2(p, Vector2(2, 12)), UITheme.GOLD)
 	_goal.draw_string(f, p + Vector2(8, 9), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)

@@ -203,8 +203,8 @@
       },
       {
         "id": "confirm",
-        "keys": "Offer the contract: Enter. Higher bond and a weaker Popple mean a better chance.",
-        "touch": "Tap OFFER CONTRACT. Higher bond and a weaker Popple mean a better chance."
+        "keys": "Press Space, the Offer [Space] button. Higher bond and a weaker Popple mean a better chance.",
+        "touch": "Tap Offer. Higher bond and a weaker Popple mean a better chance."
       },
       {
         "id": "done",
@@ -617,6 +617,8 @@
       "id": "lantern_hall",
       "order": 5,
       "town": "town_10",
+      "requires_flag": "act1_ren_lantern_barge",
+      "gives": "skyship_ticket",
       "when": "after the fourth dojo and the barge, inside the Lantern Hall, before the act_close Keep visit",
       "seen_as": "not seen; the Grand Lamplighter, head of the Lantern Guild, tells who Ren was",
       "speaks": false,
@@ -707,8 +709,9 @@
     {
       "id": "act_close",
       "order": 7,
-      "when": "after dojo 4",
+      "when": "the first rest after dojo 4 and the Lantern Hall",
       "requires_dojo": "lantern_river",
+      "requires_flag": "act1_ren_lantern_hall",
       "wired": false,
       "lines": [
         ["Lyra", "Four seals, and a ticket across the sea. The Guild is relighting the hall. You leave Hunto brighter than you found it."],
