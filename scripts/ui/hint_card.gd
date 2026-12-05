@@ -22,7 +22,7 @@ static func show_on(parent: Node, p_title: String, p_lines: PackedStringArray, p
 
 
 func _ready() -> void:
-	layer = 22
+	layer = 11  # above the HUD (10), under story talk and beats (12) so it never covers them
 	_card = Control.new()
 	# IGNORE, not STOP: a STOP card swallowed later taps elsewhere on touch (the story talk box could not advance).
 	# The card still closes early on a tap inside it, read in _input without consuming the event.
