@@ -6,13 +6,15 @@ extends CharacterBody2D
 ## non-Hunfolk races are a recoloured placeholder with a race name tag. A Resonance accent shows the gear stage.
 
 signal attacked(kind: String)
+## v0.6 live combat: a hero hit connected. info = a copy of hit_ctx (see below).
+signal landed_hit(target: Node2D, info: Dictionary)
 
 const WALK_SPEED := 75.0
 const RUN_SPEED := 158.0  ## v0.2: +32% (Jerome: "I wish the running was a little bit faster"); walk unchanged
 const ACCEL := 2200.0  ## px/s^2: full run speed in ~0.07 s
 const RUN_ANIM_SCALE := 1.25  ## run cycle plays faster to match the higher speed
 const DEPTH_SCALE := 0.85  ## vertical speed on the foreshortened ground plane
-const DODGE_DIST := 34.0  ## scaled with the 44 px hero (Phaser v4.1 FEEL)
+const DODGE_DIST := 46.0  ## v0.6 live combat: 34 -> 46 (a roll that actually clears a lunge)
 const DODGE_MOVE_TIME := 0.26
 const DODGE_IFRAMES := Vector2(0.03, 0.24)
 const DODGE_COOLDOWN := 0.5
@@ -95,6 +97,26 @@ var _takeoff_pos := Vector2.ZERO
 var _told_no_fight := false
 var _cam_zoom_tw: Tween
 
+# v0.6 live combat (ActionKit, data/action_kits.json): data-driven chain, cancel windows, buffer, lunge, aim assist
+## Set just before each receive_attack call from hit_area and cleared right after: {step: int (1-based chain step,
+## 0 = not a chain swing), heavy: bool, launch: bool, knock: float px, stagger: float s, dir: Vector2}.
+var hit_ctx: Dictionary = {}
+var kit: Dictionary = {}  ## the class's action kit ({} = orb classes: the old attack)
+var anim: HeroAnim
+var _step_i := -1  ## chain step playing (0-based)
+var _step: Dictionary = {}  ## its data
+var _tm: Dictionary = {}  ## its timings (ActionKit.timings)
+var _kit_t0 := -1.0  ## _now when the step started (a mismatch with _state_t = something else took the state)
+var _abuf := ActionKit.Buffer.new(0.2)
+var _dbuf := ActionKit.Buffer.new(0.2)
+var _swing_dir := Vector2.RIGHT
+var _lunge_len := 0.0
+var _lunge_done := 0.0
+var _hit_feel: Dictionary = {}  ## the feel of the hits hit_area is about to land ({} = plain light hit)
+var _heavy_t := 0.0  ## perfect dodge reward: the next swing within this time is a guaranteed heavy hit
+var _perfect_done := false
+var _dash_tail_cancel := false
+
 
 func _ready() -> void:
 	add_to_group(&"player")
@@ -123,6 +145,10 @@ func _ready() -> void:
 	_charge_ring.draw.connect(_draw_charge)
 	add_child(_charge_ring)
 	setup(hero_id)
+	anim = HeroAnim.new()
+	anim.name = "Anim"
+	add_child(anim)
+	anim.bind(self, _sprite)
 
 
 func setup(id: String) -> void:
@@ -134,6 +160,8 @@ func setup(id: String) -> void:
 		SheetLoader.apply_to(_sprite, Game.SHEETS[id])
 	var cd := Game.class_data()
 	attack_style = cd.attack_style if cd else ("slash" if id == "boy" else "orb")
+	kit = ActionKit.kit_for(Game.hero_class, attack_style)
+	_abuf.window = ActionKit.num(kit, "buffer", 0.2)
 	stats = Game.hero_stats()
 	attack_move = Game.attack_move()
 	max_hp = stats.hp
@@ -200,11 +228,28 @@ func is_invulnerable() -> bool:
 		return true
 	if _state != "dodge":
 		return false
+	if _in_perfect_window():
+		return false  # v0.6: attackers still call hurt() here, and hurt() turns it into a perfect dodge
 	var ifr: Variant = SheetLoader.event(_sprite, "iframes", null)
 	if ifr is Array and not (ifr as Array).is_empty():
 		var fi := _sprite.frame  # v5 roll: i-frames on frames 1-4 (sheet JSON)
 		return fi >= int(ifr[0]) and fi <= int(ifr[-1])
 	return _state_t >= DODGE_IFRAMES.x and _state_t <= DODGE_IFRAMES.y
+
+
+## v0.6 live combat: the first `perfect.window` seconds of a roll (and not already spent on this roll).
+func _in_perfect_window() -> bool:
+	return _state == "dodge" and not _perfect_done and _state_t <= ActionKit.sub(kit, "perfect", "window", 0.14)
+
+
+## The hero's action state (move | dodge | attack | hurt | dash | guard | cast | pose), for HeroAnim and tests.
+func action_state() -> String:
+	return _state
+
+
+## The chain step playing (1-based) or 0.
+func chain_step() -> int:
+	return _step_i + 1 if _state == "attack" and _kit_swing() else 0
 
 
 func read_input() -> Vector2:
@@ -220,6 +265,7 @@ func _physics_process(delta: float) -> void:
 	_dodge_cd = maxf(0.0, _dodge_cd - delta)
 	_combo_t = maxf(0.0, _combo_t - delta)
 	aura_t = maxf(0.0, aura_t - delta)
+	_heavy_t = maxf(0.0, _heavy_t - delta)
 	_iframes = maxf(0.0, _iframes - delta)
 	for i in 3:
 		skill_cd[i] = maxf(0.0, skill_cd[i] - delta)
@@ -261,19 +307,26 @@ func _physics_process(delta: float) -> void:
 		"dodge":
 			_update_dodge(delta)
 		"attack":
-			if Input.is_action_just_pressed(&"attack") and attack_style == "slash":
-				_queued_attack = true  # buffer the next combo swing
-			_update_attack()
-			# dodge-cancel the recovery to keep it snappy
-			if Input.is_action_just_pressed(&"dodge") and _dodge_cd <= 0.0 and _state_t > 0.18:
-				_start_dodge()
+			if _kit_swing():
+				_update_kit_attack(delta)  # v0.6 live combat: data-driven chain with cancel windows
+			else:
+				if Input.is_action_just_pressed(&"attack") and attack_style == "slash":
+					_queued_attack = true  # buffer the next combo swing
+				_update_attack()
+				# dodge-cancel the recovery to keep it snappy
+				if Input.is_action_just_pressed(&"dodge") and _dodge_cd <= 0.0 and _state_t > 0.18:
+					_start_dodge()
 		"hurt":
 			velocity = _knock
 			_knock = _knock.move_toward(Vector2.ZERO, 600.0 * delta)
 			move_and_slide()
+			if Input.is_action_just_pressed(&"dodge"):
+				_dbuf.press(_now)
 			if _state_t > 0.18:
 				_state = "move"
 				_idle()
+				if _dbuf.take(_now) and _dodge_cd <= 0.0:
+					_start_dodge()  # v0.6: a roll pressed while flinching comes out the moment the flinch ends
 		"dash":
 			_update_dash(delta)
 		"guard":
@@ -338,8 +391,17 @@ func _start_dodge() -> void:
 	_state_t = 0.0
 	_dodge_dir = (input_dir if input_dir.length() > 0.1 else facing).normalized()
 	facing = _dodge_dir
+	if absf(facing.x) > 0.1:
+		hface = -1 if facing.x < 0 else 1
 	_dodge_cd = DODGE_COOLDOWN
 	_ghost_t = 0.0
+	_perfect_done = false
+	_dbuf.clear()
+	_abuf.clear()
+	_end_swing_fx()
+	if anim:
+		anim.pulse(0.1, 0.06)
+		anim.stretch_along(_dodge_dir, 0.1, 0.14, 0.04)
 	_sprite.speed_scale = 1.0
 	if not SheetLoader.play_dir(_sprite, _anim("roll") + ["dodge"], _dir(), true):
 		_sprite.speed_scale = 2.4
@@ -349,23 +411,35 @@ func _start_dodge() -> void:
 
 
 func _update_dodge(delta: float) -> void:
+	var dist := ActionKit.num(kit, "dodge_px", DODGE_DIST)
 	if _state_t < DODGE_MOVE_TIME:
 		var k := 1.6 - 1.2 * (_state_t / DODGE_MOVE_TIME)
-		velocity = Vector2(_dodge_dir.x, _dodge_dir.y * DEPTH_SCALE) * (DODGE_DIST / DODGE_MOVE_TIME) * k
+		velocity = Vector2(_dodge_dir.x, _dodge_dir.y * DEPTH_SCALE) * (dist / DODGE_MOVE_TIME) * k
 	else:
 		velocity = Vector2.ZERO
 	move_and_slide()
+	# v0.6: once the roll has travelled, a buffered attack comes straight out of it (Dash Strike if it qualifies)
+	if _state_t >= DODGE_MOVE_TIME and not input_locked and (Input.is_action_just_pressed(&"attack") or Combo.buffered(_buf_attack, _now)):
+		_buf_attack = -1.0
+		_state = "move"
+		_sprite.speed_scale = 1.0
+		if anim:
+			anim.land()
+		_start_attack()
+		return
 	if SheetLoader.event(_sprite, "iframes", null) != null:
 		if (_roll_dust == 0 and _sprite.frame >= 1) or (_roll_dust == 1 and _sprite.frame >= 5):
 			_roll_dust += 1
 			FX.dust_puff(get_parent(), global_position)
 	_ghost_t -= delta
 	if _ghost_t <= 0.0 and _state_t < DODGE_MOVE_TIME:
-		_ghost_t = 0.05
+		_ghost_t = 0.03  # v0.6: denser afterimages
 		FX.afterimage(get_parent(), _sprite, global_position)
 	if not _sprite.is_playing() or _state_t >= 0.42:
 		_state = "move"
 		_sprite.speed_scale = 1.0
+		if anim:
+			anim.land()
 		if _roll_dust == 0:
 			FX.dust_puff(get_parent(), global_position)
 
@@ -378,10 +452,13 @@ func facing8() -> Vector2:
 	return Vector2.RIGHT.rotated(names.find(_dir()) * PI / 4.0)
 
 
-func _start_attack() -> void:
+func _start_attack(chain := false) -> void:
 	if String(_pending.get("id", "")) == "dash_strike":
 		_pending = {}
 		_dash_strike()
+		return
+	if not kit.is_empty():
+		_start_kit_attack(chain or _combo_t > 0.0)
 		return
 	_state = "attack"
 	_state_t = 0.0
@@ -457,10 +534,210 @@ func _update_attack() -> void:
 		_idle()
 
 
+# ---------- v0.6 live combat: the data-driven chain (ActionKit) ----------
+
+## True while the attack state belongs to a kit chain step (a spin / guard counter that reuses "attack" is not).
+func _kit_swing() -> bool:
+	return not _step.is_empty() and _kit_t0 >= 0.0 and absf((_now - _kit_t0) - _state_t) < 0.002
+
+
+func _start_kit_attack(chain_alive: bool) -> void:
+	var i := ActionKit.next_step(kit, _step_i, chain_alive)
+	var st := ActionKit.step(kit, i)
+	var names := _anim(String(st.get("anim", "attack")))
+	if not _sprite.sprite_frames.has_animation(StringName(String(names[0]) + "_e")) and i > 0:
+		i = 0  # this sheet has no row for the step: start the chain again (as before)
+		st = ActionKit.step(kit, 0)
+		names = _anim(String(st.get("anim", "attack")))
+	_state = "attack"
+	_state_t = 0.0
+	_kit_t0 = _now
+	_step_i = i
+	_step = st
+	_hit_done.clear()
+	_orb_spawned = false
+	_queued_attack = false
+	_abuf.clear()
+	_combo = i
+	_combo_t = 0.0
+	velocity = Vector2.ZERO
+	# re-aim between steps, then the soft aim assist steers the lunge toward the nearest foe in front
+	if input_dir.length() > 0.2:
+		facing = input_dir.normalized()
+	var aim := facing
+	var tgt := _assist_target(aim)
+	_lunge_len = float(st.get("lunge_px", 0.0))
+	if tgt:
+		var to := tgt.global_position - global_position
+		var deg := ActionKit.sub(kit, "assist", "deg_touch" if Game.wants_touch() else "deg", 25.0)
+		aim = ActionKit.assist_dir(aim, to, deg, ActionKit.sub(kit, "assist", "reach", 48.0) + 4.0, ActionKit.sub(kit, "assist", "cone_deg", 70.0))
+		_lunge_len = ActionKit.lunge_toward(_lunge_len, Vector2(to.x, to.y / DEPTH_SCALE).length(), ActionKit.sub(kit, "assist", "stop_px", 11.0))
+		facing = aim
+	_swing_dir = aim.normalized()
+	_lunge_done = 0.0
+	if absf(facing.x) > 0.1:
+		hface = -1 if facing.x < 0 else 1
+	_sprite.speed_scale = float(st.get("speed", 1.0))
+	_slash_vfx = false
+	SheetLoader.play_dir(_sprite, names, _dir(), true)
+	var sf := _sprite.sprite_frames
+	_tm = ActionKit.timings(st, sf.get_animation_speed(_sprite.animation), sf.get_frame_count(_sprite.animation),
+		int(SheetLoader.event(_sprite, "hit_frame", 2)))
+	# feel of this step's hits (a perfect dodge makes the next swing a guaranteed heavy hit)
+	_hit_feel = {"step": i + 1, "power": float(st.get("power", 1.0)), "heavy": String(st.get("hit_stop", "light")) != "light",
+		"launch": bool(st.get("launch", false)), "knock": float(st.get("knock_px", 21.0)), "stagger": float(st.get("stagger", 0.18)),
+		"hit_stop": String(st.get("hit_stop", "light")), "kick": float(st.get("kick_px", 0.0))}
+	if _heavy_t > 0.0:
+		_heavy_t = 0.0
+		_hit_feel["power"] = maxf(float(_hit_feel["power"]), ActionKit.sub(kit, "perfect", "power", 1.6))
+		_hit_feel["heavy"] = true
+		_hit_feel["hit_stop"] = "heavy"
+		_hit_feel["kick"] = maxf(float(_hit_feel["kick"]), 3.0)
+		_hit_feel["knock"] = maxf(float(_hit_feel["knock"]), 26.0)
+		_flash = 0.5
+	if anim:
+		anim.anticipation()
+		anim.stretch_along(_swing_dir, 0.08 + 0.005 * _lunge_len, 0.14, float(st.get("lunge_delay", 0.03)))
+		anim.set_swing(_swing_dir, 1.0)
+	var arc: Array = st.get("arc", [-1.1, 1.0])
+	var swing_time := maxf(0.06, float(_tm["hit_t"]) + 1.0 / float(_tm["rate"]) - float(st.get("lunge_delay", 0.03)))
+	SwordTrail.arc(get_parent(), self, Vector2(_swing_dir.x, _swing_dir.y * DEPTH_SCALE), {"a0": float(arc[0]) * float(hface if absf(_swing_dir.x) > 0.3 else 1),
+		"a1": float(arc[-1]) * float(hface if absf(_swing_dir.x) > 0.3 else 1), "time": swing_time,
+		"delay": maxf(0.0, float(_tm["hit_t"]) - swing_time * 0.6), "radius": 19.0 + i * 1.5, "width": 4.0 + i, "rise": bool(st.get("rise", false))})
+	attacked.emit(attack_style)
+
+
+## The nearest enemy the swing may steer to (group "enemies", inside the assist reach and facing cone), or null.
+func _assist_target(aim: Vector2) -> Node2D:
+	var reach := ActionKit.sub(kit, "assist", "reach", 48.0)
+	var offs: Array = []
+	var nodes: Array = []
+	for e in get_tree().get_nodes_in_group(&"enemies"):
+		var en := e as Node2D
+		if en == null or not en.has_method("receive_attack") or not en.visible:
+			continue
+		offs.append(en.global_position - global_position)
+		nodes.append(en)
+	var i := ActionKit.pick_target(aim, offs, reach, ActionKit.sub(kit, "assist", "cone_deg", 70.0))
+	return nodes[i] if i >= 0 else null
+
+
+func _update_kit_attack(delta: float) -> void:
+	var t := _state_t
+	# input: a press during the swing goes into the expiring buffer
+	if not input_locked:
+		if Input.is_action_just_pressed(&"attack"):
+			_abuf.press(_now)
+		if Input.is_action_just_pressed(&"dodge"):
+			_dbuf.press(_now)
+	# lunge (exact: the per-frame step is the change in the curve, so the total is the table's distance)
+	var want := ActionKit.lunge_offset(_step, t) * (_lunge_len / maxf(0.001, float(_step.get("lunge_px", 0.0)))) if float(_step.get("lunge_px", 0.0)) > 0.0 else 0.0
+	var stp := want - _lunge_done
+	_lunge_done = want
+	if stp > 0.0 and delta > 0.0:
+		velocity = Vector2(_swing_dir.x, _swing_dir.y * DEPTH_SCALE) * (stp / delta)
+		move_and_slide()
+	velocity = Vector2.ZERO
+	# sword arc sprite and the hit window
+	var fi := ActionKit.frame_at(_tm, t)
+	var hf := int(_tm["hit_from"])
+	if not _slash_vfx and fi >= hf - 1:
+		_slash_vfx = true
+		if _has_vfx_slash():
+			VFX.slash(get_parent(), _anim_base(), global_position, facing8(), _dir(), {"speed": float(_step.get("speed", 1.0))})
+		else:
+			var d := facing8()
+			SkillFX.spawn(get_parent(), "crescent", global_position + Vector2(d.x * 10.0, d.y * 8.0 - 18.0),
+				{"dir": d, "life": 0.22, "r0": 12.0, "r1": 20.0, "color": Color("ffe2a8")})
+	if ActionKit.in_hit_window(_tm, t):
+		var reach := float(_step.get("reach", SLASH_REACH))
+		var mult := float(_hit_feel.get("power", 1.0))
+		hit_area(global_position + Vector2(_swing_dir.x, _swing_dir.y * DEPTH_SCALE) * reach, float(_step.get("rx", SLASH_RX)),
+			float(_step.get("ry", SLASH_RY)), attack_move, "slash", mult)
+	if input_locked:
+		if t >= float(_tm["length"]):
+			_end_kit_attack()
+		return
+	# cancels, most urgent first: dodge, skill, next chain step, walking out of the recovery
+	if ActionKit.can_dodge(_tm, t) and _dbuf.alive(_now) and _dodge_cd <= 0.0:
+		_dbuf.clear()
+		_start_dodge()
+		return
+	if ActionKit.can_skill(_tm, t):
+		var slot := -1
+		for k in 3:
+			if Input.is_action_just_pressed(StringName("skill_%d" % (k + 1))):
+				slot = k
+		if slot < 0 and _buf_skill >= 0 and Combo.buffered(_buf_skill_t, _now):
+			slot = _buf_skill
+		if slot >= 0 and Game.skill(slot) != null and skill_cd[slot] <= 0.0:
+			_buf_skill = -1
+			_end_kit_attack(false)
+			cast_skill(slot)
+			if _state == "move":
+				_idle()
+			return
+	if float(_tm["chain_t"]) < float(_tm["length"]) and ActionKit.can_chain(_tm, t) and _abuf.alive(_now):
+		_start_kit_attack(true)
+		return
+	if t >= float(_tm["length"]):
+		var chain := _abuf.alive(_now)
+		_end_kit_attack()
+		if chain:
+			_start_kit_attack(true)
+		return
+	if ActionKit.can_move(_tm, t) and input_dir.length() > 0.2:
+		_end_kit_attack(false)
+		_move()
+
+
+## Leave the chain step: back to move with the combo window open (the next press continues the chain).
+func _end_kit_attack(idle := true) -> void:
+	_state = "move"
+	_sprite.speed_scale = 1.0
+	_combo_t = ActionKit.num(kit, "combo_window", COMBO_WINDOW)
+	_step = {}
+	_kit_t0 = -1.0
+	_hit_feel = {}
+	if anim:
+		anim.clear_swing()
+		anim.settle()
+	if idle:
+		_idle()
+
+
+func _end_swing_fx() -> void:
+	if anim:
+		anim.clear_swing()
+	if _state != "attack":
+		_step = {}
+		_kit_t0 = -1.0
+		_hit_feel = {}
+
+
+## Camera kick along `dir` (combat_cam group when present), else a small extra shake.
+func _cam_kick(dir: Vector2, px: float) -> void:
+	if px <= 0.0:
+		return
+	var cam := get_tree().get_first_node_in_group(&"combat_cam")
+	if cam and cam.has_method("kick"):
+		cam.call("kick", dir, px)
+	else:
+		Events.shake.emit(px * 0.6)
+
+
+func _cam_punch(zoom_delta: float, time: float) -> void:
+	var cam := get_tree().get_first_node_in_group(&"combat_cam")
+	if cam and cam.has_method("punch"):
+		cam.call("punch", zoom_delta, time)
+
+
 ## Hits every enemy whose feet are inside the ellipse (cx, rx, ry), once per swing. Returns how many were hit.
 func hit_area(center: Vector2, rx: float, ry: float, mv: MoveData, kind: String, mult: float = 1.0) -> int:
 	var n := 0
 	var f := Game.focus_mult
+	var feel := _hit_feel
+	var heavy := bool(feel.get("heavy", false))
 	for e in get_tree().get_nodes_in_group(&"enemies"):
 		var en := e as Node2D
 		if _hit_done.has(en) or not en.has_method("receive_attack"):
@@ -468,14 +745,28 @@ func hit_area(center: Vector2, rx: float, ry: float, mv: MoveData, kind: String,
 		var d := en.global_position - center
 		if (d.x * d.x) / (rx * rx) + (d.y * d.y) / (ry * ry) <= 1.0:
 			_hit_done[en] = true
+			var push := en.global_position - global_position
+			push = push.normalized() if push.length() > 0.5 else facing8()
+			# v0.6 live combat: enemies read the swing's feel from hit_ctx inside receive_attack
+			hit_ctx = {"step": int(feel.get("step", 0)), "heavy": heavy, "launch": bool(feel.get("launch", false)),
+				"knock": float(feel.get("knock", 21.0)), "stagger": float(feel.get("stagger", 0.18)), "dir": push}
 			en.receive_attack(mv, stats, Game.hero_level, global_position, kind, mult * f)
+			var info := hit_ctx.duplicate()
+			hit_ctx = {}
+			HitFX.streaks(get_parent(), en.global_position + Vector2(0, -8), push, heavy or f != 1.0)
+			landed_hit.emit(en, info)
 			n += 1
 	if n > 0 and f != 1.0:
 		Game.focus_mult = 1.0
 		Events.toast.emit("Still Water: critical!")
 	if n > 0:
-		_hit_stop("crit" if f != 1.0 else "light")
-		Events.shake.emit(CombatTuning.shake("crit" if f != 1.0 else "light"))
+		var stop := "crit" if f != 1.0 else String(feel.get("hit_stop", "light"))
+		_hit_stop(stop)
+		Events.shake.emit(CombatTuning.shake(stop))
+		var kd := _swing_dir if _state == "attack" else (_dash_dir if _state == "dash" else facing8())
+		_cam_kick(kd, float(feel.get("kick", 0.0)))
+		if heavy:
+			_cam_punch(0.04, 0.16)
 	return n
 
 
@@ -575,6 +866,18 @@ func _start_dash(sd: SkillData) -> void:
 	SheetLoader.play_dir(_sprite, _anim("attack"), _dir(), true)
 	_sprite.speed_scale = 1.6
 	FX.dust_puff(get_parent(), global_position)
+	# v0.6 live combat feel: a ribbon rides the blade, the body stretches into the dash, the tail can be cancelled
+	var sf := _skill_feel(sd)
+	var is_combo := sd.id == &"combo_dash_strike"
+	_dash_tail_cancel = bool(sf.get("cancel_tail", is_combo or not kit.is_empty()))
+	_hit_feel = {"step": 0, "heavy": is_combo, "hit_stop": "heavy" if is_combo else "light",
+		"kick": float(sf.get("kick_px", 2.0 if is_combo else (1.0 if not kit.is_empty() else 0.0))),
+		"knock": 24.0, "stagger": 0.25}
+	if bool(sf.get("trail", is_combo or not kit.is_empty())):
+		SwordTrail.follow(get_parent(), self, Vector2(_dash_dir.x, _dash_dir.y * DEPTH_SCALE), sd.duration + 0.04, {"width": 7.0})
+	if anim:
+		anim.anticipation()
+		anim.stretch_along(_dash_dir, 0.16, sd.duration + 0.06, 0.02)
 
 
 func _update_dash(delta: float) -> void:
@@ -593,10 +896,50 @@ func _update_dash(delta: float) -> void:
 		SkillFX.spawn(get_parent(), "crescent", global_position + Vector2(_dash_dir.x * 12.0, _dash_dir.y * 8.0 - 20.0),
 			{"dir": _dash_dir.rotated(-0.5), "life": 0.3, "r0": 14.0, "r1": 26.0, "color": sd.icon_color})
 		FX.dust_puff(get_parent(), global_position)
+		if anim:
+			anim.land()
+	if _state_t >= sd.duration and _dash_tail_cancel and not input_locked and _dash_cancel():
+		return
 	if _state_t >= sd.duration + 0.16:
 		_state = "move"
 		_sprite.speed_scale = 1.0
+		_hit_feel = {}
 		_idle()
+
+
+## v0.6 live combat: the dash's recovery tail is a cancel window (attack, dodge, skill or just walking off).
+func _dash_cancel() -> bool:
+	var atk := Input.is_action_just_pressed(&"attack") or Combo.buffered(_buf_attack, _now)
+	var slot := -1
+	for k in 3:
+		if Input.is_action_just_pressed(StringName("skill_%d" % (k + 1))):
+			slot = k
+	if slot < 0 and _buf_skill >= 0 and Combo.buffered(_buf_skill_t, _now):
+		slot = _buf_skill
+	var leave := atk or slot >= 0 or (Input.is_action_just_pressed(&"dodge") and _dodge_cd <= 0.0) or input_dir.length() > 0.2
+	if not leave:
+		return false
+	_state = "move"
+	_sprite.speed_scale = 1.0
+	_hit_feel = {}
+	if Input.is_action_just_pressed(&"dodge") and _dodge_cd <= 0.0:
+		_start_dodge()
+	elif slot >= 0:
+		_buf_skill = -1
+		cast_skill(slot)
+	elif atk:
+		_buf_attack = -1.0
+		_start_attack(true)
+	else:
+		_move()
+	return true
+
+
+## The kit's feel overrides for a skill id ({} if none).
+func _skill_feel(sd: SkillData) -> Dictionary:
+	if sd == null:
+		return {}
+	return (kit.get("skills", {}) as Dictionary).get(String(sd.id), {})
 
 
 func _start_guard(sd: SkillData) -> void:
@@ -651,6 +994,9 @@ func _start_cast(sd: SkillData) -> void:
 	_cast_done = false
 	SheetLoader.play_dir(_sprite, _anim("cast"), _dir(), true)
 	_sprite.speed_scale = 1.4
+	var sf := _skill_feel(sd)  # v0.6: Javelin Toss winds up (squash) and kicks on release
+	if anim and sf.has("windup_squash"):
+		anim.pulse(float(sf["windup_squash"]), 0.16)
 
 
 func _update_cast() -> void:
@@ -658,6 +1004,7 @@ func _update_cast() -> void:
 	if not _cast_done and _state_t >= 0.16:
 		_cast_done = true
 		var d := facing8()
+		_cast_release_feel(sd, d)
 		var p := Projectile.new()
 		if sd.kind == "ember_orb":
 			var target := nearest_enemy(sd.range_px + 20.0, d)
@@ -670,6 +1017,15 @@ func _update_cast() -> void:
 		_state = "move"
 		_sprite.speed_scale = 1.0
 		_idle()
+
+
+func _cast_release_feel(sd: SkillData, d: Vector2) -> void:
+	var sf := _skill_feel(sd)
+	if sf.is_empty():
+		return
+	_cam_kick(d, float(sf.get("kick_px", 0.0)))
+	if anim:
+		anim.stretch_along(d, 0.14, 0.12, 0.0)
 
 
 func _blink(sd: SkillData, back := false) -> bool:
@@ -763,10 +1119,36 @@ func _front(dist: float) -> Vector2:
 func _arc(sd: SkillData) -> void:
 	_pose(0.3)
 	var d := facing8()
+	# v0.6 live combat feel (kit "skills"): Drawing Cut steps in, stops heavy and kicks the camera
+	var sf := _skill_feel(sd)
+	if not sf.is_empty():
+		_hit_feel = {"step": 0, "heavy": String(sf.get("hit_stop", "light")) != "light", "hit_stop": String(sf.get("hit_stop", "light")),
+			"kick": float(sf.get("kick_px", 0.0)), "knock": 24.0, "stagger": 0.3}
+		if float(sf.get("step_px", 0.0)) > 0.0:
+			_step_in(Vector2(d.x, d.y * DEPTH_SCALE), float(sf["step_px"]), float(sf.get("step_time", 0.09)))
+		if bool(sf.get("trail", false)):
+			SwordTrail.arc(get_parent(), self, Vector2(d.x, d.y * DEPTH_SCALE), {"a0": -1.6 * hface, "a1": 1.6 * hface, "time": 0.12, "radius": sd.range_px * 0.75, "width": 6.0})
+		if anim:
+			anim.anticipation()
+			anim.stretch_along(d, 0.14, 0.16, 0.03)
 	hit_area(_front(sd.range_px * 0.5), sd.range_px * 1.25, sd.range_px * 0.95, _skill_move(sd), "slash")
+	if not sf.is_empty():
+		_hit_feel = {}
 	for a in [-0.9, 0.0, 0.9]:
 		SkillFX.spawn(get_parent(), "crescent", global_position + Vector2(d.x * 12.0, d.y * 8.0 - 18.0),
 			{"dir": d.rotated(a), "life": 0.28, "r0": 14.0, "r1": sd.range_px + 4.0, "color": sd.icon_color})
+
+
+## v0.6: a short step along `v` (already on the ground plane) over `time`, colliding with walls (skill step-ins).
+func _step_in(v: Vector2, px: float, time: float) -> void:
+	var dir := v.normalized()
+	var done := [0.0]
+	var tw := create_tween()
+	tw.tween_method(func(x: float) -> void:
+		if mount_id != "" or _state == "hurt":
+			return
+		move_and_collide(dir * (x - done[0]))
+		done[0] = x, 0.0, px, time).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 
 
 ## Paper Fan Gust, Palm Wave, Shield Sweep, Rear Up: a cone in front that pushes (and with duration, stuns).
@@ -1035,7 +1417,12 @@ func _charged_strike(mult: float) -> void:
 	sd.element = attack_move.element if attack_move else Elements.Type.NEUTRAL
 	sd.icon_color = Color("ffd27a")
 	_combo_fired({"id": "charged", "name": sd.display_name})
+	_end_swing_fx_hurt()
+	_hit_feel = {"step": 0, "heavy": true, "hit_stop": "heavy", "kick": 2.0, "knock": 26.0, "stagger": 0.35}
 	_spin(sd)
+	_hit_feel = {}
+	if anim:
+		anim.land()
 	if not _hit_done.is_empty():
 		_hit_stop("heavy")
 
@@ -1045,9 +1432,8 @@ func _hit_stop(kind: String) -> void:
 	var t := CombatTuning.hit_stop(kind)
 	if t <= 0.0 or Engine.time_scale < 1.0:
 		return
-	Engine.time_scale = CombatTuning.feel("hit_stop", "time_scale", 0.05)
-	await get_tree().create_timer(t, true, false, true).timeout
-	Engine.time_scale = 1.0
+	# v0.6: through HitFX.time_scale (real-time restore, newest request wins, safe if the hero is freed)
+	HitFX.time_scale(get_tree(), CombatTuning.feel("hit_stop", "time_scale", 0.05), t)
 
 
 func _draw_charge() -> void:
@@ -1326,6 +1712,10 @@ func knock_off() -> void:
 
 
 func _set_cam_zoom(z: float) -> void:
+	var cc := get_tree().get_first_node_in_group(&"combat_cam") if is_inside_tree() else null
+	if cc and cc.has_method("set_mount_zoom"):
+		cc.call("set_mount_zoom", z)  # v0.6: the combat camera owns the zoom when present
+		return
 	var cam := get_node_or_null("Camera") as Camera2D
 	if cam == null or cam.zoom.x == z:
 		return
@@ -1481,6 +1871,12 @@ func hurt(amount: int, from: Vector2) -> void:
 		if is_invulnerable():
 			return
 		knock_off()
+	if mount_id == "" and not _hop and _state == "dodge":
+		if _in_perfect_window():
+			_perfect_dodge(from)
+			return
+		if _perfect_done:
+			return  # the rest of a perfect roll is safe
 	if _state == "guard":
 		guard_counter(from)
 		return
@@ -1492,11 +1888,42 @@ func hurt(amount: int, from: Vector2) -> void:
 	_iframes = 0.8
 	_flash = 1.0
 	_knock = (global_position - from).normalized() * 160.0
+	_end_swing_fx_hurt()
 	_state = "hurt"
 	_state_t = 0.0
 	SheetLoader.play_dir(_sprite, _anim("hurt"), _dir(), true)
+	# v0.6 live combat: being hit has weight too (a short stop and a shake)
+	if Engine.time_scale >= 1.0:
+		HitFX.time_scale(get_tree(), CombatTuning.feel("hit_stop", "time_scale", 0.05), 0.06)
+	Events.shake.emit(CombatTuning.shake("heavy"))
+	_cam_kick(-_knock.normalized(), 2.0)
+	if anim:
+		anim.hurt_jolt()
 	FX.damage_number(get_parent(), global_position + Vector2(0, -46), amount, Color("ff9a8a"))
 	Events.player_hurt.emit(amount)
+
+
+## v0.6 live combat: an attack met the first frames of a roll. No damage, a short slow-mo, a burst, and the next
+## swing within reward_time is a guaranteed heavy hit.
+func _perfect_dodge(_from: Vector2) -> void:
+	_perfect_done = true
+	_heavy_t = ActionKit.sub(kit, "perfect", "reward_time", 1.5)
+	print("[popple] perfect dodge")
+	HitFX.perfect_burst(get_parent(), global_position)
+	FX.afterimage(get_parent(), _sprite, global_position)
+	HitFX.time_scale(get_tree(), ActionKit.sub(kit, "perfect", "slowmo_scale", 0.3), ActionKit.sub(kit, "perfect", "slowmo", 0.25))
+	_flash = 0.7
+	_cam_punch(0.05, 0.25)
+	Events.combo.emit("perfect_dodge", "Perfect Dodge")
+
+
+func _end_swing_fx_hurt() -> void:
+	_step = {}
+	_kit_t0 = -1.0
+	_hit_feel = {}
+	_abuf.clear()
+	if anim:
+		anim.clear_swing()
 
 
 func _process(delta: float) -> void:

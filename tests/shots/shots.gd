@@ -327,11 +327,12 @@ func _run() -> void:
 		await goto(g.TITLE_SCENE)
 		await wait(0.5)
 		await shot("title")
-	if scenario in ["all", "intro"]:
+	if scenario in ["all", "intro"]:  # v06-story: the light cutscene, then choose yourself
+		g.set("tutorial_skip", false)
 		await goto(g.INTRO_SCENE)
 		await wait(2.2)
 		await shot("intro")
-		await key(KEY_SPACE)
+		await key(KEY_ESCAPE)
 		await wait(0.6)
 		await shot("intro-pick")
 	if scenario in ["all", "v5"]:
@@ -472,10 +473,20 @@ func _run() -> void:
 		await _ceremony(g, false)
 	if scenario in ["mobile", "mobile_ceremony"]:
 		await _ceremony(g, true)
-	if scenario in ["v05", "story"]:
+	if scenario in ["v05", "story", "opening"]:  # v06-story
 		await _story(g, "land")
-	if scenario in ["story", "story_portrait"]:
+	if scenario in ["story", "story_portrait", "opening_portrait"]:  # v06-story
 		await _story(g, "port")
+	if scenario in ["story", "skip_tutorial"]:  # v06-story
+		await _skip_tutorial(g)
+	if scenario in ["story", "froggle"]:  # v06-story
+		await _froggle(g, false)
+	if scenario in ["story", "froggle_touch"]:  # v06-story
+		await _froggle(g, true)
+	if scenario in ["story", "hollows"]:  # v06-story
+		await _hollows(g)
+	if scenario in ["story", "old_save"]:  # v06-story
+		await _old_save(g)
 	if scenario in ["mobile", "mobile_field"]:
 		await _mobile(g, "field")
 	if scenario in ["mobile", "mobile_menus"]:
@@ -498,6 +509,24 @@ func _run() -> void:
 		await _env(g, true)
 	if scenario in ["env_tour"]:  # compiler: a look at every area's landmark, arena and edge (ENV_AREAS=a,b limits it)
 		await _env_tour(g)
+	# v0.6 live-combat: plug-in scenarios tests/shots/lc_*.gd (`extends RefCounted`, `func run(s)`, s = this tree)
+	if scenario in ["lc_hero", "lc_world"]:
+		await _lc_run("res://tests/shots/%s.gd" % scenario)
+	if scenario == "lc_mobile":
+		var L := layout()
+		L.force_touch = true
+		L.set_touch(true)
+		L.set("_applied", "")
+		L.call("_on_size_changed")
+		lc_mobile = true
+		await _lc_run("res://tests/shots/lc_hero.gd")
+		await _lc_run("res://tests/shots/lc_world.gd")
+	# end v0.6 live-combat
+	# v0.6 lighting: before/after pairs + the Light Lab (docs/lighting/PLAN.md section 6)
+	if scenario == "lighting":
+		await _lighting(g)
+	if scenario == "lighting_touch":
+		await _lighting_touch(g)
 	quit()
 
 
@@ -574,6 +603,17 @@ func _music(g: Node, mobile: bool) -> void:
 	print("music dojo entrance: ", mu.current)
 	await goto(g.BATTLE_SCENE)
 	print("music tactics battle: ", mu.current)
+
+
+# v0.6 live-combat: plug-in runner (lc_mobile = true while the lc_mobile scenario forces portrait touch)
+var lc_mobile := false
+
+
+func _lc_run(path: String) -> void:
+	if ResourceLoader.exists(path):
+		print("lc scenario ", path, " mobile=", lc_mobile)
+		await (load(path) as GDScript).new().run(self)
+# end v0.6 live-combat
 
 
 ## v0.5 Harvest Market (step 10): the Scroll's Harvest tab locked and open, the sites, picking a crew by keyboard,
@@ -739,184 +779,213 @@ func _dream(g: Node) -> void:
 	await shot("dream-woke")
 
 
-## v0.5 story play: Act 1 scenes 1-3, "choose yourself" in the Pale Keep, waking in Suiren, the exit test.
-## `mode` "land" drives it with keys at 960x540; "port" drives it with single taps at 540x960 (touch UI on).
-func _story(g: Node, mode: String) -> void:
-	var port := mode == "port"
-	var pre := "story-" + ("portrait-" if port else "")
+# v06-story: shots for the v0.6 opening and the Suiren chain (scenarios opening, opening_portrait, skip_tutorial,
+# froggle, froggle_touch, hollows, old_save; story / story_portrait are aliases of the opening).
+func _story_window(port: bool) -> void:
+	paused = false  # a scenario that ended inside a world talk leaves the tree paused (the game's goto_scene unpauses)
 	var L := layout()
-	if port:
-		L.force_touch = true
-		L.set_touch(true)
-		await set_window(Vector2i(540, 960))
-	else:
-		L.force_touch = false
-		L.set_touch(false)
-		await set_window(Vector2i(960, 540))
+	L.force_touch = port
+	L.set_touch(port)
+	await set_window(Vector2i(540, 960) if port else Vector2i(960, 540))
 	L.set("_applied", "")
 	L.call("_on_size_changed")
+
+
+func _btn_tap(b: Control) -> void:
+	await tap(b.global_position + b.size / 2.0)
+
+
+## The whole opening: title > light > pick > name > race/path/weapon > home town > login > night > Keep > docks.
+## "land": keys at 960x540. "port": single taps only at 540x960 (touch UI on).
+func _story(g: Node, mode: String) -> void:
+	var port := mode == "port"
+	var pre := "opening-" + ("portrait-" if port else "")
+	await _story_window(port)
 	g.call("reset_run")
 	await goto(g.TITLE_SCENE)
-	await wait(0.3)
-	g.call("new_game")
-	await wait(1.0)
-	var intro: Node = current_scene
-	check_dream(intro.has_method("skip"), "New Game opens the story intro")
-	await wait(4.0)
-	await shot(pre + "1-spark")
-	intro.call("_start_scene", 1)
-	await wait(0.8)
-	intro.call("advance")
-	intro.call("next_line")
-	await wait(2.5)
-	await shot(pre + "2-everyday")
-	intro.call("_start_scene", 2)
-	await wait(0.8)
-	intro.call("advance")
-	await shot(pre + "3-night")
-	for i in 3:
-		intro.call("next_line")
-	await wait(3.0)
-	await shot(pre + "3-night-star")
-	# skip: one tap on SKIP (or Esc)
+	await wait(0.4)
+	await shot(pre + "00-title")
 	if port:
-		var sk: Button = intro.get("_skip")
-		await tap(sk.position + sk.size / 2.0)
+		var menu: Control = current_scene.get("_menu")
+		var its: Array = current_scene.get("_items")
+		var ni := 0
+		for i in its.size():
+			if its[i]["id"] == "new":
+				ni = i
+		await tap(menu.global_position + Vector2(menu.size.x / 2.0, 34.0 * (ni + 0.5)))  # one tap on the NEW GAME row
+	else:
+		var items: Array = current_scene.get("_items")
+		for i in items.size():
+			if items[i]["id"] == "new":
+				current_scene.set("_sel", i)
+		await key(KEY_ENTER)
+	await wait(1.2)
+	var intro: Node = current_scene
+	check_dream(intro.has_method("skip") and intro.get("quick") == false, "NEW GAME opens the light cutscene")
+	await wait(3.0)
+	await shot(pre + "01-light")
+	if port:
+		await _btn_tap(intro.get("_skip"))
 	else:
 		await key(KEY_ESCAPE)
-	await wait(1.4)
-	var keep: Node = current_scene
-	check_dream(keep.get("crossing") == true, "the intro lands in the Pale Keep crossing")
-	await wait(1.2)
-	await shot(pre + "4-keep-spark")
-	for i in 2:
-		keep.call("advance")
-		keep.call("advance")
 	await wait(0.6)
-	await shot(pre + "5-keep-lyra")
-	keep.call("skip")
-	await wait(0.6)
-	await shot(pre + "6-keep-hero-pick")
-	var pick: Node = keep.get("_pick")
-	var cr: Control = keep.get("_create")
+	await shot(pre + "02-pick")
+	var pick: Node = intro.get("_pick")
 	if port:
 		var cards: Array = pick.get("_cards")
-		await tap((cards[1] as Control).position + Vector2(40, 50))  # one tap selects Mika
+		await tap((cards[1] as Control).global_position + Vector2(40, 50))
 		await wait(0.2)
-		check_dream(pick.get("choice") == 1, "one tap selects a hero card")
-		var bg: Button = pick.get("_begin")
-		await tap(bg.position + bg.size / 2.0)
-		await wait(0.5)
-		check_dream(cr.visible, "BEGIN opens race creation")
-		var r1: Rect2 = cr.call("_row_rect", 4)
-		await tap(r1.get_center())  # Yomayu
-		await wait(0.3)
-		await shot(pre + "7-keep-race")
-		var nx: Rect2 = cr.call("_next_rect")
-		await tap(nx.get_center())
-		await wait(0.3)
-		await shot(pre + "8-keep-path")
-		await tap(nx.get_center())
-		await wait(0.3)
-		await shot(pre + "9-keep-weapon")
-		await tap(nx.get_center())
+		await _btn_tap(pick.get("_begin"))
 	else:
 		await key(KEY_D)
-		await key(KEY_A)
 		await key(KEY_SPACE)
-		await wait(0.5)
-		await key(KEY_S)
-		await key(KEY_S)
-		await wait(0.3)
-		await shot(pre + "7-keep-race")
-		await key(KEY_SPACE)
-		await wait(0.3)
-		await shot(pre + "8-keep-path")
-		await key(KEY_SPACE)
-		await wait(0.3)
-		await shot(pre + "9-keep-weapon")
-		await key(KEY_SPACE)
-	await wait(1.0)
-	check_dream((g.get("flags") as PackedStringArray).has("act1_crossed"), "choose yourself sets act1_crossed")
-	await shot(pre + "10-keep-after")
-	for i in 12:
-		if port:  # by touch: one tap per step, on the text box or anywhere
-			if keep.get("_phase") == "out":
-				break
-			await tap(Vector2(130, 200 + (i % 2) * 220))
-			await wait(0.05)
-		else:
-			keep.call("advance")
-	await wait(2.0)
-	check_dream(String(g.get("current_scene")) == String(g.WORLD_SCENE), "the crossing wakes you in Suiren")
-	await wait(0.6)
-	await shot(pre + "11-docks-wake")
-	var st: Node = current_scene.get("story")
-	for i in 8:
-		st.call("advance")
-	await wait(0.4)
-	await shot(pre + "12-docks-goal")
-	# walk up to the Lantern Keeper and talk (ACT / Space)
-	var hn := hero_node()
-	var kp: Node2D = st.get("keeper")
-	hn.global_position = kp.global_position + Vector2(-20, 4)
-	await wait(0.4)
-	await shot(pre + "13-keeper-prompt")
+	await wait(0.5)
+	var ne: Node = intro.get("_name")
+	check_dream(ne.visible, "the hero pick opens the name step")
 	if port:
-		var tl := touch_layer()
-		await tap(tl.call("button_pos", "interact"))
+		var chips: Array = ne.get("_chips")
+		await _btn_tap(chips[2])
 	else:
-		await press(&"interact")
-	await wait(0.6)
-	await shot(pre + "14-keeper-talk")
-	for i in 12:
-		if st.get("_mode") == "":
+		ne.call("set_name_text", "Nova")
+	await wait(0.3)
+	await shot(pre + "03-name")
+	if port:
+		await _btn_tap(ne.get("_ok"))
+	else:
+		await key(KEY_ENTER)
+	await wait(0.5)
+	var cr: Control = intro.get("_create")
+	check_dream(cr.visible, "the name step opens race creation")
+	await shot(pre + "04-race")
+	for step in 3:
+		if port:
+			var nx: Rect2 = cr.call("_next_rect")
+			await tap(nx.get_center())
+		else:
+			await key(KEY_SPACE)
+		await wait(0.4)
+		if step == 0:
+			await shot(pre + "05-path")
+	await wait(1.2)
+	var home: Node = current_scene
+	check_dream(String(g.get("current_scene")) == "res://scenes/story/home_town.tscn", "creation leads to the home town")
+	check_dream(g.call("hero_name") == ("Yuna" if port else "Nova"), "the typed name is kept (%s)" % g.call("hero_name"))
+	await wait(1.0)
+	await shot(pre + "06-home-arrive")
+	var talk: Node = home.get("talk")
+	for i in 10:
+		if not talk.get("active"):
 			break
 		if port:
-			await tap(Vector2(100, 100))
+			await tap(Vector2(130, 200))
 		else:
 			await key(KEY_SPACE)
 		await wait(0.05)
-	await wait(0.4)
-	check_dream((g.get("flags") as PackedStringArray).has("act1_talked"), "talking to the Keeper ticks step 1")
-	await shot(pre + "15-goal-contract")
-	# the other three steps through the real signals and state
-	var con: PackedStringArray = g.get("contracted")
-	con.append("ripplet")
-	g.set("contracted", con)
-	root.get_node("/root/Events").emit_signal("mounted", "akarima")
-	await wait(0.7)
-	await press(&"scroll")
-	await wait(0.4)
-	var m: Node = null
-	for n in current_scene.get_children():
-		if n.has_method("_set_tab"):
-			m = n
-	var tabs: Array = m.get("TABS") if m.get("TABS") != null else []
-	var ji := tabs.find("Journey") if not tabs.is_empty() else 6
-	m.call("_set_tab", ji)
 	await wait(0.3)
-	await shot(pre + "16-journey")
-	m.call("close")
-	await wait(0.4)
-	var dj: PackedStringArray = g.get("dojos_beaten")
-	dj.append("tide")
-	g.set("dojos_beaten", dj)
-	await wait(1.4)
-	check_dream((g.get("flags") as PackedStringArray).has("act1_scene2_open"), "clearing the chain sets act1_scene2_open")
-	await shot(pre + "17-scene2-unlocked")
-	await wait(0.5)
+	await shot(pre + "07-home-walk")
+	# walk to the first friend: tap the friend (touch) or hold D (keys)
+	var fx: Array = home.get("_friends_x")
 	if port:
-		await tap(Vector2(100, 200))
+		var vsx: float = layout().call("size").x
+		for k in 8:  # tap the right edge of the street to walk until the friend is on screen
+			var cam0: float = home.get("_cam")
+			if float(fx[0]) - cam0 < vsx - 20:
+				break
+			await tap(Vector2(vsx - 8, float(home.get("_ground")) + 10))
+			await wait(1.2)
+		var cam: float = home.get("_cam")
+		await tap(Vector2(float(fx[0]) - cam, float(home.get("_ground")) - 20))
+		for i in 60:
+			await wait(0.1)
+			if talk.get("active"):
+				break
 	else:
+		Input.action_press(&"move_right")
+		for i in 80:
+			await wait(0.1)
+			if float(home.get("hero_x")) >= float(fx[0]) - 16:
+				break
+		Input.action_release(&"move_right")
 		await key(KEY_SPACE)
-	await wait(0.5)
-	check_dream(st.get("_mode") == "", "one tap / key closes the unlock beat")
-	await shot(pre + "18-after")
+	await wait(1.6)
+	check_dream(talk.get("active"), "a friend shows you the game")
+	await shot(pre + "08-home-handheld")
+	for i in 12:
+		if not talk.get("active"):
+			break
+		if port:
+			await tap(Vector2(130, 200))
+		else:
+			await key(KEY_SPACE)
+		await wait(0.05)
+	home.call("talk_to", 1)
+	await wait(1.4)
+	await shot(pre + "09-home-contract-card")
+	await _btn_tap(talk.get("_skip"))
+	await wait(0.3)
+	check_dream(home.get("talked") == [true, true], "both friends talked")
+	await shot(pre + "10-home-door")
+	home.set("hero_x", home.call("door_x") - 2.0)
+	await wait(0.8)
+	for i in 6:
+		if not talk.get("active"):
+			break
+		talk.call("advance")
+		talk.call("advance")
+	await wait(1.2)
+	var ln: Node = current_scene
+	check_dream(String(g.get("current_scene")) == "res://scenes/story/login_night.tscn", "the lit door leads to the login night")
+	await wait(1.5)
+	await shot(pre + "11-login")
+	for i in 6:
+		if ln.get("phase") == "wait":
+			break
+		ln.call("advance")
+		await wait(0.05)
+	await wait(0.3)
+	await shot(pre + "12-login-button")
 	if port:
-		L.force_touch = false
-		L.set_touch(false)
-		await set_window(Vector2i(960, 540))
+		await _btn_tap(ln.get("_btn"))
+	else:
+		await key(KEY_ENTER)
+	await wait(1.6)
+	check_dream(ln.get("phase") == "play", "LOG IN plays the game")
+	await shot(pre + "13-playing")
+	for i in 8:
+		if ln.get("phase") == "night":
+			break
+		ln.call("advance")
+		await wait(0.05)
+	await wait(2.5)
+	await shot(pre + "14-night")
+	for i in 3:
+		ln.call("advance")
+		ln.call("advance")
+	await wait(2.0)
+	await shot(pre + "15-star")
+	for i in 30:
+		await wait(0.2)
+		if String(g.get("current_scene")) == String(g.DREAM_SCENE):
+			break
+	await wait(1.4)
+	var keep: Node = current_scene
+	check_dream(keep.get("crossing") == true, "the night lands in the Pale Keep crossing")
+	await shot(pre + "16-keep")
+	keep.call("advance")
+	keep.call("advance")
+	await wait(0.8)
+	await shot(pre + "17-keep-lyra")
+	if port:
+		await _btn_tap(keep.get("_skip"))
+	else:
+		await key(KEY_ESCAPE)
+	await wait(2.0)
+	check_dream(String(g.get("current_scene")) == String(g.WORLD_SCENE), "the crossing wakes you in Suiren")
+	check_dream((g.get("flags") as PackedStringArray).has("act1_crossed"), "the crossing sets act1_crossed")
+	await wait(0.8)
+	await shot(pre + "18-docks-wake")
+	if port:
+		await _story_window(false)
 
 
 func check_dream(ok: bool, msg: String) -> void:
@@ -1582,6 +1651,220 @@ func _ceremony(g: Node, mobile: bool) -> void:
 		await set_window(Vector2i(540, 960))
 
 
+# v06-story: the world beats
+func _fresh_docks(g: Node, flags: Array) -> void:
+	g.call("create_character", "boy", "hunfolk", "swordsman")
+	var f: PackedStringArray = g.get("flags")
+	for x in flags:
+		f.append(x)
+	g.set("flags", f)
+	g.set("dream_pending", "")
+	g.set("has_world_pos", false)
+	await goto(g.WORLD_SCENE)
+	await wait(0.8)
+
+
+func _close_talk(st: Node, port: bool) -> void:
+	for i in 20:
+		if st.call("mode") == "":
+			break
+		if port:
+			await tap(Vector2(100, 240))
+		else:
+			await key(KEY_SPACE)
+		await wait(0.05)
+	await wait(0.3)
+
+
+## Title > SKIP TUTORIAL > choose yourself > the docks with Froggle contracted.
+func _skip_tutorial(g: Node) -> void:
+	await _story_window(false)
+	g.call("reset_run")
+	await goto(g.TITLE_SCENE)
+	await wait(0.3)
+	var items: Array = current_scene.get("_items")
+	for i in items.size():
+		if items[i]["id"] == "new_skip":
+			current_scene.set("_sel", i)
+	await key(KEY_ENTER)
+	await wait(1.0)
+	var intro: Node = current_scene
+	check_dream(intro.get("quick") == true, "SKIP TUTORIAL goes straight to choose yourself")
+	await shot("skip-01-pick")
+	await key(KEY_SPACE)
+	await wait(0.4)
+	await key(KEY_ENTER)
+	await wait(0.4)
+	for i in 3:
+		await key(KEY_SPACE)
+		await wait(0.3)
+	await wait(1.5)
+	check_dream(String(g.get("current_scene")) == String(g.WORLD_SCENE), "skip tutorial lands on the Suiren docks")
+	var fl: PackedStringArray = g.get("flags")
+	var has_fr := false
+	for p in g.get("party").members:
+		has_fr = has_fr or String(p.species.id) == "froggle"
+	check_dream(fl.has("act1_froggle") and has_fr, "Froggle is contracted and in the party")
+	check_dream(fl.has("act1_hollows_met") and StoryAct1.road_open(fl) and StoryAct1.goal_line(fl) == "", "skip tutorial: act1_hollows_met is set, the road north is open")
+	await wait(1.2)
+	var st: Node = current_scene.get("story")
+	check_dream(st != null and st.call("mode") == "beat", "skip tutorial: the road-open card shows once on the docks")
+	await shot("skip-02-docks")
+	await key(KEY_SPACE)
+	await wait(0.6)
+	check_dream(st.call("mode") == "" and (g.get("flags") as PackedStringArray).has("act1_scene2_open"), "one key closes the card")
+	await shot("skip-03-docks-free")
+
+
+## The Froggle Light Contract tutorial, step by step (keys, or single taps with the touch UI).
+func _froggle(g: Node, touch: bool) -> void:
+	var pre := "froggle-" + ("touch-" if touch else "")
+	await _story_window(touch)
+	await _fresh_docks(g, ["act1_crossed"])
+	var st: Node = current_scene.get("story")
+	check_dream(st.call("mode") == "talk", "waking on the docks plays the wake lines")
+	await shot(pre + "01-wake")
+	if touch:  # compiler review: the world talk has a one-tap SKIP too
+		var sb: Control = st.get("_skip")
+		check_dream(sb.visible, "the wake talk shows SKIP")
+		await tap(sb.global_position + sb.size / 2.0)
+		await wait(0.4)
+		check_dream(st.call("mode") == "", "ONE tap on SKIP ends the wake talk")
+		check_dream((g.get("flags") as PackedStringArray).has("act1_woke"), "the skipped talk still sets act1_woke")
+	else:
+		await _close_talk(st, touch)
+	var tut: Node = st.get("tutorial")
+	check_dream(tut != null, "the Froggle tutorial starts")
+	for at in [Vector2(200, 384), Vector2(1008, 400), Vector2(800, 330), Vector2(480, 830), Vector2(1760, 400)]:
+		print("terrain ", at, " ", current_scene.call("terrain_at", at))
+	await shot(pre + "02-approach")
+	var fr: Node2D = tut.get("froggle")
+	var hn := hero_node()
+	hn.global_position = fr.global_position + Vector2(-24, 0)
+	await wait(0.5)
+	check_dream(tut.call("current_step") == "weaken", "near the Froggle: weaken step")
+	await shot(pre + "03-weaken")
+	for i in 12:
+		if fr.get("downed"):
+			break
+		hn.global_position = fr.global_position + Vector2(-16, 0)
+		if touch:
+			await tap(touch_layer().call("button_pos", "attack"))
+		else:
+			await press(&"attack")
+		await wait(0.45)
+	if not fr.get("downed"):
+		fr.call("_go_down")
+	await wait(0.3)
+	check_dream(tut.call("current_step") == "offer", "downed: offer step")
+	await shot(pre + "04-offer")
+	hn.global_position = fr.global_position + Vector2(-14, 0)
+	var cp: Node = current_scene.get("contract")
+	cp.set("force_chance", 1.0)  # the shot wants the happy path; the tutorial itself refunds a failed offer
+	await wait(0.2)
+	if touch:
+		await tap(touch_layer().call("button_pos", "interact"))
+	else:
+		await press(&"interact")
+	await wait(0.3)
+	check_dream(tut.call("current_step") in ["confirm", "done"], "one offer: the contract circle (confirm step)")
+	await shot(pre + "05-confirm")
+	for i in 60:
+		await wait(0.2)
+		if st.call("mode") == "talk":
+			break
+	check_dream((g.get("flags") as PackedStringArray).has("act1_froggle"), "the contract sets act1_froggle")
+	await shot(pre + "06-done-lines")
+	await _close_talk(st, touch)
+	await wait(0.4)
+	await shot(pre + "07-goal-keeper")
+	if touch:
+		await _story_window(false)
+
+
+## The first Hollows run-in: walk up, the before lines, three grey Hollows, Ren's boat, the road-open card.
+func _hollows(g: Node) -> void:
+	await _story_window(false)
+	await _fresh_docks(g, ["act1_tutorial_skipped", "act1_crossed", "act1_woke", "act1_froggle", "act1_talked", "act1_mounted", "hint_mounts"])  # hint_mounts: no tip card over the shots
+	var st: Node = current_scene.get("story")
+	var sp: Node = st.get("spots")
+	var hn := hero_node()
+	hn.global_position = Vector2(1008, 300)
+	await wait(0.6)
+	await shot("hollows-01-lantern-mark")
+	hn.global_position = Vector2(1008, 336)
+	await wait(0.5)
+	check_dream(st.call("mode") == "talk", "walking into a lantern mark shows its line")
+	await shot("hollows-02-spot-line")
+	await _close_talk(st, false)
+	sp.call("visit", "house")
+	await _close_talk(st, false)
+	await shot("hollows-03-goal-2of3")
+	sp.call("visit", "dojo")
+	await _close_talk(st, false)
+	check_dream((g.get("flags") as PackedStringArray).has("act1_explored"), "three marks set act1_explored")
+	await wait(1.0)
+	var ho: Node2D = st.get("hollows")
+	check_dream(ho != null, "the Hollows appear at the edge of town")
+	hn.global_position = ho.global_position + Vector2(-150, 30)
+	await wait(0.5)
+	await shot("hollows-04-binders")
+	hn.global_position = ho.global_position + Vector2(-90, 30)
+	await wait(0.6)
+	check_dream(st.call("mode") == "talk", "walking up plays the before lines")
+	await shot("hollows-05-before")
+	await key(KEY_ESCAPE)  # compiler review: Esc skips the whole talk, the fight still starts
+	await wait(0.6)
+	check_dream(st.call("mode") == "" and ho.get("phase") == "fight", "Esc skips the before lines and the fight starts")
+	await shot("hollows-06-fight")
+	ho.call("win_now")
+	await wait(1.2)
+	await shot("hollows-07-boat")
+	for i in 4:
+		await key(KEY_SPACE)
+		await wait(0.1)
+	await wait(1.0)
+	await shot("hollows-08-ren")
+	await _close_talk(st, false)
+	await wait(1.4)
+	check_dream((g.get("flags") as PackedStringArray).has("act1_hollows_met"), "the run-in sets act1_hollows_met")
+	check_dream(st.call("mode") == "beat", "the road-open card shows")
+	await shot("hollows-09-road-open")
+	await wait(0.6)
+	await key(KEY_SPACE)
+	await wait(0.5)
+	check_dream(st.call("mode") == "" and (g.get("flags") as PackedStringArray).has("act1_scene2_open"), "one key closes the card")
+	await shot("hollows-10-after")
+	# compiler review: town 10 after dojo 4: the arrival beat, then the Lantern Hall (Ren's story, the skyship ticket)
+	var f10: PackedStringArray = g.get("flags")
+	f10.append("act1_ren_lantern_barge")
+	g.set("flags", f10)
+	var d10: Node = (load("res://scripts/world/story_director.gd") as GDScript).call(&"attach", current_scene, hn, "town_10", hn.global_position)  # loaded late: needs the autoloads
+	await wait(0.5)
+	check_dream(d10.call("mode") == "talk" and (g.get("flags") as PackedStringArray).has("act1_arrive_town_10"), "StoryDirector.attach plays the town_10 arrival beat")
+	await shot("hollows-11-town10-arrival")
+	await _close_talk(d10, false)
+	await wait(1.0)
+	check_dream(d10.call("mode") == "talk" and (g.get("flags") as PackedStringArray).has("act1_ren_lantern_hall"), "after the barge the Lantern Hall beat plays in town_10")
+	await shot("hollows-12-lantern-hall")
+	await key(KEY_ESCAPE)
+	await wait(0.5)
+	check_dream(d10.call("mode") == "", "Esc skips the Lantern Hall talk")
+	check_dream(DreamKeep.next_visit("save", PackedStringArray(["crossing", "first_rest", "first_contract", "hollows_met", "tide_cleared", "mist_cleared", "dora_line"]),
+		PackedStringArray(["tide", "mist_temple", "kiln_court", "lantern_river"]), g.get("flags")) == "act_close", "then act_close is the next Keep visit")
+	d10.queue_free()
+
+
+## A v0.5 save loads with a sane goal line (no Froggle lesson).
+func _old_save(g: Node) -> void:
+	await _story_window(false)
+	g.call("from_dict", {"version": 6, "hero": "girl", "party": [{"uid": 920, "species": "foxkit", "level": 6}, {"uid": 921, "species": "froggle", "level": 6}],
+		"flags": ["act1_crossed", "act1_woke", "act1_talked"], "dream_seen": ["crossing", "first_rest"]})
+	await goto(g.WORLD_SCENE)
+	await wait(1.0)
+	var st: Node = current_scene.get("story")
+	check_dream(st.get("tutorial") == null and StoryAct1.current(g.get("flags")) == "mount", "old save: no tutorial, goal is the mount")
+	await shot("old-save-docks")
 # ---------- v0.6 systems lane: timed contract window, evolution triggers, levels ----------
 ## `systems6` (desktop 960x540) and `systems6_mobile` (run at 540x960: portrait touch, then landscape touch).
 func _systems6(g: Node, mobile: bool) -> void:
@@ -2081,3 +2364,162 @@ func _act(touch: bool) -> void:
 		await tap(tl.call("button_pos", "interact"))
 	else:
 		await press(&"interact")
+# ---------- v0.6 lighting (docs/lighting/PLAN.md) ----------
+## "lighting" (960x540): before/after pairs, "before" = Lighting.set_enabled(false) (the legacy look):
+##   light-field-dusk, light-field-night, light-battle, light-spell (mid hit, flash visible), and the Light Lab in
+##   four moods. "lighting_touch" (540x960): the lab by single taps, portrait then landscape, tier LOW.
+
+func lighting_node() -> Node:
+	return root.get_node("/root/Lighting")
+
+
+func _light_pair(name: String) -> void:
+	var lt := lighting_node()
+	lt.call("set_enabled", true)
+	await wait(0.25)
+	await shot(name + "-after")
+	lt.call("set_enabled", false)
+	await wait(0.25)
+	await shot(name + "-before")
+	lt.call("set_enabled", true)
+
+
+func _lighting(g: Node) -> void:
+	var lt := lighting_node()
+	lt.call("set_enabled", true)
+	# field at dusk: the same moment as field-girl-ember (compare /tmp/before/field-girl-ember.png)
+	g.choose_hero("girl")
+	g.world_pos = Vector2(1180, 650)
+	g.has_world_pos = true
+	await goto(g.WORLD_SCENE)
+	await wait(0.5)
+	await press(&"move_right", 0.2)
+	await press(&"attack")
+	await wait(0.3)
+	await press(&"skill_1")
+	await wait(0.35)
+	await shot("light-field-dusk-after")
+	lt.call("set_enabled", false)
+	await wait(0.6)
+	await press(&"skill_1")
+	await wait(0.35)
+	await shot("light-field-dusk-before")
+	lt.call("set_enabled", true)
+	# field at night beside a lantern post (976, 668)
+	g.world_pos = Vector2(940, 700)
+	g.has_world_pos = true
+	await goto(g.WORLD_SCENE)
+	lt.call("set_mood", &"night", 0.0)
+	await wait(0.6)
+	await press(&"move_right", 0.25)
+	await wait(0.4)
+	await _light_pair("light-field-night")
+	print("field stats ", lt.call("stats"))
+	# dojo battle: first player turn (compare /tmp/before/battle-turn.png)
+	g.choose_hero("boy")
+	for id in [&"ripplet", &"dipdot"]:
+		if g.db.has(id) and g.party.members.size() < 3:
+			g.party.add(Popple.create(g.db.get_species(id), 5))
+	await goto(g.BATTLE_SCENE)
+	var b: Node = current_scene
+	for i in 160:
+		if b.get("mode") == 1:
+			break
+		await wait(0.25)
+	await wait(0.3)
+	await _light_pair("light-battle")
+	print("battle stats ", lt.call("stats"))
+	# a real strike (the tactics_battle.gd hook calls Lighting.hit_flash): shot mid hit
+	for on in [true, false]:
+		lt.call("set_enabled", on)
+		await wait(0.2)
+		var a: Node2D = null
+		var t: Node2D = null
+		for u in b.get("units"):
+			if u.get("hp") > 0 and u.get("team") == 0 and a == null:
+				a = u
+			if u.get("hp") > 0 and u.get("team") == 1 and t == null:
+				t = u
+		if a and t:
+			a.call("play_attack", Vector2(t.global_position - a.global_position))
+			b.call("_strike", a, t, a.get("attack_move"))
+			await wait(0.05)
+		await shot("light-spell-" + ("after" if on else "before"))
+		await wait(0.8)
+	lt.call("set_enabled", true)
+	# the Light Lab in four moods, plus a cast and the legacy look
+	await goto("res://scenes/lighting/lighting_lab.tscn")
+	var lab: Node = current_scene
+	await wait(1.0)
+	for m in [["dusk", &"dusk"], ["night", &"night"], ["day", &"day"], ["dojo", &"dojo_day"], ["dojo-interior", &"dojo_interior"]]:
+		lab.call("set_mood_now", m[1])
+		await wait(0.7)
+		await shot("light-lab-" + m[0])
+	lab.call("set_mood_now", &"night")
+	await wait(0.4)
+	lab.call("do_action", 2)
+	await wait(0.3)
+	await shot("light-lab-cast")
+	await wait(0.6)
+	lab.call("do_action", 0)
+	await wait(0.4)
+	await shot("light-lab-night-before")
+	lab.call("do_action", 0)
+	print("lab stats ", lt.call("stats"), " moods ", lt.call("mood_ids"))
+
+
+func _lighting_touch(g: Node) -> void:
+	var lt := lighting_node()
+	lt.call("set_enabled", true)
+	var L := layout()
+	L.force_touch = true
+	L.set_touch(true)
+	L.set("_applied", "")
+	L.call("_on_size_changed")
+	g.choose_hero("girl")
+	await goto("res://scenes/lighting/lighting_lab.tscn")
+	var lab: Node = current_scene
+	await wait(1.0)
+	check_c(lt.call("quality") == 0, "touch: tier reads LOW (%s)" % lt.call("quality"))
+	await shot("light-touch-portrait")
+	var on: bool = lt.call("is_enabled")
+	await tap(lab.call("button_pos", 0))
+	await wait(0.3)
+	check_c(lt.call("is_enabled") != on, "tap 1: before/after toggles")
+	await shot("light-touch-portrait-before")
+	await tap(lab.call("button_pos", 0))
+	await wait(0.2)
+	check_c(lt.call("is_enabled") == on, "tap 1 again: lighting back on")
+	var m0: StringName = lt.call("mood")
+	await tap(lab.call("button_pos", 1))
+	await wait(0.8)
+	check_c(lt.call("mood") != m0 or (lt.call("mood_ids") as PackedStringArray).size() < 2, "tap 2: mood %s -> %s" % [m0, lt.call("mood")])
+	await shot("light-touch-portrait-mood")
+	await tap(lab.call("button_pos", 2))
+	await wait(0.15)
+	check_c(lab.get("last_element") != &"", "tap 3: cast %s" % lab.get("last_element"))
+	await shot("light-touch-portrait-cast")
+	await wait(0.6)
+	await tap(lab.call("button_pos", 3))
+	await wait(0.2)
+	check_c(lt.call("quality") == 1, "tap 4: tier LOW -> MED (%s)" % lt.call("quality"))
+	await tap(lab.call("button_pos", 3))
+	await tap(lab.call("button_pos", 3))
+	await wait(0.2)
+	check_c(lt.call("quality") == 0, "tap 4 twice more: back to LOW")
+	await tap(lab.call("button_pos", 4))
+	await wait(1.5)
+	check_c(lab.get("sweeping"), "tap 5: time sweep runs (%.1f h)" % lab.get("hour"))
+	await shot("light-touch-portrait-time")
+	await tap(lab.call("button_pos", 4))
+	await wait(0.2)
+	check_c(not lab.get("sweeping"), "tap 5 again: sweep stops")
+	await set_window(Vector2i(960, 540))
+	await wait(0.5)
+	await shot("light-touch-landscape")
+	await tap(lab.call("button_pos", 2))
+	await wait(0.3)
+	await shot("light-touch-landscape-cast")
+	await set_window(Vector2i(540, 960))
+	L.force_touch = false
+	L.set_touch(false)

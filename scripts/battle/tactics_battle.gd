@@ -91,6 +91,10 @@ func _ready() -> void:
 	Layout.changed.connect(func(_m: String) -> void: _apply_layout())
 	_spawn_units()
 	_refresh_turn_bar()
+	# v0.6 lighting: shrine mood + lantern rig, lit units, grid overlay stays full bright (docs/lighting/PLAN.md)
+	Lighting.attach(self, &"dojo_day", {"rig": "cloud_shrine", "camera": _cam})
+	Lighting.light_actors(_units_root)
+	Lighting.make_unlit(_grid)
 	await get_tree().create_timer(0.4).timeout
 	_say("Tide Dojo trial! Defeat Kaito's team.")
 	_next_turn()
@@ -1240,6 +1244,7 @@ func _strike(a: BattleUnit, t: BattleUnit, mv: MoveData, kind: String = "", mult
 	elif res.type_mult < 0.99:
 		col = Color("b6b0a3")
 	FX.hit_sparks(_units_root, top, _spark_kind(mv.element))
+	Lighting.hit_flash(top, StringName(String(Elements.NAMES.get(mv.element, "")).to_lower()))  # v0.6 lighting
 	FX.damage_number(self, top + Vector2(0, -8), amount, col, res.crit)
 	if res.type_mult > 1.01:
 		_say("%s used %s! It's super effective!" % [a.display_name, mv.display_name])
