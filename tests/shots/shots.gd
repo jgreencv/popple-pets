@@ -635,11 +635,14 @@ func _dream(g: Node) -> void:
 		k.call("advance")
 	await wait(1.2)
 	await shot("dream-line4")
-	for i in 6:
+	for i in 12:
+		if not is_instance_valid(k) or k.get("_phase") != "talk":
+			break
 		k.call("advance")
 	await wait(0.3)
 	await shot("dream-lore")
-	k.call("advance")
+	if is_instance_valid(k):
+		k.call("advance")
 	await wait(1.5)
 	check_dream((g.get("dream_seen") as PackedStringArray).has("first_rest"), "visit marked seen after waking")
 	await shot("dream-woke")
