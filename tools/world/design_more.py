@@ -146,15 +146,16 @@ def kirimori(lv):
     a.row(["tea_rack", "tea_rack"], 106, 116, 72.6, 8)
     a.prop("house_small", 112, 72.0)
     # T0
-    a.row(["house_teal", "house_mid", "house_small", "house_red", "house_mid", "house_small", "house_tall", "house_mid"], 20, 66, 93.0, 6.5)
-    a.row(["house_mid", "house_small", "house_tall", "house_mid", "house_small"], 76, 98, 93.0, 5.5)
-    a.row(["house_small", "house_mid", "longhouse"], 106, 130, 93.0, 9)
+    for x, k in ((20, "house_teal"), (26, "house_mid"), (31.5, "house_small"), (36.5, "house_red"), (47, "house_mid"),
+                 (52.5, "house_small"), (58, "house_tall"), (64, "house_mid"), (76, "house_mid"), (81.5, "house_small"),
+                 (87, "house_tall"), (93, "house_mid"), (107, "house_small"), (113, "house_mid"), (124, "longhouse")):
+        a.prop(k, x, 93.0)
     for x in (30, 56, 84, 112, 128):
         a.prop("lantern_post", x, 96.6)
     a.row(["hay_cart", "barrel_stack"], 22, 26, 97.6, 4)
     a.prop("sign_post", 73, 101)
     a.prop("cliff_face", 30, 89.0)
-    a.prop("cliff_face", 120, 63.0)
+    a.prop("cliff_face", 130, 63.0)
     a.prop("cliff_face", 100, 35.0)
     a.arena("lower_meadow", [84, 96, 22, 10], "open lower slope east of the gate road")
     a.arena("frost_field", [10, 37, 20, 10], "snowfield under the west spire")
@@ -277,7 +278,7 @@ def hanyao(lv):
     for y in (43.0, 59.0 - 2, 75.0):
         pass
     blocks = [
-        (53, 68, 43.0), (74, 93, 43.0), (98, 118, 43.0), (123, 137, 43.0),
+        (53, 61, 43.0), (84, 93, 43.0), (98, 118, 43.0), (123, 137, 43.0),
         (53, 68, 57.4), (123, 137, 57.4),
         (53, 68, 75.0), (74, 93, 75.0), (98, 118, 75.0), (123, 137, 75.0),
         (53, 68, 87.4), (74, 92, 87.4), (99, 116, 87.4),
@@ -424,7 +425,8 @@ def town_10(lv):
         a.prop("banyan_root_arch", x, 39.6)
     a.row(["ruins_wall", "ruins_wall"], 96, 108, 16.6, 8)
     a.row(["house_tall", "ruins_wall", "house_mid", "shrine_small", "house_small"], 8, 34, 17.6, 6)
-    a.row(["house_mid", "ruins_wall", "house_tall", "house_small"], 82, 104, 23.0, 6)
+    for x, k in ((82, "house_mid"), (86.5, "ruins_wall"), (97, "house_tall"), (103, "house_small")):
+        a.prop(k, x, 23.0)
     a.row(["house_small", "house_tall", "house_mid", "house_small", "house_wide"], 10, 36, 31.0, 5.5)
     a.row(["house_mid", "house_small", "house_tall", "ruins_wall", "house_mid"], 48, 76, 31.0, 6)
     a.row(["house_tall", "house_small", "house_mid", "house_tall"], 96, 120, 31.0, 6.5)
@@ -535,8 +537,9 @@ def town_4(lv):
     a.prop("watchtower", 152, 68.4, "overlook_tower")
     a.prop("lantern_tall", 142, 72.6)
     a.row(["house_mid", "house_tall", "house_small", "house_wide", "house_mid", "house_small", "house_tall", "house_mid"], 40, 96, 40.6, 7)
-    a.row(["house_small", "house_mid", "house_tall", "house_small", "house_wide"], 104, 146, 46.6, 8)
-    a.row(["house_tall", "house_small", "house_mid", "house_wide", "house_mid", "house_small", "house_tall"], 47, 118, 52.6, 9.5)
+    a.props = [p for p in a.props if not (p["at"][1] == 40.6 and 72 <= p["at"][0] <= 80)]
+    a.row(["house_small", "house_mid", "house_tall", "house_small", "house_wide"], 106, 146, 46.6, 8)
+    a.row(["house_tall", "house_small", "house_mid", "house_wide", "house_mid", "house_small", "house_tall"], 49, 118, 52.6, 9.5)
     for x in (12, 38, 64, 90, 112, 138, 162):
         a.prop("lantern_post", x, 44.6 if x < 30 else (40.6 if x < 100 else 46.6))
     a.row(["longhouse", "stone_stack", "drying_rack"], 10, 30, 25.6, 9)
@@ -637,7 +640,8 @@ def town_5(lv):
     a.row(["mine_cart", "mine_cart", "barrel_stack"], 104, 120, 61.6, 6)
     a.row(["mine_cart", "stone_stack", "mine_cart"], 100, 122, 28.6, 9)
     a.row(["house_mid", "house_small", "house_tall", "house_mid", "house_small", "house_tall"], 8, 56, 78.6, 8)
-    a.row(["house_small", "house_mid", "house_tall", "house_small", "house_mid"], 16, 54, 89.6, 8.5)
+    for x, k in ((16, "house_small"), (30, "house_mid"), (36, "house_tall"), (44, "house_small"), (52, "house_mid")):
+        a.prop(k, x, 89.6)
     a.row(["stall_market", "stall_food", "stall_market"], 32, 48, 82.6, 8)
     for x in (30, 50):
         a.prop("red_lantern", x, 82.0)
@@ -659,6 +663,8 @@ def town_5(lv):
         a.prop("rock_big" if (x + y) % 3 else "rock_small", x, y)
     scat(a, ["grove_maple", "pine", "boulder_moss"], [64, 92, 40, 10], 7)
     scat(a, ["pine", "rock_big", "dead_tree"], [86, 30, 50, 12], 4)
+    scat(a, ["grove_pine", "pine", "boulder_moss"], [56, 2, 30, 20], 6)
+    scat(a, ["grove_pine", "pine", "dead_tree"], [130, 2, 26, 26], 6)
     a.scatter(["grass_tall", "flowers"], 4, 74, 60, 26, 20, on="g", gap=2)
     a.exit("west", [0, 79, 3, 3], [5.5, 80.5], "e")
     a.exit("south", [59, 102, 3, 3], [60.5, 98.5], "n")
@@ -734,11 +740,11 @@ def town_6(lv):
     a.prop("bridge_long", 103, 55.4)
     a.row(["stall_market", "stall_food"], 85, 92, 57.0, 6)
     a.row(["house_tall", "house_wide", "house_mid", "house_tall", "house_small", "house_wide", "house_mid"], 12, 68, 28.6, 8)
-    a.row(["house_mid", "house_small", "house_tall", "house_mid"], 24, 54, 42.6, 9)
+    a.row(["house_mid", "house_small", "house_tall", "house_mid"], 25, 55, 42.6, 9.5)
     a.row(["house_small", "house_mid", "house_tall", "house_small", "house_wide", "house_mid", "house_small"], 96, 168, 28.6, 10)
     a.row(["house_stilt", "drying_rack", "house_small", "house_stilt"], 114, 150, 12.6, 11)
     a.row(["house_mid", "longhouse"], 136, 150, 41.0, 10)
-    a.row(["longhouse", "longhouse", "house_wide", "longhouse"], 116, 160, 68.6, 12)
+    a.row(["longhouse", "longhouse", "house_wide", "longhouse"], 120, 160, 68.6, 12)
     a.row(["barrel_stack", "crate", "crate", "barrel_stack"], 118, 140, 72.6, 6)
     a.row(["barge", "sampan", "barge"], 46, 80, 82.0, 14)
     a.row(["sampan", "barge"], 120, 160, 50.6, 20)
@@ -837,9 +843,11 @@ def town_8(lv):
     a.prop("crane_derrick_colossal", 120, 13.0, "yard_crane")
     a.row(["stone_stack", "stone_stack", "longhouse", "stone_stack", "longhouse", "stone_stack"], 54, 150, 13.4, 16)
     a.row(["house_mid", "house_tall", "house_small", "house_mid", "house_tall", "house_small"], 8, 50, 28.6, 7.5)
-    a.row(["house_small", "house_mid", "house_tall", "house_small", "house_mid"], 8, 50, 48.6, 9)
-    a.row(["house_tall", "house_mid", "house_small", "house_wide"], 8, 50, 68.6, 11)
-    a.row(["house_small", "stone_stack", "house_mid", "well", "house_small"], 6, 26, 40.0, 5)
+    for x, k in ((8, "house_small"), (15, "house_mid"), (22, "house_tall"), (35, "house_small"), (44, "house_mid")):
+        a.prop(k, x, 48.6)
+    for x, k in ((8, "house_tall"), (17, "house_mid"), (36, "house_small"), (45, "house_wide")):
+        a.prop(k, x, 68.6)
+    a.row(["house_small", "stone_stack", "house_mid", "well"], 6, 22, 40.0, 5)
     a.row(["house_mid", "house_small", "stone_stack"], 32, 50, 40.0, 6)
     a.row(["house_small", "house_mid", "house_tall"], 6, 24, 60.0, 6.5)
     a.row(["stone_stack", "house_mid", "house_small"], 34, 50, 60.0, 6)
@@ -850,8 +858,6 @@ def town_8(lv):
     a.prop("statue_guardian", 54, 50.0)
     a.prop("sign_post", 6, 48.6)
     a.prop("sign_post", 31, 100)
-    a.prop("cliff_face", 76, 44.0)
-    a.prop("cliff_face", 130, 44.0)
     a.arena("pit_floor", [104, 52, 26, 16], "the bottom of the Great Steps, flat rock")
     a.arena("rim_commons", [6, 74, 20, 12], "commons south of the rim town")
     scat(a, ["grove_pine", "pine", "rock_big"], [4, 4, 46, 22], 7)
@@ -1210,7 +1216,7 @@ def road_6_7(lv):
     a.arena("east_floodmeadow", [150, 44, 30, 12], "flood meadow south of the canal")
     a.path([(20, 26), (20, 14), (50, 14)], 2, "s")
     a.prop("statue_colossal", 120, 24.6, "towpath_warden")
-    a.prop("waterwheel_colossal", 94, 31.0, "lock_mill")
+    a.prop("waterwheel_colossal", 95, 34.0, "lock_mill")
     a.row(["house_mid", "house_small", "longhouse"], 24, 46, 13.6, 8)
     a.prop("house_small", 186, 25.6, "lock_keeper")
     a.row(["barge", "sampan"], 30, 210, 37.0, 30)

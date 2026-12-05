@@ -142,9 +142,11 @@ def town_2(lv):
     a.row(["stall_market", "stall_food"], 12, 38, 58.6, 5)
     a.prop("red_lantern", 20, 58.0)
     a.prop("red_lantern", 34, 58.0)
-    a.row(["house_teal", "house_small", "house_red", "house_mid", "house_small", "house_teal", "house_mid"], 8, 44, 66.0, 6)
-    a.row(["house_mid", "house_small", "house_red", "house_small"], 40, 62, 38.0, 6)
-    a.row(["longhouse", "house_wide"], 38, 46, 30.0, 8)
+    for x, k in ((8, "house_teal"), (14, "house_small"), (19.5, "house_red"), (29.5, "house_mid"), (35, "house_small"), (44.5, "house_teal")):
+        a.prop(k, x, 66.0)
+    for x, k in ((40, "house_mid"), (45.5, "house_small"), (55, "house_red"), (60.5, "house_small")):
+        a.prop(k, x, 38.0)
+    a.row(["longhouse", "house_wide"], 41, 48, 29.0, 7.5)
     for x in range(62, 100, 8):
         a.prop("house_stilt", x + 1, 44.9, flip=(x // 8) % 2 == 1)
     for x in (66, 82, 98):
@@ -159,8 +161,8 @@ def town_2(lv):
     a.row(["sampan"], 146, 160, 54, 7)
     a.prop("well", 28, 70.5)
     a.row(["fence", "fence", "fence", "fence_end"], 70, 76, 61.95, 2, flip_alt=False)
-    a.prop("cliff_face", 30.5, 11.5)
-    a.prop("cliff_face", 38.5, 11.5)
+    a.prop("cliff_face", 29.5, 11.5)
+    a.prop("cliff_face", 39.5, 11.5)
     a.prop("sign_post", 6, 57.6)
     a.prop("sign_post", 37, 13)
     a.row(["hay_cart", "crate", "barrel_stack"], 62, 70, 58.6, 4)

@@ -227,10 +227,10 @@
     {"kit": "house_tall", "at": [48, 78.6], "flip": true},
     {"kit": "house_mid", "at": [56, 78.6]},
     {"kit": "house_small", "at": [16, 89.6]},
-    {"kit": "house_mid", "at": [24.5, 89.6], "flip": true},
-    {"kit": "house_tall", "at": [33.0, 89.6]},
-    {"kit": "house_small", "at": [41.5, 89.6], "flip": true},
-    {"kit": "house_mid", "at": [50.0, 89.6]},
+    {"kit": "house_mid", "at": [30, 89.6]},
+    {"kit": "house_tall", "at": [36, 89.6]},
+    {"kit": "house_small", "at": [44, 89.6]},
+    {"kit": "house_mid", "at": [52, 89.6]},
     {"kit": "stall_market", "at": [32, 82.6]},
     {"kit": "stall_food", "at": [40, 82.6], "flip": true},
     {"kit": "stall_market", "at": [48, 82.6]},
@@ -316,7 +316,23 @@
       "on": "g",
       "gap": 2
     },
-    {"kit": ["grass_tall", "flowers"], "rect": [4, 74, 60, 26], "count": 20, "seed": 59, "on": "g", "gap": 2}
+    {
+      "kit": ["grove_pine", "pine", "boulder_moss"],
+      "rect": [56, 2, 30, 20],
+      "count": 36,
+      "seed": 59,
+      "on": "g",
+      "gap": 2
+    },
+    {
+      "kit": ["grove_pine", "pine", "dead_tree"],
+      "rect": [130, 2, 26, 26],
+      "count": 40,
+      "seed": 66,
+      "on": "g",
+      "gap": 2
+    },
+    {"kit": ["grass_tall", "flowers"], "rect": [4, 74, 60, 26], "count": 20, "seed": 73, "on": "g", "gap": 2}
   ],
   "exits": [
     {"id": "west", "rect": [0, 79, 3, 3], "spawn": [5.5, 80.5], "face": "e", "kit": "road_gate"},
