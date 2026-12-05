@@ -500,15 +500,15 @@
       "master": "Abbess Mifuyu",
       "master_tbd": true,
       "pre": [
-        ["ABBOT HAKUE", "You climbed all those steps to be cold in a new place. Good. Sit."],
-        ["ABBOT HAKUE", "Frost does not attack. It waits, and what is weak cracks on its own."],
-        ["ABBOT HAKUE", "A masked one sat where you sit, three days ago. He showed a Guild pass and asked how long a bond lasts in the cold."],
-        ["ABBOT HAKUE", "Let us find out."]
+        ["ABBESS MIFUYU", "You climbed all those steps to be cold in a new place. Good. Sit."],
+        ["ABBESS MIFUYU", "Frost does not attack. It waits, and what is weak cracks on its own."],
+        ["ABBESS MIFUYU", "A masked one sat where you sit, three days ago. He showed a Guild pass and asked how long a bond lasts in the cold."],
+        ["ABBESS MIFUYU", "Let us find out."]
       ],
       "post": [
-        ["ABBOT HAKUE", "Warm. Even here. I have not seen a bond stay warm in this hall for a long time."],
-        ["ABBOT HAKUE", "The Frost Mist seal is yours. The masked one went east over the ridge, toward the kilns."],
-        ["ABBOT HAKUE", "When you sleep tonight, {hero}, pay attention to the coat you are wearing."]
+        ["ABBESS MIFUYU", "Warm. Even here. I have not seen a bond stay warm in this hall for a long time."],
+        ["ABBESS MIFUYU", "The Frost Mist seal is yours. The masked one went east over the ridge, toward the kilns."],
+        ["ABBESS MIFUYU", "When you sleep tonight, {hero}, pay attention to the coat you are wearing."]
       ],
       "keep_visit": "mist_cleared"
     },
@@ -524,14 +524,14 @@
       "master": "Kilnmaster Hibana",
       "master_tbd": true,
       "pre": [
-        ["FORGEMISTRESS RAIKA", "You're the one whose contract glowed white in my market. Half the city saw it."],
-        ["FORGEMISTRESS RAIKA", "Lightning does not care who you are descended from. It goes where the path is clear."],
-        ["FORGEMISTRESS RAIKA", "So clear a path. Move fast, or the Court will move you."]
+        ["KILNMASTER HIBANA", "You're the one whose contract glowed white in my market. Half the city saw it."],
+        ["KILNMASTER HIBANA", "Lightning does not care who you are descended from. It goes where the path is clear."],
+        ["KILNMASTER HIBANA", "So clear a path. Move fast, or the Court will move you."]
       ],
       "post": [
-        ["FORGEMISTRESS RAIKA", "Ha! You struck twice in the same place. They say that cannot be done."],
-        ["FORGEMISTRESS RAIKA", "The Storm Kiln seal. With three seals the Harvest Market will deal with you. Take a stall. Feed your crew."],
-        ["FORGEMISTRESS RAIKA", "And whatever is calling my storms from under the quarry road: go and break it."]
+        ["KILNMASTER HIBANA", "Ha! You struck twice in the same place. They say that cannot be done."],
+        ["KILNMASTER HIBANA", "The Storm Kiln seal. With three seals the Harvest Market will deal with you. Take a stall. Feed your crew."],
+        ["KILNMASTER HIBANA", "And whatever is calling my storms from under the quarry road: go and break it."]
       ],
       "unlocks": ["harvest", "market"],
       "keep_visit": "dora_line"
@@ -546,15 +546,15 @@
       "master": "Warden Iwane",
       "master_tbd": true,
       "pre": [
-        ["ELDER MOKU", "Leaf and stone. One grows, one stays. A bond needs both, child."],
-        ["ELDER MOKU", "There is a black barge on my river tonight. It has been there since you crossed the bridge."],
-        ["ELDER MOKU", "Let it watch. Fight as if nobody is."]
+        ["WARDEN IWANE", "Leaf and stone. One grows, one stays. A bond needs both, child."],
+        ["WARDEN IWANE", "There is a black barge on my river tonight. It has been there since you crossed the bridge."],
+        ["WARDEN IWANE", "Let it watch. Fight as if nobody is."]
       ],
       "post": [
-        ["ELDER MOKU", "Four seals. Hunto has nothing left to test you with. Only things left to ask of you."],
+        ["WARDEN IWANE", "Four seals. Hunto has nothing left to test you with. Only things left to ask of you."],
         ["", "Out on the water, the barge's violet lantern swings toward you. For the first time, you see his face."],
-        ["ELDER MOKU", "I know that face. He lit lanterns on this river when he was a boy."],
-        ["ELDER MOKU", "Take the Rootstone seal to the Lantern Hall, {hero}, and ask the Grand Lamplighter about the boy."]
+        ["WARDEN IWANE", "I know that face. He lit lanterns on this river when he was a boy."],
+        ["WARDEN IWANE", "Take the Rootstone seal to the Lantern Hall, {hero}, and ask the Grand Lamplighter about the boy."]
       ],
       "keep_visit": "act_close"
     }
