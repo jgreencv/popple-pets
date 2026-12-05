@@ -147,14 +147,23 @@ func _done() -> void:
 	director.flag(StoryAct1.HOLLOWS_FLAG)
 	if not Game.flags.has(StoryScript.ren_flag("suiren_boat")):
 		Game.flags.append(StoryScript.ren_flag("suiren_boat"))
+	_music_resume()
 	print("[popple] hollows met: the road north is open")
 	finished.emit()  # StoryDirector shows the road-open card and saves
 
 
 static func _music(id: String) -> void:
 	var m: Node = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Music") if Engine.get_main_loop() is SceneTree else null
-	if m and m.has_method(&"play"):
+	if m and m.has_method(&"play_event"):  # v06 Music autoload: event cue, then resume() returns to the area track
+		m.call(&"play_event", id)
+	elif m and m.has_method(&"play"):
 		m.call(&"play", id)
+
+
+static func _music_resume() -> void:
+	var m: Node = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Music") if Engine.get_main_loop() is SceneTree else null
+	if m and m.has_method(&"resume"):
+		m.call(&"resume")
 
 
 # ---------- drawing (stand-ins) ----------

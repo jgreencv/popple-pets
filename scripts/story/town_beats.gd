@@ -55,6 +55,8 @@ static func play_dojo(host: Node, dojo_id: String, which: String, done: Callable
 		if f != "" and not flags.has(f):
 			flags.append(f)
 	g.set("flags", flags)
+	if which == "post" and g.has_method(&"award_story_xp"):  # v06-story: a dojo win's story beat pays once
+		g.call(&"award_story_xp", -1, StoryScript.dojo_flag(dojo_id, which))
 	if lines.is_empty():
 		if done.is_valid():
 			done.call()

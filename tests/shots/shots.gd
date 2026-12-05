@@ -1724,25 +1724,16 @@ func _froggle(g: Node, touch: bool) -> void:
 	check_dream(tut.call("current_step") == "offer", "downed: offer step")
 	await shot(pre + "04-offer")
 	hn.global_position = fr.global_position + Vector2(-14, 0)
+	var cp: Node = current_scene.get("contract")
+	cp.set("force_chance", 1.0)  # the shot wants the happy path; the tutorial itself refunds a failed offer
 	await wait(0.2)
 	if touch:
 		await tap(touch_layer().call("button_pos", "interact"))
 	else:
 		await press(&"interact")
-	await wait(0.5)
-	check_dream(tut.call("current_step") == "confirm", "the contract panel: confirm step")
+	await wait(0.3)
+	check_dream(tut.call("current_step") in ["confirm", "done"], "one offer: the contract circle (confirm step)")
 	await shot(pre + "05-confirm")
-	g.set("rng", RandomNumberGenerator.new())
-	(g.get("rng") as RandomNumberGenerator).seed = 1
-	var cp: Node = current_scene.get("contract")
-	var ch: Dictionary = cp.get("_chk")
-	ch["chance"] = 1.0  # the shot wants the happy path; the tutorial itself refunds a failed offer
-	if touch:
-		var pn: Control = cp.get("_panel")
-		var btns: Array = pn.find_children("*", "Button", true, false)
-		await tap((btns[0] as Control).global_position + (btns[0] as Control).size / 2.0)
-	else:
-		await key(KEY_SPACE)
 	for i in 60:
 		await wait(0.2)
 		if st.call("mode") == "talk":

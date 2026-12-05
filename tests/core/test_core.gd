@@ -532,6 +532,10 @@ func _v05_dream_tests() -> void:
 # v0.6 story
 func _v06_story_tests() -> void:
 	print("v0.6 story (Act 1 opening, the Froggle tutorial, the Suiren chain, the Hollows)")
+	# v06-story: which story flags pay XP once (Game.award_story_xp)
+	check(StoryAct1.pays_xp(StoryAct1.FROGGLE_FLAG) and StoryAct1.pays_xp(StoryAct1.HOLLOWS_FLAG), "story XP: Froggle contract and the Hollows pay")
+	check(StoryAct1.pays_xp(StoryScript.arrival_flag("kirimori")) and StoryAct1.pays_xp(StoryScript.dojo_flag("tide", "post")) and StoryAct1.pays_xp(StoryScript.ren_flag("lantern_hall")), "story XP: arrivals, dojo wins and Ren beats pay")
+	check(not StoryAct1.pays_xp(StoryAct1.WOKE_FLAG) and not StoryAct1.pays_xp(StoryScript.dojo_flag("tide", "pre")), "story XP: tutorial sub-steps and dojo pre-lines do not")
 	var none := PackedStringArray()
 	# the light cutscene: short
 	var secs := StoryAct1.light_seconds(0.032, 2.4)

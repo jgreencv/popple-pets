@@ -281,3 +281,10 @@ static func journey_rows(flags: PackedStringArray, dojos: PackedStringArray) -> 
 	else:
 		rows.append({"text": "Next seal: " + String(next.get("name", "")), "sub": "In " + StoryScript.town_name(String(next.get("town", ""))) + ". Seals %d / 4" % mini(dojos.size(), 4)})
 	return rows
+
+
+## v06-story: Story beats that pay team XP once (Game.award_story_xp): the first contract, the Hollows, town arrivals,
+## Ren's beats and dojo wins. Tutorial sub-steps do not.
+static func pays_xp(f: String) -> bool:
+	return f == StoryAct1.FROGGLE_FLAG or f == StoryAct1.HOLLOWS_FLAG or f.begins_with(StoryScript.arrival_flag("")) \
+		or f.begins_with(StoryScript.ren_flag("")) or f.begins_with(StoryScript.dojo_flag("", "post"))

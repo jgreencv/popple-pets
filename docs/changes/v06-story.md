@@ -148,3 +148,9 @@ Reviewed `9f06f66..HEAD` (DEV 5c61bfe, 5d7115f, 1848c63 + the DESIGN data). Fixe
 - The Pale Keep shows one Dusk Mantle figure for both heroes (v0.5 sheet).
 - A save from the pause menu during the Froggle tutorial can still open the first Keep visit (`request_dream` does
   not read `StoryAct1.in_tutorial`).
+
+## After merging test c406297
+- Story XP: `StoryAct1.pays_xp(flag)` picks the beats that pay once through `Game.award_story_xp` (Froggle contract, the Hollows, town arrivals, Ren's beats, dojo wins); `StoryDirector._flag` and `TownBeats.play_dojo` call it.
+- Hollows music: `Music.play_event("hollows")` at the run-in, `Music.resume()` when it ends.
+- Froggle tutorial follows the one-step offer (`ContractPanel.offer_now`): the "confirm" step is now the contract circle being drawn; the prompts say Space / click (keys) and ACT / tap the Froggle (touch).
+- Open for the integrator: the level-up card can sit on top of the story talk box right after the Froggle contract (portrait).

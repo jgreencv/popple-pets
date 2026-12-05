@@ -198,13 +198,13 @@
       },
       {
         "id": "offer",
-        "keys": "Stand close and press Space to offer a Light Contract. You only have a short time.",
-        "touch": "Stand close and tap ACT to offer a Light Contract. You only have a short time."
+        "keys": "It is calm now! Press Space (or click it) to offer a Light Contract before the ring runs out.",
+        "touch": "It is calm now! Tap ACT, or tap the Froggle, to offer a Light Contract before the ring runs out."
       },
       {
         "id": "confirm",
-        "keys": "Press Space, the Offer [Space] button. Higher bond and a weaker Popple mean a better chance.",
-        "touch": "Tap Offer. Higher bond and a weaker Popple mean a better chance."
+        "keys": "The light draws a contract circle. Hold on... (any key skips the animation)",
+        "touch": "The light draws a contract circle. Hold on... (tap to skip the animation)"
       },
       {
         "id": "done",

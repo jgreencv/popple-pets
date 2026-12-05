@@ -222,6 +222,9 @@ func _flag(f: String) -> void:
 		Game.flags.append(f)
 		print("[popple] story flag ", f)
 		_goal.queue_redraw()
+		if StoryAct1.pays_xp(f) and Game.has_method(&"award_story_xp"):  # v06-story: integrator hook
+			Game.award_story_xp(-1, f)
+
 
 
 # ---------- the Lantern Keeper ----------

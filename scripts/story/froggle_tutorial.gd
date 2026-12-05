@@ -101,9 +101,10 @@ func panel_open() -> bool:
 	var c: Object = world.get("contract") if world else null
 	if c == null:
 		return false
-	if c.has_method(&"is_open"):
-		return bool(c.call(&"is_open"))
-	return bool(c.get("_open"))
+	if c.has_method(&"is_open") and bool(c.call(&"is_open")):
+		return true
+	# v0.6 systems: the offer is one step now (offer_now), so "confirm" = the contract circle is being drawn
+	return bool(c.get("_open")) or bool(c.get("_busy"))
 
 
 func _process(_delta: float) -> void:
