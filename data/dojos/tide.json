@@ -99,7 +99,6 @@
         {"kind": "trainer", "name": "Acolyte Lin", "class": "wizard", "level": 5, "cell": [8, 0]},
         {"kind": "popple", "species": "kinpip", "level": 5, "cell": [7, 1], "owner": "Acolyte Lin"},
         {"kind": "popple", "species": "uribun", "level": 5, "cell": [6, 3], "owner": "Acolyte Lin"},
-        {"kind": "popple", "species": "kindlit", "level": 5, "cell": [8, 2], "owner": "Acolyte Lin"},
         {"kind": "wild", "species": "uribun", "level": 5, "cell": [5, 4], "appears": {"round": 2}}
       ],
       "hazards": {"V": {"every": 3, "first": 3}},
@@ -139,7 +138,7 @@
           "level": 7,
           "cell": [8, 2],
           "master": true,
-          "hp_mult": 1.15
+          "hp_mult": 1.0
         },
         {"kind": "boss", "species": "kindlit", "level": 7, "cell": [7, 3], "hp_mult": 1.4, "owner": "Kaito"},
         {"kind": "popple", "species": "kinpip", "level": 6, "cell": [8, 4], "owner": "Kaito"}
@@ -155,7 +154,7 @@
             {"type": "hazard", "terrain": "V", "every": 2},
             {
               "type": "summon",
-              "units": [{"species": "kinpip", "level": 5, "cell": [6, 1]}, {"species": "kinpip", "level": 5, "cell": [6, 4]}]
+              "units": [{"species": "kinpip", "level": 5, "cell": [6, 1]}]
             },
             {"type": "buff", "target": "boss", "leash": true}
           ]

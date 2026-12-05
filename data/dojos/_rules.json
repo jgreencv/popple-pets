@@ -52,6 +52,7 @@
  "boss": { "hp_mult": 1.8, "master_hp_mult": 1.3, "summon_cap": 3 },
  "contract": { "_doc": "Battle-only numbers. The weaken line, the chance and the recover fractions come from data/contract.json (ContractWindow), shared with the field.", "turns": 2, "max_windows": 3 },
  "floor": { "heal": 0.30, "revive": 0.30 },
+ "ai": { "_doc": "enemy_focus: share of a trainer unit's turns that go for the weakest target in reach (else the nearest). auto_tea_below: the player's auto-battle uses Healing Tea on an ally under this HP share.", "enemy_focus": 0.7, "auto_tea_below": 0.35 },
  "move_effects": {
   "ember_flick": { "status": "burn" },
   "flare_fan": { "status": "burn", "splash": 1 },

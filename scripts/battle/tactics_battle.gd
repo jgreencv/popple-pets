@@ -1306,9 +1306,9 @@ func _leave(choice := "") -> void:
 	if choice == "next":
 		for u in units:
 			if u.team == TEAM_PLAYER and u.popple != null:
-				u.popple.hp = DojoRun.heal_between(u.hp, u.max_hp)
+				u.popple.hp = run.rest_between(u.hp, u.max_hp)
 		if _hero:
-			run.carried[-1] = DojoRun.heal_between(_hero.hp, _hero.max_hp)
+			run.carried[-1] = run.rest_between(_hero.hp, _hero.max_hp)
 		run.advance()
 		Game.battle_pick = Game.battle_pick.duplicate()
 		await _floor_transition()
@@ -2652,18 +2652,25 @@ func _aim_ok(u: BattleUnit, a: Dictionary, from: Vector2i, t: BattleUnit) -> boo
 ## Avoids ending on hazards, likes high ground for ranged moves; a leashed boss keeps to its dais.
 func _ai_turn(u: BattleUnit) -> void:
 	var moved := false
+	# greed (data/dojos/_rules.json "ai"): a trainer's unit goes for the weakest target it can reach only `enemy_focus`
+	# of its turns, else the nearest one; the player's auto-battle always focuses and drinks tea when someone is low
+	var focus := u.team != TEAM_ENEMY or rng.randf() < TacticsRules.num("ai", "enemy_focus", 1.0)
 	for step in 6:
 		if u.hp <= 0 or mode == Mode.DONE:
 			return
 		var foes := _ai_foes(u)
 		if foes.is_empty():
 			break
+		if u.team == TEAM_PLAYER and await _ai_tea(u):
+			continue
 		var acts := _ai_actions(u)
 		var best: Dictionary = {}
 		var best_t: BattleUnit = null
 		for a in acts:
 			for t in foes:
-				if _aim_ok(u, a, u.cell, t) and (best_t == null or t.hp < best_t.hp):
+				if not _aim_ok(u, a, u.cell, t):
+					continue
+				if best_t == null or (t.hp < best_t.hp if focus else TacticsRules.manhattan(u.cell, t.cell) < TacticsRules.manhattan(u.cell, best_t.cell)):
 					best = a
 					best_t = t
 			if best_t:
@@ -2703,6 +2710,23 @@ func _ai_turn(u: BattleUnit) -> void:
 	if u.hp > 0 and u.ap >= TacticsRules.base_ap() and not moved:
 		_say("%s holds position." % u.display_name)
 		await get_tree().create_timer(0.2).timeout
+
+
+## Auto-battle: Healing Tea for the ally in the most danger (under `auto_tea_below` of its HP), if there is tea and AP.
+func _ai_tea(u: BattleUnit) -> bool:
+	var cost := TacticsRules.ap_cost("item")
+	if u.ap < cost or Game.bag.count("tea") <= 0:
+		return false
+	var low: BattleUnit = null
+	for t in _alive(TEAM_PLAYER):
+		if float(t.hp) / t.max_hp < TacticsRules.num("ai", "auto_tea_below", 0.35) and Game.bag.can_use_on("tea", t.hp, t.max_hp) \
+				and (low == null or float(t.hp) / t.max_hp < float(low.hp) / low.max_hp):
+			low = t
+	if low == null:
+		return false
+	await get_tree().create_timer(0.1).timeout
+	await _execute(u, {"id": "item", "target": "ally_item", "ap": cost}, low.cell)
+	return true
 
 
 func _ai_best_cell(u: BattleUnit, acts: Array, foes: Array[BattleUnit]) -> Vector2i:

@@ -58,6 +58,8 @@ func click(p: Vector2) -> void:
 func shot(name: String) -> void:
 	await process_frame
 	await process_frame
+	if DisplayServer.get_name() == "headless":
+		return  # v0.6 dojo: `--headless --fixed-fps 30 ... dojo_auto` is the fast balance run (no pictures)
 	var img := root.get_texture().get_image()
 	img.save_png(out.path_join(name + ".png"))
 	print("shot ", name)
@@ -509,7 +511,7 @@ func _run() -> void:
 		await _dojo(g, true)
 	if scenario in ["dojo_auto", "mobile_dojo_auto"]:  # v0.6 dojo: every dojo start to badge on auto-battle
 		var a3 := OS.get_cmdline_user_args()
-		await _dojo_auto(g, scenario == "mobile_dojo_auto", String(a3[2]) if a3.size() > 2 else "", int(a3[3]) if a3.size() > 3 else 0, a3.size() > 4 and String(a3[4]) == "master")
+		await _dojo_auto(g, scenario == "mobile_dojo_auto", String(a3[2]) if a3.size() > 2 else "", int(a3[3]) if a3.size() > 3 else 0, String(a3[4]) if a3.size() > 4 else "", String(a3[5]) if a3.size() > 5 else "")
 
 
 	# v0.6 live-combat: plug-in scenarios tests/shots/lc_*.gd (`extends RefCounted`, `func run(s)`, s = this tree)
@@ -2293,9 +2295,14 @@ func _dojo(g: Node, mobile: bool) -> void:
 ## v0.6 dojo: plays a dojo (or all four) from the entrance hall to the badge on auto-battle, with a team at the
 ## level the map expects (Progression.dojo_level of the dojo's town, +`level_plus`). A lost floor is retried from
 ## the hall (cleared floors stay cleared), up to 6 visits. One shot of every floor, and of the master floor.
-##   ... --script res://tests/shots/shots.gd -- OUTDIR dojo_auto [dojo_id] [level_plus] [master]
+##   ... --script res://tests/shots/shots.gd -- OUTDIR dojo_auto [dojo_id] [level_plus] [master | f<n>] [base]
+## "master" / "f<n>": start at that floor with a fresh team (f<n> plays that one floor once). "base": keep the
+## team in its first forms. "new": a new run's team (the starters and one local contract, 2 tea). Balance runs: add `--headless --fixed-fps 30` before --path (seconds per dojo, no shots).
 ##   ... --resolution 540x960 ... -- OUTDIR mobile_dojo_auto [dojo_id] [level_plus]   (touch, portrait)
-func _dojo_auto(g: Node, mobile: bool, only: String, level_plus: int, master_only: bool = false) -> void:
+func _dojo_auto(g: Node, mobile: bool, only: String, level_plus: int, from: String = "", team_kind: String = "") -> void:
+	var base_forms := team_kind == "base" or team_kind == "new"
+	var master_only := from == "master"
+	var one_floor := int(from.trim_prefix("f")) if from.begins_with("f") else 0  # "f2": only floor 2, fresh, once
 	var pre := "mobile-auto-" if mobile else "auto-"
 	if mobile:
 		var L := layout()
@@ -2312,21 +2319,29 @@ func _dojo_auto(g: Node, mobile: bool, only: String, level_plus: int, master_onl
 		g.hero_level = lv
 		for p in g.party.members:
 			p.level = lv
-		for sid in [&"ripplet", &"mudlet", &"kindlit"]:
+		for sid in ([&"ripplet"] if team_kind == "new" else [&"ripplet", &"mudlet", &"kindlit"]):
 			if g.db.has(sid):
 				g.party.add(Popple.create(g.db.get_species(sid), maxi(1, lv - 1)))
+		# a team at this level has its first evolutions (data/evolutions.json: stage 2 at Lv 6-13, stage 3 at 18-22):
+		# each Popple is at stage 2 once it is two levels past that stage's level, as a player's would be
+		for p: Popple in g.party.members:
+			var nxt = p.species.next_stage()
+			if not base_forms and nxt != null and g.db.has(nxt.species_id) and EvoRules.stage_index(String(p.species.id)) == 0 and p.level >= int(nxt.min_level) + 2:
+				if p.meet_next_stage(g.db) and p.evolve(g.db):
+					p.level = maxi(1, lv - 1) if p.level < lv else lv
+		print("DOJO_AUTO %s team: Lv %d hero, %s" % [id, lv, ", ".join(g.party.members.map(func(p: Popple) -> String: return "%s Lv %d" % [p.species.id, p.level]))])
 		g.flags = PackedStringArray()
 		g.dojos_beaten = PackedStringArray()
 		g.essence = 80.0
-		g.bag.items["tea"] = 3
-		if master_only:  # a fifth argument "master": the trainer floors count as cleared
-			for fi in (data.get("stages", []) as Array).size() - 1:
+		g.bag.items["tea"] = 2 if team_kind == "new" else 3
+		if master_only or one_floor > 0:  # a fifth argument "master" / "f<n>": the floors before it count as cleared
+			for fi in ((data.get("stages", []) as Array).size() - 1 if master_only else one_floor - 1):
 				g.flags.append("dojo_%s_f%d" % [id, fi + 1])
 		var visits := 0
 		var floors_won := 0
 		var floors_lost := 0
 		var shot_master := false
-		while not g.dojos_beaten.has(id) and visits < 6 and not bool(data.get("kind", "dojo") == "encounter" and visits > 0):
+		while not g.dojos_beaten.has(id) and visits < (1 if one_floor > 0 else 6) and not bool(data.get("kind", "dojo") == "encounter" and visits > 0):
 			visits += 1
 			for p in g.party.members:
 				p.hp = p.max_hp()
@@ -2389,6 +2404,9 @@ func _dojo_auto(g: Node, mobile: bool, only: String, level_plus: int, master_onl
 					await wait(0.4)
 					await shot(tag + "-seal")
 					Engine.time_scale = 4.0
+				if one_floor > 0:
+					g.dojo_run = null
+					break
 				while is_instance_valid(b) and current_scene == b:
 					await wait(0.2)  # auto mode leaves the card by itself (next floor, or outside)
 				await wait(1.2)

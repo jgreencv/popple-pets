@@ -64,12 +64,38 @@ forward), `scripts/world/world.gd` (one toast line), `tests/core/test_core.gd`, 
   player's side offers a contract as soon as a window is open.
 - `data/regions.json`: the four dojos carry the v0.6 names and elements, all `built`.
 
+## Pass 2 (Dec 5, after merging `test` at 21a9e2f: live combat pass 1, Lighting, story slices 1-2)
+- **Merge.** `tactics_battle.gd` keeps the v0.6 rewrite; `test_core.gd` and `shots.gd` keep both sides' tests and
+  scenarios (`_v06_dojo_tests`, the live-combat plug-ins, `_v06_lighting_tests`; `dojo*`, `lc_*`, `lighting*`).
+- **Lighting** (all calls in the new `scripts/battle/battle_lights.gd`, no raw PointLight2D): `Lighting.attach(self,
+  "dojo_<element>", {camera})` with four additive moods in `data/lighting.json` (`dojo_fire`, `dojo_frost`,
+  `dojo_lightning`, `dojo_plant`; earth uses the plant mood; fallback `dojo_interior`); `Lighting.light_actors` on the
+  units; stone lanterns at the board corners through `Lighting.add_light` (2 on a trainer floor, 4 on the master's);
+  up to 3 low-priority glows on rods, lava, vents, pillars and moss; `Lighting.hit_flash` per hit in the move's
+  element; `Lighting.spell_light` on projectiles; vents flash; a rod discharge pulses the rod glows and lanterns and
+  double-flickers the plates; a phase break dips to `battle_spell` and flares the lanterns. Unlit: the board's marks
+  layer (`BattleBoard.mark_nodes()`), HP bars, and the FX root (moved onto Lighting's FX overlay).
+- **Story.** `TownBeats.play_dojo(self, id, "pre", cb)` after the master floor's intro (not on a rematch) and
+  `"post"` after a master win, before the seal card / save / dream / return. One tap or Space per line, SKIP button
+  or Esc; `?auto=1` skips by itself, a player on AUTO still reads it.
+- **Balance.** `_rules.json` `"ai"`: `enemy_focus` 0.7 (a trainer's unit hits the weakest target in reach on 70% of
+  its turns, else the nearest), `auto_tea_below` 0.35 (auto-battle drinks Healing Tea). A dojo may carry
+  `"floor": {"heal", "revive"}` (`DojoRun.rest_between`); the Rootstone Lantern Dojo rests 50% / 40%.
+  Data: tide (Brazier Walk without the Kindlit, master HP x1.0, 1 Kinpip in phase 2), kiln_court master floor (boss
+  x1.5, master x1.15, 1 Prickit in phase 2), lantern_river (lighter floors 1-3, boss x1.5, partner x1.2, master
+  x1.15, 1 Mossbit in phase 2, +1 AP in phase 3). Numbers and the visit table: DOJO-COMBAT-v0.6.md section 8.4.
+- **Harness.** `dojo_auto [id] [level_plus] [master | f<n> | all] [base | new]`: the team evolves to stage 2 two
+  levels past the stage's level (`base` keeps first forms, `new` is a new run's small team); the scenarios read and
+  skip the story beats by keys and by taps; `--headless --fixed-fps 30` plays a dojo in seconds for balance batches.
+- **Tests.** `_v06_dojo_tests` adds the per-dojo rest, the AI numbers, each dojo's element mood and story lines.
+
 ## Open
-- Balance: the auto-battle AI (same greedy AI on both sides) needs a team a few levels over the map for dojos 3
-  and 4 and loses master floors now and then at level; a player who uses terrain, items and type matchups has more
-  room, but the numbers want a human pass.
+- Balance: tuned on auto-battle at the map level (pass 2). Still wanted: one hand-played run per dojo. Dojo 4 expects
+  a team with its first evolutions; a first-forms team at Lv 23-24 needs more than 3 visits.
+- Master names differ between the story file (Old Nami, Abbot Hakue, Forgemistress Raika, Elder Moku) and the dojo
+  data (Kaito, Abbess Mifuyu, Kilnmaster Hibana, Warden Iwane): Jerome picks, then a data rename on one side.
 - Systems lane: a shared `Game.complete_contract` (then drop `BattleContract.apply_result`).
 - `scripts/ui/menus.gd` and `scripts/core/story_act1.gd` still say "Tide Dojo" (navigation / story farms).
 - Not built: `boulder_roll`-style lines hit foes only (no ally damage); the wild guest's level is scaled with the
   roster; master sprites are the trainer sheet; most Popples without a sheet use the tinted stand-in.
-- Art: terrain is procedural; dynamic lighting comes from the lighting farm.
+- Art: terrain is procedural (lit as flat tops: no normal maps for the board); the corner lanterns are drawn in code.

@@ -173,14 +173,14 @@
           "level": 17,
           "cell": [9, 1],
           "master": true,
-          "hp_mult": 1.3
+          "hp_mult": 1.15
         },
         {
           "kind": "boss",
           "species": "nukkle",
           "level": 17,
           "cell": [8, 2],
-          "hp_mult": 1.8,
+          "hp_mult": 1.5,
           "owner": "Kilnmaster Hibana"
         },
         {"kind": "popple", "species": "grubbo", "level": 16, "cell": [9, 4], "owner": "Kilnmaster Hibana"},
@@ -197,8 +197,7 @@
             {
               "type": "summon",
               "units": [
-                {"species": "prickit", "level": 15, "cell": [6, 2]},
-                {"species": "prickit", "level": 15, "cell": [6, 3]}
+                {"species": "prickit", "level": 15, "cell": [6, 2]}
               ]
             },
             {"type": "buff", "target": "boss", "leash": false}

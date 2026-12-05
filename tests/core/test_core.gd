@@ -1340,6 +1340,18 @@ func _v06_dojo_tests(db: SpeciesDB) -> void:
 	check(run.on_floor_won() == "next" and run2.on_floor_won() == "done", "run: done only on the boss stage")
 	check(run.reward_scale(none, none) == 1.0 and run.reward_scale(PackedStringArray(["dojo__sample_f1"]), none) == 0.0 and is_equal_approx(tide.reward_scale(none, PackedStringArray(["tide"])), 0.5), "run: rewards once, a rematch pays half")
 	check(DojoRun.heal_between(50, 100) == 80 and DojoRun.heal_between(0, 100) == 30 and DojoRun.heal_between(90, 100) == 100, "run: +30% between floors, KO back at 30%")
+	# v0.6 dojo pass 2: a dojo's own between-floor rest, the AI numbers, the element moods the battle asks Lighting for
+	var lr := DojoRun.create("lantern_river", none, none)
+	check(lr.rest_between(50, 100) == 100 and lr.rest_between(20, 100) == 70 and lr.rest_between(0, 100) == 40 and run.rest_between(50, 100) == 80,
+		"run: the Rootstone garden rests +50% between floors (KO back at 40%); other dojos keep +30%")
+	check(DojoRun.heal_between(10, 100, {"heal": 0.2}) == 30 and DojoRun.heal_between(0, 100, {"revive": 0.5}) == 50, "run: heal_between takes a dojo's own numbers")
+	var focus := TacticsRules.num("ai", "enemy_focus", -1.0)
+	check(focus > 0.0 and focus <= 1.0 and TacticsRules.num("ai", "auto_tea_below", 0.0) > 0.0, "rules: ai enemy_focus and auto_tea_below are set")
+	var moods: Dictionary = LightingRules.load_data()["moods"]
+	for did in ["tide", "mist_temple", "kiln_court", "lantern_river"]:
+		var el := String((DojoRun.load_dojo(did).get("elements", [""]) as Array)[0]).to_lower()
+		check(moods.has(StringName("dojo_" + el)), "lighting: %s has its element mood dojo_%s" % [did, el])
+		check(not StoryScript.dojo_lines(did, "pre", "Zeke").is_empty() and not StoryScript.dojo_lines(did, "post", "Zeke").is_empty(), "story: %s has pre and post lines for the master floor" % did)
 
 
 # v0.6 lighting: pure maths in LightingRules (docs/lighting/PLAN.md section 6)

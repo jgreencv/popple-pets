@@ -17,6 +17,7 @@
   "town": "town_10",
   "level": 20,
   "team_max": 4,
+  "floor": {"heal": 0.5, "revive": 0.4},
   "backdrop": "res://assets/backdrops/sf10-cliff-480.png",
   "tint": "9ccf6a",
   "master": {
@@ -63,8 +64,7 @@
       "units": [
         {"kind": "trainer", "name": "Gardener Ume", "class": "wizard", "level": 18, "cell": [8, 0]},
         {"kind": "popple", "species": "pandle", "level": 18, "cell": [6, 2], "owner": "Gardener Ume"},
-        {"kind": "popple", "species": "mossbit", "level": 18, "cell": [7, 3], "owner": "Gardener Ume"},
-        {"kind": "popple", "species": "mudlet", "level": 18, "cell": [7, 4], "owner": "Gardener Ume"}
+        {"kind": "popple", "species": "mossbit", "level": 18, "cell": [7, 3], "owner": "Gardener Ume"}
       ],
       "hazards": {},
       "phases": [],
@@ -95,9 +95,9 @@
       "spawns": {"player": [[1, 2], [0, 1], [0, 3], [1, 0], [1, 4], [0, 2], [0, 0]]},
       "units": [
         {"kind": "trainer", "name": "Mason Gen", "class": "monk", "level": 19, "cell": [8, 2]},
-        {"kind": "popple", "species": "sproutle", "level": 19, "cell": [7, 0], "owner": "Mason Gen"},
-        {"kind": "popple", "species": "pebblub", "level": 19, "cell": [7, 4], "owner": "Mason Gen"},
-        {"kind": "popple", "species": "clayhorn", "level": 19, "cell": [6, 2], "owner": "Mason Gen"},
+        {"kind": "popple", "species": "sproutle", "level": 19, "cell": [7, 0], "hp_mult": 0.8, "owner": "Mason Gen"},
+        {"kind": "popple", "species": "pebblub", "level": 19, "cell": [7, 4], "hp_mult": 0.8, "owner": "Mason Gen"},
+        {"kind": "popple", "species": "mudlet", "level": 19, "cell": [6, 2], "owner": "Mason Gen"},
         {"kind": "wild", "species": "mossbit", "level": 19, "cell": [4, 0], "appears": {"round": 2}}
       ],
       "hazards": {},
@@ -131,9 +131,8 @@
       "spawns": {"player": [[1, 2], [0, 1], [0, 3], [1, 0], [1, 4], [0, 2], [0, 0]]},
       "units": [
         {"kind": "trainer", "name": "Lampwright Rei", "class": "swordsman", "level": 20, "cell": [9, 2]},
-        {"kind": "popple", "species": "pandleaf", "level": 20, "cell": [8, 1], "owner": "Lampwright Rei"},
-        {"kind": "popple", "species": "rumblin", "level": 20, "cell": [7, 3], "owner": "Lampwright Rei"},
-        {"kind": "popple", "species": "sproutle", "level": 21, "cell": [8, 4], "owner": "Lampwright Rei"},
+        {"kind": "popple", "species": "pandleaf", "level": 20, "cell": [8, 1], "hp_mult": 0.85, "owner": "Lampwright Rei"},
+        {"kind": "popple", "species": "rumblin", "level": 20, "cell": [7, 3], "hp_mult": 0.85, "owner": "Lampwright Rei"},
         {"kind": "wild", "species": "scalbie", "level": 19, "cell": [4, 0], "appears": {"round": 3}}
       ],
       "hazards": {"S": {"every": 3, "first": 3}},
@@ -173,15 +172,15 @@
           "level": 22,
           "cell": [9, 2],
           "master": true,
-          "hp_mult": 1.3
+          "hp_mult": 1.15
         },
-        {"kind": "boss", "species": "pandleaf", "level": 22, "cell": [8, 1], "hp_mult": 1.8, "owner": "Warden Iwane"},
+        {"kind": "boss", "species": "pandleaf", "level": 22, "cell": [8, 1], "hp_mult": 1.5, "owner": "Warden Iwane"},
         {
           "kind": "popple",
           "species": "rumblin",
           "level": 22,
           "cell": [8, 4],
-          "hp_mult": 1.5,
+          "hp_mult": 1.2,
           "partner": true,
           "owner": "Warden Iwane"
         }
@@ -198,8 +197,7 @@
             {
               "type": "summon",
               "units": [
-                {"species": "mossbit", "level": 20, "cell": [8, 0]},
-                {"species": "mossbit", "level": 20, "cell": [8, 5]}
+                {"species": "mossbit", "level": 20, "cell": [8, 0]}
               ]
             },
             {"type": "buff", "target": "boss", "leash": false}
@@ -210,7 +208,7 @@
           "or": "partner_down",
           "name": "Stone answers",
           "say": "Iwane: The stone answers!",
-          "events": [{"type": "raise", "terrain": "S", "by": 1}, {"type": "buff", "target": "partners", "ap": 2, "brace": true}]
+          "events": [{"type": "raise", "terrain": "S", "by": 1}, {"type": "buff", "target": "partners", "ap": 1, "brace": true}]
         }
       ]
     }

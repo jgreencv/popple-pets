@@ -179,13 +179,21 @@ func stage_reward() -> Dictionary:
 	return r
 
 
-## HP for the next floor: +30% of max HP; knocked out comes back at 30%.
-static func heal_between(hp: int, max_hp: int) -> int:
-	var heal := TacticsRules.num("floor", "heal", 0.30)
-	var revive := TacticsRules.num("floor", "revive", 0.30)
+## HP for the next floor: +30% of max HP; knocked out comes back at 30%. `over` = a dojo's own "floor" block
+## ({"heal", "revive"}, optional): see rest_between.
+static func heal_between(hp: int, max_hp: int, over: Dictionary = {}) -> int:
+	var heal := float(over.get("heal", TacticsRules.num("floor", "heal", 0.30)))
+	var revive := float(over.get("revive", TacticsRules.num("floor", "revive", 0.30)))
 	if hp <= 0:
 		return maxi(1, int(round(max_hp * revive)))
 	return mini(max_hp, hp + int(round(max_hp * heal)))
+
+
+## heal_between with this dojo's own numbers (data "floor": {"heal": 0.5, "revive": 0.4}; the Rootstone garden's
+## moss mends more between its four floors).
+func rest_between(hp: int, max_hp: int) -> int:
+	var over: Variant = data.get("floor", {})
+	return heal_between(hp, max_hp, over if over is Dictionary else {})
 
 
 func floor_label() -> String:
