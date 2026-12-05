@@ -754,6 +754,7 @@ func hit_area(center: Vector2, rx: float, ry: float, mv: MoveData, kind: String,
 			var info := hit_ctx.duplicate()
 			hit_ctx = {}
 			HitFX.streaks(get_parent(), en.global_position + Vector2(0, -8), push, heavy or f != 1.0)
+			_light_hit(en.global_position + Vector2(0, -8), 1.6 if heavy else (1.2 if int(info.get("step", 0)) >= 2 else 1.0))
 			landed_hit.emit(en, info)
 			n += 1
 	if n > 0 and f != 1.0:
@@ -1905,11 +1906,21 @@ func hurt(amount: int, from: Vector2) -> void:
 
 ## v0.6 live combat: an attack met the first frames of a roll. No damage, a short slow-mo, a burst, and the next
 ## swing within reward_time is a guaranteed heavy hit.
+## v0.6 live-combat: hit light through the Lighting autoload (no raw lights; skipped when it is absent).
+func _light_hit(pos: Vector2, strength: float) -> void:
+	var lt := get_node_or_null(^"/root/Lighting")
+	if lt and lt.has_method(&"hit_flash"):
+		lt.call(&"hit_flash", pos, &"", strength)
+
+
 func _perfect_dodge(_from: Vector2) -> void:
 	_perfect_done = true
 	_heavy_t = ActionKit.sub(kit, "perfect", "reward_time", 1.5)
 	print("[popple] perfect dodge")
 	HitFX.perfect_burst(get_parent(), global_position)
+	var lt := get_node_or_null(^"/root/Lighting")  # v0.6 live-combat: cyan light burst through the lighting farm
+	if lt and lt.has_method(&"flash"):
+		lt.call(&"flash", global_position + Vector2(0, -10), Color("9ff4ff"), 72.0, 0.3, 1.8)
 	FX.afterimage(get_parent(), _sprite, global_position)
 	HitFX.time_scale(get_tree(), ActionKit.sub(kit, "perfect", "slowmo_scale", 0.3), ActionKit.sub(kit, "perfect", "slowmo", 0.25))
 	_flash = 0.7

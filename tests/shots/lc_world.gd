@@ -38,13 +38,17 @@ func run(p_s) -> void:
 	await s.goto(g.WORLD_SCENE)
 	await s.wait(0.5)
 	s._hide_wilds()
-	await s.wait(2.8)  # a wild wandered near the plaza: let the calm-down pass
 	var w: Node = s.current_scene
 	var hero: Node2D = s.hero_node()
 	var cc: Node = s.get_first_node_in_group(&"combat_cam")
 	check(cc != null, "a combat_cam node exists")
 	if cc == null:
 		return
+	# anything near the spawn at load (wilds, story actors) engages the camera: wait out calm-down + ease-back
+	var waited := 0.0
+	while float(cc.get("engage")) > 0.02 and waited < 8.0:
+		await s.wait(0.2)
+		waited += 0.2
 	# 1. explore: wider than today, look-ahead in the move direction
 	Input.action_press(&"move_right")
 	await s.wait(0.8)
@@ -97,7 +101,12 @@ func run(p_s) -> void:
 	for p in pack:
 		if is_instance_valid(p):
 			p.queue_free()
-	await s.wait(4.2)
+	s._hide_wilds()  # wilds or story actors that wandered in during the fight
+	var calm_wait := 0.0
+	while float(cc.get("engage")) > 0.02 and calm_wait < 8.0:
+		await s.wait(0.2)
+		calm_wait += 0.2
+	print("calm after %.1f s" % calm_wait)
 	print("calm zoom %.3f" % cam.zoom.x)
 	check(cam.zoom.x > 0.72, "eases back to explore after the fight (%.3f)" % cam.zoom.x)
 	# 4. a Hollow patrol: telegraph (cleave fan), hit, stagger, launch, die
