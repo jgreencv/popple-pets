@@ -713,6 +713,7 @@
     },
     "stone_lantern_deco": {
       "standin": {"shape": "stone_lantern", "size": [28, 52], "colors": ["#b0a8b4", "#5e586a", "#ffcf8a"]},
+      "light": {"kind": "lantern", "at": [0, -26], "energy": 0.76, "scale": 1.0, "color": "#ffc070"},
       "foot": [18, 10],
       "solid": true,
       "tint": "stone",
