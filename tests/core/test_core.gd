@@ -642,6 +642,50 @@ func _v06_story_tests() -> void:
 	check(DreamKeep.next_visit("save", late, four, barge + full) == "act_close", "after the Lantern Hall: act_close at the next rest")
 	late.append("act_close")
 	check(DreamKeep.next_visit("save", late, four, barge + full) == "", "then the Keep has nothing new")
+	_v06_story_goal_tests()
+
+
+## v06-story: the per-town goal line (StoryAct1.area_goal_line / town_goal). The Suiren chain shows only in Suiren.
+func _v06_story_goal_tests() -> void:
+	var none := PackedStringArray()
+	var fresh := PackedStringArray([StoryAct1.FROGGLE_FLAG])
+	check(StoryAct1.area_goal_line("suiren", fresh).contains("Lantern Keeper"), "goal: the Suiren chain shows in Suiren")
+	for tid in ["town_2", "kirimori", "hanyao", "town_10", "road_1_2"]:
+		check(not StoryAct1.area_goal_line(tid, fresh).contains("Lantern Keeper"), "goal: no Suiren chain in " + tid)
+	check(StoryAct1.town_order() == ["suiren", "town_2", "kirimori", "town_4", "town_5", "town_6", "hanyao", "town_8", "town_9", "town_10"], "goal: town order from regions.json")
+	var f := StoryAct1.skip_tutorial_flags()
+	check(StoryAct1.area_goal_line("suiren", f) == "GOAL  Find the dojo in Suiren", "goal: Suiren after the Hollows: its dojo")
+	var tide_pre := f.duplicate()
+	tide_pre.append(StoryScript.dojo_flag("tide", "pre"))
+	check(StoryAct1.area_goal_line("suiren", tide_pre) == "GOAL  Beat the Ember Tide Dojo", "goal: after the master's pre lines: beat it")
+	var b1 := PackedStringArray(["tide"])
+	check(StoryAct1.area_goal_line("suiren", f, 0, b1) == "GOAL  Head on to Ashibe", "goal: Suiren dojo beaten: head on to town 2")
+	check(StoryAct1.area_goal_line("town_2", f, 0, b1) == "GOAL  Head on to Kirimori", "goal: a town without a dojo: head on")
+	check(StoryAct1.area_goal_line("road_2_3", f, 0, b1) == "GOAL  Head on to Kirimori", "goal: a road points to its far town")
+	check(StoryAct1.area_goal_line("kirimori", f, 0, b1) == "GOAL  Find the dojo in Kirimori", "goal: Kirimori: find the temple")
+	check(StoryAct1.area_goal_line("kirimori", f, 0, PackedStringArray(["tide", "mist_temple"])) == "GOAL  Head on to Sugimine", "goal: temple beaten: head on")
+	check(StoryAct1.area_goal_line("hanyao", f, 0, b1).ends_with("Find the dojo in Hanyao"), "goal: Hanyao: the Kiln Court")
+	var four := PackedStringArray(["tide", "mist_temple", "kiln_court", "lantern_river"])
+	check(StoryAct1.area_goal_line("town_10", f, 0, PackedStringArray(["tide", "mist_temple", "kiln_court"])) == "GOAL  Find the dojo in Tomoshibi", "goal: town 10: the fourth dojo")
+	var barge := f.duplicate()
+	barge.append(StoryScript.ren_flag("lantern_barge"))
+	check(StoryAct1.area_goal_line("town_10", barge, 0, four) == "GOAL  Visit the Lantern Hall", "goal: after the barge: the Lantern Hall")
+	check(StoryAct1.area_goal_line("hanyao", barge, 0, four) == "GOAL  Head on to Ishikiri", "goal: the Lantern Hall goal is town 10's only")
+	barge.append(StoryScript.ren_flag("lantern_hall"))
+	check(StoryAct1.area_goal_line("town_10", barge, 0, four) == "GOAL  Rest: the Pale Keep is calling", "goal: after the ticket: rest for act_close")
+	check(StoryAct1.area_goal_line("town_10", barge, 0, four, PackedStringArray(["act_close"])) == "", "goal: after act_close the last town has no goal")
+	check(StoryAct1.next_town("town_10") == "" and StoryAct1.next_town("hanyao") == "town_8" and StoryAct1.next_town("road_9_10") == "town_10", "goal: next_town")
+	# the optional act1.json override (a string, {town} filled) wins over the derived line, not over a Ren beat
+	var tw: Dictionary = StoryScript.town("town_4")
+	var had := tw.has("goal")
+	var keep: Variant = tw.get("goal")
+	tw["goal"] = "Ask about the river in {town}"
+	check(StoryAct1.area_goal_line("town_4", f, 0, b1) == "GOAL  Ask about the river in Sugimine", "goal: the act1.json town goal overrides")
+	if had:
+		tw["goal"] = keep
+	else:
+		tw.erase("goal")
+	check(StoryAct1.area_goal_line("suiren", none) == "GOAL 1/5  Contract the Froggle", "goal: a new run in Suiren: the chain 1/5")
 
 
 ## v0.6 story: the act1.json data contract (ANALYSIS.md section 4). DESIGN edits the text; these keep it in shape.

@@ -518,9 +518,14 @@ func _layout() -> void:
 	_goal.queue_redraw()
 
 
+## The goal line for this area: the Suiren chain only in Suiren, else the per-town goal (StoryAct1.area_goal_line).
+func goal_text() -> String:
+	return StoryAct1.area_goal_line(area_id, Game.flags, Game.contracted.size(), Game.dojos_beaten, Game.dream_seen)
+
+
 ## The goal chip under the HUD card (left), so the current step is always in view.
 func _draw_goal() -> void:
-	var line := StoryAct1.goal_line(Game.flags, Game.contracted.size(), Game.dojos_beaten)
+	var line := goal_text()
 	if line == "" or _mode == "beat":
 		return
 	if world:  # v0.6: a one-time tip card sits in the same spot; the goal line comes back when it fades
