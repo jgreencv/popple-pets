@@ -21,7 +21,7 @@ const SHEETS := {
 	"crane": ["res://assets/sprites/phaser-lane/crane.png"],
 }
 const HERO_HEIGHT := 44
-const HERO_NAMES := {"boy": "Ren", "girl": "Mika"}  ## placeholder names [TBD: Jerome]
+const HERO_NAMES := {"boy": "Zeke", "girl": "Mika"}  ## placeholder names [TBD: Jerome]
 
 var hero: String = "boy"
 var race: String = "hunfolk"
