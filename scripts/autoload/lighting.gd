@@ -59,6 +59,8 @@ var _halo_mat: CanvasItemMaterial
 
 var _t := 0.0
 var _tick_t := 0.0
+var _tint := Color.WHITE  ## per-scene ambient tint (towns), blended into the mood ambient at _tint_mix
+var _tint_mix := 0.0
 var _active := 0
 var _slow_t := 0.0
 var _fell_back := false
@@ -87,7 +89,7 @@ func _ready() -> void:
 	var white := Image.create(8, 8, false, Image.FORMAT_RGBA8)
 	white.fill(Color.WHITE)
 	_actor_tex = ImageTexture.create_from_image(white)
-	for k in ["pool", "spark", "window", "halo"]:
+	for k in ["pool", "soft", "spark", "window", "halo"]:
 		var p: String = TEX_DIR + String(k) + ".png"
 		_tex[k] = load(p) if ResourceLoader.exists(p) else null
 	_tex["legacy"] = load(LEGACY_TEX)
@@ -133,6 +135,7 @@ func attach(scene_root: Node2D, mood_id: StringName = &"", opts: Dictionary = {}
 	if _root != scene_root:
 		_detach()
 		_root = scene_root
+		_tint_mix = 0.0  # a new scene starts on the plain mood ambient unless it passes ambient_tint
 		if not scene_root.tree_exiting.is_connected(_on_root_exiting):
 			scene_root.tree_exiting.connect(_on_root_exiting.bind(scene_root), CONNECT_ONE_SHOT)
 		_modulate = null
@@ -172,6 +175,9 @@ func attach(scene_root: Node2D, mood_id: StringName = &"", opts: Dictionary = {}
 					_light_prop(l.get_parent())
 		_fell_back = false
 		_slow_t = 0.0
+	if opts.has("ambient_tint"):
+		_tint = LightingRules.color(opts["ambient_tint"], Color.WHITE)
+		_tint_mix = clampf(float(opts.get("tint_mix", 0.5)), 0.0, 1.0)
 	if opts.get("camera") is Camera2D:
 		_camera = opts["camera"]
 	if opts.get("rig") is String and String(opts["rig"]) != "":
@@ -180,6 +186,25 @@ func attach(scene_root: Node2D, mood_id: StringName = &"", opts: Dictionary = {}
 	_apply_tier()
 	_budget()
 	_prewarm()
+
+
+## Blend the mood ambient toward a scene colour (a town's palette tint). The tint gives the hue; the mood keeps
+## its brightness, so night stays night. mix 0 = the plain mood, 1 = fully the scene's hue.
+func set_ambient_tint(color: Color, mix: float = 0.5, blend_sec: float = 0.0) -> void:
+	_tint = color
+	var to := clampf(mix, 0.0, 1.0)
+	if blend_sec <= 0.0 or not is_inside_tree():
+		_tint_mix = to
+		_apply_mood()
+		return
+	var tw := create_tween()
+	tw.tween_method(func(v: float) -> void:
+		_tint_mix = v
+		_apply_mood(), _tint_mix, to, blend_sec)
+
+
+func ambient_tint() -> Dictionary:
+	return {"color": _tint, "mix": _tint_mix}
 
 
 ## A lantern's own post: lit as an upright sprite by the lantern twin (the floor pool sits at its base and
@@ -252,6 +277,10 @@ func _light_actor(actor: Node, opts: Dictionary = {}) -> void:
 	if not is_instance_valid(actor) or not (actor is Node2D) or actor.has_meta(&"lit_actor"):
 		return
 	var sprite: CanvasItem = null
+	if actor is AnimatedSprite2D:  # a bare sprite added straight to the container (story side-view scenes)
+		actor.set_meta(&"lit_actor", true)
+		make_lit(actor as CanvasItem, null, opts)
+		return
 	for c in actor.get_children():
 		if (c is AnimatedSprite2D or c is Sprite2D) and _is_lit_material(c.material):
 			sprite = c
@@ -367,7 +396,7 @@ func _tier() -> Dictionary:
 
 func _apply_mood() -> void:
 	var tier := _tier()
-	var amb: Color = _cur["ambient"]
+	var amb: Color = LightingRules.tint_ambient(_cur["ambient"], _tint, _tint_mix)
 	var key_on := bool(tier["key_light"])
 	if not key_on:  # LOW: the key light is folded into the ambient
 		amb = amb + (_cur["key_color"] as Color) * float(_cur["key_energy"]) * 0.3
@@ -431,6 +460,8 @@ func add_light(parent: Node2D, kind: StringName, opts: Dictionary = {}) -> Point
 		p["halo"] = bool(opts["halo"])
 	if opts.has("tex"):
 		p["tex"] = String(opts["tex"])
+	if String(p["tex"]) == "pool" and p.has("pool_tex"):  # kinds on flat painted walls ask for the smooth pool
+		p["tex"] = String(p["pool_tex"])
 	var l := PointLight2D.new()
 	l.name = "Light_" + String(kind)
 	l.position = LightingRules.vec2(opts.get("offset"), Vector2.ZERO)
@@ -1042,7 +1073,7 @@ func _budget() -> void:
 		var pos := (l as Node2D).global_position
 		var r := float(e["radius"])
 		if rect.grow(VIEW_MARGIN + r).has_point(pos):
-			cands.append({"priority": int(e["priority"]), "dist": pos.distance_to(center)})
+			cands.append({"priority": int(e["priority"]), "dist": pos.distance_to(center), "kind": e["kind"]})
 			idx.append(i)
 	var picks := LightingRules.pick_budget(cands, max_lights() - FLASH_RESERVED)
 	var shadows_left := int(_tier()["occluders"]) if _enabled else 0

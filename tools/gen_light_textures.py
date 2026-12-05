@@ -58,6 +58,14 @@ def pool():
     return band(v, 8, 0.3)
 
 
+def soft():
+    """Smooth pool for lights on flat painted surfaces (walls, streets, rooms): same falloff, no visible rings."""
+    x, y, r = radial(128)
+    d = np.sqrt(x * x + y * y) / r
+    v = (1.0 / (1.0 + (d / 0.55) ** 2)) * np.clip(1.0 - d * d, 0.0, 1.0) ** 1.8
+    return band(v / v.max(), 48, 1.0)
+
+
 def spark():
     x, y, r = radial(64)
     d = np.sqrt(x * x + y * y) / r
@@ -97,7 +105,7 @@ def halo():
 
 def main():
     total = 0
-    for name, fn in (("pool.png", pool), ("spark.png", spark), ("window.png", window), ("halo.png", halo)):
+    for name, fn in (("pool.png", pool), ("soft.png", soft), ("spark.png", spark), ("window.png", window), ("halo.png", halo)):
         p, n = save(name, fn())
         total += n
         print("%-12s %6d bytes" % (name, n))
