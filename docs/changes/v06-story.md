@@ -154,3 +154,24 @@ Reviewed `9f06f66..HEAD` (DEV 5c61bfe, 5d7115f, 1848c63 + the DESIGN data). Fixe
 - Hollows music: `Music.play_event("hollows")` at the run-in, `Music.resume()` when it ends.
 - Froggle tutorial follows the one-step offer (`ContractPanel.offer_now`): the "confirm" step is now the contract circle being drawn; the prompts say Space / click (keys) and ACT / tap the Froggle (touch).
 - Open for the integrator: the level-up card can sit on top of the story talk box right after the Froggle contract (portrait).
+
+## Lit opening scenes (home town, login night)
+- `home_town.gd` / `login_night.gd`: the street and the bedroom moved off the layer-10 CanvasLayer to a Node2D
+  `Stage` under the scene root (same look and sizes from `Layout` at 960x540 and 540x960). The CanvasLayer keeps only
+  the UI (talk box, SKIP / SKIP TUTORIAL, goal, hints, handheld card, login title / text / LOG IN), so it stays crisp
+  and untinted. Taps still land on the full-rect UI catcher (`_on_tap`), keys and pad unchanged; flags and the public
+  fields the shots read (`_cam`, `_ground`, `_friends_x`, `hero_x`, `talk`, `phase`, `_btn`) are the same.
+- Home town Stage layers: Sky (unlit, screen-fixed) > Back (ridge) > Houses (parallax 0.6) + HouseGlow (unlit
+  windows) > Street (scrolls) > StreetGlow (unlit door, home window, talk marks) > Actors (lit via
+  `Lighting.light_actors`) > Front (lamp posts) > FrontGlow (unlit lamp heads).
+  `Lighting.attach(self, &"dusk")`, one `street_lamp` per lamp at `(x, ground)`, one `window` per house and the home's
+  upper window, and a warm `window` light at the door once both friends are talked to. Lights are rebuilt on a
+  layout change. The fake lamp and door glow circles are gone.
+- Login night Stage layers: Room (lit) > Glow (unlit window glass and screen) > Over (unlit star, flash, fades).
+  `Lighting.attach(self, &"dusk")`, a `monitor` light on the desk below the screen, a cool `window` light at the rainy
+  window, `Lighting.set_mood(&"night", 2.0)` at the "that night" beat, and a small light on the star as it leaves the
+  screen. The layered screen-glow rings (faint banding) are gone.
+- Both guard with `get_node_or_null("/root/Lighting")`: without the autoload the scenes run unlit.
+- Windows and the room use the `pool` texture (the `window` texture's pane pattern read as spotlight cones on the
+  side-view walls).
+- Shots: `/mnt/project-files/popple-pets/farm/story/v06/shots/lit-*.png`.

@@ -99,6 +99,7 @@ func _v06_story_save_tests(gs: Node) -> void:
 	gs.create_character("girl", "hunfolk", "wizard")
 	gs.set_hero_name("  Nova  ")
 	gs.flags.append(StoryAct1.WOKE_FLAG)
+	check(not gs.request_dream("save") and gs.dream_pending == "", "saving during the Froggle tutorial opens no Pale Keep visit")
 	var d: Dictionary = JSON.parse_string(JSON.stringify(gs.to_dict()))
 	check(String(d.get("hero_name", "?")) == "Nova", "the typed name is saved as hero_name")
 	gs.from_dict(d)
