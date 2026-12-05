@@ -239,6 +239,8 @@ func _rebuild() -> void:
 						_rows.append({"text": (s.display_name if known else "???"), "sub": "%s   %s   knowledge %d%%" % [status, s.element_names() if known else "?", Game.knowledge.get_k(sp) if not partner else 100],
 							"color": INK if known else INK_SOFT})
 				"Bond":
+					for p in Game.party.members:
+						_evo_rows(p)  # v0.5 lane C: ready evolutions first, so they are never below the fold
 					for i in Game.party.members.size():
 						var p: Popple = Game.party.members[i]
 						var out := Game.party.is_out(p)
@@ -247,6 +249,12 @@ func _rebuild() -> void:
 							"act": func() -> void:
 								Game.party.promote(p)
 								_say("%s is out with you." % p.display_name())
+								_rebuild()})
+					if Game.TEST_EVOLVE and Game.evolve_ready().is_empty():
+						_rows.append({"text": "Test: ready an evolution", "sub": "Gives a Popple what its next form needs", "color": INK_SOFT, "one_tap": true,
+							"act": func() -> void:
+								var tp := Game.test_ready_evolution()
+								_say("%s can evolve now." % tp.display_name() if tp else "No Popple here has a next form yet.")
 								_rebuild()})
 					for p in Game.party.harvest:
 						_rows.append({"text": "%s  Lv %d  Harvest" % [p.display_name(), p.level], "color": INK_SOFT})
@@ -436,6 +444,25 @@ func _set_tab(t: int) -> void:
 	_rebuild()
 
 
+## v0.5 lane C: an "Evolve" row under a Popple that is ready (one tap, or J / Enter). The menu closes and the
+## evolution animation plays (EvolutionScene); the followers re-spawn in the new form afterwards.
+func _evo_rows(p: Popple) -> void:
+	var to := p.evolve_target(Game.db)
+	if to == null:
+		return
+	_rows.append({"text": "Evolve %s into %s" % [p.display_name(), to.display_name], "sub": "Ready! %s to evolve" % ("Tap" if Game.wants_touch() else "J"),
+		"color": RED, "one_tap": true, "act": func() -> void: _evolve(p)})
+
+
+func _evolve(p: Popple) -> void:
+	close()
+	var r := Game.evolve_popple(p)
+	await EvolutionScene.run(get_tree(), r, p.nickname)
+	var w := get_tree().current_scene
+	if w and w.has_method(&"respawn_companions"):
+		w.call(&"respawn_companions")
+
+
 func _activate(i: int) -> void:
 	if i < 0 or i >= _rows.size():
 		return
@@ -570,7 +597,7 @@ func _tap(p: Vector2) -> void:
 		return
 	for i in _rows.size():
 		if _row_rect(i).has_point(p):
-			if sel == i:
+			if sel == i or bool(_rows[i].get("one_tap", false)):  # v0.5: one-tap rows (Evolve) never need a second tap
 				_activate(i)
 			sel = i
 			_content.queue_redraw()

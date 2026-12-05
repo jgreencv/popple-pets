@@ -22,3 +22,42 @@ Each step from docs/ROADMAP-v0.5.md that changes the old structure is logged her
 - **Changed (Game, additive):** `harvest_state`, `harvest_unlocked()`, `harvest_force_unlock()`, `harvest_dispatch(site, uids)`, `harvest_collect(i)`, `harvest_collect_all()`, `harvest_sell()`, `harvest_to_save()` / `harvest_from_save()`. A toast fires when a crew gets back. Timers run on `play_time`, so they pause with the game, including while the Scroll is open.
 - **UI:** the Popple Scroll gets an 8th tab, **Harvest** (locked note, or Sites, Market stall and one row per crew). Tab geometry is now computed from the tab count: landscape fits 8 in one row, and portrait uses 5 columns x 2 rows with Close in the 10th cell. The new `scripts/ui/harvest_screen.gd` (`HarvestScreen`) has three views: site cards (tap to send or collect), crew picker (fit for the job, bond, where the Popple is; Send shows trip time and expected goods), and the market stall (sell one, or sell all). It uses single taps, a drag-scroll list, and W/S, A/D, J, K or a pad. It reflows on `Layout.changed` (landscape 440x250 with 2 columns, portrait full safe area with 1 column). `open()` pauses the game itself when nothing else has, so a future town stall can open it directly.
 - **Tests:** `_v05_harvest_tests` (tests/core), `_harvest_tests` (tests/save: old Array save, unlock, dispatch, timer across save and load, collect, sell), and the `harvest` shots scenario (keyboard in landscape, touch in portrait).
+
+## Lane C: contract and evolution animations, mounts testable now (Dec 5)
+
+Jerome, Dec 4: "Let's deal with have the animations and the contracts work for developing [Popples]" and "We want to make sure that mounts are executable in the game right now so we can test them." Single taps only, smooth on Mac, PC and iPhone.
+
+- **New:** `scripts/core/ceremony.gd` (`Ceremony`): pure timings and math for both animations (contract phases, the Essence spiral, the name-card slide, the evolution swap schedule that speeds up, skip rules). Tuning lives in its `CONTRACT`, `FIZZLE` and `EVO` tables.
+- **New:** `scripts/ui/contract_ceremony.gd` (`ContractCeremony`). Success (about 2.35 s): the Essence, a blue pixel star, rises out of the Popple and spirals into the hero's hand, then a ring of light, the name card ("Light Contract! Kindlit Lv 3, joins your party") slides in with a short sparkle. Failure (1.5 s): the star wobbles and fizzles into falling motes. Drawn in code on whole units, no blur.
+- **Changed:** `ContractPanel._offer()` applies the result first, then plays the animation. One tap, click or key skips the glyph circle and the animation (the first 0.15 s are ignored, so the Offer tap never skips by accident).
+- **New:** `scripts/ui/evolution_scene.gd` (`EvolutionScene`) and `assets/shaders/evo_silhouette.gdshader`. The field dims, the Popple turns into a white silhouette that swaps between the old and new form, faster and faster (13 swaps in 2 s), then a burst and "Froggle became Nimbuffle!". About 3.3 s to the reveal, then a 1.4 s hold. The first tap jumps to the reveal, and the second tap closes it. Forms without a sheet yet (Nimbuffle) use the tinted Fox Kit placeholder, the same way the field does.
+- **New (evolution in play):** before this, Popple evolution only existed in tests. Now:
+  - `Popple.evolve_target(db)` returns the next form only when it is met and has data, so Fox Kit's `[TBD]` stage 2 is never offered.
+  - `Game.evolve_popple(p)` evolves in place, keeping the same uid. It emits `Events.popple_evolved`.
+  - The world toasts "X can evolve! Scroll > Bond" once per Popple.
+  - Scroll > Bond lists "Evolve X into Y" rows at the top. They take one tap, or J. The menu closes, the animation plays, and the followers re-spawn in the new form.
+- **Test option (test build, `Game.TEST_EVOLVE`):** the Bond tab row "Test: ready an evolution" works with one tap on touch, and F8 does the same (F6 is the Harvest unlock) on desktop. Each gives the first Popple with a next form the level, bond and flags it needs: Froggle gets `learned_rain_skill` and bond tier 3. `Popple.meet_next_stage(db)` does the work.
+- **Mounts:**
+  - A new run already owns Akarima, Whalesy and Kazetsuru (`test_save` in data/mounts.json, `TEST_MOUNTS`). This was verified in game: M on land rides Akarima, M facing water swims on Whalesy, and M on the launch deck at tile (26,10) calls Kazetsuru.
+  - Older saves are topped up with any missing test mount (`MountRules.missing_test_mounts`).
+  - Touch already had an M button in the right-hand cluster. The wheel was not usable by touch: a thumb cannot hold M and pick at the same time. Now, on touch, the wheel stays open after M is let go. One tap on a mount summons it, and M again closes the wheel. A click on a slot works on desktop too (`Hero.choose_wheel`, `Hero.cancel_wheel`, `wheel_sticky`).
+  - First-time hints:
+    - A tip card the first time a save has mounts (`Game.flags` "hint_mounts", `HintCard`).
+    - A toast the first time you stand on the launch deck ("hint_launch").
+    - Both have keyboard and touch wording (`MountRules.hint_lines`, `launch_hint` and `wheel_hint`).
+- **Shared files (small, additive):**
+  - `game_state.gd`: the mount top-up, plus an evolution block (`TEST_EVOLVE`, `evolve_ready`, `evolve_popple`, `announce_evolutions`, `test_ready_evolution`).
+  - `events.gd`: `popple_evolved`.
+  - `menus.gd`: the Bond tab Evolve and test rows, plus one-tap rows (`"one_tap": true` activates on the first tap).
+  - `hud.gd`: wheel slot hit-testing and the wheel hint text.
+  - `hero.gd`: the touch wheel.
+  - `world.gd`: `_lane_c_ready` and `_lane_c_tick`.
+  - `project.godot`: the `debug_evolve` action (F8).
+- **Save impact:** none. The hint flags ride in the existing `flags` array, and evolved Popples save their new species id as before. `SAVE_VERSION` stays 6.
+- **Tests:**
+  - `_v05_lane_c_tests` in tests/core/test_core.gd: 34 checks.
+  - Screenshot scenarios `ceremony` (run at 960x540) and `mobile_ceremony` (run at 540x960; shoots portrait, then landscape, with forced touch) in tests/shots/shots.gd. They print ok and FAIL lines for the contract, the skip, the one-tap Evolve, the evolution, M on the launch deck, and the touch wheel.
+- **Open:**
+  - The landscape Bond tab still has no scroll, so with 4 or more Popples plus 3 mounts, the last rows run under the Essence line. This was already true before this change. The Evolve rows are listed first so they stay visible.
+  - Other menu rows still use "tap twice to use", which predates this lane.
+  - Under xvfb, pale tints in `flash.gdshader`'s `recolor` did not render. The field placeholder tint `Color(0.62, 0.84, 1.0)` may not show either, so check it on a device. The evolution scene uses a saturated tint instead.

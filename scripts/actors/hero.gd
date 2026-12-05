@@ -88,6 +88,7 @@ var mount_cd := 0.0  ## summon cooldown after a knock-off
 var wheel_open := false
 var wheel_items: Array = []  ## [{id, ok}]
 var wheel_sel := 0
+var wheel_sticky := false  ## v0.5 touch: the wheel stays open after M is let go; tap a mount (or M again to close)
 var _m_held := -1.0
 var _hop := false  ## mounting / dismounting tween running
 var _takeoff_pos := Vector2.ZERO
@@ -1129,6 +1130,10 @@ func _update_mount_key(delta: float) -> void:
 		return
 	var hold := MountRules.num("summon_hold", 0.4)
 	if Input.is_action_just_pressed(&"mount"):
+		if wheel_open and wheel_sticky:  # v0.5 touch: M again closes the open wheel without summoning
+			cancel_wheel()
+			_m_held = -1.0
+			return
 		_m_held = 0.0
 	if _m_held < 0.0:
 		return
@@ -1138,7 +1143,10 @@ func _update_mount_key(delta: float) -> void:
 			_open_wheel()
 	else:
 		if wheel_open:
-			_close_wheel(true)
+			if Layout.touch_ui:
+				wheel_sticky = true  # a thumb cannot pick and hold at once: keep it open for a tap
+			else:
+				_close_wheel(true)
 		elif _m_held < hold:
 			_tap_mount()
 		_m_held = -1.0
@@ -1156,8 +1164,27 @@ func _open_wheel() -> void:
 
 func _close_wheel(choose: bool) -> void:
 	wheel_open = false
+	wheel_sticky = false
 	if choose and wheel_sel < wheel_items.size() and bool(wheel_items[wheel_sel]["ok"]):
 		summon(String(wheel_items[wheel_sel]["id"]))
+
+
+## v0.5: a tap or click on a wheel slot summons that mount (if it fits the spot).
+func choose_wheel(i: int) -> void:
+	if not wheel_open or i < 0 or i >= wheel_items.size():
+		return
+	wheel_sel = i
+	if not bool(wheel_items[i]["ok"]):
+		Events.toast.emit("%s needs water nearby" % MountRules.display_name(String(wheel_items[i]["id"])))
+		return
+	_m_held = -1.0
+	_close_wheel(true)
+
+
+func cancel_wheel() -> void:
+	if wheel_open:
+		_close_wheel(false)
+		print("[popple] mount wheel closed")
 
 
 func _tap_mount() -> void:

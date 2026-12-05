@@ -405,7 +405,7 @@ func _draw_wheel() -> void:
 	if hero == null or not hero.wheel_open or hero.wheel_items.is_empty():
 		return
 	var c := _wheel
-	var center := hero.get_global_transform_with_canvas().origin + Vector2(0, -16)
+	var center := _wheel_center()
 	var n := hero.wheel_items.size()
 	c.draw_circle(center, 44, Color(UITheme.INK, 0.55))
 	c.draw_arc(center, 44, 0, TAU, 48, Color(UITheme.LANTERN, 0.5), 1.0)
@@ -414,8 +414,7 @@ func _draw_wheel() -> void:
 		var it: Dictionary = hero.wheel_items[i]
 		var id := String(it["id"])
 		var ok := bool(it["ok"])
-		var a := -PI / 2.0 + TAU * i / n
-		var p := center + Vector2(cos(a), sin(a)) * 32.0
+		var p := _wheel_slot(i)
 		var sel := i == hero.wheel_sel
 		c.draw_circle(p, 15.0, Color("2b2a55") if sel else Color("1c1830"))
 		c.draw_arc(p, 15.0, 0, TAU, 24, UITheme.FOCUS if sel else Color(UITheme.EDGE, 0.8), 1.0 if not sel else 1.5)
@@ -430,10 +429,39 @@ func _draw_wheel() -> void:
 		var tw := UITheme.text_width(nm)
 		c.draw_rect(Rect2(p.x - tw / 2.0 - 2, p.y + 15, tw + 4, 10), Color(UITheme.INK, 0.85))
 		c.draw_string(f, Vector2(p.x - tw / 2.0, p.y + 23), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, col)
-	var hint := "A / D choose   release M to summon"
+	var hint := MountRules.wheel_hint(Game.wants_touch())
 	var hw := UITheme.text_width(hint)
 	c.draw_rect(Rect2(center.x - hw / 2.0 - 3, center.y + 60, hw + 6, 11), Color(UITheme.INK, 0.85))
 	c.draw_string(f, Vector2(center.x - hw / 2.0, center.y + 68), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER)
+
+
+func _wheel_center() -> Vector2:
+	return hero.get_global_transform_with_canvas().origin + Vector2(0, -16)
+
+
+## Wheel slot i's centre (UI units): the slots sit on a ring of radius 32 starting at the top.
+func _wheel_slot(i: int) -> Vector2:
+	var a := -PI / 2.0 + TAU * i / maxi(1, hero.wheel_items.size())
+	return _wheel_center() + Vector2(cos(a), sin(a)) * 32.0
+
+
+## v0.5 lane C: a tap or click on a wheel slot picks that mount (single tap; touch keeps the wheel open for it).
+func _input(event: InputEvent) -> void:
+	if hero == null or not hero.wheel_open:
+		return
+	var p := Vector2.INF
+	if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+		p = (event as InputEventScreenTouch).position
+	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		p = (event as InputEventMouseButton).position
+	if p == Vector2.INF:
+		return
+	# input positions arrive in UI units (the root stretch is undone before _input), like touch_controls._to_ui
+	for i in hero.wheel_items.size():
+		if p.distance_to(_wheel_slot(i)) <= 17.0:
+			get_viewport().set_input_as_handled()
+			hero.choose_wheel(i)
+			return
 
 
 ## A small side-view icon of a mount for the wheel: its idle_e frame cropped to the art and scaled to fit 26 x 26

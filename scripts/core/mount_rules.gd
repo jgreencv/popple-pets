@@ -114,6 +114,41 @@ static func wheel(ctx: Dictionary) -> Array:
 	return out
 
 
+## v0.5 lane C: every mount the test build hands out (test_save owned + test_only), in wheel order.
+static func test_mount_ids() -> Array:
+	var ts: Dictionary = data().get("test_save", {})
+	return (ts.get("owned", []) as Array) + (ts.get("test_only", []) as Array)
+
+
+## Test-build mounts a save is missing (an older save made before a mount was added), so all three stay testable.
+static func missing_test_mounts(owned: Array) -> Array:
+	return test_mount_ids().filter(func(id: Variant) -> bool: return not owned.has(String(id)))
+
+
+## The first-time mount hint (shown once per save, when a mount is available). Touch wording names the M button.
+static func hint_lines(owned: Array, touch: bool) -> PackedStringArray:
+	var out := PackedStringArray()
+	var m := "tap M" if touch else "M"
+	if owned.has("akarima"):
+		out.append("%s: ride Akarima on land" % m.capitalize() if touch else "M: ride Akarima on land")
+	if owned.has("whalesy"):
+		out.append("Face water, %s: swim on Whalesy" % m)
+	if owned.has("kazetsuru"):
+		out.append("Launch deck, %s: fly Kazetsuru (%s lifts off)" % [m, "ACT" if touch else "Space"])
+	if out.size() > 1:
+		out.append("Hold M for the wheel" + (", then tap a mount" if touch else ""))
+	return out
+
+
+static func launch_hint(touch: bool) -> String:
+	return "Launch deck: %s for Kazetsuru, %s lifts off" % ["tap M" if touch else "M", "ACT" if touch else "Space"]
+
+
+## The mount wheel's footer line.
+static func wheel_hint(touch: bool) -> String:
+	return "Tap a mount   tap M to close" if touch else "A / D or click   release M to summon"
+
+
 ## Kazetsuru's glide stamina.
 class Stamina:
 	extends RefCounted

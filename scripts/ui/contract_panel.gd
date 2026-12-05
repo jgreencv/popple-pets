@@ -13,6 +13,10 @@ var _panel: PanelContainer
 var _body: VBoxContainer
 var _busy := false
 var _open := false
+var _casting := false
+var _cast_t := 0.0
+var _skip_cast := false
+var _ceremony: ContractCeremony
 
 
 func _ready() -> void:
@@ -124,6 +128,8 @@ func _close() -> void:
 
 
 ## The roll is taken at cast time; the glyph circle draws for 1.8 s, then it holds or breaks free.
+## v0.5 lane C: then the contract animation plays (ContractCeremony: the Essence spiral, the ring of light and the
+## name card, or a gentle fizzle). A tap or key skips the circle and the animation; the result is applied first.
 func _offer() -> void:
 	if _busy or not is_instance_valid(_w):
 		return
@@ -131,26 +137,60 @@ func _offer() -> void:
 	_panel.visible = false
 	var ok := Game.rng.randf() < float(_chk["chance"])
 	var t: float = Contract.CAPTURE["contract_time"]
-	SkillFX.spawn(_w.get_parent(), "root", _w.global_position, {"life": t, "r1": 18.0, "color": Color("ffe2a8"), "add": true, "z": 1})
-	SkillFX.spawn(_w.get_parent(), "ring", _w.global_position, {"life": t, "r0": 28.0, "r1": 12.0, "color": Color("fff3c8")})
+	var fx: Array = [
+		SkillFX.spawn(_w.get_parent(), "root", _w.global_position, {"life": t, "r1": 18.0, "color": Color("ffe2a8"), "add": true, "z": 1}),
+		SkillFX.spawn(_w.get_parent(), "ring", _w.global_position, {"life": t, "r0": 28.0, "r1": 12.0, "color": Color("fff3c8")}),
+	]
 	Events.toast.emit("The light draws a contract circle...")
-	await get_tree().create_timer(t).timeout
+	_casting = true
+	_cast_t = 0.0
+	_skip_cast = false
+	while _cast_t < t and not _skip_cast and is_instance_valid(_w):
+		await get_tree().process_frame
+		_cast_t += get_process_delta_time()
+	_casting = false
+	if _skip_cast:
+		for f in fx:
+			if is_instance_valid(f):
+				f.queue_free()
 	if not is_instance_valid(_w):
 		_close()
 		return
 	var nm := _w.popple.display_name() if _w.popple else "Popple"
+	var where := ""
 	if ok:
 		Game.add_essence(-Contract.ESSENCE["contract_cost"])
 		var p := Popple.create(Game.db.get_species(_w.species_id), _w.level)
 		p.hp = maxi(1, int(round(p.max_hp() * Contract.CAPTURE["join_hp"])))
 		p.bond = Contract.BOND["contracted"]
-		var where := Game.party.add(p)
+		where = Game.party.add(p)
 		if not Game.contracted.has(String(_w.species_id)):
 			Game.contracted.append(String(_w.species_id))
-		SkillFX.spawn(_w.get_parent(), "burst", _w.global_position + Vector2(0, -6), {"life": 0.6, "r0": 4.0, "r1": 30.0, "color": Color("ffe2a8")})
 		Events.toast.emit("The contract holds! %s joins %s" % [nm, "your party" if where == "party" else "the Harvest"])
 	else:
 		Game.add_essence(-Contract.ESSENCE["fail_cost"])
 		Events.toast.emit("%s breaks free!" % nm)
+	var hero := get_tree().get_first_node_in_group(&"player") as Node2D
+	if hero and not _skip_cast:
+		if _ceremony == null:
+			_ceremony = ContractCeremony.new()
+			add_child(_ceremony)
+		await _ceremony.play(_w, hero, ok, {"name": nm, "level": _w.level, "species": Game.db.get_species(_w.species_id), "where": where})
+	if ok and is_instance_valid(_w):
+		SkillFX.spawn(_w.get_parent(), "burst", _w.global_position + Vector2(0, -6), {"life": 0.6, "r0": 4.0, "r1": 30.0, "color": Color("ffe2a8")})
 	_close()
 	finished.emit(_w, ok, true)
+
+
+## A tap or key during the glyph circle skips the circle and the animation.
+func _input(event: InputEvent) -> void:
+	if not _casting or _cast_t < Ceremony.SKIP_GUARD:
+		return
+	var press := (event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo) \
+		or (event is InputEventMouseButton and (event as InputEventMouseButton).pressed) \
+		or (event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed) \
+		or (event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed)
+	if press:
+		get_viewport().set_input_as_handled()
+		_skip_cast = true
+		print("[popple] contract circle skipped")

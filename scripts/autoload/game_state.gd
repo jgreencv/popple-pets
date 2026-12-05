@@ -297,6 +297,64 @@ func mounts_from_save(d: Dictionary) -> void:
 		if p:
 			stable.append(p)
 	test_mounts = PackedStringArray(d.get("test_only", []))
+	if TEST_MOUNTS:  # v0.5 lane C: a save from before a mount existed still gets every test mount
+		for id in MountRules.missing_test_mounts(owned_mounts()):
+			if db.has(StringName(id)):
+				var p := Popple.create(db.get_species(StringName(id)), 20)
+				p.bond = Contract.BOND["starter"]
+				stable.append(p)
+				if (MountRules.data().get("test_save", {}).get("test_only", []) as Array).has(id) and not test_mounts.has(id):
+					test_mounts.append(id)
+
+
+# ---------- v0.5 lane C: Popple evolution ----------
+
+## Test build: Scroll > Bond offers "Test: ready an evolution" and F8 does the same (no art needed for the line).
+const TEST_EVOLVE := true
+var _evo_told: Dictionary = {}  ## uid -> true once "can evolve" was toasted (not saved)
+
+
+## Party Popples that can evolve right now (the next form has data).
+func evolve_ready() -> Array[Popple]:
+	var out: Array[Popple] = []
+	for p in party.members:
+		if p.evolve_target(db) != null:
+			out.append(p)
+	return out
+
+
+## Evolve a Popple in place. Returns {ok, from: PoppleSpecies, to: PoppleSpecies}; the animation draws from it.
+func evolve_popple(p: Popple) -> Dictionary:
+	var from := p.species
+	var to := p.evolve_target(db)
+	if to == null or not p.evolve(db):
+		return {"ok": false}
+	_evo_told.erase(p.uid)
+	if not seen_species.has(String(to.id)):
+		seen_species.append(String(to.id))
+	Events.popple_evolved.emit(p.uid, from.id, to.id)
+	print("[popple] evolved %s -> %s" % [from.id, to.id])
+	return {"ok": true, "from": from, "to": to}
+
+
+## Toast once per Popple when it becomes ready (checked by the world every second).
+func announce_evolutions() -> void:
+	for p in evolve_ready():
+		if not _evo_told.has(p.uid):
+			_evo_told[p.uid] = true
+			Events.toast.emit("%s can evolve! Scroll > Bond" % p.display_name())
+
+
+## Test option: the first party Popple with a next form gets the level, bond and flags it needs. Returns it or null.
+func test_ready_evolution() -> Popple:
+	for p in party.members:
+		if p.evolve_target(db) != null:
+			return p
+	for p in party.members:
+		if p.meet_next_stage(db):
+			print("[popple] test: %s ready to evolve" % p.species.id)
+			return p
+	return null
 
 
 # ---------- v0.5 Harvest Market (HarvestRules, data/harvest.json) ----------

@@ -112,6 +112,7 @@ func _ready() -> void:
 	else:
 		Events.toast.emit("Suiren docks at dusk")
 	Events.levelups_ready.emit.call_deferred()
+	_lane_c_ready()
 
 
 ## v0.5: in portrait the touch controls fill the lower third, so the view sits lower and the hero rides at
@@ -199,6 +200,7 @@ func _physics_process(delta: float) -> void:
 	if not _gate_armed and hero.position.distance_to($DojoGate.position) > 48.0 and Game.gate_cooldown <= 0.0:
 		_gate_armed = true
 	_update_packs(delta)
+	_lane_c_tick(delta)
 	if _cam:
 		_shake = move_toward(_shake, 0.0, CombatTuning.shake("decay") * delta)
 		_cam.offset = _cam_offset() + (Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake).round()
@@ -416,3 +418,31 @@ func _debug_level60() -> void:
 	Events.levelups_ready.emit()
 	Events.toast.emit("DEV: hero is Lv %d. Covenant Bloom is on the Skills board" % Game.hero_level)
 	print("[popple] dev level 60")
+
+
+# ---------- v0.5 lane C: mount hints, evolution notices ----------
+
+var _evo_check_t := 0.0
+
+
+func _lane_c_ready() -> void:
+	# the first time a save has a mount: a short tip card (once per save, Game.flags "hint_mounts")
+	var owned := Game.owned_mounts()
+	if not owned.is_empty() and not Game.flags.has("hint_mounts") and Game.dream_pending == "":
+		Game.flags.append("hint_mounts")
+		HintCard.show_on(self, "Mount Popples are ready!", MountRules.hint_lines(owned, Game.wants_touch()), 10.0)
+
+
+func _lane_c_tick(delta: float) -> void:
+	_evo_check_t += delta
+	if _evo_check_t >= 1.0:
+		_evo_check_t = 0.0
+		Game.announce_evolutions()
+	# standing on the launch deck for the first time, on foot, owning Kazetsuru
+	if not Game.flags.has("hint_launch") and not hero.is_mounted() and is_launch(hero.global_position) \
+			and Game.owned_mounts().has("kazetsuru"):
+		Game.flags.append("hint_launch")
+		Events.toast.emit(MountRules.launch_hint(Game.wants_touch()))
+	if Game.TEST_EVOLVE and InputMap.has_action(&"debug_evolve") and Input.is_action_just_pressed(&"debug_evolve") and not hero.input_locked:
+		var p := Game.test_ready_evolution()
+		Events.toast.emit("DEV: %s can evolve. Scroll > Bond" % p.display_name() if p else "DEV: no Popple here has a next form yet")

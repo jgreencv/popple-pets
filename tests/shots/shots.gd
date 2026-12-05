@@ -468,6 +468,10 @@ func _run() -> void:
 		await _crowd(g)
 	if scenario in ["v05", "dream"]:
 		await _dream(g)
+	if scenario in ["v05", "ceremony"]:
+		await _ceremony(g, false)
+	if scenario in ["mobile", "mobile_ceremony"]:
+		await _ceremony(g, true)
 	if scenario in ["mobile", "mobile_field"]:
 		await _mobile(g, "field")
 	if scenario in ["mobile", "mobile_menus"]:
@@ -1117,4 +1121,188 @@ func _mobile(g: Node, part: String) -> void:
 		hero_node().global_position = Vector2(1180, 650)
 		await wait(0.6)
 		await shot("mobile-landscape-field")
+		await set_window(Vector2i(540, 960))
+
+
+# ---------- v0.5 lane C: contract / evolution animations, mount hint, touch wheel ----------
+## Desktop: run at 960x540 (scenario "ceremony"). Mobile: run at 540x960 (scenario "mobile_ceremony"): touch is forced,
+## the portrait set is shot first, then the window turns to 960x540 for the landscape set.
+
+func check_c(ok: bool, msg: String) -> void:
+	print(("  ok   " if ok else "  FAIL ") + msg)
+
+
+func _downed_wild(species: StringName) -> Node:
+	var h := hero_node()
+	current_scene.call("_spawn_wild", species, h.global_position + Vector2(22, 0))
+	var w: Node = null
+	for n in get_nodes_in_group(&"wilds"):
+		w = n
+	w.call("_go_down")
+	return w
+
+
+## Opens the contract on a downed wild Popple with the chance forced to `chance`, and starts the offer (not awaited).
+func _start_contract(species: StringName, chance: float) -> Node:
+	var w := _downed_wild(species)
+	await wait(0.2)
+	current_scene.call("_interact")
+	await wait(0.3)
+	var panel: Node = current_scene.get("contract")
+	var chk: Dictionary = panel.get("_chk")
+	chk["chance"] = chance
+	panel.call("_offer")
+	return panel
+
+
+func _ceremony(g: Node, mobile: bool) -> void:
+	var L := layout()
+	if mobile:
+		L.force_touch = true
+		L.set_touch(true)
+		L.set("_applied", "")
+		L.call("_on_size_changed")
+	var sets: Array = ["portrait", "landscape"] if mobile else ["desktop"]
+	for tag in sets:
+		if tag == "landscape":
+			await set_window(Vector2i(960, 540))
+		g.choose_hero("boy")
+		g.world_pos = Vector2(1180, 650)
+		g.has_world_pos = true
+		await goto(g.WORLD_SCENE)
+		await wait(0.5)
+		_hide_wilds()
+		await shot("c-mount-hint-%s" % tag)
+		check_c((g.get("flags") as PackedStringArray).has("hint_mounts"), "first mount hint shown once (%s)" % tag)
+		for n in current_scene.get_children():
+			if n.has_method("_draw_card") and n is CanvasLayer:
+				n.queue_free()  # clear the tip so the next shots show the animations alone
+		await wait(0.2)
+		# --- contract success: Essence spiral, ring of light, name card, sparkle
+		var panel: Node = await _start_contract(&"kindlit", 1.0)
+		var cast: float = Contract.CAPTURE["contract_time"]
+		await wait(cast + 0.12)
+		await shot("c-contract-1-rise-%s" % tag)
+		await wait(0.42)
+		await shot("c-contract-2-spiral-%s" % tag)
+		await wait(0.55)
+		await shot("c-contract-3-ring-%s" % tag)
+		await wait(0.4)
+		await shot("c-contract-4-card-%s" % tag)
+		await wait(0.3)
+		await shot("c-contract-5-sparkle-%s" % tag)
+		await wait(1.2)
+		check_c(not panel.get("_busy") or not panel.get("_open"), "contract finished")
+		check_c(g.get("contracted").has("kindlit"), "Kindlit contracted (%s)" % tag)
+		# --- contract failure: the gentle fizzle
+		panel = await _start_contract(&"koiloo", 0.0)
+		await wait(cast + 0.45)
+		await shot("c-contract-fail-1-wobble-%s" % tag)
+		await wait(0.4)
+		await shot("c-contract-fail-2-fizzle-%s" % tag)
+		await wait(1.2)
+		for n in get_nodes_in_group(&"wilds"):
+			n.queue_free()
+		await wait(0.2)
+		# --- skip: a key (or tap) during the circle skips the circle and the animation
+		panel = await _start_contract(&"ripplet", 1.0)
+		await wait(0.4)
+		var t0 := Time.get_ticks_msec()
+		if mobile:
+			await tap(Vector2(40, 40))
+		else:
+			await key(KEY_X)
+		for i in 40:
+			if not panel.get("_busy") or not panel.get("_open"):
+				break
+			await wait(0.05)
+		check_c(Time.get_ticks_msec() - t0 < 1200 and g.get("contracted").has("ripplet"), "a tap / key skips the contract animation (%d ms)" % (Time.get_ticks_msec() - t0))
+		await wait(0.6)
+		for n in get_nodes_in_group(&"wilds"):
+			n.queue_free()
+		# --- evolution from Scroll > Bond (test option readies Froggle)
+		var fr: Popple = g.call("test_ready_evolution")
+		check_c(fr != null and String(fr.species.id) == "froggle", "test option readies Froggle")
+		await press(&"scroll")
+		await wait(0.4)
+		var m: Node = current_scene.get("menus")
+		m.call("_set_tab", 2)
+		await wait(0.3)
+		await shot("c-evolve-0-bond-tab-%s" % tag)
+		var rows: Array = m.get("_rows")
+		var ei := -1
+		for i in rows.size():
+			if String(rows[i].get("text", "")).begins_with("Evolve"):
+				ei = i
+		check_c(ei >= 0, "Bond tab offers 'Evolve Froggle into Nimbuffle'")
+		if mobile:
+			var pnl: Control = m.get("_panel")
+			await tap(pnl.position + (m.call("_row_rect", ei) as Rect2).get_center())  # one tap, no second tap
+		else:
+			m.call("_activate", ei)
+		await wait(0.3)
+		await shot("c-evolve-1-start-%s" % tag)
+		await wait(0.7)
+		await shot("c-evolve-2-white-%s" % tag)
+		await wait(0.9)
+		await shot("c-evolve-3-swap-%s" % tag)
+		await wait(1.0)
+		await shot("c-evolve-4-fast-%s" % tag)
+		await wait(0.28)
+		await shot("c-evolve-5-burst-%s" % tag)
+		await wait(0.55)
+		await shot("c-evolve-6-reveal-%s" % tag)
+		await wait(1.6)
+		check_c(String(fr.species.id) == "nimbuffle", "Froggle became Nimbuffle (%s)" % tag)
+		check_c(not paused, "the field is unpaused after the evolution")
+		# skip: the next stage (Kumoroak) skipped straight to the reveal
+		fr.meet_next_stage(g.get("db"))
+		var r: Dictionary = g.call("evolve_popple", fr)
+		load("res://scripts/ui/evolution_scene.gd").run(self, r)  # loaded late: the class needs the Layout autoload
+		await wait(0.5)
+		if mobile:
+			await tap(Vector2(40, 40))
+		else:
+			await key(KEY_X)
+		await wait(0.15)
+		await shot("c-evolve-7-skipped-to-reveal-%s" % tag)
+		if mobile:
+			await tap(Vector2(40, 40))
+		else:
+			await key(KEY_X)
+		await wait(0.3)
+		check_c(not paused, "a second tap ends the evolution")
+		# --- mounts on the launch deck (26,10): M, then the wheel (touch: tap a slot)
+		var h := hero_node()
+		h.global_position = current_scene.get("launch_pos")
+		await wait(0.4)
+		await shot("c-launch-deck-%s" % tag)
+		if mobile:
+			await tap(touch_layer().call("button_pos", "mount"))
+		else:
+			await press(&"mount")
+		await wait(0.9)
+		check_c(h.get("mount_id") == "kazetsuru", "M on the launch deck calls Kazetsuru (%s)" % tag)
+		h.call("dismount", true)
+		await wait(0.4)
+		h.global_position = current_scene.get("launch_pos")
+		await wait(0.2)
+		Input.action_press(&"mount")
+		await wait(0.6)
+		Input.action_release(&"mount")
+		await wait(0.05)
+		await shot("c-mount-wheel-%s" % tag)
+		await wait(0.6)
+		var hud: Node = current_scene.get("hud")
+		if mobile:
+			check_c(h.get("wheel_open"), "touch: the wheel stays open after M is let go")
+			await tap(hud.call("_wheel_slot", 0))  # Akarima
+			await wait(0.9)
+			check_c(h.get("mount_id") == "akarima", "touch: one tap on a wheel slot summons Akarima")
+		else:
+			check_c(not h.get("wheel_open") and h.get("mount_id") != "", "desktop: releasing M summons the wheel pick (%s)" % h.get("mount_id"))
+		if h.get("mount_id") != "":
+			h.call("dismount", true)
+		await wait(0.4)
+	if mobile:
 		await set_window(Vector2i(540, 960))

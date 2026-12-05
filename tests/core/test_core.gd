@@ -74,6 +74,8 @@ func _init() -> void:
 	_v05_regions_tests()
 	_v05_dream_tests()
 	_v05_harvest_tests(db)
+
+	_v05_lane_c_tests(db)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
 
@@ -669,3 +671,64 @@ func items_of(g: Dictionary) -> int:
 	for k in g:
 		n += int(g[k][0]) + int(g[k][1]) + int(g[k][2])
 	return n
+
+## v0.5 lane C: contract and evolution animation timings, Popple evolution in play, mounts testable on a new run.
+func _v05_lane_c_tests(db: SpeciesDB) -> void:
+	print("v0.5 lane C: contract / evolution animations, mounts")
+	# contract animation: 1.5-2.5 s, phases in order, the star starts on the Popple and ends in the hand
+	var ok_t := Ceremony.contract_total(true)
+	var bad_t := Ceremony.contract_total(false)
+	check(ok_t >= 1.5 and ok_t <= 2.5, "contract success lasts 1.5-2.5 s (%.2f)" % ok_t)
+	check(bad_t >= 1.0 and bad_t <= 2.0, "contract fizzle is short (%.2f)" % bad_t)
+	var m := Ceremony.contract_marks()
+	check(m["rise"] < m["arrive"] and m["arrive"] < m["card"] and m["card"] < m["shown"] and m["shown"] < m["leave"] and is_equal_approx(float(m["end"]), ok_t), "contract phases run in order and end at the total")
+	check(Ceremony.contract_phase(0.0) == "rise" and Ceremony.contract_phase(float(m["arrive"]) - 0.01) == "spiral" and Ceremony.contract_phase(float(m["arrive"]) + 0.01) == "ring" and Ceremony.contract_phase(ok_t + 0.1) == "done", "contract phase names")
+	var a := Vector2(100, 50)
+	var b := Vector2(20, 80)
+	check(Ceremony.spiral_point(a, b, 0.0) == a and Ceremony.spiral_point(a, b, 1.0) == b, "the Essence starts on the Popple and ends in the hand")
+	var d_prev := INF
+	var shrinking := true
+	for i in 11:
+		var p := Ceremony.spiral_point(a, b, i / 10.0)
+		var dd := p.distance_to(b)
+		shrinking = shrinking and dd <= d_prev + 1.0
+		d_prev = dd
+		if p != p.round():
+			shrinking = false
+	check(shrinking, "the spiral closes in on the hand on whole-unit positions (pixel-crisp)")
+	check(Ceremony.card_slide(0.0) == 0.0 and Ceremony.card_slide(float(m["shown"]) + 0.1) == 1.0 and Ceremony.card_slide(ok_t) == 0.0, "the name card slides in, holds and slides out")
+	check(not Ceremony.can_skip(0.05) and Ceremony.can_skip(0.2), "the starting tap does not skip; the next one does")
+	# evolution: the swaps speed up and end on the new form
+	var sch := Ceremony.flash_schedule()
+	var faster := sch.size() >= 7
+	for i in range(2, sch.size()):
+		faster = faster and (sch[i] - sch[i - 1]) <= (sch[i - 1] - (sch[i - 2] if i >= 2 else 0.0)) + 0.0001
+	check(faster, "evolution swaps get faster (%d swaps)" % sch.size())
+	check(absf(sch[sch.size() - 1] - float(Ceremony.EVO["swap"])) < 0.001, "the last swap lands at the end of the swap phase")
+	check(not Ceremony.shows_new(0.0, sch) and Ceremony.shows_new(sch[0] + 0.001, sch) and Ceremony.shows_new(float(Ceremony.EVO["swap"]) + 0.01, sch), "old form first, new form after the first swap and at the end")
+	var em := Ceremony.evo_marks()
+	check(Ceremony.evo_skip_to(0.5) == em["reveal"] and Ceremony.evo_skip_to(float(em["reveal"]) + 0.1) == em["end"], "a skip jumps to the reveal, the next one ends it")
+	check(Ceremony.evolve_line("Froggle", "Nimbuffle") == "Froggle became Nimbuffle!", "the reveal line reads 'Froggle became Nimbuffle!'")
+	# Popple evolution in play: the target needs data; the test option meets the next stage
+	var fr := Popple.create(db.get_species(&"froggle"), 5)
+	check(fr.evolve_target(db) == null, "a new Froggle is not ready")
+	check(fr.meet_next_stage(db) and fr.evolve_target(db) != null and fr.evolve_target(db).id == &"nimbuffle", "the test option makes Froggle ready for Nimbuffle")
+	var uid := fr.uid
+	check(fr.evolve(db) and fr.species.id == &"nimbuffle" and fr.uid == uid, "Froggle evolves in place (same uid)")
+	var fox := Popple.create(db.get_species(&"foxkit"), 40)
+	fox.bond = 100
+	check(fox.can_evolve() and fox.evolve_target(db) == null and not fox.meet_next_stage(db), "Fox Kit's stage 2 has no data yet: never offered")
+	# mounts: a new test run owns all three; M picks the right one; older saves are topped up
+	var all := MountRules.test_mount_ids()
+	check(all.has("akarima") and all.has("whalesy") and all.has("kazetsuru"), "a new test run has Akarima, Whalesy and Kazetsuru")
+	for id in all:
+		check(db.has(StringName(id)), "mount %s has species data" % id)
+	check(MountRules.pick({"owned": all, "launch": true}) == "kazetsuru" and MountRules.pick({"owned": all, "water": true}) == "whalesy" and MountRules.pick({"owned": all}) == "akarima", "M: launch deck -> Kazetsuru, water -> Whalesy, land -> Akarima")
+	check(MountRules.wheel({"owned": all}).size() == 3, "the wheel lists all three")
+	check(MountRules.missing_test_mounts(["akarima", "whalesy"]) == ["kazetsuru"] and MountRules.missing_test_mounts(all).is_empty(), "an older save missing a test mount gets it")
+	var hk := MountRules.hint_lines(all, false)
+	var ht := MountRules.hint_lines(all, true)
+	check(hk.size() == 4 and ht.size() == 4 and "M" in hk[0] and "tap" in ht[1].to_lower(), "the first mount hint has keyboard and touch wording")
+	for line in hk + ht:
+		check(line.length() <= 52, "hint line fits the card: '%s'" % line)
+	check("tap" in MountRules.wheel_hint(true).to_lower() and not ("double" in MountRules.wheel_hint(true).to_lower()), "touch wheel: single taps")

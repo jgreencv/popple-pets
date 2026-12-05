@@ -28,3 +28,5 @@ signal shake(strength: float)
 ## v0.4 mounts: mounted (mount id) / dismounted (mount id).
 signal mounted(id: String)
 signal dismounted(id: String)
+## v0.5 lane C: a Popple evolved (uid, old species id, new species id).
+signal popple_evolved(uid: int, from_id: StringName, to_id: StringName)

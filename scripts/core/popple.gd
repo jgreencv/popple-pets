@@ -72,6 +72,29 @@ func can_evolve() -> bool:
 	return nxt != null and nxt.is_met(level, bond_tier(), flags)
 
 
+## v0.5: the species this Popple would evolve into now, or null (not ready, or the next form has no data yet).
+func evolve_target(db: SpeciesDB) -> PoppleSpecies:
+	if not can_evolve():
+		return null
+	var nxt := species.next_stage()
+	return db.get_species(nxt.species_id) if db.has(nxt.species_id) else null
+
+
+## v0.5 test option: raise level, bond and flags just enough to meet the next stage. False when there is no next
+## form with data (Fox Kit's stage 2 is still [TBD]).
+func meet_next_stage(db: SpeciesDB) -> bool:
+	var nxt := species.next_stage()
+	if nxt == null or not db.has(nxt.species_id):
+		return false
+	level = maxi(level, nxt.min_level)
+	bond = maxf(bond, float(maxi(0, nxt.min_bond_tier - 1) * 20))
+	for f in nxt.required_flags:
+		if not flags.has(f):
+			flags.append(f)
+	hp = mini(hp, max_hp())
+	return can_evolve()
+
+
 ## Evolves in place if the next species exists in the database. Returns true on success.
 func evolve(db: SpeciesDB) -> bool:
 	var nxt := species.next_stage()
