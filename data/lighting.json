@@ -329,6 +329,24 @@
    "flicker": 0.04,
    "priority": 1,
    "tex": "pool"
+  },
+  "monitor": {
+   "color": "#7fb4ff",
+   "energy": 0.9,
+   "radius": 60,
+   "z": 16,
+   "flicker": 0.05,
+   "priority": 2,
+   "tex": "pool"
+  },
+  "street_lamp": {
+   "color": "#ffd9a0",
+   "energy": 1.3,
+   "radius": 70,
+   "z": 40,
+   "flicker": 0.02,
+   "priority": 2,
+   "tex": "pool"
   }
  },
  "tiers": {
