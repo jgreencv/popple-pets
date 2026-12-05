@@ -114,7 +114,7 @@ func _ready() -> void:
 			Game.left_dojo = false
 			Events.toast.emit("Kaito: come back when you are ready.")
 		else:
-			Events.toast.emit("You won the Tide Dojo trial!" if Game.last_battle_won else "Kaito bows. Train and try again.")
+			Events.toast.emit(Game.take_battle_toast("You won the Tide Dojo trial!" if Game.last_battle_won else "Kaito bows. Train and try again."))  # v0.6 dojo
 	else:
 		Events.toast.emit("Suiren docks at dusk")
 	Events.levelups_ready.emit.call_deferred()

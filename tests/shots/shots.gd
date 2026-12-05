@@ -492,6 +492,10 @@ func _run() -> void:
 		await _harvest(g)
 	if scenario in ["v06", "music", "mobile_music"]:
 		await _music(g, scenario == "mobile_music")
+	if scenario in ["v06", "dojo"]:  # v0.6 dojo
+		await _dojo(g, false)
+	if scenario in ["v06", "mobile_dojo"]:  # v0.6 dojo
+		await _dojo(g, true)
 	quit()
 
 
@@ -1328,7 +1332,7 @@ func _mobile(g: Node, part: String) -> void:
 			await wait(0.25)
 		await shot("mobile-portrait-battle-grid")
 		# tap a move cell on the grid, then aim Attack when it has a target
-		for turn in 8:
+		for turn in 16:  # v0.6 dojo: AP/MP turns and heights take a few more turns to close in
 			for i in 160:
 				if b.get("mode") == 1:
 					break
@@ -1768,3 +1772,227 @@ func _systems6(g: Node, mobile: bool) -> void:
 		await wait(4.0)
 	if mobile:
 		await set_window(Vector2i(540, 960))
+
+
+# ---------- v0.6 dojo combat (DOJO-COMBAT-v0.6.md 6.3) ----------
+## Desktop: --resolution 960x540, scenario "dojo" (keys and mouse). Mobile: --resolution 540x960, scenario
+## "mobile_dojo" (touch forced, single taps only; one landscape shot). Runs "tide" (the sample stands in while
+## data/dojos/tide.json is missing): entrance + floor ladder, floor 1 with heights and terrain, the move path,
+## a height-bonus target tip, a hazard warning, a wild guest's contract window and the ceremony, the victory card
+## with Next floor / Rest outside, the boss floor, a phase break, and the seal card.
+
+func _wait_mode(b: Node, m: int = 1, tries: int = 200) -> bool:
+	for i in tries:
+		if not is_instance_valid(b) or b.get("mode") == m or b.get("_card_wait"):
+			return is_instance_valid(b) and b.get("mode") == m
+		await wait(0.1)
+	return false
+
+
+func _dojo_tap_or_click(b: Node, wp: Vector2, mobile: bool) -> void:
+	var ui: Vector2 = b.get_viewport().get_canvas_transform() * wp
+	if mobile:
+		await tap(ui)
+	else:
+		await click(to_screen(b, wp))
+
+
+func _dojo(g: Node, mobile: bool) -> void:
+	var pre := "mobile-dojo-" if mobile else "dojo-"
+	if mobile:
+		var L := layout()
+		L.force_touch = true
+		L.set_touch(true)
+		L.set("_applied", "")
+		L.call("_on_size_changed")
+	g.choose_hero("boy")
+	for id in [&"ripplet", &"dipdot", &"kindlit"]:
+		if g.db.has(id):
+			g.party.add(Popple.create(g.db.get_species(id), 6))
+	g.flags = PackedStringArray()
+	g.dojos_beaten = PackedStringArray()
+	g.essence = 80.0
+	g.enter_dojo("tide", Vector2(1180, 650))
+	await wait(3.2)
+	await shot(pre + "entrance")
+	if mobile:
+		await tap(Vector2(100, 100))
+	else:
+		await key(KEY_SPACE)
+	await wait(0.5)
+	await shot(pre + "pick")
+	if mobile:
+		var e: Node = current_scene
+		var pk: Control = e.get("_pick")
+		var n: int = (e.get("_picked") as Array).size()
+		await tap(pk.position + (e.call("_row_rect", n) as Rect2).get_center())
+	else:
+		await key(KEY_ENTER)
+	await wait(1.6)
+	var b: Node = current_scene
+	print("dojo battle scene: ", b.name, " map ", b.get("map").size)
+	await _wait_mode(b)
+	await shot(pre + "floor1")
+	# move: hover (desktop) or look at the farthest blue cell, then take it
+	var mc: Array = b.get("move_cells")
+	if not mc.is_empty():
+		var best: Vector2i = mc[0]
+		for c2 in mc:
+			if c2.x > best.x or (c2.x == best.x and c2.y < best.y):
+				best = c2
+		var wp: Vector2 = b.call("cell_pos", best) - Vector2(0, 4)
+		if not mobile:
+			var mm := InputEventMouseMotion.new()
+			mm.position = to_screen(b, wp)
+			mm.global_position = mm.position
+			root.push_input(mm)
+			await wait(0.3)
+			await shot(pre + "move-path")
+		await _dojo_tap_or_click(b, wp, mobile)
+		await _wait_mode(b)
+	# a height-bonus target: the acting unit stands one level above a foe next to it
+	var cur: Node = b.get("current")
+	var m: Object = b.get("map")
+	var foe: Node = null
+	for u in b.get("units"):
+		if u.hp > 0 and u.team == 1:
+			foe = u
+			break
+	if cur and foe:
+		var hi := Vector2i(-1, -1)
+		var lo := Vector2i(-1, -1)
+		for y in m.size.y:
+			for x in m.size.x - 1:
+				var a2 := Vector2i(x, y)
+				var b2 := Vector2i(x + 1, y)
+				if m.walkable(a2) and m.walkable(b2) and m.height(a2) == m.height(b2) + 1 and (b.call("unit_at", a2) == null or b.call("unit_at", a2) == cur) and (b.call("unit_at", b2) == null or b.call("unit_at", b2) == foe):
+					hi = a2
+					lo = b2
+		if hi.x >= 0:
+			for pair in [[cur, hi], [foe, lo]]:
+				pair[0].cell = pair[1]
+				pair[0].position = b.call("cell_pos", pair[1])
+				pair[0].z_index = b.get("board").unit_z(pair[1])
+			cur.ap = 6
+			b.call("_begin_player_turn")
+			await wait(0.2)
+			if mobile:
+				await _dojo_tap_or_click(b, foe.position - Vector2(0, 10), true)  # quick attack: the first tap arms Attack
+			else:
+				await key(KEY_1)
+				var mm2 := InputEventMouseMotion.new()
+				mm2.position = to_screen(b, foe.position - Vector2(0, 10))
+				mm2.global_position = mm2.position
+				root.push_input(mm2)
+			await wait(0.3)
+			await shot(pre + "target-height")
+			if mobile:
+				await _dojo_tap_or_click(b, foe.position - Vector2(0, 10), true)  # ... the second confirms
+			else:
+				await key(KEY_ENTER)
+			await _wait_mode(b)
+			await shot(pre + "after-attack")
+	# hazard warning (vents erupt on round 3: the warning shows the round before)
+	if b.get("mode") == 1:
+		b.set("round_no", 2)
+		b.call("_update_warnings")
+		await wait(0.25)
+		if not mobile:
+			await shot(pre + "hazard-warn")
+	# the wild guest runs in; weaken it to open the contract window
+	var w: Node = null
+	for def in (b.get("waiting") as Array).duplicate():
+		if String(def.get("kind", "")) == "wild":
+			(b.get("waiting") as Array).erase(def)
+			await b.call("_appear", def)
+	for u in b.get("units"):
+		if u.kind == "wild" and u.hp > 0:
+			w = u
+	if w and b.get("mode") == 1:
+		w.hp = int(w.max_hp * 0.4)
+		b.call("_deal", w, int(w.max_hp * 0.1), Color.WHITE)
+		b.call("_begin_player_turn")
+		await wait(0.4)
+		await shot(pre + "contract-window")
+		var btn: Control = b.get("_contract_btn")
+		print("contract button visible=", btn.visible, " chance=", b.call("_contract_chance", w))
+		if btn.visible:
+			b.set("tutorial", true)  # the tutorial rule (chance 100%) so the shot shows the success ceremony
+			if mobile:
+				await tap(btn.position + btn.size / 2.0)
+			else:
+				await key(KEY_C)
+			await wait(0.9)
+			await shot(pre + "ceremony")
+			print("party after contract: ", g.party.members.size(), " harvest ", g.party.harvest.size())
+			await wait(4.5)
+			await _wait_mode(b, 1, 60)
+	# finish the floor on auto
+	await key(KEY_F2)
+	for i in 600:
+		if b.get("_card_wait"):
+			break
+		await wait(0.1)
+	b.set("auto_play", false)
+	await wait(0.3)
+	await shot(pre + "victory-floor")
+	print("flags after floor 1: ", g.flags)
+	if mobile:
+		var card: Control = b.get("_card")
+		var nb := _find_button(card, "NEXT FLOOR")
+		if nb:
+			await tap(nb.get_global_rect().get_center())
+	else:
+		await key(KEY_ENTER)
+	await wait(2.2)
+	b = current_scene
+	await _wait_mode(b)
+	await shot(pre + "boss-floor")
+	if mobile:
+		await set_window(Vector2i(960, 540))
+		await wait(0.5)
+		await shot(pre + "landscape")
+		await set_window(Vector2i(540, 960))
+		await wait(0.5)
+	# phase break: one big hit on the boss stops at the line and fires phase 2
+	var boss: Node = b.get("boss")
+	if boss and b.get("mode") == 1:
+		var ph: int = b.call("_deal", boss, boss.max_hp, Color.WHITE)
+		print("phase fired: ", ph, " boss hp ", boss.hp, "/", boss.max_hp)
+		if ph >= 0:
+			b.call("_phase_break", ph)
+			await wait(0.5)
+			await shot(pre + "phase")
+			await wait(1.4)
+			await shot(pre + "phase-after")
+			if b.get("mode") != 3:
+				b.call("_begin_player_turn")
+	await key(KEY_F2)
+	for i in 900:
+		if b.get("_card_wait"):
+			break
+		await wait(0.1)
+	b.set("auto_play", false)
+	await wait(0.3)
+	await shot(pre + "seal")
+	print("dojos_beaten: ", g.dojos_beaten, " flags: ", g.flags)
+	if mobile:
+		var nb2 := _find_button(b.get("_card"), "LEAVE")
+		if nb2:
+			await tap(nb2.get_global_rect().get_center())
+	else:
+		await key(KEY_ENTER)
+	await wait(2.0)
+	print("back in: ", current_scene.name, " run=", g.dojo_run)
+
+
+func _find_button(n: Node, text: String) -> Button:
+	if n == null:
+		return null
+	if n is Button and (n as Button).text == text:
+		return n
+	for c in n.get_children():
+		var r := _find_button(c, text)
+		if r:
+			return r
+	return null

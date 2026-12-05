@@ -81,6 +81,7 @@ func _init() -> void:
 	_v06_systems_tests(db)
 
 	_v06_music_tests()
+	_v06_dojo_tests(db)  # v0.6 dojo
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
 
@@ -1005,3 +1006,137 @@ func _v06_music_tests() -> void:
 	for id: String in m.track_ids() + m.jingle_ids():
 		bytes += FileAccess.get_file_as_bytes(m.file_of(id)).size()
 	check(bytes < 12 * 1024 * 1024, "all music is under 12 MB for the web build (%.1f MB)" % (bytes / 1048576.0))
+
+
+# v0.6 dojo: tactics map, rules, contract window, dojo run (DOJO-COMBAT-v0.6.md 6.2)
+func _tm(h: Array, t: Array) -> TacticsMap:
+	return TacticsMap.parse({"height": h, "terrain": t})
+
+
+func _v06_dojo_tests(db: SpeciesDB) -> void:
+	print("v0.6 dojo tests")
+	# map
+	var sample := DojoRun.load_dojo("_sample")
+	check(sample.get("stages", []).size() == 2 and not sample.get("_fallback", false), "dojo: the sample parses (2 stages)")
+	check(TacticsMap.validate_dojo(sample, db).is_empty(), "dojo: the sample validates %s" % [TacticsMap.validate_dojo(sample, db)])
+	var bad := {"id": "bad", "map": {"height": ["000000", "00000", "000000", "000000"], "terrain": ["......", "......", "......", "......"]},
+		"spawns": {"player": [[0, 0], [0, 1], [0, 2], [0, 3], [1, 0]]}, "units": []}
+	check(not TacticsMap.validate(bad, db).is_empty(), "dojo: a ragged map fails validate")
+	var ids := DojoRun.file_ids()
+	var all_ok := true
+	for id in ids:
+		var errs := TacticsMap.validate_dojo(DojoRun.load_dojo(id), db)
+		if not errs.is_empty():
+			all_ok = false
+			printerr("    ", id, ": ", errs)
+	check(all_ok, "dojo: every file in data/dojos validates (%s)" % [ids])
+	check(DojoRun.load_dojo("no_such_dojo").get("_fallback", false), "dojo: a missing file falls back to the sample")
+	# movement
+	var m := _tm(["000000", "011200", "000000", "000000"], ["......", "......", "..t...", "......"])
+	check(TacticsRules.step_cost(m, Vector2i(0, 1), Vector2i(1, 1)) == 2, "move: a climb costs +1")
+	check(TacticsRules.step_cost(m, Vector2i(2, 0), Vector2i(3, 1)) == -1 and TacticsRules.step_cost(m, Vector2i(3, 0), Vector2i(3, 1)) == -1, "move: a 2-level step up is refused")
+	check(TacticsRules.step_cost(m, Vector2i(3, 1), Vector2i(4, 1)) == 1, "move: a 2-level step down is free")
+	check(TacticsRules.step_cost(m, Vector2i(1, 2), Vector2i(2, 2)) == 2, "move: thorns cost 2")
+	check(TacticsRules.tackle_cost(Vector2i(2, 2), {Vector2i(3, 2): 1, Vector2i(2, 3): 1}) == 2, "tackle: +1 per adjacent enemy")
+	check(TacticsRules.tackle_cost(Vector2i(2, 2), {Vector2i(3, 2): 2}) == 2 and TacticsRules.tackle_cost(Vector2i(2, 2), {Vector2i(3, 2): 2, Vector2i(1, 2): 1, Vector2i(2, 3): 1}) == 3, "tackle: a boss counts 2, cap 3")
+	check(TacticsRules.tackle_cost(Vector2i(2, 2), {Vector2i(3, 2): 1}, true) == 0, "tackle: a Flank-role unit ignores one")
+	var flat := TacticsMap.flat(6, 4)
+	var r1 := TacticsRules.reachable(flat, Vector2i(2, 2), 1, {Vector2i(3, 2): 1})
+	check(r1.is_empty(), "tackle: cannot pay means nothing is reachable")
+	var r2 := TacticsRules.reachable(flat, Vector2i(2, 2), 2, {Vector2i(3, 2): 1})
+	check(r2.has(Vector2i(1, 2)) and not r2.has(Vector2i(3, 2)), "tackle: with 2 MP it can step away, never into the enemy")
+	var r3 := TacticsRules.reachable(flat, Vector2i(0, 0), 3, {}, {Vector2i(1, 0): true})
+	check(r3.has(Vector2i(2, 0)) and not r3.has(Vector2i(1, 0)), "move: walk through an ally, never stop on it")
+	# sight
+	var s := _tm(["00000", "00200", "00000"], ["..#..", ".....", "....."])
+	check(not TacticsRules.has_los(s, Vector2i(0, 0), Vector2i(4, 0)), "sight: a wall blocks")
+	check(not TacticsRules.has_los(s, Vector2i(0, 1), Vector2i(4, 1)), "sight: a level 2 cell between two level 0 cells blocks")
+	var s2 := _tm(["20100"], ["....."])
+	check(TacticsRules.has_los(s2, Vector2i(0, 0), Vector2i(4, 0)), "sight: from level 2 you see over a level 1 cell")
+	check(TacticsRules.has_los(s, Vector2i(0, 1), Vector2i(4, 1), true), "sight: an arc shot ignores height")
+	var hm := _tm(["0200"], ["...."])
+	check(TacticsRules.aim(hm, Vector2i(0, 0), Vector2i(1, 0), 1, 1) == TacticsRules.Aim.HEIGHT, "sight: melee refuses a 2-level difference")
+	check(TacticsRules.aim(s, Vector2i(0, 1), Vector2i(4, 1), 1, 4) == TacticsRules.Aim.SIGHT, "sight: in range but blocked is SIGHT (hatched)")
+	# height
+	var hb := _tm(["10000"], ["....."])
+	check(TacticsRules.aim(hb, Vector2i(0, 0), Vector2i(4, 0), 1, 3) == TacticsRules.Aim.OK and TacticsRules.aim(flat, Vector2i(0, 0), Vector2i(4, 0), 1, 3) == TacticsRules.Aim.OUT, "height: +1 range from above")
+	check(is_equal_approx(TacticsRules.height_mult(1), 1.1) and is_equal_approx(TacticsRules.height_mult(-1), 0.9) and is_equal_approx(TacticsRules.height_mult(5), 1.3), "height: x1.1 above, x0.9 below, cap 1.3")
+	var fm := _tm(["200"], ["..."])
+	var pu := TacticsRules.push(fm, Vector2i(0, 0), Vector2i.RIGHT)
+	check(pu["kind"] == "fall" and is_equal_approx(float(pu["pct"]), 0.12), "height: a 2-level fall is 12%")
+	check(TacticsRules.push(_tm(["000"], [".#."]), Vector2i(0, 0), Vector2i.RIGHT)["kind"] == "wall", "push: into a wall stays, 5%")
+	check(TacticsRules.push(_tm(["000"], ["._."]), Vector2i(0, 0), Vector2i.RIGHT)["to"] == Vector2i(0, 0), "push: into a gap comes back")
+	check(TacticsRules.hit_chance(1, 1) == 100 and TacticsRules.hit_chance(1, -1) == 90, "height: hit +5 above, -5 below")
+	# terrain
+	var ice := _tm(["000001"], [".iii.."])
+	check(TacticsRules.slide(ice, Vector2i(1, 0), Vector2i.RIGHT) == Vector2i(3, 0), "ice: a slide stops at the far edge")
+	var ice2 := _tm(["000100"], [".iiii."])
+	check(TacticsRules.slide(ice2, Vector2i(1, 0), Vector2i.RIGHT) == Vector2i(2, 0), "ice: a slide stops before a rise")
+	var ir := TacticsRules.reachable(ice, Vector2i(0, 0), 1)
+	check(ir.has(Vector2i(3, 0)) and not ir.has(Vector2i(1, 0)), "ice: the whole slide costs 1 MP")
+	check(TacticsRules.reachable(ice, Vector2i(0, 0), 1, {}, {}, {"no_slide": true}).has(Vector2i(1, 0)), "ice: Frost types do not slide")
+	check(TacticsRules.hazard_state(2, 3, 3) == "warn" and TacticsRules.hazard_state(3, 3, 3) == "erupt" and TacticsRules.hazard_state(4, 3, 3) == "" and TacticsRules.hazard_state(6, 3, 3) == "erupt", "vent: warns the round before round 3, erupts every 3rd")
+	var pm := _tm(["000"], [".P."])
+	check(TacticsRules.pillar_hit(pm, Vector2i(1, 0), true) and pm.terrain(Vector2i(1, 0)) == ".", "pillar: shatters on 1 Fire hit")
+	var pm2 := _tm(["000"], [".P."])
+	check(not TacticsRules.pillar_hit(pm2, Vector2i(1, 0), false) and TacticsRules.pillar_hit(pm2, Vector2i(1, 0), false), "pillar: or on the 2nd other hit")
+	var cm := _tm(["00000"], ["cc.cc"])
+	check(Array(TacticsRules.chain_cells(cm, Vector2i(0, 0))) == [Vector2i(1, 0)], "plates: the chain hits the connected group only")
+	check(is_equal_approx(TacticsRules.terrain_mult(_tm(["0"], ["u"]), Vector2i(0, 0), Vector2i(0, 0), Elements.Type.LIGHTNING, true), 0.75), "clay mat: Lightning -25%")
+	var moss := TacticsRules.on_turn_start(_tm(["0"], ["m"]), Vector2i(0, 0), {}, [Elements.Type.WATER])
+	check(is_equal_approx(float(moss["heal"]), 0.08), "moss heals 8%")
+	var emb := TacticsRules.on_enter(_tm(["0"], ["e"]), Vector2i(0, 0), {}, [Elements.Type.WATER])
+	var emb_f := TacticsRules.on_enter(_tm(["0"], ["e"]), Vector2i(0, 0), {}, [Elements.Type.FIRE])
+	check(emb["status"].has("burn") and not emb_f["status"].has("burn"), "embers burn, Fire types are immune")
+	var trap := TacticsRules.on_enter(flat, Vector2i(0, 0), {"kind": "spark", "turns": 3, "team": 1}, [Elements.Type.WATER])
+	check(trap["consume"] and trap["status"].has("shock") and is_equal_approx(float(trap["dmg"]), 0.08), "spark trap: 8% and Shock, then gone")
+	# turn
+	var ap := TacticsRules.base_ap()
+	var atk := TacticsRules.ap_cost("attack")
+	check(ap - atk * 2 >= 0 and ap - atk * 3 < 0, "turn: 6 AP allows two Attacks, not three")
+	check(TacticsRules.ap_cost("hero_skill", 1) == 3 and TacticsRules.ap_cost("hero_skill", 3) == 4 and TacticsRules.ap_cost("hero_skill", 9) == 5, "turn: hero skill AP = clamp(sp_cost + 1, 3, 5)")
+	check(TacticsRules.brace_earned(3) and not TacticsRules.brace_earned(2), "turn: Brace with 3+ AP left")
+	var st := {}
+	TacticsRules.apply_status(st, "frozen")
+	TacticsRules.apply_status(st, "shock")
+	check(int(TacticsRules.turn_budget(st, 6, 3, true)["ap"]) == 4 and int(TacticsRules.turn_budget(st, 6, 3)["ap"]) == 2, "turn: a boss loses at most 2 AP to statuses")
+	check(int(TacticsRules.turn_budget(st, 6, 3)["mp"]) == 0, "status: Frozen means 0 MP")
+	var bst := {}
+	TacticsRules.apply_status(bst, "burn", -1, true)
+	check(int(bst["burn"]) == 1, "status: boss lengths are halved (min 1)")
+	TacticsRules.tick_statuses(bst)
+	check(bst.is_empty(), "status: ticks away")
+	check(TacticsRules.mp_for(50) == 3 and TacticsRules.mp_for(200) == 5, "turn: MP 3..5 from base SPD")
+	# phases
+	var phases := [{"hp_below": 0.66}, {"hp_below": 0.33}]
+	var fired := []
+	var pc := TacticsRules.phase_crossed(70, 5, 100, phases, fired)
+	check(pc["phase"] == 0 and pc["hp"] == 66, "phase: one big hit from 70%% stops at 66%% (got %s)" % [pc])
+	fired.append(0)
+	check(TacticsRules.phase_crossed(66, 60, 100, phases, fired)["phase"] == -1, "phase: fires once")
+	var pc2 := TacticsRules.phase_crossed(40, 0, 100, phases, fired)
+	check(pc2["phase"] == 1 and pc2["hp"] == 33, "phase: phases fire in order")
+	check(TacticsRules.phase_crossed(80, 10, 100, phases, [])["phase"] == 0, "phase: the first phase comes first")
+	check(TacticsRules.summon_slots(2, 2) == 1 and TacticsRules.summon_slots(3, 1) == 0, "summons cap at 3")
+	# contract window
+	var w := BattleContract.new_state()
+	check(not BattleContract.should_open(w, 0.36) and not BattleContract.should_open(w, 0.0) and BattleContract.should_open(w, 0.35), "contract: opens at 35%, not at 36% or 0")
+	BattleContract.open(w)
+	check(not BattleContract.tick_hero_turn(w) and BattleContract.tick_hero_turn(w) and not BattleContract.is_open(w), "contract: closes after two hero turns")
+	check(not BattleContract.should_open(w, 0.2) and BattleContract.should_open(w, 0.15), "contract: the second chance opens at 15%")
+	BattleContract.open(w)
+	BattleContract.tried(w, false)
+	check(not BattleContract.should_open(w, 0.1), "contract: the second chance is once")
+	check(is_equal_approx(BattleContract.chance(0.5, 0.35), 0.5) and is_equal_approx(BattleContract.chance(0.5, 0.0), 0.65) and is_equal_approx(BattleContract.chance(0.9, 0.0), 0.95), "contract: chance adds up to +0.15, never past 0.95")
+	check(BattleContract.recover_hp(10, 100) == 40, "contract: a missed window recovers to 40%")
+	# run
+	var none := PackedStringArray()
+	var run := DojoRun.create("_sample", none, none)
+	check(run.floor_i == 0 and run.flag_for(0) == "dojo__sample_f1", "run: a fresh save starts at floor 0")
+	var run2 := DojoRun.create("_sample", PackedStringArray(["dojo__sample_f1"]), none)
+	check(run2.floor_i == 1 and run2.is_boss(), "run: the f1 flag starts at floor 1")
+	var tide := DojoRun.create("tide", none, PackedStringArray(["tide"]))
+	check(tide.rematch and tide.is_boss() and tide.badge() == "tide", "run: the tide badge alone means a rematch of the master")
+	check(run.on_floor_won() == "next" and run2.on_floor_won() == "done", "run: done only on the boss stage")
+	check(run.reward_scale(none, none) == 1.0 and run.reward_scale(PackedStringArray(["dojo__sample_f1"]), none) == 0.0 and is_equal_approx(tide.reward_scale(none, PackedStringArray(["tide"])), 0.5), "run: rewards once, a rematch pays half")
+	check(DojoRun.heal_between(50, 100) == 80 and DojoRun.heal_between(0, 100) == 30 and DojoRun.heal_between(90, 100) == 100, "run: +30% between floors, KO back at 30%")
