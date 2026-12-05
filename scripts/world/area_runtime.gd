@@ -5,12 +5,13 @@ extends Node
 ##   exits (both ways, requires / flags_any / env_open_all, locked text, the mount carried through),
 ##   doors (Game.enter_dojo when it exists, else "sealed"), harvest nodes (HarvestScreen on that site, or the unlock
 ##   text), launch decks and docks (the tap-only travel map), vistas (camera pull with a name card), signs,
-##   story points and Events.area_entered, arenas, data-driven wide camera zoom, prop and light culling for phones.
+##   story points and Events.area_entered, arenas, the area's data zoom handed to CombatCam (vistas pull it back),
+##   the area's lighting mood and its lights through the Lighting autoload, prop culling for phones, Suiren's overlay
+##   wilds, and the story road check out of Suiren (StoryAct1.road_open, the director's say_road_closed).
 ## Attached by world.gd (`AreaRuntime.attach(self)`); world.gd's _interact falls through to `interact()`.
 
 const TILE := 32
 const NEAR := 30.0  ## interact reach (world units)
-const LIGHT_BUDGET := 24
 const CULL_EVERY := 0.2
 const DOJO_NAMES := {"tide": "Ember Tide Dojo", "mist_temple": "Frost Mist Temple", "kiln_court": "Storm Kiln Court",
 	"lantern_river": "Rootstone Lantern Dojo"}  ## working names (lane brief); regions.json names win when they change
@@ -50,6 +51,8 @@ var _tags: CanvasLayer  ## screen-space name tags (crisp at any zoom), placed ov
 var _marks: CanvasLayer  ## world-space markers above props (not tinted by the dusk CanvasModulate)
 var _leaving := false
 var _focus: Dictionary = {}
+var ccam: CombatCam  ## the live combat farm's field camera driver (owns cam.zoom); null = this node drives the zoom
+var _vz := 0.0  ## eased vista zoom handed to CombatCam.override_zoom (0 = CombatCam's own zoom)
 
 
 ## world.gd calls this at the end of its _ready (the hero, camera, HUD and menus exist by then).
@@ -72,9 +75,12 @@ static func area_of(w: Node) -> String:
 ## uses the lower town it joins).
 static func prepare(w: Node) -> void:
 	var aid := area_of(w)
+	w.set_meta(&"area_id", aid)  # CombatCam reads it (camera.areas.<id> in data/combat_feel.json)
 	var db := WorldDB.shared()
 	if not db.has_area(aid):
 		return
+	if not w.has_meta(&"combat_camera"):
+		w.set_meta(&"combat_camera", AreaRules.camera_meta(db, aid))
 	if not w.has_meta(&"town_id"):
 		w.set_meta(&"town_id", db.town_of(aid))
 	var i := db.level_town_index(aid)
@@ -106,19 +112,22 @@ func _ready() -> void:
 		(story.get(&"keeper") as Node).queue_free()
 		story.set(&"keeper", null)
 	_build_ui()
+	_setup_lighting()
 	var b: Variant = world.get(&"builder")
 	if b is AreaBuilder:
 		factory = (b as AreaBuilder).factory
-		lights = (b as AreaBuilder).lights
+		lights = (b as AreaBuilder).make_lights()  # kit lights and house windows, through Lighting.add_light
 		chunks = (b as AreaBuilder).chunks.values() + (b as AreaBuilder).detail_chunks
 	elif has_data:
 		factory = PropFactory.make(db.kit, db.palette_for_area(id))
+	_setup_camera()
 	if has_data:
 		base_zoom = db.camera_zoom(id)
 		fly_zoom = db.fly_zoom(id)
 		_build_exits()
 		_build_spots()
 		_build_vistas()
+		_spawn_overlay_wilds()
 	harvest_screen = HarvestScreen.new()
 	add_child(harvest_screen)
 	harvest_screen.closed.connect(_unlock_soon)
@@ -149,6 +158,61 @@ func _arrive() -> void:
 	print("[popple] area %s (from %s) zoom %.2f exits %d spots %d lights %d" % [id, from if from != "" else "-", base_zoom, exits.size(), spots.size(), lights.size()])
 
 
+## The area's mood from its `time` (world.gd already attached Lighting with dusk; this re-applies with the area's
+## own mood or hour and the field camera, so the budget follows the view).
+func _setup_lighting() -> void:
+	var cam: Camera2D = world.get(&"_cam")
+	var opts := {"camera": cam} if cam else {}
+	var t: Variant = area.get("time", "dusk") if has_data else "dusk"
+	var mood := AreaRules.mood_of(area) if has_data else "dusk"
+	Lighting.attach(world, StringName(mood if mood != "" else "dusk"), opts)
+	if mood == "" and (t is float or t is int):
+		Lighting.set_time_of_day(float(t))
+
+
+## The field camera is CombatCam's (world.gd attaches it): it gets this area (its data zoom went in through the
+## "combat_camera" meta in prepare()); vistas ease its override_zoom out and back.
+func _setup_camera() -> void:
+	for n in world.get_children():
+		if n is CombatCam:
+			ccam = n
+			break
+	if ccam:
+		ccam.set_area(id)
+
+
+## Suiren is the hand-built scene, so its overlay `wilds` (suiren.json) are spawned here, levels from Progression
+## (WorldDB.spawn_level), never on a story spot or on top of one of the scene's own wild markers.
+func _spawn_overlay_wilds() -> void:
+	if not db.is_scene_backed(id) or not world.has_method(&"_spawn_wild"):
+		return
+	var keep_clear: Array = []
+	var story: Node = world.get(&"story")
+	for k in StoryDirector.FALLBACK:
+		keep_clear.append(story.call(&"marker", k) if story and story.has_method(&"marker") else StoryDirector.FALLBACK[k])
+	for nm in (area.get("points", {}) as Dictionary if area.get("points") is Dictionary else {}):
+		keep_clear.append(point(String(nm)))
+	var own: Array = []
+	var ws := world.get_node_or_null("WildSpawns")
+	if ws:
+		for m in ws.get_children():
+			own.append((m as Node2D).position)
+	var levels: Variant = world.get(&"wild_levels")
+	var n := 0
+	for wd in area.get("wilds", []):
+		if not wd is Dictionary or not wd.get("at") is Array:
+			continue
+		var p := AreaLayout.to_px(wd["at"])
+		if keep_clear.any(func(q: Vector2) -> bool: return q.distance_to(p) < 4 * TILE) \
+				or own.any(func(q: Vector2) -> bool: return q.distance_to(p) < 2 * TILE):
+			continue
+		if levels is Dictionary:
+			(levels as Dictionary)[p] = db.spawn_level(id, wd, randf())
+		world.call(&"_spawn_wild", StringName(String(wd.get("species", "ripplet"))), p)
+		n += 1
+	print("[popple] %s overlay wilds %d of %d" % [id, n, (area.get("wilds", []) as Array).size()])
+
+
 ## Instant mount on arrival (no hop): the same steps as Hero.summon's finish.
 func _mount_now(mid: String, air: bool) -> void:
 	if hero.is_mounted():
@@ -174,7 +238,9 @@ func _place(kit_id: String, at: Vector2, flip := false) -> Node2D:
 		return null
 	var b: Variant = world.get(&"builder")
 	if b is AreaBuilder:
-		return (b as AreaBuilder).place(kit_id, at, flip)
+		var placed := (b as AreaBuilder).place(kit_id, at, flip)
+		(b as AreaBuilder).make_lights()  # its light (if any) through Lighting, into the same `lights` array
+		return placed
 	var s := factory.sprite(kit_id, flip)
 	s.position = at.round()
 	_props_parent().add_child(s)
@@ -192,15 +258,10 @@ func _place(kit_id: String, at: Vector2, flip := false) -> Node2D:
 		world.add_child(sb)
 	var ls := factory.light_spec(kit_id)
 	if not ls.is_empty():
-		var l := PointLight2D.new()
-		l.texture = load(AreaBuilder.LIGHT_TEX)
-		l.position = at.round() + AreaBuilder._offset(ls.get("at", [0, -40]), flip)
-		l.energy = float(ls.get("energy", 1.0))
-		l.texture_scale = float(ls.get("scale", 0.9))
-		l.color = TerrainTiles.hex(ls.get("color", "#ffb466"), Color("ffb466"))
-		l.set_meta(&"base", l.energy)
-		_props_parent().add_child(l)
-		lights.append(l)
+		var off := AreaBuilder._offset(ls.get("at", [0, -40]), flip)
+		var l := AreaBuilder.make_light(s, at.round() + Vector2(off.x, 0), ls, AreaBuilder.light_kind(kit_id, ls), maxf(4.0, -off.y))
+		if l:
+			lights.append(l)
 	return s
 
 
@@ -214,6 +275,7 @@ func _tag(text: String, at: Vector2, col: Color = UITheme.GOLD) -> Label:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.modulate.a = 0.0
 	_tags.add_child(l)
+	Lighting.make_unlit(l)
 	return l
 
 
@@ -245,6 +307,7 @@ func _build_exits() -> void:
 				var b2 := c + Vector2(-4, 6).rotated(ang)
 				marker.draw_polyline(PackedVector2Array([a, tip, b2]), Color(mc, 0.35 + 0.2 * k), 2.0))
 		_props_parent().get_parent().add_child(marker)
+		Lighting.make_unlit(marker)  # a way-out cue stays readable under the dusk tint
 		var dest := db.display_name(String(tgt.get("area", ""))) if not tgt.is_empty() else "The way on"
 		var tag := _tag(("To %s" % dest) if open else ("%s  (closed)" % dest), r.get_center() - out_dir * 22.0 + Vector2(0, -26), col)
 		exits.append({"id": String(e.get("id", "")), "rect": r, "target": tgt, "tag": tag, "marker": marker, "out": out_dir, "open": open, "dest": dest})
@@ -315,13 +378,14 @@ func _build_vistas() -> void:
 				for i in 3:
 					mk.draw_arc(Vector2.ZERO, 6.0 + i * 5.0, PI * 1.1, PI * 1.9, 10, Color(1, 0.95, 0.8, 0.45 - i * 0.12), 1.5))
 			_props_parent().get_parent().add_child(mk)
+			Lighting.make_unlit(mk)
 
 
 func _dojo_names() -> Dictionary:
 	var out := DOJO_NAMES.duplicate()
 	for r in Regions.all():
 		for d in (r as Dictionary).get("dojos", []):
-			if d is Dictionary and d.has("name") and not out.has(String(d["id"])):
+			if d is Dictionary and d.has("name"):  # regions.json names win (working names until Jerome confirms)
 				out[String(d["id"])] = String(d["name"])
 	return out
 
@@ -335,15 +399,9 @@ func _door_marker(p: Vector2, dojo: bool) -> void:
 		n.draw_rect(Rect2(-12, -4, 24, 8), Color("c84a3a") if dojo else Color("8a5a3a"))
 		n.draw_rect(Rect2(-12, -4, 24, 1), Color(1, 0.9, 0.7, 0.6)))
 	_props_parent().get_parent().add_child(n)
-	var l := PointLight2D.new()
-	l.texture = load(AreaBuilder.LIGHT_TEX)
-	l.position = p + Vector2(0, -10)
-	l.energy = 0.8
-	l.texture_scale = 0.6
-	l.color = Color("ffd27a")
-	l.set_meta(&"base", 0.8)
-	_props_parent().add_child(l)
-	lights.append(l)
+	var l := Lighting.add_light(n, &"torch" if dojo else &"lantern", {"offset": Vector2(0, 2), "z": 14.0, "color": Color("ffd27a"), "radius": 44.0, "priority": 2})
+	if l:
+		lights.append(l)
 
 
 func _node_marker(p: Vector2) -> void:
@@ -446,6 +504,8 @@ func _build_ui() -> void:
 	col.add_child(_card_line)
 	_card.visible = false
 	_ui_root.add_child(_card)
+	for c in [_prompt, _card]:
+		Lighting.make_unlit(c)  # on a CanvasLayer already; unlit anyway, in case a later pass moves them in-world
 	Layout.changed.connect(func(_m: String) -> void: _layout())
 	_layout()
 
@@ -506,10 +566,6 @@ func _physics_process(delta: float) -> void:
 	if _cull_t <= 0.0:
 		_cull_t = CULL_EVERY
 		_cull()
-	for l in lights:
-		var pl := l as PointLight2D
-		if pl and pl.enabled and pl.is_visible_in_tree():
-			pl.energy = float(pl.get_meta(&"base", 1.0)) * (0.94 + 0.06 * sin(_t * 7.0 + pl.global_position.x * 0.1))
 	for n in _marks.get_children():
 		(n as Node2D).queue_redraw()
 	var ct := world.get_viewport().get_canvas_transform()
@@ -559,6 +615,16 @@ func _tick_exits(free: bool) -> void:
 			Events.toast.emit("This way is not open yet.")
 		_push_back(inside)
 		return
+	if story_road_closed(String(tgt["area"])):
+		_push_back(inside)
+		if _locked_cd <= 0.0:
+			_locked_cd = 3.0
+			var story: Node = world.get(&"story")
+			if story and story.has_method(&"say_road_closed"):
+				story.call(&"say_road_closed")
+			else:
+				Events.toast.emit(String(tgt.get("locked_text", "The way is closed for now.")))
+		return
 	if not WorldDB.requires_met(tgt.get("requires", {}), Game.flags, Game.dojos_beaten):
 		if _locked_cd <= 0.0:
 			_locked_cd = 2.5
@@ -578,6 +644,13 @@ func _tick_exits(free: bool) -> void:
 		_push_back(inside)
 		return
 	leave(String(tgt["area"]), String(tgt["entry"]))
+
+
+## The story owns the road out of Suiren: closed until StoryAct1.road_open (the Hollows run-in); env_open_all wins.
+func story_road_closed(to_area: String) -> bool:
+	return AreaRules.road_blocked(id, to_area, Game.flags)
+
+
 
 
 func _push_back(e: Dictionary) -> void:
@@ -661,9 +734,13 @@ func _tick_camera(delta: float) -> void:
 	var cam: Camera2D = world.get(&"_cam")
 	if cam == null:
 		return
+	if ccam and is_instance_valid(ccam):
+		_tick_vista_zoom(delta)
+		return
+	# no CombatCam (should not happen on test): the area drives the zoom as before
 	var tw: Variant = hero.get(&"_cam_zoom_tw")
 	if tw is Tween and (tw as Tween).is_valid():
-		(tw as Tween).kill()  # the hero's own 1.0 / 0.9 zoom tweens; the area owns the zoom (base x 0.9 in flight)
+		(tw as Tween).kill()
 	var want := base_zoom
 	if hero.mount and hero.mount.airborne:
 		want = fly_zoom
@@ -673,6 +750,23 @@ func _tick_camera(delta: float) -> void:
 	if absf(z - want) < 0.002:
 		z = want
 	cam.zoom = Vector2(z, z)
+
+
+## CombatCam owns the zoom (explore / combat / glide). A vista eases its override_zoom out to the vista zoom and,
+## when it ends, back to CombatCam's own zoom, then hands the zoom back (override 0).
+func _tick_vista_zoom(delta: float) -> void:
+	var k := 1.0 - exp(-delta * 4.0)
+	if not _vista.is_empty():
+		if _vz <= 0.0:
+			_vz = ccam.current_zoom()
+		_vz = lerpf(_vz, float(_vista["zoom"]), k)
+		ccam.override_zoom = _vz
+	elif _vz > 0.0:
+		var home := CombatFeel.zoom_for(ccam.engage, ccam.params) * ccam.mount_mult
+		_vz = lerpf(_vz, home, k)
+		if absf(_vz - home) < 0.004:
+			_vz = 0.0
+		ccam.override_zoom = _vz
 
 
 ## The nearest interactable in reach, its prompt and its tag.
@@ -796,26 +890,22 @@ func _cull() -> void:
 		var n := ch as Node2D
 		if n:
 			n.visible = view.intersects(n.get_meta(&"rect", Rect2()))
-	var lit_view := Rect2(c - vs, vs * 2.0)  # half a screen past each edge
-	var near: Array = []
+	# lights: the Lighting autoload keeps only the best Lighting.max_lights() near the view lit (priority, then
+	# distance; 15 per canvas item is the engine cap) and flickers them, lit or legacy. Here only a coarse cut:
+	# lights more than half a screen past the edges are switched off so they never cost a budget pass.
+	var lit_view := Rect2(c - vs, vs * 2.0)
 	for l in lights:
 		var pl := l as PointLight2D
-		if pl == null or not is_instance_valid(pl):
-			continue
-		if lit_view.has_point(pl.global_position):
-			near.append(pl)
-		else:
-			pl.enabled = false
-	near.sort_custom(func(a: PointLight2D, b: PointLight2D) -> bool: return a.global_position.distance_squared_to(c) < b.global_position.distance_squared_to(c))
-	for i in near.size():
-		(near[i] as PointLight2D).enabled = i < LIGHT_BUDGET
+		if pl != null and is_instance_valid(pl):
+			pl.enabled = lit_view.has_point(pl.global_position)
 
 
-## Lights that are on right now (for tests and the lighting farm).
+## Lights that are on right now (for tests and the lighting farm): never more than Lighting.max_lights().
 func active_lights() -> int:
 	var n := 0
 	for l in lights:
-		if is_instance_valid(l) and (l as PointLight2D).enabled and (l as PointLight2D).is_visible_in_tree():
+		var pl := l as PointLight2D
+		if is_instance_valid(pl) and pl.enabled and pl.is_visible_in_tree() and pl.energy > 0.001:
 			n += 1
 	return n
 

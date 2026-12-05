@@ -27,7 +27,7 @@ fixture (`tests/fixtures/world/`) and on the real Hunto data as soon as `data/wo
 - **Prop kit** (`scripts/world/prop_factory.gd`): `src` atlas rect or file PNG; otherwise the `standin` is painted in
   code (box, house, tree / conifer, rock, tower / pagoda, arch / mine mouth, wall, pile, post, boat, deck, gate) with an
   outline, lit and shaded sides, warm windows and a soft contact shadow. `tint` modulates by a palette slot; `light`
-  adds an existing-style `PointLight2D`. Swapping in art is a data change.
+  adds a light through `Lighting.add_light` (pass 2). Swapping in art is a data change.
 - **Backdrop** (`scripts/world/backdrop.gd`): banded sky, drifting clouds, seeded ridges stepped into the haze, mist,
   or an image layer; screen-anchored on a CanvasLayer under the world, so void cells and map edges show sky, not walls.
 - **AreaRuntime** (`scripts/world/area_runtime.gd`, attached to every world including Suiren):
@@ -46,8 +46,8 @@ fixture (`tests/fixtures/world/`) and on the real Hunto data as soon as `data/wo
   - data-driven wide camera: `hunto.json camera.zoom` (per-area `camera_zoom` wins), `fly_zoom` (else 0.9 x zoom),
     `vista_zoom`; the area owns the zoom (it stops the hero's own 1.0 / 0.9 zoom tweens). With no world data nothing
     changes (zoom 1.0);
-  - phone budget: prop chunks show only within one screen past each edge; at most 24 lights glow (nearest first,
-    within half a screen past the edges) and only those flicker. Prop feet (physics) are never culled.
+  - phone budget: prop chunks show only within one screen past each edge; lights are budgeted by the Lighting
+    autoload since pass 2 (see below). Prop feet (physics) are never culled.
 - **Travel map** (`scripts/ui/world_map.gd`): opened from a crane deck (fly route) or a river dock (swim route); every
   area at its `map` position, links, the route dashed; one button per seen stop (single tap or Enter). Flying is open in
   this build unless the flag `env_fly_closed` is set; you need Kazetsuru. Fly arrival: on Kazetsuru at that town's
@@ -143,3 +143,50 @@ arrival spots, doors, nodes, decks, docks, signs, wilds and points (2 cells), pr
 - **Not done / known:** Suiren's five overlay `wilds` are not spawned (the hand-built scene keeps its own markers);
   no web export was run (no export templates on this machine); `rootbound_gate`, `banyan_root_arch`, boats and the
   colossal trees' trunks are still plain stand-ins; houses have warm windows but cast no light.
+
+## Integration pass 2 (Dec 5): Lighting, CombatCam, StoryDirector, Suiren wilds, regions
+
+- **Lighting (no raw PointLight2D in our code).** Kit `light` entries are recorded by `AreaBuilder` (`light_specs`) and
+  made by `make_lights()` once `Lighting.attach` has run, through `Lighting.add_light(chunk, kind, opts)`: the light
+  sits on the prop's ground point, `z` = the kit's bulb height, energy and radius scale the kind's preset in
+  `data/lighting.json` by the kit's `energy / 1.15` and `scale / 0.9` (the old circle). Kinds: an explicit
+  `light.kind` wins, ids with torch / brazier / fire / kiln / mine / headframe / forge are `torch`, else `lantern`.
+  Every house kit (stand-in shape `house`, ids `house*`, teahouses; not colossal) gets one `window` glow in front of
+  its door (warm, softer than the preset: `AreaBuilder.WINDOW_GLOW`). Suiren's overlay props and the door markers go
+  through the same call; Suiren's scene lanterns are adopted by `Lighting.attach` (group `lanterns`) and world.gd's
+  deck glow by `Lighting.adopt_light`. `AreaRuntime` re-attaches with the area's `time` (dawn / day / dusk / night or
+  an hour for `set_time_of_day`; dusk default) and the field camera. Lighting now does the budget (best
+  `Lighting.max_lights()` near the view, priority then distance) and the flicker, lit or legacy; our cull only
+  switches lights more than half a screen past the view off. `active_lights()` stays under `max_lights()`
+  (env prints `lights N of max M`). `set_enabled(false)` keeps every area light working (env shot `lights-legacy`).
+  Exit arrows, vista marks, tags, the prompt and the vista card are `Lighting.make_unlit`.
+- **Camera.** The field zoom is CombatCam's. `AreaRuntime.prepare` sets the world metas `area_id` and
+  `combat_camera = AreaRules.camera_meta(db, id)`: `explore_zoom` = our data zoom (`hunto.json camera.zoom` or the
+  area's `camera_zoom`); `combat_zoom` only when the area sets its own (`combat_zoom`, or `camera_zoom` x CombatCam's
+  combat / explore ratio). `hunto.json camera.combat_zoom` (0.7) and `fly_zoom` (0.6) are no longer used: combat zoom
+  comes from `data/combat_feel.json` (0.6) and gliding is CombatCam's x0.9. `_ready` calls `set_area(id)`. Vistas ease
+  `CombatCam.override_zoom` out to the vista zoom and back to CombatCam's own zoom, then hand it back (0).
+- **Arenas vs the combat view.** At 960x540 and CombatCam's combat zoom 0.6 the view is 1600 x 900 world px
+  (50 x 28 cells; 40 x 22.5 at the explore zoom; even the raw `view_size()` 960 x 540 is 30 x 17 cells). All 38
+  arenas are smaller than that (tallest 16 cells): every arena needs to grow, mostly in height, in DESIGN's data
+  (core test prints the count, `AreaRules.small_arenas`). Widest today: suiren/dock_street 48x6, town_10/lantern_green
+  40x10, town_9/tall_grass 40x10, town_6/floodplain 32x14, town_8/pit_floor 26x16; most roads 26-30 x 12-14.
+- **Story.** world.gd makes its director with `StoryDirector.attach(self, hero, area_id, spawn)` (one marked line), so
+  every area plays its TownBeats arrival once and only Suiren runs the Keeper / Froggle / spots chain (data-built
+  areas used to run Suiren's director). Suiren's road out: `AreaRules.road_blocked` = `StoryAct1.road_open(flags)`
+  false and no `env_open_all`; then the hero is pushed back and the director's `say_road_closed()` talks (once per
+  3 s). The link's own `flags_any` stays as the data gate.
+- **Suiren overlay wilds.** `suiren.json wilds` now spawn (`[popple] suiren overlay wilds 5 of 5`), levels from
+  `WorldDB.spawn_level` (Progression), skipped within 4 cells of a story marker or a named point and 2 cells of the
+  scene's own wild markers. No StoryMarkers node added (story farm's call).
+- **regions.json.** Dojo working names and elements from the lane brief: tide Ember Tide Dojo (fire), mist_temple
+  Frost Mist Temple (ice), kiln_court Storm Kiln Court (lightning), lantern_river Rootstone Lantern Dojo (leaf, with
+  `elements: [leaf, earth]`); ids and statuses kept. `skyship_dock` stays `hanyao` (it has the skyship mast);
+  `harvest.unlock_town` was `town_7`, now `hanyao`. Door labels now take the regions.json names.
+- **Tests.** core `_v06_env_pass2_tests` (road rule, moods, dojo names and elements, skyship town, camera meta) and
+  the builder checks now look at `light_specs` (no autoloads in the core run). Shots `env` / `env_touch`: the first
+  town's arrival beat is shot (`story-arrival-<id>`), the locked Suiren gate shows the director's line, story talks
+  are closed between legs (`_env_story_clear`); `env_tour` marks arrivals seen; `ENV_ZOOM` sets CombatCam's override.
+- **Open.** Lighting's mood ambient replaces each town's palette tint (`palette.tint` only shows with lighting off);
+  the lighting farm could take a per-scene ambient tint. Windows lose budget slots to lanterns (priority 1 vs 2) in
+  lantern-dense plazas. The story goal line ("Talk to the Lantern Keeper") shows in every town (story farm).

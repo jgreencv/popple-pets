@@ -116,10 +116,7 @@ func _ready() -> void:
 	add_child(contract)
 	contract.finished.connect(_on_contract_finished)
 	# v0.5 story play: Act 1 scene 1 in Suiren (the Lantern Keeper, the goal line, the scene 2 unlock)
-	story = StoryDirector.new()
-	story.name = "Story"
-	add_child(story)
-	story.bind(self, hero, ($PlayerSpawn as Marker2D).position)
+	story = StoryDirector.attach(self, hero, area_id, ($PlayerSpawn as Marker2D).position)  # v0.6 environment: once per area (TownBeats arrivals; Suiren keeps its chain)
 	$DojoGate.body_entered.connect(_on_gate)
 	for b in get_tree().get_nodes_in_group(&"boats"):
 		_boat_base[b] = (b as Node2D).position
@@ -397,6 +394,7 @@ func _setup_launch() -> void:
 	move_child(deck, $Actors.get_index())
 	var glow := FX.carry_light(deck, 0.6, 0.5, -20)
 	glow.color = Color("9fe0d8")
+	Lighting.adopt_light(glow, &"lantern")  # v0.6 environment: the deck glow joins the Lighting budget
 
 
 # ---------- v0.4a crowding packs ----------

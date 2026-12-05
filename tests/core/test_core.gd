@@ -83,6 +83,7 @@ func _init() -> void:
 
 	_v06_music_tests()
 	_v06_env_tests(db)  # v0.6 environment
+	_v06_env_pass2_tests()  # v0.6 environment
 
 	# v0.6 live-combat: plug-in test files (each `extends RefCounted` with `func run(t)`; t = this script, use t.check)
 	for lc in ["res://tests/core/test_live_combat_hero.gd", "res://tests/core/test_live_combat_world.gd"]:
@@ -1250,7 +1251,11 @@ func _v06_env_tests(sdb: SpeciesDB) -> void:
 	var names: Array = holder.get_children().map(func(n: Node) -> String: return n.name)
 	check(["Water", "Ground", "ShoreAndDeco", "Actors", "PlayerSpawn", "WildSpawns", "Bounds", "DojoGate"].all(func(n: String) -> bool: return names.has(n)), "builder: the node tree world.gd expects")
 	check(holder.get_meta(&"map_size") == Vector2(180 * 32, 50 * 32) and holder.get_node("Actors/Props") != null, "builder: map_size meta and Actors/Props")
-	check(b.prop_count > 200 and b.prop_count <= WorldDB.MAX_PROPS and b.chunks.size() > 10 and b.lights.size() >= 4, "builder: %d props in %d chunks, %d lights" % [b.prop_count, b.chunks.size(), b.lights.size()])
+	check(b.prop_count > 200 and b.prop_count <= WorldDB.MAX_PROPS and b.chunks.size() > 10 and b.light_specs.size() >= 4, "builder: %d props in %d chunks, %d lights waiting for Lighting" % [b.prop_count, b.chunks.size(), b.light_specs.size()])
+	# pass 2: kit lights become Lighting kinds at their ground point (bulb height as z); houses get window glows
+	var spec_ok := b.light_specs.all(func(d: Dictionary) -> bool: return [&"lantern", &"torch", &"window"].has(d["kind"]) and float(d["z"]) >= 4.0 and d["parent"] is Node2D)
+	check(spec_ok and b.lights.is_empty(), "builder: kit lights are recorded as lantern / torch / window for Lighting.add_light (no raw PointLight2D)")
+	check(AreaBuilder.light_kind("lantern_post", {}) == &"lantern" and AreaBuilder.light_kind("kiln_stack_colossal", {}) == &"torch" and AreaBuilder.light_kind("x", {"kind": "window"}) == &"window", "builder: light kinds from the kit")
 	check((holder.get_node("Ground") as TileMapLayer).get_used_cells().size() > 5000 and (holder.get_node("Water") as TileMapLayer).get_used_cells().size() > 100, "builder: ground and water tiles")
 	check((holder.get_node("WildSpawns") as Node).get_child_count() == 3 and (holder.get("wild_levels") == null or true), "builder: wild markers")
 	holder.free()
@@ -1317,6 +1322,37 @@ func _v06_env_tests(sdb: SpeciesDB) -> void:
 	check(theme_ok, "every area has a music theme that resolves to a track")
 	check(mm.area_track("town_6") != mm.area_track("town_2") and mm.area_track("road_3_4", "road") == mm.theme_track("road"), "music: town themes match the world spec, roads share the road theme")
 # v0.6 lighting: pure maths in LightingRules (docs/lighting/PLAN.md section 6)
+## v0.6 environment pass 2: CombatCam zoom meta, area moods, the story road out of Suiren, dojo names and elements.
+func _v06_env_pass2_tests() -> void:
+	print("v0.6 environment pass 2")
+	var flags := PackedStringArray()
+	check(AreaRules.road_blocked("suiren", "road_1_2", flags), "the road out of Suiren waits for the story (StoryAct1.road_open)")
+	check(not AreaRules.road_blocked("suiren", "road_1_2", PackedStringArray(["act1_hollows_met"])) and not AreaRules.road_blocked("suiren", "road_1_2", PackedStringArray(["act1_scene2_open"])), "act1_hollows_met or act1_scene2_open opens it")
+	check(not AreaRules.road_blocked("suiren", "road_1_2", PackedStringArray([WorldDB.OPEN_ALL_FLAG])) and not AreaRules.road_blocked("road_1_2", "town_2", flags), "env_open_all overrides it; other areas never ask the story")
+	check(AreaRules.mood_of({}) == "dusk" and AreaRules.mood_of({"time": "night"}) == "night" and AreaRules.mood_of({"time": "noonish"}) == "dusk" and AreaRules.mood_of({"time": 9}) == "", "area time -> Lighting mood (dusk default, an hour goes to set_time_of_day)")
+	var names := {}
+	var els := {}
+	for d in Regions.dojos("hunto"):
+		names[String(d["id"])] = String(d.get("name", ""))
+		els[String(d["id"])] = String(d.get("element", ""))
+	check(names == {"tide": "Ember Tide Dojo", "mist_temple": "Frost Mist Temple", "kiln_court": "Storm Kiln Court", "lantern_river": "Rootstone Lantern Dojo"}, "regions.json: dojo working names from the lane brief")
+	check(els == {"tide": "fire", "mist_temple": "ice", "kiln_court": "lightning", "lantern_river": "leaf"} and Elements.from_name("ice") == Elements.Type.FROST, "regions.json: dojo elements fire / ice / lightning / leaf and earth")
+	if WorldDB.has_data(WorldDB.DEFAULT_ROOT):
+		var real := WorldDB.load_dir(WorldDB.DEFAULT_ROOT)
+		var sky := String(Regions.get_region("hunto").get("skyship_dock", ""))
+		var mast := false
+		for p in real.area(sky).get("props", []):
+			mast = mast or String(p.get("kit", "")).begins_with("skyship")
+		check(real.has_area(sky) and mast, "regions.json skyship_dock (%s) is the town with the skyship mast" % sky)
+		check(AreaRules.camera_meta(real, "suiren") == {"explore_zoom": real.camera_zoom("suiren")}, "CombatCam gets the data zoom as explore_zoom")
+		var km := AreaRules.camera_meta(real, "kirimori")
+		check(is_equal_approx(float(km["explore_zoom"]), real.camera_zoom("kirimori")) and float(km.get("combat_zoom", 0.0)) < float(km["explore_zoom"]), "an area's own camera_zoom scales CombatCam's combat zoom too")
+		# report only (the arenas are DESIGN data): arenas smaller than the combat view at 960x540 and CombatCam's zoom
+		var cz := CombatFeel.num(CombatFeel.camera_params("road_1_2"), "combat_zoom", 0.6)
+		var small := AreaRules.small_arenas(real, Vector2(960, 540), cz)
+		print("  note %d of %d arenas are smaller than the %s-cell combat view at zoom %.2f" % [small.size(), real.area_ids().reduce(func(n: int, i: String) -> int: return n + real.arenas(i).size(), 0), small[0]["view"] if not small.is_empty() else "-", cz])
+
+
 func _v06_lighting_tests() -> void:
 	print("v0.6 lighting")
 	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LightingRules.DATA_PATH))

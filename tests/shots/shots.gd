@@ -2084,14 +2084,28 @@ func _env(g: Node, touch: bool) -> void:
 	g.choose_hero("boy")
 	g.flags.append("hint_mounts")
 	g.flags.append("hint_launch")
+	g.flags.append(StoryAct1.FROGGLE_FLAG)  # pass 2: no Froggle tutorial card over the tour
+	# pass 2: each town plays its TownBeats arrival once; keep the first town's beat (shot), mark the rest seen
+	var beat_town := ""
+	for id in db.town_ids():
+		if id != "suiren" and not TownBeats.pending_arrival(id, g.flags, "Zeke").is_empty():
+			if beat_town == "":
+				beat_town = id
+			else:
+				g.flags.append(StoryScript.arrival_flag(id))
 	# 1. every area at its spawn
 	for id in db.area_ids():
 		g.travel(id, "")
 		await wait(1.0)
+		if id == beat_town:
+			await wait(0.6)
+			await shot(pre + "story-arrival-%s" % id)
+			print("env story arrival %s mode=%s" % [id, current_scene.get("story").call("mode")])
+		await _env_story_clear()
 		_hide_wilds()
 		await wait(0.3)
 		await shot(pre + "area-%s" % id)
-		print("env area %s scene %s zoom %s lights %s" % [id, current_scene.scene_file_path.get_file(), current_scene.get("_cam").zoom.x, current_scene.get("area_rt").call("active_lights")])
+		print("env area %s scene %s zoom %s lights %s of max %d mood %s" % [id, current_scene.scene_file_path.get_file(), current_scene.get("_cam").zoom.x, current_scene.get("area_rt").call("active_lights"), lighting_node().call("max_lights"), lighting_node().call("mood")])
 		if not touch and not db.is_scene_backed(id):  # the far edge: void cells show the parallax backdrop
 			var lay: AreaLayout = db.layout(id)
 			for y in range(2, lay.h / 2):
@@ -2115,10 +2129,13 @@ func _env(g: Node, touch: bool) -> void:
 		g.travel("suiren", gate)
 		await wait(1.0)
 		var out: Vector2 = -_face_vec(String(db.find_exit("suiren", gate).get("face", "s")))
-		await _walk(out, 1.2, touch)
+		await _walk(out, 2.4, touch)
+		await wait(0.6)
 		await shot(pre + "suiren-gate-locked")
-		print("env locked: still in ", g.area)
+		print("env locked: still in ", g.area, " story says=", current_scene.get("story").call("mode"))
+		await _env_story_clear()
 		g.flags.append("act1_hollows_met")
+		g.flags.append("act1_scene2_open")  # the road-open beat is the story farm's shot
 		await _walk(out, 1.5, touch)
 		await wait(1.0)
 		print("env walked to ", g.area, " at ", hero_node().global_position)
@@ -2192,6 +2209,13 @@ func _env(g: Node, touch: bool) -> void:
 	await wait(1.0)
 	_hide_wilds()
 	var rt: Node = current_scene.get("area_rt")
+	if not touch:  # pass 2: the area's lights with Lighting off (legacy circles) still light and stay in budget
+		lighting_node().call("set_enabled", false)
+		await wait(0.4)
+		await shot(pre + "lights-legacy")
+		print("env legacy lights %d of max %d" % [rt.call("active_lights"), lighting_node().call("max_lights")])
+		lighting_node().call("set_enabled", true)
+		await wait(0.3)
 	# harvest node: locked, then open (the site's crew picker)
 	var hn: Dictionary = ta["harvest_nodes"][0]
 	hero_node().global_position = AreaLayout.to_px(hn["at"]) + Vector2(0, 14)
@@ -2268,6 +2292,9 @@ func _env_tour(g: Node) -> void:
 	g.choose_hero("boy")
 	g.flags.append("hint_mounts")
 	g.flags.append("hint_launch")
+	g.flags.append(StoryAct1.FROGGLE_FLAG)  # pass 2: no tutorial and no arrival beats over the look tour
+	for tid in db.town_ids():
+		g.flags.append(StoryScript.arrival_flag(tid))
 	var only := OS.get_environment("ENV_AREAS")
 	var zoom := OS.get_environment("ENV_ZOOM")
 	for id in db.area_ids():
@@ -2279,6 +2306,9 @@ func _env_tour(g: Node) -> void:
 		var rt: Node = current_scene.get("area_rt")
 		if zoom != "":
 			rt.set("base_zoom", float(zoom))
+			var cc: Node = rt.get("ccam")
+			if cc:
+				cc.set("override_zoom", float(zoom))  # pass 2: CombatCam owns the zoom
 		await wait(0.9)
 		await shot("tour-%s-1-spawn" % id)
 		var a := db.area(id)
@@ -2309,6 +2339,20 @@ func _env_tour(g: Node) -> void:
 			await shot("tour-%s-4-vista" % id)
 			break
 	print("env tour done")
+
+
+## pass 2: close any story talk or beat (arrival lines, the road-closed hint) so the tour can walk on.
+func _env_story_clear() -> void:
+	for i in 40:
+		var st: Node = current_scene.get("story") if current_scene else null
+		if st == null or String(st.call("mode")) == "":
+			break
+		if String(st.call("mode")) == "talk":
+			st.call("skip_talk")
+		else:
+			st.call("advance")
+		await wait(0.2)
+	paused = false
 
 
 func _face_vec(face: String) -> Vector2:

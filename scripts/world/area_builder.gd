@@ -8,6 +8,7 @@ extends RefCounted
 const TILE := 32
 const CHUNK := 16  ## cells per chunk side
 const LIGHT_TEX := "res://assets/tiles/lantern_glow.tres"
+const WINDOW_GLOW := {"color": "#ffa860", "energy": 0.85}  ## house window spill: warmer and softer than the window preset
 
 var db: WorldDB
 var id := ""
@@ -20,7 +21,8 @@ var props_root: Node2D
 var solids: StaticBody2D
 var chunks: Dictionary = {}  ## Vector2i -> Node2D
 var detail_chunks: Array = []  ## GroundDetail nodes (painted ground detail; culled like the prop chunks)
-var lights: Array = []  ## PointLight2D (culled and flickered by AreaRuntime)
+var lights: Array = []  ## PointLight2D made by make_lights() through the Lighting autoload (it budgets and flickers them)
+var light_specs: Array = []  ## {parent, at (ground point), spec, kind}: kit lights and house window glows, made later
 var reserved := PackedByteArray()  ## cells scatter must keep clear
 var prop_count := 0
 
@@ -212,7 +214,10 @@ func place(kit_id: String, at: Vector2, flip := false, nm := "") -> Node2D:
 		solids.add_child(cs)
 	var ls := factory.light_spec(kit_id)
 	if not ls.is_empty():
-		add_light(at + _offset(ls.get("at", [0, -40]), flip), ls)
+		add_light(at + _offset(ls.get("at", [0, -40]), flip), ls, kit_id)
+	var wz := window_height(factory, kit_id, s)
+	if wz > 0.0:  # v0.6 environment: a house gets a warm window glow on the street in front, so towns read lit at dusk
+		light_specs.append({"parent": chunk_at(at), "at": at.round() + Vector2(0, 10), "spec": WINDOW_GLOW, "kind": &"window", "z": wz})
 	return s
 
 
@@ -222,17 +227,81 @@ static func _offset(v: Variant, flip: bool) -> Vector2:
 	return Vector2.ZERO
 
 
-func add_light(at: Vector2, ls: Dictionary) -> PointLight2D:
-	var l := PointLight2D.new()
-	l.texture = load(LIGHT_TEX)
-	l.position = at.round()
-	l.energy = float(ls.get("energy", 1.0))
-	l.texture_scale = float(ls.get("scale", 0.9))
-	l.color = TerrainTiles.hex(ls.get("color", "#ffb466"), Color("ffb466"))
-	l.set_meta(&"base", l.energy)
-	chunk_at(at).add_child(l)
-	lights.append(l)
-	return l
+## A kit light (`light: {at, energy, scale, color, kind?}`), recorded for make_lights(). `at` is the bulb (the kit's
+## offset already added); the light itself goes to the ground point below it with the bulb height as z.
+func add_light(at: Vector2, ls: Dictionary, kit_id := "") -> void:
+	var g := at.round()
+	var foot_y := g.y - float((ls.get("at", [0, -40]) as Array)[1]) if ls.get("at") is Array and (ls["at"] as Array).size() >= 2 else g.y + 40.0
+	light_specs.append({"parent": chunk_at(at), "at": Vector2(g.x, foot_y), "spec": ls, "kind": light_kind(kit_id, ls),
+		"z": maxf(4.0, foot_y - g.y)})
+
+
+## Creates the recorded lights through the Lighting autoload (AreaRuntime calls this once Lighting.attach ran).
+func make_lights() -> Array:
+	for d in light_specs:
+		var l := make_light(d["parent"], d["at"], d["spec"], d["kind"], float(d["z"]))
+		if l:
+			lights.append(l)
+	light_specs.clear()
+	return lights
+
+
+## lantern / torch / window from the kit entry: an explicit `kind` wins, then the kit id (fires, kilns, mines and
+## headframes burn like torches), else lantern.
+static func light_kind(kit_id: String, ls: Dictionary) -> StringName:
+	if String(ls.get("kind", "")) != "":
+		return StringName(String(ls["kind"]))
+	for w in ["torch", "brazier", "fire", "kiln", "mine", "headframe", "forge"]:
+		if kit_id.contains(w):
+			return &"torch"
+	if kit_id.contains("window"):
+		return &"window"
+	return &"lantern"
+
+
+## The window glow height for a house kit (0 = not a house): about a third of the drawn height.
+static func window_height(f: PropFactory, kit_id: String, s: Sprite2D) -> float:
+	if f == null or kit_id.contains("colossal"):
+		return 0.0
+	var e := f.entry(kit_id)
+	var st: Variant = e.get("standin")
+	var shape := String((st as Dictionary).get("shape", "")) if st is Dictionary else ""
+	if shape != "house" and not kit_id.begins_with("house") and not kit_id.contains("teahouse"):
+		return 0.0
+	var h := 0.0
+	if st is Dictionary and (st as Dictionary).get("size") is Array:
+		h = float((st as Dictionary)["size"][1])
+	elif s and s.texture:
+		h = s.texture.get_size().y * absf(s.scale.y)
+	return clampf(h * 0.35, 14.0, 44.0)
+
+
+## One light through Lighting.add_light at the ground point `at` under `parent` (kit energy and scale are relative
+## to the old lantern circle: energy 1.15, scale 0.9, so they scale the kind's preset in data/lighting.json).
+static func make_light(parent: Node2D, at: Vector2, ls: Dictionary, kind: StringName, z: float) -> PointLight2D:
+	var lighting: Node = Engine.get_main_loop().root.get_node_or_null(^"Lighting") if Engine.get_main_loop() is SceneTree else null
+	if lighting == null or parent == null:
+		return null
+	var preset: Dictionary = _presets().get(kind, {})
+	var opts := {"offset": parent.to_local(at) if parent.is_inside_tree() else at - parent.position, "z": z}
+	if ls.has("color"):
+		opts["color"] = TerrainTiles.hex(ls["color"], Color("ffb466"))
+	if ls.has("energy") and preset.has("energy"):
+		opts["energy"] = float(preset["energy"]) * clampf(float(ls["energy"]) / 1.15, 0.3, 1.6)
+	if ls.has("scale") and preset.has("radius"):
+		opts["radius"] = float(preset["radius"]) * clampf(float(ls["scale"]) / 0.9, 0.4, 2.0)
+	return lighting.call(&"add_light", parent, kind, opts)
+
+
+static var _preset_cache: Dictionary = {}
+
+
+static func _presets() -> Dictionary:
+	if _preset_cache.is_empty():
+		var d: Dictionary = LightingRules.load_data()
+		for k in d.get("kinds", {}):
+			_preset_cache[StringName(String(k))] = d["kinds"][k]
+	return _preset_cache
 
 
 ## Cells scatter keeps clear: exits (plus a cell), arrival spots, doors, nodes, decks, docks, signs, points, arenas.
