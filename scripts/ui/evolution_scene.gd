@@ -77,6 +77,7 @@ func play(old_sp: PoppleSpecies, new_sp: PoppleSpecies, nickname: String = "") -
 	_was_paused = get_tree().paused
 	get_tree().paused = true
 	_running = true
+	Music.play_event("evolution")  # v0.6 music: the jingle's arrival lands on the reveal
 	print("[popple] evolution %s -> %s" % [old_sp.id, new_sp.id])
 	await done
 

@@ -78,6 +78,8 @@ func _init() -> void:
 	_v05_lane_c_tests(db)
 	_v05_story_tests()
 	_v06_systems_tests(db)
+
+	_v06_music_tests()
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
 
@@ -951,3 +953,49 @@ func _v06_systems_tests(db: SpeciesDB) -> void:
 		for sd in (lines[id] as Dictionary).get("stages", []):
 			need_lv = maxi(need_lv, int((sd as Dictionary).get("min_level", 0)))
 	check(need_lv <= end_level, "the highest evolution level (%d) is reached in that playthrough" % need_lv)
+
+## v0.6 music lane: data/audio/music.json resolves every scene, area, battle and event to a file that exists.
+func _v06_music_tests() -> void:
+	print("v0.6 music map")
+	var m := MusicMap.load_map()
+	check(m.track_ids().size() >= 15 and m.jingle_ids().size() == 3, "15+ tracks and 3 jingles (got %d / %d)" % [m.track_ids().size(), m.jingle_ids().size()])
+	var towns: Array = []
+	var reg: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/regions.json"))
+	for r: Dictionary in (reg as Dictionary).get("regions", []):
+		towns.append_array(r.get("towns", []))
+	check(towns.size() >= 10, "regions.json lists the Hunto towns")
+	var exists := func(p: String) -> bool: return p.ends_with(".ogg") and FileAccess.file_exists(p)
+	var probs := m.problems(exists, towns)
+	check(probs.is_empty(), "every track, theme, area, battle, event and scene resolves to an existing file %s" % [probs])
+	var town_tracks := {}
+	for t: String in towns:
+		town_tracks[m.area_track(t)] = true
+		check(m.has_track(m.area_track(t)) and m.area_track(t).begins_with("town_"), "town %s has a town theme (%s)" % [t, m.area_track(t)])
+	check(town_tracks.size() >= 6, "the 10 towns use 6+ different themes (got %d)" % town_tracks.size())
+	check(m.area_track("suiren") == "town_suiren" and m.area_track("hanyao") == "town_kiln" and m.area_track("town_10") == "town_capital", "Suiren, Hanyao (kiln) and town 10 (capital) by id")
+	check(m.area_track("road_3") == "road" and m.area_track("roads") == "road" and m.area_track("route_suiren_town_2") == "road", "roads resolve by prefix")
+	check(m.area_track("somewhere_new", "kiln") == "town_kiln" and m.area_track("somewhere_new", "tea_mist") == "town_tea_mist", "an unknown area uses the theme the caller passes")
+	check(m.area_track("suiren", "kiln") == "town_suiren", "an area's own entry beats the passed theme")
+	check(m.has_track(m.area_track("somewhere_new")) and m.has_track(m.area_track("somewhere_new", "no_such_theme")), "an unknown area still gets music")
+	var battles := {}
+	for b in ["field", "dojo_floor", "dojo_master", "hollows"]:
+		battles[m.battle_track(b)] = true
+	check(battles.size() == 4 and m.battle_track("???") == m.battle_track("field"), "four distinct battle tracks; unknown types use the field theme")
+	check(m.event("contract_success").get("jingle") == "contract" and m.event("evolution").get("jingle") == "evolution" and m.event("level_up").get("jingle") == "level_up", "contract, evolution and level-up jingles")
+	check(m.event("hollows").get("track") == "hollows" and m.event("nope").is_empty(), "the Hollows event is a track; unknown events are empty")
+	for sc in ["res://scenes/ui/title.tscn", "res://scenes/ui/intro.tscn", "res://scenes/world/suiren_docks.tscn", "res://scenes/battle/dojo_entrance.tscn", "res://scenes/battle/tactics_battle.tscn", "res://scenes/dream/pale_keep.tscn"]:
+		check(not m.scene(sc).is_empty(), "scene %s has music" % sc.get_file())
+	check(m.scene("res://scenes/ui/title.tscn").get("track") == "title" and m.scene("res://scenes/dream/pale_keep.tscn").get("track") == "pale_keep", "title and Pale Keep scene tracks")
+	check(bool(m.scene("res://scenes/world/suiren_docks.tscn").get("field_combat", false)) and m.scene("res://scenes/battle/tactics_battle.tscn").get("battle") == "dojo_master", "the world allows field battle music; the tactics battle is the dojo master")
+	check(m.scene("res://scenes/unknown.tscn").is_empty(), "a scene without an entry leaves the music alone")
+	var v := 1.0
+	var seen: Array = []
+	for i in 6:
+		seen.append(v)
+		v = MusicMap.next_volume(v)
+	check(seen == [1.0, 0.8, 0.6, 0.4, 0.2, 1.0], "volume option cycles 100 > 80 > 60 > 40 > 20 > 100 (got %s)" % [seen])
+	check(is_equal_approx(MusicMap.volume_gain(1.0), 1.0) and MusicMap.volume_gain(0.0) == 0.0 and MusicMap.volume_gain(0.5) < 0.5, "volume curve")
+	var bytes := 0
+	for id: String in m.track_ids() + m.jingle_ids():
+		bytes += FileAccess.get_file_as_bytes(m.file_of(id)).size()
+	check(bytes < 12 * 1024 * 1024, "all music is under 12 MB for the web build (%.1f MB)" % (bytes / 1048576.0))

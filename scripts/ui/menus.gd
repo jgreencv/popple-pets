@@ -199,6 +199,19 @@ func _rebuild() -> void:
 					Layout.set_orientation(Layout.next_orientation(Layout.orientation))
 					_say("Screen: %s%s" % [String(Layout.orientation).capitalize(), "" if Layout.orientation == "auto" else " (locks on phones)"])
 					_rebuild()},
+				# --- v0.6 music lane: volume and mute (saved in user://options.cfg, not the save file) ---
+				{"text": "Music: %s" % ("Off" if Music.muted else Music.volume_label()), "sub_inline": "Tap to change the volume", "act": func() -> void:
+					if Music.muted:
+						Music.set_muted(false)
+					else:
+						Music.cycle_volume()
+					_say("Music volume %s" % Music.volume_label())
+					_rebuild()},
+				{"text": "Mute music: %s" % ("On" if Music.muted else "Off"), "act": func() -> void:
+					Music.toggle_muted()
+					_say("Music muted." if Music.muted else "Music on.")
+					_rebuild()},
+				# --- end v0.6 music lane ---
 				{"text": "Title screen", "act": func() -> void:
 					close()
 					Game.goto_scene(Game.TITLE_SCENE, false)},

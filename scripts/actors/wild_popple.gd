@@ -290,6 +290,7 @@ func receive_attack(move: MoveData, attacker: Stats, attacker_level: int, from: 
 	if res.type_mult > 1.01:
 		col = Color("ffe36a")
 	FX.damage_number(get_parent(), top + Vector2(0, -6), amount, col, res.crit)
+	Music.combat_ping()  # v0.6 music: field battle theme while the fight lasts
 	if hp <= int(max_hp * ContractWindow.weaken_at()):
 		_go_down()
 

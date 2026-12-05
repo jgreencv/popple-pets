@@ -15,6 +15,7 @@ static func make(p_entry: Dictionary) -> LevelUpCard:
 
 
 func _ready() -> void:
+	Music.play_event("level_up")  # v0.6 music (several cards at once make one sound)
 	add_theme_stylebox_override("panel", UITheme.card(UITheme.GOLD, 0.95))
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var v := VBoxContainer.new()

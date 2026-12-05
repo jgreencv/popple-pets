@@ -69,6 +69,8 @@ func play(w: Node2D, hero: Node2D, ok: bool, info: Dictionary = {}) -> void:
 	for i in 7:
 		_sparks.append({"p": Vector2(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.6, 0.6)), "at": rng.randf_range(0.0, 0.35), "k": i})
 	_running = true
+	if ok:
+		Music.play_event("contract_success")  # v0.6 music: the Light Contract jingle
 	print("[popple] contract ceremony %s" % ("success" if ok else "fizzle"))
 	await done
 

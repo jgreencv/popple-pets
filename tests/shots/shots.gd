@@ -490,7 +490,84 @@ func _run() -> void:
 		await _systems6(g, true)
 	if scenario in ["v05", "harvest"]:
 		await _harvest(g)
+	if scenario in ["v06", "music", "mobile_music"]:
+		await _music(g, scenario == "mobile_music")
 	quit()
+
+
+## v0.6 music lane. Desktop: run at 960x540 (scenario "music"). Mobile: run at 540x960 ("mobile_music").
+## Walks the scenes and prints what the Music autoload plays in each (the audio driver may be dummy), fires the
+## jingles and field combat, and shoots the pause menu with the Music rows.
+func _music(g: Node, mobile: bool) -> void:
+	var mu := root.get_node("/root/Music")
+	var tag := "mobile-music" if mobile else "music"
+	if mobile:
+		var L := layout()
+		L.force_touch = true
+		L.set_touch(true)
+		L.set("_applied", "")
+		L.call("_on_size_changed")
+	var was_volume: float = mu.volume
+	var was_muted: bool = mu.muted
+	await goto(g.TITLE_SCENE)
+	print("music title: ", mu.current, " playing=", mu.playing_id())
+	await goto(g.INTRO_SCENE)
+	print("music intro: ", mu.current)
+	g.dream_pending = "first_rest"
+	await goto(g.DREAM_SCENE)
+	print("music dream: ", mu.current)
+	g.dream_pending = ""
+	g.choose_hero("boy")
+	g.world_pos = Vector2(1180, 650)
+	g.has_world_pos = true
+	await goto(g.WORLD_SCENE)
+	await wait(0.6)
+	print("music world: ", mu.current, " area=", mu.area_id)
+	mu.combat_ping()
+	await wait(0.6)
+	print("music field combat: ", mu.current)
+	mu.set("_combat_left", 0.05)
+	await wait(0.4)
+	print("music after combat: ", mu.current)
+	for area in ["town_2", "kirimori", "town_4", "town_5", "hanyao", "town_10", "road_1"]:
+		mu.play_for_area(area)
+		print("music area ", area, ": ", mu.current)
+	mu.play_event("hollows")
+	print("music hollows event: ", mu.current)
+	mu.resume()
+	print("music resume: ", mu.current)
+	mu.play_for_area("suiren")
+	for j in ["contract_success", "evolution", "level_up"]:
+		mu.set("_jingle_at", -10.0)
+		mu.play_event(j)
+		await wait(0.15)
+		print("music jingle ", j, ": duck_target=%.2f" % float(mu.get("_duck_target")))
+	var m: Node = current_scene.get("menus")
+	await press(&"pause")
+	await wait(0.4)
+	await shot(tag + "-pause")
+	# the Music rows: volume steps down, mute toggles (through the menu's own actions, as a tap or key would)
+	var rows: Array = m.get("_rows")
+	for r: Dictionary in rows:
+		if String(r["text"]).begins_with("Music:"):
+			(r["act"] as Callable).call()
+	await wait(0.2)
+	print("music option volume: ", mu.volume_label(), " muted=", mu.muted)
+	rows = m.get("_rows")
+	for r: Dictionary in rows:
+		if String(r["text"]).begins_with("Mute music"):
+			(r["act"] as Callable).call()
+	await wait(0.2)
+	print("music option muted: ", mu.muted)
+	await shot(tag + "-pause-muted")
+	mu.set_muted(was_muted)
+	mu.set_volume(was_volume)
+	m.call("close")
+	await wait(0.2)
+	await goto(g.ENTRANCE_SCENE)
+	print("music dojo entrance: ", mu.current)
+	await goto(g.BATTLE_SCENE)
+	print("music tactics battle: ", mu.current)
 
 
 ## v0.5 Harvest Market (step 10): the Scroll's Harvest tab locked and open, the sites, picking a crew by keyboard,

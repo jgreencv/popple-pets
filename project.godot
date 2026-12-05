@@ -23,6 +23,7 @@ Events="*res://scripts/autoload/events.gd"
 Layout="*res://scripts/autoload/layout.gd"
 Game="*res://scripts/autoload/game_state.gd"
 Help="*res://scripts/ui/controls_overlay.gd"
+Music="*res://scripts/autoload/music.gd"
 
 [display]
 
