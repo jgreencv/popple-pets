@@ -325,6 +325,9 @@ func _fire_shot() -> void:
 		_shot.draw_circle(Vector2.ZERO, 2.5, Color(0.1, 0.05, 0.16, 0.3)))
 	get_parent().add_child(_shot)
 	_shot.global_position = _origin
+	var lt := get_node_or_null(^"/root/Lighting")  # v0.6: the Bind Shot glows (shadow spell light)
+	if lt and lt.has_method(&"spell_light"):
+		lt.call(&"spell_light", _shot, &"shadow", {"offset": Vector2(0, -10)})
 
 
 func _update_shot(delta: float) -> void:
@@ -348,6 +351,9 @@ func _update_shot(delta: float) -> void:
 func _end_shot() -> void:
 	if is_instance_valid(_shot):
 		FX.poof(get_parent(), _shot.global_position + Vector2(0, -10))
+		var lt := get_node_or_null(^"/root/Lighting")
+		if lt and lt.has_method(&"hit_flash"):
+			lt.call(&"hit_flash", _shot.global_position + Vector2(0, -10), &"shadow", 0.8)
 		_shot.queue_free()
 	_shot = null
 

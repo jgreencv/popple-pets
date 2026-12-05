@@ -71,3 +71,8 @@ Plan: `farm/combat-live/ANALYSIS.md` section 3.2. All numbers live in `data/comb
   3 screen px (crisp), at 960x540 to 1.5 px (slightly uneven pixel widths). 0.5 is crisp everywhere.
 - Wild Popple sheets are small at 0.6; a hurt row and bigger field scale are design questions.
 - Bind Shot only deals damage (the hero has no slow / bind status yet).
+
+## Follow-up on test f644cea (rebase)
+- CombatCam ignores calm (downed), defeated and hidden enemies when deciding a fight is on, so a calm Popple waiting for its Light Contract (the Froggle tutorial) no longer pulls the camera out to combat zoom.
+- lc_world waits for the camera to settle (engage < 0.02, up to 8 s) instead of fixed sleeps. The portrait "explore zoom 0.67" failure was the camera still easing back from an enemy that stood near the spawn at load (story actors near the docks), not a portrait zoom bug: 0.67 = halfway between explore 0.75 and combat 0.6.
+- Combat light goes through the Lighting autoload: `Lighting.hit_flash` on every landed chain hit (stronger on later steps and heavy hits), `Lighting.flash` (cyan) on a perfect dodge, `Lighting.spell_light(shot, &"shadow")` on the Hollow Bind Shot plus a `hit_flash` when it pops. All calls are skipped when the autoload is absent.
