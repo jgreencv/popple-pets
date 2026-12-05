@@ -147,53 +147,111 @@ func _blank(c: Color) -> Image:
 	return img
 
 
+## Hue-shifted companions of a tone: warm light leans to gold, cool shade leans to blue-violet (painted, not tinted).
+static func warm(c: Color, k: float = 0.5) -> Color:
+	return _toward(c, 0.11, k * 0.08, k * 0.1, k * 0.1)
+
+
+static func cool(c: Color, k: float = 0.5) -> Color:
+	return _toward(c, 0.68, k * 0.1, -k * 0.12, k * 0.05)
+
+
+static func _toward(c: Color, hue: float, amt: float, dv: float, ds: float) -> Color:
+	var h := c.h
+	var d := wrapf(hue - h, -0.5, 0.5)
+	return Color.from_hsv(wrapf(h + clampf(d, -amt, amt), 0.0, 1.0), clampf(c.s + ds, 0.0, 1.0), clampf(c.v + dv, 0.0, 1.0), c.a)
+
+
 func _ground16(code: String, v: int) -> Image:
 	var t := tones(code)
 	var base: Color = t[0]
 	var shade: Color = t[1]
 	var light: Color = t[2]
+	var hi := warm(light, 0.7)
+	var lo := cool(shade, 0.7)
 	var img := _blank(base)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(code) + v * 977
 	match code:
 		"g":
-			for i in 22:
-				img.set_pixel(rng.randi_range(0, 15), rng.randi_range(0, 15), shade)
-			for i in 5:  # tufts: a light blade over a shade root
-				var x := rng.randi_range(1, 14)
-				var y := rng.randi_range(2, 15)
-				img.set_pixel(x, y, shade)
-				img.set_pixel(x, y - 1, light)
-				img.set_pixel(x - 1 if rng.randf() < 0.5 else x + 1, y - 1, light.lerp(base, 0.4))
-			if v == 3:  # a tiny flower now and then
-				img.set_pixel(rng.randi_range(2, 13), rng.randi_range(2, 13), Color("ffe6f0"))
-		"d":
-			for i in 18:
-				img.set_pixel(rng.randi_range(0, 15), rng.randi_range(0, 15), shade)
-			for i in 4:
-				var x := rng.randi_range(0, 14)
-				var y := rng.randi_range(0, 14)
-				img.set_pixel(x, y, light)
-				img.set_pixel(x + 1, y, light.lerp(base, 0.5))
-				img.set_pixel(x, y + 1, shade)
-			for x in 16:  # faint wheel ruts
-				if (x + v) % 5 != 0:
-					img.set_pixel(x, 4, base.lerp(shade, 0.45))
-					img.set_pixel(x, 11, base.lerp(shade, 0.45))
-		"s":
-			# flagstones: two courses, joints offset per variant
+			# soft two-tone ground under the blades, so no tile is one flat colour
 			for y in 16:
 				for x in 16:
-					var row := y / 8
-					var off := (v * 3 + row * 5) % 8
-					var joint_x := (x + off) % 8 == 0
-					var joint_y := y % 8 == 0
-					if joint_x or joint_y:
-						img.set_pixel(x, y, shade)
-					elif (x + off) % 8 == 1 or y % 8 == 1:
-						img.set_pixel(x, y, light)
-			for i in 6:
-				img.set_pixel(rng.randi_range(0, 15), rng.randi_range(0, 15), base.lerp(shade, 0.5))
+					var n := (cell_hash(x, y, v * 7 + 1) % 100)
+					if n < 18:
+						img.set_pixel(x, y, base.lerp(shade, 0.5))
+					elif n < 26:
+						img.set_pixel(x, y, base.lerp(light, 0.45))
+			for i in 9:  # blades: a lit tip leaning one way, a mid stem, a cool root
+				var x := rng.randi_range(0, 15)
+				var y := rng.randi_range(2, 15)
+				var lean := 1 if rng.randf() < 0.5 else -1
+				img.set_pixel(x, y, lo)
+				img.set_pixel(x, y - 1, base.lerp(light, 0.5))
+				img.set_pixel(wrapi(x + lean, 0, 16), y - 2, hi if i % 3 == 0 else light)
+			for i in 3:  # two-blade clumps in shade
+				var x := rng.randi_range(1, 14)
+				var y := rng.randi_range(3, 14)
+				img.set_pixel(x, y, shade)
+				img.set_pixel(x + 1, y, shade)
+				img.set_pixel(x, y - 1, shade.lerp(base, 0.4))
+			if v == 3:
+				img.set_pixel(rng.randi_range(2, 13), rng.randi_range(2, 13), Color("fff0f4"))
+		"d":
+			for y in 16:
+				for x in 16:
+					var n := cell_hash(x, y, v * 11 + 3) % 100
+					if n < 14:
+						img.set_pixel(x, y, shade.lerp(base, 0.35))
+					elif n < 22:
+						img.set_pixel(x, y, warm(base, 0.5))
+			for i in 5:  # pebbles: lit top, dark under
+				var x := rng.randi_range(0, 14)
+				var y := rng.randi_range(0, 14)
+				img.set_pixel(x, y, hi)
+				if rng.randf() < 0.5:
+					img.set_pixel(x + 1, y, light)
+				img.set_pixel(x, y + 1, lo)
+			for x in 16:  # faint worn ruts with a lit lip
+				if (x * 3 + v) % 7 != 0:
+					img.set_pixel(x, 5, base.lerp(shade, 0.4))
+					img.set_pixel(x, 4, base.lerp(light, 0.25))
+					img.set_pixel(x, 12, base.lerp(shade, 0.4))
+					img.set_pixel(x, 11, base.lerp(light, 0.25))
+		"s":
+			# flagstones of mixed widths in two courses; each stone gets its own warm or cool cast, a lit top-left
+			# edge, a shaded bottom-right edge and dark mortar, so a plaza reads as laid stone, not a grid
+			var joint := shade.darkened(0.12)
+			for row in 2:
+				var y0 := row * 8
+				var x := -((v * 3 + row * 5) % 7)
+				var k := 0
+				while x < 16:
+					var bw := 5 + (cell_hash(k, row, v + 17) % 4)
+					var tone := base
+					var pick := cell_hash(k, row, v + 29) % 6
+					if pick == 0:
+						tone = warm(base, 0.6)
+					elif pick == 1:
+						tone = cool(base, 0.5)
+					elif pick == 2:
+						tone = base.lerp(light, 0.3)
+					elif pick == 3:
+						tone = base.lerp(shade, 0.25)
+					for yy in range(y0, y0 + 8):
+						for xx in range(maxi(0, x), mini(16, x + bw)):
+							var c := tone
+							if yy == y0 or xx == x + bw - 1:
+								c = joint
+							elif yy == y0 + 1 or xx == x:
+								c = tone.lerp(light, 0.55)
+							elif yy == y0 + 7 or xx == x + bw - 2:
+								c = tone.lerp(shade, 0.5)
+							img.set_pixel(xx, yy, c)
+					x += bw
+					k += 1
+			for i in 5:
+				img.set_pixel(rng.randi_range(0, 15), rng.randi_range(0, 15), base.lerp(shade, 0.4))
 		"b":
 			for y in 16:
 				for x in 16:
@@ -205,30 +263,48 @@ func _ground16(code: String, v: int) -> Image:
 				var x: int = (y * 3 + v * 5) % 14 + 1
 				img.set_pixel(x, y, shade.darkened(0.3))
 		"f":
+			# tilled rows: a dark furrow, a lit ridge of soil, a row of leafy crop tufts with gold-lit tips
+			var soil := Color("7a5a44").lerp(shade, 0.35)
 			for y in 16:
 				for x in 16:
 					var k := (y + v) % 4
+					var c := base
 					if k == 0:
-						img.set_pixel(x, y, shade.darkened(0.15))
+						c = soil.darkened(0.25)
 					elif k == 1:
-						img.set_pixel(x, y, shade)
-					elif k == 2 and (x + y * 3 + v) % 3 != 0:
-						img.set_pixel(x, y, light)
-			for i in 4:
-				img.set_pixel(rng.randi_range(0, 15), rng.randi_range(0, 15), light.lightened(0.15))
+						c = soil.lerp(Color("a07a58"), 0.35)
+					elif k == 2:
+						c = shade if (x + v) % 3 == 0 else base
+					else:
+						c = light if (x * 5 + y + v) % 4 == 0 else base
+					img.set_pixel(x, y, c)
+			for y in range(0, 16, 4):
+				for x in range(v % 2, 16, 3):
+					img.set_pixel(x, wrapi(y + 2 - v, 0, 16), hi)
 		"r":
-			for i in 14:
-				img.set_pixel(rng.randi_range(0, 15), rng.randi_range(0, 15), shade)
-			var x0 := rng.randi_range(2, 6)
-			var y0 := rng.randi_range(0, 4)
-			for i in 12:  # one crack
-				img.set_pixel(clampi(x0, 0, 15), clampi(y0, 0, 15), shade.darkened(0.25))
-				x0 += rng.randi_range(0, 1)
+			for y in 16:
+				for x in 16:
+					var n := cell_hash(x, y, v * 5 + 9) % 100
+					if n < 18:
+						img.set_pixel(x, y, shade)
+					elif n < 26:
+						img.set_pixel(x, y, cool(base, 0.4))
+			# two slabs with lit tops and dark cracks between
+			var sx := rng.randi_range(1, 6)
+			for yy in range(2, 8):
+				for xx in range(sx, sx + 7):
+					img.set_pixel(xx, yy, base.lerp(light, 0.3) if yy == 2 else base)
+				img.set_pixel(sx + 7, yy, shade.darkened(0.2))
+			for xx in range(sx, sx + 8):
+				img.set_pixel(xx, 8, shade.darkened(0.25))
+			var x0 := rng.randi_range(8, 12)
+			var y0 := 9
+			for i in 7:
+				img.set_pixel(clampi(x0, 0, 15), clampi(y0, 0, 15), shade.darkened(0.3))
+				x0 += rng.randi_range(-1, 1)
 				y0 += 1
-			for i in 6:
-				var x := rng.randi_range(0, 15)
-				var y := rng.randi_range(0, 15)
-				img.set_pixel(x, y, light)
+			for i in 4:
+				img.set_pixel(rng.randi_range(0, 15), rng.randi_range(0, 15), hi)
 	return img
 
 
@@ -311,19 +387,38 @@ func _shadow16() -> Image:
 
 
 ## Grass creeping over a path edge: bit 1 = grass to the north, 2 = east, 4 = south, 8 = west.
+## A ragged lip of grass with lit blade tips, then a soft contact shadow on the path, so the turf sits a step
+## above the worn ground instead of meeting it on a hard line.
 func _fringe16(mask: int) -> Image:
 	var g := tones("g")
+	var hi := warm(g[2], 0.6)
 	var img := Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
-	for i in 16:
-		var depth := 1 + (i * 7 + mask) % 3
-		for k in depth:
-			var col: Color = g[0] if k < depth - 1 else g[2]
-			if mask & 1:
-				img.set_pixel(i, k, col)
-			if mask & 4:
-				img.set_pixel(i, 15 - k, col if k < depth - 1 else g[1])
-			if mask & 8:
-				img.set_pixel(k, i, col)
-			if mask & 2:
-				img.set_pixel(15 - k, i, col)
+	var sh := Color(0.1, 0.06, 0.16, 0.28)
+	for side in 4:
+		var bit: int = 1 << side
+		if not (mask & bit):
+			continue
+		for i in 16:
+			var depth := 1 + (cell_hash(i, side, mask) % 3)
+			if cell_hash(i, side + 9, mask) % 5 == 0:
+				depth += 1
+			for k in depth + 1:
+				var col: Color = g[0]
+				if k == depth:
+					col = sh
+				elif k == depth - 1:
+					col = hi if (i + side) % 3 == 0 else g[2]
+				elif k == 0:
+					col = g[1].lerp(g[0], 0.5)
+				var p := Vector2i(i, k)
+				match side:
+					1: p = Vector2i(15 - k, i)
+					2: p = Vector2i(i, 15 - k)
+					3: p = Vector2i(k, i)
+				if side == 2 and k == depth:
+					continue  # grass to the south: the path's lip shows no shadow (light from above)
+				var old := img.get_pixelv(p)
+				if old.a > 0.9 and col.a < 1.0:
+					continue
+				img.set_pixelv(p, col if col.a >= 1.0 else old.blend(col) if old.a > 0 else col)
 	return img
