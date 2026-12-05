@@ -83,3 +83,6 @@ environment, dojo and action combat farms call instead of hand-rolling PointLigh
 - Perf: lights the budget switched off are hidden once and then skipped in the per-frame loop (before, all 150 lights in a big town were written every frame).
 - Carry light back down to energy 0.75, radius 66: on pale stone streets the hero's ring was blowing out to white.
 - Dojo moods (dojo_fire/frost/lightning/plant) from the dojo farm reviewed in the `dojo` shots: readable units, warm pools, unlit marks. No change needed.
+
+## Pass 6 (on test af012ad)
+- Halo fallback: a lantern, torch, street lamp or monitor that is on screen but cut by the budget (mostly LOW on phones) shows a cheap additive halo at its bulb (no light slot), so it still reads as lit. Freed with its light.
