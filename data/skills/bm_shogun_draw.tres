@@ -4,13 +4,10 @@
 
 [resource]
 script = ExtResource("1_skill")
-kind = "spin_slash"
 element = 5
 move_kind = 0
 icon_color = Color(0.8118, 0.9098, 0.8784, 1)
 cooldown = 6.0
-duration = 0.3
-amount = 0.0
 battle_power = 44
 range_min = 1
 range_max = 1
@@ -20,7 +17,12 @@ battle_target = "enemy"
 display_name = "Shogun Draw"
 hero_class = "blade_master"
 slot = "Q"
-description = "A full-circle draw cut in Shogun gear."
 power = 58
-range_px = 38.0
 id = &"bm_shogun_draw"
+kind = "iai_draw"
+reuses = ""
+range_px = 84.0
+duration = 0.25
+amount = 1.5
+battle_fx = "spin_slash"
+description = "Sheathe, hold a beat, then one wide line cut in Shogun gear. The first foe it reaches takes a critical."

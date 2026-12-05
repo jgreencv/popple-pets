@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_0gt0r"]
+
+[resource]
+script = ExtResource("1_0gt0r")
+hero_class = "race"
+slot = ""
+effect = ""
+reuses = ""
+move_kind = 1
+power = 0
+amount = 1.1
+duration = 6.0
+range_px = 70.0
+battle_power = 0
+range_min = 0
+range_max = 0
+sp_cost = 3
+battle_cd = 3
+display_name = "Hearth Call"
+kind = "race_rally"
+element = 8
+icon_color = Color(1, 0.82, 0.48, 1)
+description = "[working name] Call your Popples to you. For 6 s they never refuse and hit 10% harder; each gains 1 bond."
+cooldown = 18.0
+battle_target = "allies"
+battle_effect = "buff"
+battle_fx = "spin_slash"
+id = &"race_hunfolk"

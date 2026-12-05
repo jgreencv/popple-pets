@@ -70,6 +70,7 @@ func _init() -> void:
 	_v03_tests(db)
 	_v04_tests(db)
 	_v04b_tests(db)
+	_v06_lane_tests(db)
 	_v05_tests()
 	_v05_regions_tests()
 	_v05_dream_tests()
@@ -499,6 +500,11 @@ func _v04b_tests(db: SpeciesDB) -> void:
 	check(td.win_challenge({"id": "me"}, 1, 100) == 1 and td.rank_of("me") == 1 and td.at(3)["id"] == "p2" and td.ladder.size() == 100, "climbing again closes your old slot")
 	check(td.win_challenge({"id": "me"}, 50, 100) == 1, "challenging a lower slot never moves you down")
 	# save migration + round trip need the Game autoload: tests/save/test_save.tscn
+
+
+## v0.6 lane (races, action sets, class paths): the checks live in tests/core/v06_lane_checks.gd.
+func _v06_lane_tests(db: SpeciesDB) -> void:
+	preload("res://tests/core/v06_lane_checks.gd").run(check, db)
 
 
 func _ids(a: Array) -> Array:

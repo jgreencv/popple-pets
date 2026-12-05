@@ -1,0 +1,34 @@
+# v0.6 lane: races, class paths, class and race looks
+
+Branch `claude/project-thread-0hqhdq` (cut from `test` 9f06f66). Built by a team of one analyzer and two workers, compiled here. All names below are working names until the owner confirms them.
+
+## What is new
+- **Race action sets.** Each race has one active skill (a normal card on the skill board, equip to Q / E / F) and one passive. Data: `data/race_actions.json`, `data/skills/race_*.tres`. Rules: `scripts/core/race_actions.gd`, `race_action_state.gd`.
+  - Hunfolk: Hearth Call / First Friend. Sagiri: Still Watch / Long Sight. Rillkin: Slipstream / Shipmates. Iwabe: Stone Root / Steady. Yomayu: Rekindle / Lamplight.
+- **Race and Popple interaction.** `scripts/core/race_popple.gd`: `kinship` (kin, friendly, neutral), `greeting`, `command_bonus`, `mount_bond_mult`, `summary`. Exposed and tested, not yet wired into wild Popples or the contract timer (those files belong to other lanes).
+- **Class path trees.** `data/class_paths.json` + `scripts/core/class_paths.gd` (`tree`, `check`, `available`, `next_steps`). `Game.class_ctx()`, `Game.open_branches()`, `Game.change_class(id)`. No UI calls them yet.
+- **Seven skills with their own mechanic** instead of a reused one: javelin, thrust, knife, twin_spears, spear_volley, propel, iai_draw (`scripts/actors/skill_kinds_v06.gd`, maths in `scripts/core/skill_shapes.gd`).
+- **Class visible on the hero.** Palette swap per class (`flash.gdshader` `swap_*`, off by default), a class kit overlay (weapon and hero piece, `scripts/actors/class_kit.gd`, `assets/sprites/v06/kits.png`), and swing effects for weapons the sheet does not draw.
+- **Three look tiers** from hero level: 1 Clean-up (Lv 1), 2 Adventure refit (Lv 36), 3 Hero-forward (Lv 60). One place: `HeroVisual.look_tier(level)`, `look_tier_name`, `LOOK_TIER_LEVELS`. `HeroVisual.resolve(..., tier)` picks `<stem>_t<tier>.tres` when real tier sheets exist.
+- **Race traits** drawn on the body (`scripts/actors/race_trait.gd`): Sagiri plumes, Rillkin ears and tail, Iwabe moss mantle, Yomayu antennae and wing cloak. The race tint now recolours skin only, so class colours survive.
+- **13 new effect kinds** in `SkillFX` and a Bond Stack aura on companions.
+
+## Structure changes (patching notes)
+- `SkillData` shape is unchanged. Seven skills changed `kind`; each keeps a `battle_fx` the battle already knows.
+- `SkillProgress.extra_ids` adds the race card to every class board (one more card on the Scroll's skill board).
+- `hero.gd`: one default arm in `cast_skill()`, one line in `setup()`, `_setup_tag()` hides the text tag when trait art exists.
+- `game_state.gd`: `race_state`, two lines in `_process`, one multiply in `popple_attack_mult`, hooks in `create_character` / `from_dict`, four functions appended. Save version unchanged.
+- All overlay anchors come from `data/visuals/v5_*_sockets.json`; generators in `assets_src/v06/` re-run on a new or taller sheet.
+- Never re-run `tools/import_races_classes.gd` (it would drop the v0.4b path fields). New data comes from `tools/gen_v06_lane.py`.
+
+## Known limits
+- The hero sheets still have a sword (boy) and hat and lantern staff (girl) drawn in, and the body still plays the sword swing. Kits and colours are a stopgap until class sheets are drawn.
+- Race height and width differences need real sheets. Race traits are a first pass.
+- Creation, title and battle show tier 1 colours until those screens pass a tier.
+- No UI yet for changing class or for the race and Popple greeting rules.
+- `flash.gdshader` has always multiplied the texture colour twice (sprites draw darker than the art). Left as is.
+
+## Checks
+- `godot --headless --path . --script res://tests/core/test_core.gd`: failures 0 (86 new checks in `tests/core/v06_lane_checks.gd`).
+- `godot --headless --path . res://tests/save/test_save.tscn`: failures 0.
+- Screenshots: `xvfb-run -a godot --path . --resolution 960x540 --script res://tests/shots/shots_v06.gd -- OUTDIR look` (and `fx`).

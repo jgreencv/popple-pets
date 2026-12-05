@@ -77,6 +77,7 @@ var pending_levelups: Array = []
 ## Banner Shout: Popples' attack multiplier and how long it lasts (field).
 var pet_buff := 1.0
 var tamer := TamerStacks.new()  ## v0.4b Beast Tamer Bond Stack on the Popples
+var race_state := RaceActionState.new()  ## v0.6 race action timers (Still Watch mark, Stone Root brace, Lamplight)
 var pet_buff_t := 0.0
 
 var _fade: ColorRect
@@ -107,6 +108,8 @@ func _process(delta: float) -> void:
 	play_time += delta
 	pet_buff_t = maxf(0.0, pet_buff_t - delta)
 	tamer.tick(delta)
+	race_state.tick(delta)
+	SkillKindsV06.field_tick(delta)  # v0.6 race passives in the field (Lamplight regen, Steady knockback)
 	if pet_buff_t <= 0.0:
 		pet_buff = 1.0
 	no_refuse_t = maxf(0.0, no_refuse_t - delta)
@@ -209,6 +212,8 @@ func create_character(h: String, r: String, c: String) -> void:
 	hero = h
 	race = r if RaceClassDB.race(r) != null else "hunfolk"
 	hero_class = c
+	SkillProgress.extra_ids = RaceActions.skill_ids(race)  # v0.6: the race's active skill joins the skill board
+	race_state.clear()
 	reset_run()
 	print("[popple] created %s %s %s" % [hero, race, hero_class])
 	Events.hero_chosen.emit(h)
@@ -801,6 +806,8 @@ func compat_mult(sp: PoppleSpecies) -> float:
 ## Popple attack multiplier in the field: Banner Shout / Rally Cry, Rain Dance.
 func popple_attack_mult(p: Popple) -> float:
 	var m := pet_buff * tamer.mult()
+	# v0.6 race passive (First Friend, Shipmates, Steady). The Still Watch mark sits on the foe itself (WildPopple.mark).
+	m *= RaceActions.popple_attack_mult(race_data(), p.species if p != null else null, first_contract_line(), false)
 	if weather == "rain" and p != null:
 		var el := PoppleAffinity.primary_element(p.species)
 		if el == Elements.Type.WATER:
@@ -1011,6 +1018,8 @@ func from_dict(d: Dictionary) -> void:
 	if RaceClassDB.cls(hero_class) == null:
 		hero_class = HeroClass.for_hero(hero)
 	reset_run()
+	SkillProgress.extra_ids = RaceActions.skill_ids(race)  # v0.6: after reset_run(), which settles an unknown race
+	race_state.clear()
 	if d.get("gear") is Dictionary and not (d["gear"] as Dictionary).is_empty():
 		gear = GearSet.from_dict(d["gear"])
 	for gd in d.get("gear_bag", []):
@@ -1099,3 +1108,53 @@ func url_param(name: String) -> String:
 		return ""
 	var v: Variant = JavaScriptBridge.eval("new URLSearchParams(window.location.search).get('%s') || ''" % name, true)
 	return String(v) if v != null else ""
+
+
+# ---------- v0.6 lane: race actions, class path branches ----------
+
+## The line (PoppleAffinity.line_id) of the first Popple the hero contracted, "" before the first contract.
+func first_contract_line() -> String:
+	if contracted.is_empty():
+		return ""
+	return PoppleAffinity.line_id(db.get_species(StringName(contracted[0])))
+
+
+## What ClassPaths needs to know about the hero right now. `crews_sent` counts the Harvest crews out now (there
+## is no lifetime counter yet); `seals` the dojos beaten; `mount_bond` the best bond in the stable.
+func class_ctx() -> Dictionary:
+	var pops: Array = []
+	for p in party.members + party.harvest:
+		pops.append({"element": Array(p.species.elements), "bond": p.bond})
+	var mb := 0.0
+	for p in stable:
+		mb = maxf(mb, p.bond)
+	return {"race": race_data(), "class_id": hero_class, "hero_level": hero_level, "seals": dojos_beaten.size(), "popples": pops,
+		"skill_stages": skill_progress.stages.duplicate(), "mount_bond": mb, "crews_sent": harvest_state.expeditions.size(), "testing": false}
+
+
+## Branch classes the hero can change to right now (ClassPaths, data/class_paths.json).
+func open_branches() -> Array[String]:
+	return ClassPaths.available(class_ctx())
+
+
+## Change the hero's class to an open branch. Out of combat only. Keeps level, gear and skill evolution; the two
+## loadouts keep the skills the new class still knows (in their slots) and fill the rest from its own Q / E / F.
+func change_class(id: String) -> bool:
+	if in_battle() or id == hero_class or not ClassPaths.check(id, class_ctx())["ok"]:
+		return false
+	var from := hero_class
+	hero_class = id
+	var known := learned_skills()
+	for si in loadouts.sets.size():
+		var s: Array[StringName] = loadouts.get_set(si)
+		for i in s.size():
+			if not known.has(s[i]):  # a skill of the old class: the new class's own skill takes its slot
+				for f in default_loadout():
+					if not s.has(f):
+						s[i] = f
+						break
+	loadouts.sanitize(known)
+	print("[popple] class change %s -> %s" % [from, hero_class])
+	Events.loadout_changed.emit()
+	Events.hero_chosen.emit(hero)
+	return true
