@@ -9,6 +9,9 @@ extends RefCounted
 const PATH := "res://data/skill_progression.json"
 
 static var _data: Dictionary = {}
+## v0.6: skills every class of this hero also knows from the start (the race's active skill, RaceActions.skill_ids).
+## Set by Game when a character is created or loaded; board() and learned() append them after the class skills.
+static var extra_ids: Array[StringName] = []
 
 var uses: Dictionary = {}  ## skill id (String) -> times used
 var stages: Dictionary = {}  ## skill id (String) -> 1..3
@@ -54,6 +57,9 @@ static func board(cls: String) -> Array[StringName]:
 	for e in learn_list(cls):
 		if not out.has(e["skill"]):
 			out.append(e["skill"])
+	for id in extra_ids:
+		if id != &"" and not out.has(id):
+			out.append(id)
 	return out
 
 
@@ -64,6 +70,8 @@ static func learn_level(cls: String, id: StringName) -> int:
 	for e in learn_list(cls):
 		if e["skill"] == id:
 			return int(e["level"])
+	if extra_ids.has(id):
+		return 0
 	return -1
 
 

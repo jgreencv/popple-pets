@@ -1,0 +1,31 @@
+{
+  "_doc": "Hand-placed body sockets on idle frame 0 of each drawn direction, in CELL pixels of the movement sheet. gen_sockets.py tracks them through every other frame. 'height' is the sheet target height these were placed for: a taller sheet scales them about the feet anchor until someone re-places them. eye is null on back views. hand = where a carried weapon sits, off = the other hand.",
+  "heroes": {
+    "boy": {
+      "sheets": ["assets/sprites/v5/boy.json", "assets/sprites/v5/boy-action.json"],
+      "out": "data/visuals/v5_boy_sockets.json",
+      "height": 88,
+      "tumble": ["roll"],
+      "dirs": {
+        "s":  {"crown": [32, 10], "ear_l": [22, 13], "ear_r": [41, 13], "eye": [31, 29], "neck": [32, 35], "sh_l": [19, 39], "sh_r": [45, 39], "back": [32, 42], "hip": [32, 60], "hip_l": [18, 61], "hip_r": [46, 61], "tail": [32, 66], "hand": [16, 63], "off": [47, 63]},
+        "se": {"crown": [33, 9],  "ear_l": [23, 12], "ear_r": [42, 13], "eye": [34, 27], "neck": [32, 34], "sh_l": [19, 40], "sh_r": [45, 40], "back": [28, 42], "hip": [31, 60], "hip_l": [20, 61], "hip_r": [45, 61], "tail": [26, 66], "hand": [20, 63], "off": [46, 60]},
+        "e":  {"crown": [31, 8],  "ear_l": [27, 11], "ear_r": [35, 11], "eye": [39, 26], "neck": [32, 34], "sh_l": [23, 40], "sh_r": [42, 40], "back": [23, 44], "hip": [33, 60], "hip_l": [24, 61], "hip_r": [42, 61], "tail": [23, 64], "hand": [30, 64], "off": [36, 62]},
+        "ne": {"crown": [27, 8],  "ear_l": [18, 12], "ear_r": [37, 12], "eye": null, "neck": [28, 34], "sh_l": [15, 41], "sh_r": [43, 41], "back": [29, 44], "hip": [30, 60], "hip_l": [17, 61], "hip_r": [43, 61], "tail": [30, 66], "hand": [44, 62], "off": [14, 60]},
+        "n":  {"crown": [32, 8],  "ear_l": [22, 12], "ear_r": [42, 12], "eye": null, "neck": [32, 34], "sh_l": [18, 40], "sh_r": [46, 40], "back": [32, 44], "hip": [32, 60], "hip_l": [18, 61], "hip_r": [46, 61], "tail": [32, 66], "hand": [47, 63], "off": [17, 63]}
+      }
+    },
+    "girl": {
+      "sheets": ["assets/sprites/v5/girl.json", "assets/sprites/v5/girl-action.json"],
+      "out": "data/visuals/v5_girl_sockets.json",
+      "height": 88,
+      "tumble": ["roll"],
+      "dirs": {
+        "s":  {"crown": [38, 14], "ear_l": [26, 24], "ear_r": [48, 23], "eye": [35, 36], "neck": [35, 41], "sh_l": [22, 45], "sh_r": [48, 45], "back": [35, 46], "hip": [35, 62], "hip_l": [21, 63], "hip_r": [49, 63], "tail": [35, 70], "hand": [52, 62], "off": [14, 52]},
+        "se": {"crown": [44, 13], "ear_l": [32, 22], "ear_r": [52, 22], "eye": [40, 36], "neck": [39, 41], "sh_l": [26, 45], "sh_r": [52, 45], "back": [34, 46], "hip": [38, 62], "hip_l": [24, 63], "hip_r": [52, 63], "tail": [30, 70], "hand": [54, 60], "off": [16, 52]},
+        "e":  {"crown": [26, 10], "ear_l": [22, 16], "ear_r": [34, 16], "eye": [41, 34], "neck": [32, 40], "sh_l": [22, 43], "sh_r": [40, 43], "back": [16, 46], "hip": [30, 62], "hip_l": [16, 63], "hip_r": [44, 63], "tail": [14, 68], "hand": [34, 60], "off": [48, 52]},
+        "ne": {"crown": [24, 10], "ear_l": [18, 18], "ear_r": [36, 18], "eye": null, "neck": [28, 38], "sh_l": [14, 44], "sh_r": [42, 44], "back": [26, 46], "hip": [28, 62], "hip_l": [12, 63], "hip_r": [44, 63], "tail": [26, 70], "hand": [12, 58], "off": [50, 50]},
+        "n":  {"crown": [28, 9],  "ear_l": [20, 17], "ear_r": [40, 17], "eye": null, "neck": [30, 36], "sh_l": [15, 43], "sh_r": [46, 43], "back": [30, 46], "hip": [30, 62], "hip_l": [13, 63], "hip_r": [46, 63], "tail": [30, 70], "hand": [12, 58], "off": [54, 50]}
+      }
+    }
+  }
+}

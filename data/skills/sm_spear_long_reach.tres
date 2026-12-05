@@ -4,21 +4,22 @@
 
 [resource]
 script = ExtResource("1_etbjw")
-reuses = "Rising Cut"
 icon_color = Color(0.6039216, 0.83137256, 0.95686275, 1)
 cooldown = 2.5
 power = 58
-range_px = 44.0
-duration = 0.12
 battle_power = 58
 range_min = 2
 range_max = 2
 battle_cd = 1
-battle_fx = "dash_slash"
 battle_effect = ""
 display_name = "Long Reach"
 hero_class = "sword_master_spear"
 slot = "Q"
 element = 0
-description = "A fast spear thrust that hits from two steps away."
 id = &"sm_spear_long_reach"
+kind = "thrust"
+reuses = ""
+range_px = 64.0
+duration = 0.0
+battle_fx = "dash_slash"
+description = "A fast spear thrust in a long narrow line. You hold your ground."
