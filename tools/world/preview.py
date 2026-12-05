@@ -16,6 +16,7 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 import worldlib as W  # noqa: E402
 
+REACH = "--reach" in sys.argv
 OUT = "/mnt/project-files/popple-pets/farm/environment/maps/"
 
 
@@ -24,7 +25,7 @@ def hexrgb(h, a=255):
 
 
 def main():
-    args = [x for x in sys.argv[1:]]
+    args = [x for x in sys.argv[1:] if x != "--reach"]
     out = OUT
     scale = 6
     if "--out" in args:
@@ -176,6 +177,16 @@ def render_png(ar, grid, kit, pal, path, S):
     for name, p in ar.get("points", {}).items():
         if not name.startswith("_"):
             dot(p, (255, 255, 255, 255), 3)
+    if REACH:
+        blk = W.blocked_cells(ar, grid, kit)
+        ex = ar.get("exits", [])
+        comp = W.flood(grid, blk, [W.cell(ex[0]["spawn"])]) if ex else set()
+        for j in range(h):
+            for i in range(w):
+                if (i, j) in blk:
+                    d.rectangle([i * S, j * S, i * S + S - 1, j * S + S - 1], fill=(0, 0, 0, 110))
+                elif grid[j][i] in W.WALK and (i, j) not in comp:
+                    d.rectangle([i * S, j * S, i * S + S - 1, j * S + S - 1], fill=(255, 0, 0, 120))
     img.save(path)
 
 
