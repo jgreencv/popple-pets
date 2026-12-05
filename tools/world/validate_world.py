@@ -47,7 +47,8 @@ def main():
             continue
         if "src" not in k and "standin" not in k:
             err("kit %s: needs src or standin" % kid)
-        if "standin" in k and k["standin"].get("shape") not in {"box", "house", "tree", "rock", "tower", "arch", "wall", "pile", "post", "boat", "deck", "gate", "stall", "cart", "stack", "citygate", "wheel", "aqueduct"}:
+        if "standin" in k and k["standin"].get("shape") not in {"box", "house", "tree", "rock", "tower", "arch", "wall", "pile", "post", "boat", "deck", "gate", "stall", "cart", "stack", "citygate", "wheel", "aqueduct",
+                                                                         "grove", "bamboo", "reeds", "bush", "flowers", "falls", "kiln", "barrels", "crates", "planter", "stone_lantern", "laundry", "bench", "well", "fence"}:
             err("kit %s: unknown standin shape %s" % (kid, k["standin"].get("shape")))
         if "src" in k and "atlas" in k["src"]:
             if not os.path.exists(os.path.join(W.ROOT, k["src"]["atlas"].replace("res://", ""))):

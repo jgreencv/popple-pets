@@ -49,3 +49,69 @@ Validator result: `validate_world: 19 areas, 0 errors, 0 warnings`. Largest area
 - Suiren stays 60 x 36 (scene-backed), so its two arenas are small (14 x 5 meadow, 48 x 6 dock street).
 - Sagihara and Heron Fen Road read emptier than the others (open water by design); Kanaoka and Ishikiri use few explicit houses for their size.
 - Names are the story farm's working names (`name_tbd`), roads are mine (also `name_tbd`).
+
+## Pass 2: LOOK (Dec 5, 2026)
+Goal: towns and roads that read massive, dense and painted (lit 3/4 diorama pixel world) instead of flat and empty.
+Files: `scripts/world/{terrain_tiles,ground_detail,prop_factory,backdrop}.gd` (drawing only; the light code in
+`prop_factory.gd` / `area_builder.gd` is untouched), `data/world/{palettes,prop_kit}.json`, `data/world/areas/*.json`
+(dressing props only), `tools/world/*`. Shots: `farm/environment/shots-v2/` (01-14 match the pass 1 numbering,
+15-20 are extra zoom 0.5 views, `contact.png`).
+
+- **Ground** (`terrain_tiles.gd`, `ground_detail.gd`): every terrain has texture: grass blades with lit tips and cool
+  roots, worn dirt with pebbles, ruts, puddles and footprints, flagstones of mixed widths each with its own warm or
+  cool cast, tilled rows with crop tufts, slabbed rock with lichen. Shade bands lean cool (blue-violet) and lit
+  bands lean warm (gold) via `TerrainTiles.warm/cool`, so a field carries three hues, not one. Grass grows over path
+  edges with a lit lip and a contact shadow. Big plazas get paving: kerb bands every 7 x 5 cells, warm/cool panels
+  between them, inlaid medallions in the town accent where the square is deepest, drain grates, petals.
+- **Palettes** (`tools/world/palette_v2.py`, deterministic): pastel, lighter terrain per town. Grass leans to the
+  town hue (straw in Ashibe, mint in Kirimori, olive in Hanyao); warm towns get stone in their own hue (ochre
+  Hanyao, chalk mauve Ishikiri); cool towns (Kirimori, Kanaoka, Nagawa, Tomoshibi) get warm stone so their hue lives
+  in roofs, water and leaves. Roads blend their two towns. Roof slots eased to pastel. Suiren and all `tint` values
+  are unchanged.
+- **Props** (`prop_factory.gd`): new painters with 3/4 volume, lit top-left. Houses: hip roofs with tile columns and
+  courses, a lit left hip and shaded right hip, swept eaves, scalloped tile ends, ridge curls and a gold finial;
+  facades with posts, beams, shoji in plaster margins (some shuttered or blank), wainscot, a noren door with warm
+  floor light, a pot plant, a hanging lantern, a stone footing and step; two-storey houses get a skirt roof and
+  balcony; `stilts: true` houses stand on braced posts. Pagodas use the same roofs per tier. Trees: layered crowns
+  (cool under-mass, mid leaves, warm lit clumps, leaf flecks), tapered trunks with root flare; kinds `broad`,
+  `conifer`, `snow`, `willow`, `dead`, `banyan`; `grove` (4-9 overlapping trees, back row cooler), `bamboo`.
+  Faceted rocks and spires, waterfall, dragon kiln, reeds (no outline), bushes, flower beds, barrels, crates,
+  planters, stone lanterns (unlit), laundry lines, benches, wells, fences.
+  Every stand-in with height bakes a **cast shadow** (projected silhouette, eased for tall props) plus a contact band;
+  texture meta `anchor` keeps the ground point. `paint()` keeps its old contract (w + 2 by h + 3, what test_core checks);
+  `paint_lit()` adds the shadow and is what the game draws. Palette slot colours are painted into the tinted part only (roof,
+  leaves, cloth, stone) instead of modulating the whole sprite. `flip` on a stand-in now selects a second painted
+  variant (other seed, sibling roof hue) instead of mirroring, so light and shadow stay consistent.
+- **Kit** (`tools/world/kit_v2.py`): 24 kits upgraded to the new shapes, 16 dressing kits added (`crate_stack`,
+  `barrels`, `planter`, `planter_tree`, `stone_lantern_deco`, `laundry_line`, `bench`, `fence_wood`, `bush`,
+  `bush_flower`, `hedge`, `cattails`, `tree_round`, `tree_round_big`, `grove_round`, `stilt_hut`).
+- **Density** (`tools/world/dress.py`, deterministic, idempotent: its props carry `"dress": 1` and are replaced on
+  each run): street-front houses, back-lot house rows, frontage clutter, plaza features (planted trees, lantern
+  pairs, benches, wells, market stalls) on deep plazas, field fences and town-edge greenery, shores (cattails, reeds,
+  stilt huts in marshes), water (lilies, lotus, boats; marsh towns out on open water), quarry floors (cut stone,
+  carts, crates, boulders), wild ground. It never uses lit kits, keeps exits, spawns, doors, nodes, decks, docks,
+  signs, points, wilds, packs, arenas and vistas clear, keeps building bodies off streets and each other, and undoes
+  any solid placement that cuts off a walkable cell (flood fill). Every area ends at 868-870 props incl. scatter
+  (limit 900). `validate_world.py`: 0 errors.
+- **Backdrop** (`backdrop.gd`): 3 px art pixels; dithered sky bands, a low sun with stepped halos, banded pixel
+  clouds lit warm on top, a snow-capped far range with lit and shaded faces, tree-crowned nearer ridges, one far
+  pagoda with lit windows, mist bands.
+- **Tools**: `kit_sheet.gd` (all stand-ins on one sheet), `backdrop_sheet.gd` (one area's backdrop alone),
+  `look_shots.gd` (`name:area:x,y:zoom[:nohud]`, sets the combat camera's `override_zoom`).
+
+### Findings for other farms (not changed here)
+- **Monochrome is mostly the ambient.** `Lighting.attach(self, &"dusk")` in `world.gd` replaces the palette `tint` (the
+  DuskTint colour becomes `_legacy_ambient`, only shown when lighting is off), so every town renders under the same
+  `#8078bd` violet. Per-area mood or ambient from the palette `tint` / area `time` would give each town its own light.
+- `ENV_ZOOM` in `shots.gd` sets `area_rt.base_zoom`, which the combat camera no longer reads; use
+  `combat_cam.override_zoom` (as `look_shots.gd` does). Vista pull-backs did not look wider than the field in my shots.
+- Prop shadows fall slightly right and down (`PropFactory.CAST`), matching the top-left lighting of the Suiren atlas;
+  `lighting.json` dusk `shadow.dir` is `[-0.5, 0.3]` (left). One of the two should move so actors and props agree.
+
+### Still weak
+- Stand-ins are at 2 world units per art pixel; Suiren's atlas is 1:1. Detail is coarser than Suiren, but it holds up
+  at zoom 0.5. Real art still swaps in through `src`.
+- Plaza centres near spawns stay open because story points reserve them. Sagihara is still mostly open water (by
+  design). The backdrop shows only where the map has void, in a strip near the top of the screen.
+- Painting all ~100 stand-ins takes about 1 s on desktop (cached per kit and palette, about 30-60 per area); check
+  load time on phones.
