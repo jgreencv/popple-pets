@@ -83,8 +83,8 @@ func _init() -> void:
 
 	_v06_music_tests()
 	_v06_dojo_tests(db)  # v0.6 dojo
-
-
+	_v06_env_tests(db)  # v0.6 environment
+	_v06_env_pass2_tests()  # v0.6 environment
 
 	# v0.6 live-combat: plug-in test files (each `extends RefCounted` with `func run(t)`; t = this script, use t.check)
 	for lc in ["res://tests/core/test_live_combat_hero.gd", "res://tests/core/test_live_combat_world.gd"]:
@@ -1354,7 +1354,206 @@ func _v06_dojo_tests(db: SpeciesDB) -> void:
 		check(not StoryScript.dojo_lines(did, "pre", "Zeke").is_empty() and not StoryScript.dojo_lines(did, "post", "Zeke").is_empty(), "story: %s has pre and post lines for the master floor" % did)
 
 
+# --- v0.6 environment ---
+## WorldDB + AreaLayout (pure) on the DEV fixture (tests/fixtures/world/), then the PLAN section 5 checks on the real
+## Hunto data in data/world/ when it exists. AreaBuilder is smoke-tested on a fixture road (nodes, no autoloads).
+func _v06_env_tests(sdb: SpeciesDB) -> void:
+	print("v0.6 environment")
+	# AreaLayout ops: fill, rect, line, ellipse, later ops overwrite
+	var lay := AreaLayout.build({"size": [20, 10], "layout": {"fill": "g", "ops": [
+		{"rect": [0, 0, 20, 2], "t": "x"}, {"line": [[0, 5.5], [20, 5.5]], "w": 1, "t": "~"}, {"rect": [9, 5, 2, 1], "t": "="},
+		{"ellipse": [15, 8, 2, 1], "t": "c"}, {"line": [[2, 2], [2, 9]], "w": 2, "t": "d"}]}})
+	check(lay.w == 20 and lay.h == 10 and lay.code_at(0, 0) == "x" and lay.code_at(5, 3) == "g", "layout: fill and rect")
+	check(lay.code_at(5, 5) == "~" and lay.code_at(9, 5) == "=" and lay.code_at(2, 5) == "d" and lay.code_at(1, 7) == "d" and lay.code_at(3, 7) == "g" and lay.code_at(5, 4) == "g", "layout: lines (cell centres within w / 2, as tools/world/worldlib.py) and later ops overwrite")
+	check(lay.code_at(15, 8) == "c" and lay.code_at(13, 8) == "c" and lay.code_at(15, 6) == "g", "layout: ellipse")
+	check(lay.kind_at(5, 5) == "water" and lay.kind_at(9, 5) == "bridge" and lay.kind_at(0, 0) == "none" and lay.kind_at(15, 8) == "none" and lay.kind_at(-1, 0) == "none", "layout: terrain kinds")
+	var fl := lay.flood(Vector2i(5, 3))
+	check(lay.reached(fl, Vector2i(5, 8)) and not lay.reached(fl, Vector2i(5, 0)), "layout: flood crosses the bridge, not the void")
+	var lay2 := AreaLayout.build({"size": [20, 10], "layout": {"ops": [{"line": [[0, 5.5], [20, 5.5]], "w": 1, "t": "~"}]}})
+	check(not lay2.reached(lay2.flood(Vector2i(5, 3)), Vector2i(5, 8)), "layout: water without a bridge splits the map")
+	check(AreaLayout.cell_of([12, 19.5]) == Vector2i(12, 20) and AreaLayout.to_px([2, 3]) == Vector2(80, 112), "placement points: cell centres, halves on edges")
+	var sl := AreaLayout.suiren_legacy()
+	check(sl.walkable(8, 10) and sl.walkable(26, 10) and sl.kind_at(31, 10) == "bridge" and sl.kind_at(31, 15) == "water", "Suiren legacy grid: spawn and launch on ground, canal bridge, bay")
+	# the fixture world
+	var db := WorldDB.load_dir(WorldDB.FIXTURE_ROOT)
+	check(db.load_errors.is_empty() and db.area_ids() == ["suiren", "road_1_2", "kirimori"], "fixture loads 3 areas (%s)" % [db.load_errors])
+	check(db.is_scene_backed("suiren") and not db.is_scene_backed("road_1_2") and db.town_ids() == ["suiren", "kirimori"], "fixture: Suiren is scene-backed; towns in order")
+	var t := db.travel_target("suiren", "north_gate")
+	check(t.get("area") == "road_1_2" and t.get("entry") == "south" and t.get("spawn") == Vector2(4, 32), "travel: Suiren north gate -> road south spawn")
+	var back := db.travel_target("road_1_2", "south")
+	check(back.get("area") == "suiren" and back.get("entry") == "north_gate" and back.get("spawn") == Vector2(27, 4), "travel: both ways")
+	check(db.travel_target("road_1_2", "north").get("area") == "kirimori" and db.travel_target("suiren", "nope").is_empty(), "travel: road north -> Kirimori; unknown exit is empty")
+	var req: Dictionary = t["requires"]
+	check(not WorldDB.requires_met(req, PackedStringArray(), PackedStringArray()), "road out of Suiren starts closed")
+	check(WorldDB.requires_met(req, PackedStringArray(["act1_hollows_met"]), PackedStringArray()) and WorldDB.requires_met(req, PackedStringArray(["act1_scene2_open"]), PackedStringArray()), "flags_any: either story flag opens it")
+	check(WorldDB.requires_met(req, PackedStringArray([WorldDB.OPEN_ALL_FLAG]), PackedStringArray()), "env_open_all opens every exit")
+	var none := PackedStringArray()
+	check(not WorldDB.requires_met({"dojos": ["mist_temple"]}, none, none, ["mist_temple"]) and WorldDB.requires_met({"dojos": ["mist_temple"], "flags": ["a"]}, PackedStringArray(["a"]), PackedStringArray(["mist_temple"]), ["mist_temple"]), "requires: dojos and flags (all)")
+	# compiler: a dojo that is not built yet (regions.json status) counts as beaten, so towns behind it are open
+	check(WorldDB.requires_met({"dojos": ["mist_temple"]}, none, none, ["tide"]) and not WorldDB.requires_met({"dojos": ["tide", "mist_temple"]}, none, none, ["tide"]), "requires: an unbuilt dojo counts as met, a built one must be beaten")
+	check(not WorldDB.requires_met({"dojos": ["mist_temple"], "flags": ["a"]}, none, none, ["tide"]), "requires: an unbuilt dojo does not waive the flags")
+	check(WorldDB.built_dojos().has("tide") and not WorldDB.requires_met({"dojos": ["tide"]}, none, none) and WorldDB.requires_met({"dojos": ["tide"]}, none, PackedStringArray(["tide"])), "requires: regions.json says which dojos are built (tide)")
+	for dj in Regions.dojos("hunto"):
+		if String(dj.get("status", "")) != "built":
+			check(WorldDB.requires_met({"dojos": [String(dj["id"])]}, none, none), "requires: %s is not built yet, its gate stands open" % dj["id"])
+	check(is_equal_approx(db.camera_zoom("kirimori"), 0.75) and is_equal_approx(db.combat_zoom("kirimori"), 0.7), "camera zoom from hunto.json (wide view), combat zoom")
+	check(db.entry_cell("kirimori", "launch") == Vector2(84, 24) and db.entry_cell("suiren", "docks") == Vector2(7.5, 10) and db.entry_cell("suiren", "") == Vector2(-1, -1), "entries: launch deck, named point, Suiren falls back to PlayerSpawn")
+	check(db.reachable_from("suiren").size() == 3, "graph: every fixture area reachable on foot")
+	check(db.route_stops("fly", PackedStringArray(["suiren", "kirimori"]), PackedStringArray(), PackedStringArray()) == ["suiren", "kirimori"], "fly route: seen stops")
+	check(db.route_stops("swim", PackedStringArray(["suiren", "kirimori"]), PackedStringArray(), PackedStringArray(), ["mist_temple"]).is_empty() and db.route_stops("swim", PackedStringArray(["suiren", "kirimori"]), PackedStringArray(), PackedStringArray(), []).size() == 2, "swim route waits for its dojo once that dojo is built")
+	check(db.arenas("road_1_2").size() == 1 and (db.arenas("road_1_2")[0]["rect"] as Rect2).size == Vector2(1280, 448), "arenas in world units")
+	var harvest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/harvest.json"))
+	var species := func(s: String) -> bool: return sdb.has(StringName(s))
+	var errs := db.validate({"harvest": harvest, "species": species})
+	check(errs.is_empty(), "fixture passes the data checks %s" % [errs])
+	# the checks catch broken data
+	var bad := WorldDB.load_dir(WorldDB.FIXTURE_ROOT)
+	var road: Dictionary = bad.areas["road_1_2"]
+	road["exits"][0]["spawn"] = [1, 32]  # inside its own exit rect
+	road["props"].append({"kit": "no_such_prop", "at": [50, 30]})
+	road["wilds"].append({"species": "no_such_popple", "at": [50, 30]})
+	(bad.areas["kirimori"]["doors"] as Array).append({"id": "x", "dojo": "kiln_court", "at": [70, 46]})
+	(bad.areas["kirimori"]["harvest_nodes"] as Array).append({"site": "suiren_reeds", "at": [70, 46]})
+	(bad.areas["kirimori"]["points"] as Dictionary)["in_the_pond"] = [108, 67]
+	var be := "\n".join(bad.validate({"harvest": harvest, "species": species}))
+	check(be.contains("inside an exit rect") and be.contains("no_such_prop") and be.contains("no_such_popple"), "checks: spawn in exit rect, missing kit, missing species")
+	check(be.contains("dojo door kiln_court") and be.contains("suiren_reeds is in town suiren") and be.contains("in_the_pond"), "checks: dojo door town, harvest site town, point in water")
+	# building a fixture road into nodes (no autoloads needed)
+	var holder := Node2D.new()
+	var b := AreaBuilder.build(holder, db, "road_1_2")
+	var names: Array = holder.get_children().map(func(n: Node) -> String: return n.name)
+	check(["Water", "Ground", "ShoreAndDeco", "Actors", "PlayerSpawn", "WildSpawns", "Bounds", "DojoGate"].all(func(n: String) -> bool: return names.has(n)), "builder: the node tree world.gd expects")
+	check(holder.get_meta(&"map_size") == Vector2(180 * 32, 50 * 32) and holder.get_node("Actors/Props") != null, "builder: map_size meta and Actors/Props")
+	check(b.prop_count > 200 and b.prop_count <= WorldDB.MAX_PROPS and b.chunks.size() > 10 and b.light_specs.size() >= 4, "builder: %d props in %d chunks, %d lights waiting for Lighting" % [b.prop_count, b.chunks.size(), b.light_specs.size()])
+	# pass 2: kit lights become Lighting kinds at their ground point (bulb height as z); houses get window glows
+	var spec_ok := b.light_specs.all(func(d: Dictionary) -> bool: return [&"lantern", &"torch", &"window"].has(d["kind"]) and float(d["z"]) >= 4.0 and d["parent"] is Node2D)
+	check(spec_ok and b.lights.is_empty(), "builder: kit lights are recorded as lantern / torch / window for Lighting.add_light (no raw PointLight2D)")
+	check(AreaBuilder.light_kind("lantern_post", {}) == &"lantern" and AreaBuilder.light_kind("kiln_stack_colossal", {}) == &"torch" and AreaBuilder.light_kind("x", {"kind": "window"}) == &"window", "builder: light kinds from the kit")
+	check((holder.get_node("Ground") as TileMapLayer).get_used_cells().size() > 5000 and (holder.get_node("Water") as TileMapLayer).get_used_cells().size() > 100, "builder: ground and water tiles")
+	check((holder.get_node("WildSpawns") as Node).get_child_count() == 3 and (holder.get("wild_levels") == null or true), "builder: wild markers")
+	holder.free()
+	var img := PropFactory.paint({"shape": "tower", "size": [136, 300], "colors": ["#c85a4a", "#efe0c8", "#5a3428"]})
+	check(img.get_width() == 70 and img.get_height() == 153 and img.get_pixel(35, 80).a > 0.9, "stand-ins paint at the 16 px art scale (drawn 2x)")
+	# the real Hunto data (DESIGN), when present: the full PLAN section 5 set
+	if not WorldDB.has_data(WorldDB.DEFAULT_ROOT):
+		print("  (no data/world/ yet: real-data checks skipped)")
+		return
+	var real := WorldDB.load_dir(WorldDB.DEFAULT_ROOT)
+	var towns: Array = Array(Regions.get_region("hunto").get("towns", []))
+	check(real.town_ids() == towns, "10 town areas in regions.json order (%s)" % [real.town_ids()])
+	var rerrs := real.validate({"harvest": harvest, "species": species, "towns": towns, "full": true})
+	check(rerrs.is_empty(), "Hunto data passes the data checks (%d problems)" % rerrs.size())
+	for e in rerrs.slice(0, 40):
+		printerr("       ", e)
+	var pairs_ok := true
+	for id in real.area_ids():
+		for ex in real.area(id).get("exits", []):
+			var tt := real.travel_target(id, String(ex.get("id", "")))
+			if tt.is_empty():
+				continue
+			var rt := real.travel_target(String(tt["area"]), String(tt["entry"]))
+			if rt.get("area") != id or real.find_exit(String(tt["area"]), String(tt["entry"])).is_empty():
+				pairs_ok = false
+				printerr("       travel %s:%s does not pair back" % [id, ex.get("id", "")])
+	check(pairs_ok, "travel: every linked exit leads to its paired area and back")
+	# compiler: with only the story flag that opens Suiren's road and no dojo beaten, all 10 towns can be walked to
+	var story_flags := PackedStringArray(["act1_hollows_met"])
+	var seen_walk := {"suiren": true}
+	var queue: Array = ["suiren"]
+	while not queue.is_empty():
+		var cur: String = queue.pop_front()
+		for ex in real.area(cur).get("exits", []):
+			var tt := real.travel_target(cur, String(ex.get("id", "")))
+			if tt.is_empty() or String(tt.get("mode", "walk")) != "walk" or seen_walk.has(tt["area"]):
+				continue
+			if WorldDB.requires_met(tt.get("requires", {}), story_flags, PackedStringArray()):
+				seen_walk[tt["area"]] = true
+				queue.append(tt["area"])
+	check(seen_walk.size() == real.area_ids().size(), "all 10 towns and 9 roads are walkable before any planned dojo ships (%d of %d)" % [seen_walk.size(), real.area_ids().size()])
+	check(not WorldDB.requires_met(real.travel_target("suiren", "north_gate").get("requires", {}), PackedStringArray(), PackedStringArray()), "the road out of Suiren still waits for the story flag")
+	# compiler: levels follow the systems lane's Progression (a road uses the lower town it joins)
+	check(real.levels_follow_progression(), "hunto.json: levels follow Progression")
+	var lv_ok := true
+	for i in towns.size():
+		var tid := String(towns[i])
+		lv_ok = lv_ok and real.base_level(tid) == Progression.area_level_of(tid) and real.level_town_index(tid) == i + 1
+		for wd in real.area(tid).get("wilds", []):
+			lv_ok = lv_ok and absi(real.spawn_level(tid, wd) - Progression.area_level_of(tid)) <= 1
+		for pk in real.area(tid).get("packs", []):
+			lv_ok = lv_ok and absi(real.spawn_level(tid, pk) - Progression.area_level_of(tid)) <= 1
+	check(lv_ok, "every town's wild and pack levels sit within one of Progression.area_level_of(town)")
+	check(real.base_level("road_1_2") == Progression.area_level_of("suiren") and real.base_level("road_6_7") == Progression.area_level_of("town_6") and real.level_town_index("road_9_10") == 9, "a road's level is the lower town it joins")
+	check(real.spawn_level("suiren", {}, 0.0) == Progression.wild_level(1, 0.0) and real.spawn_level("town_5", {}, 0.99) == Progression.wild_level(5, 0.99), "a spawn with no level rolls Progression.wild_level")
+	var fixture_db := WorldDB.load_dir(WorldDB.FIXTURE_ROOT)
+	check(not fixture_db.levels_follow_progression() and fixture_db.spawn_level("road_1_2", {"level": 9}) == 9, "without the levels key the data's numbers are used as written")
+	# compiler: every area hands the Music autoload a theme that resolves to a track; evolved forms are valid wilds
+	var mm := MusicMap.load_map()
+	var theme_ok := true
+	for id in real.area_ids():
+		var th := real.music_theme(id)
+		theme_ok = theme_ok and th != "" and mm.theme_track(th) != "" and mm.has_track(mm.area_track(id, th))
+	check(theme_ok, "every area has a music theme that resolves to a track")
+	check(mm.area_track("town_6") != mm.area_track("town_2") and mm.area_track("road_3_4", "road") == mm.theme_track("road"), "music: town themes match the world spec, roads share the road theme")
 # v0.6 lighting: pure maths in LightingRules (docs/lighting/PLAN.md section 6)
+## v0.6 environment pass 2: CombatCam zoom meta, area moods, the story road out of Suiren, dojo names and elements.
+func _v06_env_pass2_tests() -> void:
+	print("v0.6 environment pass 2")
+	var flags := PackedStringArray()
+	check(AreaRules.road_blocked("suiren", "road_1_2", flags), "the road out of Suiren waits for the story (StoryAct1.road_open)")
+	check(not AreaRules.road_blocked("suiren", "road_1_2", PackedStringArray(["act1_hollows_met"])) and not AreaRules.road_blocked("suiren", "road_1_2", PackedStringArray(["act1_scene2_open"])), "act1_hollows_met or act1_scene2_open opens it")
+	check(not AreaRules.road_blocked("suiren", "road_1_2", PackedStringArray([WorldDB.OPEN_ALL_FLAG])) and not AreaRules.road_blocked("road_1_2", "town_2", flags), "env_open_all overrides it; other areas never ask the story")
+	check(AreaRules.mood_of({}) == "dusk" and AreaRules.mood_of({"time": "night"}) == "night" and AreaRules.mood_of({"time": "noonish"}) == "dusk" and AreaRules.mood_of({"time": 9}) == "", "area time -> Lighting mood (dusk default, an hour goes to set_time_of_day)")
+	var names := {}
+	var els := {}
+	for d in Regions.dojos("hunto"):
+		names[String(d["id"])] = String(d.get("name", ""))
+		els[String(d["id"])] = String(d.get("element", ""))
+	check(names == {"tide": "Ember Tide Dojo", "mist_temple": "Frost Mist Temple", "kiln_court": "Storm Kiln Court", "lantern_river": "Rootstone Lantern Dojo"}, "regions.json: dojo working names from the lane brief")
+	check(els == {"tide": "fire", "mist_temple": "ice", "kiln_court": "lightning", "lantern_river": "leaf"} and Elements.from_name("ice") == Elements.Type.FROST, "regions.json: dojo elements fire / ice / lightning / leaf and earth")
+	if WorldDB.has_data(WorldDB.DEFAULT_ROOT):
+		var real := WorldDB.load_dir(WorldDB.DEFAULT_ROOT)
+		var sky := String(Regions.get_region("hunto").get("skyship_dock", ""))
+		var mast := false
+		for p in real.area(sky).get("props", []):
+			mast = mast or String(p.get("kit", "")).begins_with("skyship")
+		check(real.has_area(sky) and mast, "regions.json skyship_dock (%s) is the town with the skyship mast" % sky)
+		check(AreaRules.camera_meta(real, "suiren") == {"explore_zoom": real.camera_zoom("suiren")}, "CombatCam gets the data zoom as explore_zoom")
+		var km := AreaRules.camera_meta(real, "kirimori")
+		check(is_equal_approx(float(km["explore_zoom"]), real.camera_zoom("kirimori")) and float(km.get("combat_zoom", 0.0)) < float(km["explore_zoom"]), "an area's own camera_zoom scales CombatCam's combat zoom too")
+		# pass 2: every data-built area has one arena that holds a 960 x 540 world-unit view at CombatCam's zoom
+		# (the brief's size; today's real view_size() is 480 x 270, so a fight sees 25 x 14 cells of the field)
+		# (towns 50 x 28 cells or more, roads 56 x 30; an area with its own camera_zoom needs its wider view);
+		# the second arena of an area may stay small, and scene-backed Suiren (60 x 36) keeps its two
+		var cz := CombatFeel.num(CombatFeel.camera_params("road_1_2"), "combat_zoom", 0.6)
+		var missing := AreaRules.areas_without_fight_field(real, Vector2(960, 540), cz)
+		check(missing.is_empty(), "every data-built area has a fight-width arena (missing: %s)" % str(missing))
+		var small := AreaRules.small_arenas(real, Vector2(960, 540), cz)
+		var small_ok := true
+		var per_area := {}
+		for sm in small:
+			per_area[sm["area"]] = int(per_area.get(sm["area"], 0)) + 1
+		for id in real.area_ids():
+			var scene_backed := String(real.area(id).get("scene", "")) != ""
+			small_ok = small_ok and (scene_backed or int(per_area.get(id, 0)) <= real.arenas(id).size() - 1)
+		check(small_ok and small.size() == 24, "small_arenas: only the side fields and Suiren's two are under the combat view (%d of %d)" % [small.size(), real.area_ids().reduce(func(n: int, i: String) -> int: return n + real.arenas(i).size(), 0)])
+		check(AreaRules.fight_field_min("road_3_4") == Vector2(56, 30) and AreaRules.fight_field_min("kirimori") == Vector2(50, 28), "fight-width minimum: roads 56 x 30, towns 50 x 28")
+		var open_ok := true
+		for id in real.area_ids():
+			if String(real.area(id).get("scene", "")) != "":
+				continue
+			var lay := AreaLayout.build(real.area(id))
+			for ar in real.arenas(id):
+				var r: Rect2 = ar["rect"]
+				if r.size.x / 32.0 < AreaRules.fight_field_min(id).x or r.size.y / 32.0 < AreaRules.fight_field_min(id).y:
+					continue
+				for yy in range(int(r.position.y / 32.0), int(r.end.y / 32.0)):
+					for xx in range(int(r.position.x / 32.0), int(r.end.x / 32.0)):
+						open_ok = open_ok and lay.walkable(xx, yy)
+		check(open_ok, "every cell of a fight-width arena is walkable ground")
+		var hl := real.layout("hanyao")
+		check(not hl.walkable(53, 40) and AreaRules.safe_cell(hl, Vector2i(53, 40)) == Vector2i(51, 40) and AreaRules.safe_cell(hl, Vector2i(30, 40)) == Vector2i(30, 40), "a saved spot in Hanyao's moved moat steps to the nearest ground")
+
+
 func _v06_lighting_tests() -> void:
 	print("v0.6 lighting")
 	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LightingRules.DATA_PATH))

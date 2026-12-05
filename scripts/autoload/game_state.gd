@@ -186,6 +186,7 @@ func reset_run() -> void:
 	skill_buff_t = 0.0
 	reset_mounts()
 	harvest_state = HarvestRules.State.new()
+	_v06_reset()  # v0.6 environment
 
 
 func default_loadout() -> Array[StringName]:
@@ -949,7 +950,7 @@ func goto_scene(path: String, autosave := true) -> void:
 	tw.tween_property(_fade, "color:a", 1.0, 0.25)
 	await tw.finished
 	get_tree().paused = false
-	get_tree().change_scene_to_file(path)
+	get_tree().change_scene_to_file(_v06_scene_for(path))  # v0.6 environment: WORLD_SCENE -> the current area
 	current_scene = path
 	print("[popple] scene ", path.get_file().get_basename())
 	await get_tree().process_frame
@@ -1067,7 +1068,7 @@ func to_dict() -> Dictionary:
 	var eq: Array = []
 	for e in equipped:
 		eq.append(String(e))
-	return {"loadouts": loadouts.to_dict(), "skill_progress": skill_progress.to_dict(), "mounts": mounts_to_save(),
+	return _v06_save_keys({"loadouts": loadouts.to_dict(), "skill_progress": skill_progress.to_dict(), "mounts": mounts_to_save(),
 		"version": SAVE_VERSION, "saved_at": Time.get_datetime_string_from_system(),
 		"scene": current_scene if current_scene != "" else WORLD_SCENE,
 		"pos": [world_pos.x, world_pos.y], "has_pos": has_world_pos,
@@ -1079,7 +1080,7 @@ func to_dict() -> Dictionary:
 		"dojos": Array(dojos_beaten), "dream_seen": Array(dream_seen), "contracted": Array(contracted), "seen": Array(seen_species),
 		"calmed": calmed, "play_time": play_time, "region_time": region_time,
 		"hero_name": hero_name_custom,  # v0.6 story lane (additive; "" = the default name)
-	}
+	})
 
 
 func from_dict(d: Dictionary) -> void:
@@ -1151,6 +1152,7 @@ func from_dict(d: Dictionary) -> void:
 	if not d.has("hero_name") and not dream_seen.has(StoryAct1.CROSSING_VISIT):
 		dream_seen.append(StoryAct1.CROSSING_VISIT)
 	# end v0.6 story
+	_v06_load_keys(d)  # v0.6 environment
 
 
 ## Writes the save. `pos` comes from the world (the hero's feet) when called there.
@@ -1244,3 +1246,121 @@ func change_class(id: String) -> bool:
 	Events.loadout_changed.emit()
 	Events.hero_chosen.emit(hero)
 	return true
+# --- v0.6 environment: areas (Hunto towns and roads), travel, per-area exploration ---
+## Game.area is the area the world shows ("suiren" = the hand-built WORLD_SCENE). Saves gain three additive keys:
+## area (missing = suiren), areas_seen, explored_areas (area id -> base64; "explored" stays Suiren's). No version bump.
+const AREA_SCENE := "res://scenes/world/area.tscn"
+var area := "suiren"
+var areas_seen: PackedStringArray = PackedStringArray(["suiren"])
+var explored_areas: Dictionary = {}  ## visited cells of every area except the current one (Game.exploration)
+var travel_mount := ""  ## the mount carried through an exit (AreaRuntime mounts it on arrival)
+var travel_air := false
+var travel_from := ""
+
+
+func _v06_reset() -> void:
+	area = "suiren"
+	areas_seen = PackedStringArray(["suiren"])
+	explored_areas = {}
+	travel_mount = ""
+	travel_air = false
+	travel_from = ""
+
+
+## The scene that shows an area: Suiren (and any scene-backed area) its own scene, every other area area.tscn.
+func area_scene(id: String) -> String:
+	var db := WorldDB.shared()
+	if id == "suiren" or not db.has_area(id):
+		return WORLD_SCENE
+	return db.scene_of(id) if db.is_scene_backed(id) else AREA_SCENE
+
+
+func _v06_scene_for(path: String) -> String:
+	return area_scene(area) if path == WORLD_SCENE else path
+
+
+## Makes `id` the current area: the old area's visited cells go to explored_areas, the new one's come back.
+func v06_enter_area(id: String) -> void:
+	if id == "" or id == area:
+		return
+	explored_areas[area] = exploration.visited
+	exploration = Contract.Exploration.new()
+	exploration.visited = explored_areas.get(id, PackedByteArray())
+	explored_areas.erase(id)
+	area = id
+	if not areas_seen.has(id):
+		areas_seen.append(id)
+
+
+## Display name of the current (or a given) area.
+func area_name(id: String = "") -> String:
+	var a := area if id == "" else id
+	if a == "suiren":
+		return "Suiren docks"
+	var db := WorldDB.shared()
+	return db.display_name(a) if db.has_area(a) else a.capitalize()
+
+
+## Go to an area and arrive at an entry: an exit id (its spawn), "launch", "dock", a named point or "" (the area's
+## spawn). Sets world_pos from data (Suiren's PlayerSpawn is never moved). Returns false for an unknown area.
+func travel(area_id: String, entry_id: String = "") -> bool:
+	var db := WorldDB.shared()
+	if area_id != "suiren" and not db.has_area(area_id):
+		push_warning("travel: no area %s" % area_id)
+		return false
+	v06_enter_area(area_id)
+	var c := db.entry_cell(area_id, entry_id)
+	if c.x >= 0.0:
+		world_pos = AreaLayout.to_px([c.x, c.y])
+		has_world_pos = true
+	else:
+		has_world_pos = false  # the scene's own PlayerSpawn (Suiren: the docks)
+	returning_from_battle = false
+	print("[popple] travel %s:%s" % [area_id, entry_id])
+	goto_scene(WORLD_SCENE)
+	return true
+
+
+## Story hook (V06-INTEGRATION): alias of travel; Suiren's default spawn is the docks.
+func goto_area(area_id: String, spawn_id: String = "") -> bool:
+	if spawn_id == "" and area_id == "suiren":
+		spawn_id = "docks"
+	travel_mount = ""
+	travel_from = area
+	return travel(area_id, spawn_id)
+
+
+func _v06_save_keys(d: Dictionary) -> Dictionary:
+	var suiren_vis: PackedByteArray = exploration.visited if area == "suiren" else explored_areas.get("suiren", PackedByteArray())
+	d["explored"] = Marshalls.raw_to_base64(suiren_vis) if not suiren_vis.is_empty() else ""
+	d["area"] = area
+	d["areas_seen"] = Array(areas_seen)
+	var ex := {}
+	for k in explored_areas:
+		var v: PackedByteArray = explored_areas[k]
+		if k != "suiren" and not v.is_empty():
+			ex[k] = Marshalls.raw_to_base64(v)
+	if area != "suiren" and not exploration.visited.is_empty():
+		ex[area] = Marshalls.raw_to_base64(exploration.visited)
+	d["explored_areas"] = ex
+	return d
+
+
+func _v06_load_keys(d: Dictionary) -> void:
+	_v06_reset()
+	var seen: Variant = d.get("areas_seen", ["suiren"])
+	areas_seen = PackedStringArray(seen if seen is Array else ["suiren"])
+	if not areas_seen.has("suiren"):
+		areas_seen.insert(0, "suiren")
+	var ex: Variant = d.get("explored_areas", {})
+	if ex is Dictionary:
+		for k in ex:
+			explored_areas[String(k)] = Marshalls.base64_to_raw(String(ex[k]))
+	var want := String(d.get("area", "suiren"))
+	if want == "suiren" or want == "":
+		return
+	if WorldDB.shared().has_area(want):
+		v06_enter_area(want)
+	else:
+		has_world_pos = false  # an area this build does not have: wake at the Suiren docks, not at its pos
+# --- end v0.6 environment ---

@@ -1,0 +1,519 @@
+{
+ "id": "road_1_2",
+ "size": [
+  180,
+  50
+ ],
+ "palette": "road_1_2",
+ "time": "dusk",
+ "camera_zoom": 0.75,
+ "backdrop": [
+  {
+   "kind": "sky"
+  },
+  {
+   "kind": "clouds",
+   "parallax": 0.03,
+   "drift": 0.25,
+   "seed": 4
+  },
+  {
+   "kind": "ridge",
+   "seed": 7,
+   "height": 0.5,
+   "haze": 2,
+   "parallax": 0.05
+  }
+ ],
+ "layout": {
+  "fill": "g",
+  "ops": [
+   {
+    "rect": [
+     0,
+     0,
+     180,
+     4
+    ],
+    "t": "x"
+   },
+   {
+    "line": [
+     [
+      0,
+      4
+     ],
+     [
+      40,
+      5
+     ],
+     [
+      80,
+      4
+     ],
+     [
+      120,
+      6
+     ],
+     [
+      179,
+      4
+     ]
+    ],
+    "w": 2,
+    "t": "x"
+   },
+   {
+    "rect": [
+     0,
+     6,
+     180,
+     2
+    ],
+    "t": "c"
+   },
+   {
+    "rect": [
+     30,
+     8,
+     26,
+     3
+    ],
+    "t": "c"
+   },
+   {
+    "rect": [
+     30,
+     8,
+     26,
+     1
+    ],
+    "t": "c"
+   },
+   {
+    "rect": [
+     0,
+     46,
+     180,
+     4
+    ],
+    "t": "x"
+   },
+   {
+    "line": [
+     [
+      0,
+      45
+     ],
+     [
+      60,
+      44
+     ],
+     [
+      110,
+      45
+     ],
+     [
+      179,
+      44
+     ]
+    ],
+    "w": 2,
+    "t": "x"
+   },
+   {
+    "line": [
+     [
+      90,
+      6
+     ],
+     [
+      91,
+      26
+     ],
+     [
+      93,
+      45
+     ]
+    ],
+    "w": 6,
+    "t": "~"
+   },
+   {
+    "line": [
+     [
+      0,
+      32
+     ],
+     [
+      30,
+      32
+     ],
+     [
+      50,
+      27
+     ],
+     [
+      88,
+      24
+     ],
+     [
+      96,
+      24
+     ],
+     [
+      120,
+      22
+     ],
+     [
+      179,
+      22
+     ]
+    ],
+    "w": 3,
+    "t": "d"
+   },
+   {
+    "rect": [
+     87,
+     23,
+     10,
+     3
+    ],
+    "t": "="
+   },
+   {
+    "rect": [
+     110,
+     28,
+     40,
+     14
+    ],
+    "t": "g"
+   },
+   {
+    "ellipse": [
+     40,
+     38,
+     6,
+     3
+    ],
+    "t": "r"
+   },
+   {
+    "rect": [
+     60,
+     9,
+     6,
+     2
+    ],
+    "t": "g"
+   }
+  ]
+ },
+ "props": [
+  {
+   "kit": "cedar_giant",
+   "at": [
+    22,
+    12
+   ]
+  },
+  {
+   "kit": "cedar_giant",
+   "at": [
+    70,
+    14
+   ],
+   "flip": true
+  },
+  {
+   "kit": "cedar_giant",
+   "at": [
+    160,
+    14
+   ]
+  },
+  {
+   "kit": "rock_big",
+   "at": [
+    100,
+    30
+   ]
+  },
+  {
+   "kit": "rock_big",
+   "at": [
+    36,
+    38
+   ]
+  },
+  {
+   "kit": "lantern_post",
+   "at": [
+    84,
+    22
+   ]
+  },
+  {
+   "kit": "lantern_post",
+   "at": [
+    99,
+    22
+   ]
+  },
+  {
+   "kit": "stone_lantern",
+   "at": [
+    150,
+    20
+   ]
+  },
+  {
+   "kit": "sign_post",
+   "at": [
+    8,
+    30
+   ]
+  },
+  {
+   "kit": "woodpile",
+   "at": [
+    128,
+    19
+   ]
+  },
+  {
+   "kit": "house_tea",
+   "at": [
+    132,
+    18.5
+   ]
+  },
+  {
+   "kit": "red_lantern",
+   "at": [
+    138,
+    19
+   ]
+  }
+ ],
+ "scatter": [
+  {
+   "kit": [
+    "pine",
+    "shrub",
+    "rock_small"
+   ],
+   "rect": [
+    0,
+    8,
+    88,
+    14
+   ],
+   "count": 70,
+   "seed": 3,
+   "on": "g",
+   "gap": 1
+  },
+  {
+   "kit": [
+    "pine",
+    "tree_cherry",
+    "shrub"
+   ],
+   "rect": [
+    96,
+    8,
+    84,
+    12
+   ],
+   "count": 60,
+   "seed": 5,
+   "on": "g",
+   "gap": 1
+  },
+  {
+   "kit": [
+    "pine",
+    "shrub",
+    "rock_small",
+    "bamboo"
+   ],
+   "rect": [
+    0,
+    34,
+    88,
+    11
+   ],
+   "count": 80,
+   "seed": 9,
+   "on": "g",
+   "gap": 1
+  },
+  {
+   "kit": [
+    "pine",
+    "shrub",
+    "tree_willow"
+   ],
+   "rect": [
+    96,
+    42,
+    84,
+    3
+   ],
+   "count": 30,
+   "seed": 11,
+   "on": "g",
+   "gap": 1
+  },
+  {
+   "kit": [
+    "shrub",
+    "rock_small"
+   ],
+   "rect": [
+    150,
+    24,
+    30,
+    18
+   ],
+   "count": 24,
+   "seed": 13,
+   "on": "g",
+   "gap": 2
+  }
+ ],
+ "exits": [
+  {
+   "id": "south",
+   "rect": [
+    0,
+    30,
+    2,
+    5
+   ],
+   "spawn": [
+    4,
+    32
+   ],
+   "face": "e",
+   "kit": ""
+  },
+  {
+   "id": "north",
+   "rect": [
+    178,
+    20,
+    2,
+    5
+   ],
+   "spawn": [
+    174,
+    22
+   ],
+   "face": "w",
+   "kit": "road_gate"
+  },
+  {
+   "id": "river",
+   "rect": [
+    89,
+    40,
+    7,
+    2
+   ],
+   "spawn": [
+    92,
+    35
+   ],
+   "face": "n",
+   "kit": ""
+  }
+ ],
+ "points": {
+  "spawn": [
+   4,
+   32
+  ],
+  "hollow_beat": [
+   70,
+   25
+  ]
+ },
+ "wilds": [
+  {
+   "species": "dipdot",
+   "at": [
+    60,
+    30
+   ],
+   "level": 4
+  },
+  {
+   "species": "ripplet",
+   "at": [
+    86,
+    30
+   ],
+   "level": 5
+  },
+  {
+   "species": "mossbit",
+   "at": [
+    125,
+    34
+   ],
+   "level": 5
+  }
+ ],
+ "packs": [
+  {
+   "at": [
+    130,
+    35
+   ],
+   "r": 5,
+   "species": [
+    "ripplet",
+    "dipdot"
+   ],
+   "level": 5
+  }
+ ],
+ "arenas": [
+  {
+   "id": "reed_meadow",
+   "rect": [
+    110,
+    28,
+    40,
+    14
+   ]
+  }
+ ],
+ "vistas": [
+  {
+   "id": "ridge_ledge",
+   "rect": [
+    60,
+    9,
+    6,
+    2
+   ],
+   "zoom": 0.5,
+   "name": "REEDMARSH RIDGE",
+   "line": "The road winds north over the river toward the misty terraces."
+  }
+ ],
+ "signs": [
+  {
+   "at": [
+    10,
+    30
+   ],
+   "text": "South: Suiren   North: Kirimori"
+  }
+ ]
+}

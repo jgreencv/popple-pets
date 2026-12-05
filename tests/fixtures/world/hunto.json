@@ -1,0 +1,113 @@
+{
+ "_doc": "Test fixture region graph (DEV): Suiren overlay, one road, Kirimori. Not game data.",
+ "region": "hunto",
+ "tile": 32,
+ "camera": {
+  "zoom": 0.75,
+  "combat_zoom": 0.7
+ },
+ "start": {
+  "area": "suiren",
+  "entry": "docks"
+ },
+ "areas": [
+  {
+   "id": "suiren",
+   "kind": "town",
+   "town": "suiren",
+   "order": 1,
+   "name": "Suiren",
+   "name_tbd": false,
+   "theme": "water-lily canal town",
+   "level": [
+    3,
+    5
+   ],
+   "map": [
+    20,
+    80
+   ]
+  },
+  {
+   "id": "road_1_2",
+   "kind": "road",
+   "name": "Reedmarsh Road",
+   "name_tbd": true,
+   "level": [
+    4,
+    6
+   ],
+   "map": [
+    34,
+    62
+   ]
+  },
+  {
+   "id": "kirimori",
+   "kind": "town",
+   "town": "kirimori",
+   "order": 3,
+   "name": "Kirimori",
+   "name_tbd": false,
+   "theme": "misty tea terraces",
+   "level": [
+    6,
+    9
+   ],
+   "map": [
+    52,
+    40
+   ]
+  }
+ ],
+ "links": [
+  {
+   "a": "suiren:north_gate",
+   "b": "road_1_2:south",
+   "mode": "walk",
+   "requires": {
+    "flags_any": [
+     "act1_hollows_met",
+     "act1_scene2_open"
+    ],
+    "dojos": []
+   },
+   "locked_text": "The road north is closed for now."
+  },
+  {
+   "a": "road_1_2:north",
+   "b": "kirimori:south",
+   "mode": "walk"
+  },
+  {
+   "a": "road_1_2:river",
+   "b": "kirimori:pond_channel",
+   "mode": "swim"
+  }
+ ],
+ "routes": [
+  {
+   "id": "crane_line",
+   "mode": "fly",
+   "mount": "kazetsuru",
+   "stops": [
+    "suiren",
+    "kirimori"
+   ]
+  },
+  {
+   "id": "lantern_river",
+   "mode": "swim",
+   "mount": "whalesy",
+   "stops": [
+    "kirimori",
+    "suiren"
+   ],
+   "requires": {
+    "dojos": [
+     "mist_temple"
+    ]
+   }
+  }
+ ]
+}

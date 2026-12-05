@@ -512,8 +512,12 @@ func _run() -> void:
 	if scenario in ["dojo_auto", "mobile_dojo_auto"]:  # v0.6 dojo: every dojo start to badge on auto-battle
 		var a3 := OS.get_cmdline_user_args()
 		await _dojo_auto(g, scenario == "mobile_dojo_auto", String(a3[2]) if a3.size() > 2 else "", int(a3[3]) if a3.size() > 3 else 0, String(a3[4]) if a3.size() > 4 else "", String(a3[5]) if a3.size() > 5 else "")
-
-
+	if scenario in ["v06", "env"]:  # v0.6 environment
+		await _env(g, false)
+	if scenario in ["env_touch"]:
+		await _env(g, true)
+	if scenario in ["env_tour"]:  # compiler: a look at every area's landmark, arena and edge (ENV_AREAS=a,b limits it)
+		await _env_tour(g)
 	# v0.6 live-combat: plug-in scenarios tests/shots/lc_*.gd (`extends RefCounted`, `func run(s)`, s = this tree)
 	if scenario in ["lc_hero", "lc_world"]:
 		await _lc_run("res://tests/shots/%s.gd" % scenario)
@@ -2456,6 +2460,375 @@ func _find_button(n: Node, text: String) -> Button:
 	return null
 
 
+# --- v0.6 environment ---
+## Areas built from data (the real data/world/ when it exists, else the DEV fixture): every area at its spawn, Suiren >
+## road > town on foot and back, Akarima through an exit, Whalesy through a swim exit, the crane deck travel map (tap
+## only on touch), a harvest node locked then open, a sealed dojo door, a vista pull-back. touch: 540x960 single taps.
+func _env(g: Node, touch: bool) -> void:
+	var W := WorldDB
+	if OS.get_environment("ENV_WORLD_DIR") != "":  # smoke-test another world folder (read-only)
+		W.reset(OS.get_environment("ENV_WORLD_DIR"))
+		print("env: world from ", W.root)
+	elif not W.has_data(W.DEFAULT_ROOT):
+		W.reset(W.FIXTURE_ROOT)
+		print("env: using the DEV fixture world")
+	var db: WorldDB = W.shared()
+	var pre := "env-touch-" if touch else "env-"
+	if touch:
+		var L := layout()
+		L.force_touch = true
+		L.set_touch(true)
+		await set_window(Vector2i(540, 960))
+		L.set("_applied", "")
+		L.call("_on_size_changed")
+	else:
+		await set_window(Vector2i(960, 540))
+	g.reset_run()
+	g.choose_hero("boy")
+	g.flags.append("hint_mounts")
+	g.flags.append("hint_launch")
+	g.flags.append(StoryAct1.FROGGLE_FLAG)  # pass 2: no Froggle tutorial card over the tour
+	# pass 2: each town plays its TownBeats arrival once; keep the first town's beat (shot), mark the rest seen
+	var beat_town := ""
+	for id in db.town_ids():
+		if id != "suiren" and not TownBeats.pending_arrival(id, g.flags, "Zeke").is_empty():
+			if beat_town == "":
+				beat_town = id
+			else:
+				g.flags.append(StoryScript.arrival_flag(id))
+	# 1. every area at its spawn
+	for id in db.area_ids():
+		g.travel(id, "")
+		await wait(1.0)
+		if id == beat_town:
+			await wait(0.6)
+			await shot(pre + "story-arrival-%s" % id)
+			print("env story arrival %s mode=%s" % [id, current_scene.get("story").call("mode")])
+		await _env_story_clear()
+		_hide_wilds()
+		await wait(0.3)
+		await shot(pre + "area-%s" % id)
+		print("env area %s scene %s zoom %s lights %s of max %d mood %s" % [id, current_scene.scene_file_path.get_file(), current_scene.get("_cam").zoom.x, current_scene.get("area_rt").call("active_lights"), lighting_node().call("max_lights"), lighting_node().call("mood")])
+		if not touch and not db.is_scene_backed(id):  # the far edge: void cells show the parallax backdrop
+			var lay: AreaLayout = db.layout(id)
+			for y in range(2, lay.h / 2):
+				var x := lay.w / 2 + 6
+				if lay.walkable(x, y):
+					hero_node().global_position = AreaLayout.to_px([x, y + 2])
+					break
+			await wait(0.8)
+			await shot(pre + "edge-%s" % id)
+		if touch and id != "suiren":
+			break
+	# 2. Suiren > road on foot (locked first, then a story flag opens it)
+	var t: Dictionary = {}
+	var gate := ""
+	for e in db.area("suiren").get("exits", []):
+		t = db.travel_target("suiren", String(e["id"]))
+		if not t.is_empty() and t.get("mode", "walk") == "walk":
+			gate = String(e["id"])
+			break
+	if gate != "":
+		g.travel("suiren", gate)
+		await wait(1.0)
+		var out: Vector2 = -_face_vec(String(db.find_exit("suiren", gate).get("face", "s")))
+		await _walk(out, 2.4, touch)
+		await wait(0.6)
+		await shot(pre + "suiren-gate-locked")
+		print("env locked: still in ", g.area, " story says=", current_scene.get("story").call("mode"))
+		await _env_story_clear()
+		g.flags.append("act1_hollows_met")
+		g.flags.append("act1_scene2_open")  # the road-open beat is the story farm's shot
+		await _walk(out, 1.5, touch)
+		await wait(1.0)
+		print("env walked to ", g.area, " at ", hero_node().global_position)
+		await shot(pre + "walk-arrive-%s" % g.area)
+		# on to the next area: the road's other walk exit
+		var road: String = g.area
+		var next := ""
+		for e in db.area(road).get("exits", []):
+			var tt := db.travel_target(road, String(e["id"]))
+			if not tt.is_empty() and tt["area"] != "suiren" and tt.get("mode", "walk") == "walk":
+				next = String(e["id"])
+				break
+		if next != "":
+			var ex := db.find_exit(road, next)
+			hero_node().global_position = AreaLayout.to_px(ex["spawn"])
+			await wait(0.2)
+			await _walk(-_face_vec(String(ex.get("face", "s"))), 3.0, touch)
+			await wait(1.0)
+			print("env walked on to ", g.area)
+			await shot(pre + "walk-arrive-%s" % g.area)
+			# and back the way we came
+			var back := db.travel_target(road, next)
+			var bex := db.find_exit(String(back["area"]), String(back["entry"]))
+			await wait(0.6)  # the arrival fade
+			await _walk(-_face_vec(String(bex.get("face", "s"))), 4.0, touch)
+			await wait(1.0)
+			print("env walked back to ", g.area)
+			await shot(pre + "walk-back-%s" % g.area)
+	# 3. ride Akarima through an exit and arrive mounted
+	if gate != "" and not touch:
+		g.travel("suiren", gate)
+		await wait(1.0)
+		await press(&"mount")
+		await wait(0.8)
+		var out2: Vector2 = -_face_vec(String(db.find_exit("suiren", gate).get("face", "s")))
+		await _walk(out2, 1.0, touch)
+		await wait(1.0)
+		await press(&"move_right", 0.25)
+		await wait(0.1)
+		print("env mounted arrival in ", g.area, " mount=", hero_node().get("mount_id"))
+		await shot(pre + "akarima-through-exit")
+	# 4. Whalesy through a swim exit
+	var swim := _find_link_exit(db, "swim")
+	if not swim.is_empty() and not touch:
+		var ex2 := db.find_exit(swim["area"], swim["exit"])
+		g.travel(String(swim["area"]), String(swim["exit"]))
+		await wait(1.0)
+		var r := AreaLayout.rect_px(ex2["rect"])
+		hero_node().global_position = r.get_center() - (-_face_vec(String(ex2.get("face", "s")))) * 72.0
+		g.travel_mount = ""
+		current_scene.get("area_rt").call("_mount_now", "whalesy", false)
+		await wait(0.3)
+		await shot(pre + "whalesy-before-exit")
+		await _walk(-_face_vec(String(ex2.get("face", "s"))), 1.5, touch)
+		await wait(1.0)
+		print("env swam to ", g.area, " mount=", hero_node().get("mount_id"), " terrain=", current_scene.call("terrain_at", hero_node().global_position))
+		await shot(pre + "whalesy-through-exit")
+	# 5. a town with nodes, a door, a deck and a vista
+	var town := ""
+	for id in db.town_ids():
+		var a := db.area(id)
+		if not db.is_scene_backed(id) and not (a.get("harvest_nodes", []) as Array).is_empty() and not (a.get("launch", []) as Array).is_empty():
+			town = id
+			break
+	if town == "":
+		print("env: no built town with nodes and a deck")
+		quit()
+		return
+	var ta := db.area(town)
+	g.travel(town, "")
+	await wait(1.0)
+	_hide_wilds()
+	var rt: Node = current_scene.get("area_rt")
+	if not touch:  # pass 2: the area's lights with Lighting off (legacy circles) still light and stay in budget
+		lighting_node().call("set_enabled", false)
+		await wait(0.4)
+		await shot(pre + "lights-legacy")
+		print("env legacy lights %d of max %d" % [rt.call("active_lights"), lighting_node().call("max_lights")])
+		lighting_node().call("set_enabled", true)
+		await wait(0.3)
+	# harvest node: locked, then open (the site's crew picker)
+	var hn: Dictionary = ta["harvest_nodes"][0]
+	hero_node().global_position = AreaLayout.to_px(hn["at"]) + Vector2(0, 14)
+	await wait(0.4)
+	await shot(pre + "harvest-node-prompt")
+	await _act(touch)
+	await wait(0.3)
+	await shot(pre + "harvest-node-locked")
+	g.harvest_force_unlock(true)
+	await wait(0.2)
+	await _act(touch)
+	await wait(0.5)
+	await shot(pre + "harvest-node-open")
+	print("env harvest open=", rt.get("harvest_screen").call("is_open"), " view=", rt.get("harvest_screen").get("view"), " site=", rt.get("harvest_screen").get("site_id"))
+	rt.get("harvest_screen").call("close")
+	await wait(0.4)
+	# a sealed dojo door
+	for d in ta.get("doors", []):
+		if String(d.get("dojo", "")) != "":
+			hero_node().global_position = AreaLayout.to_px(d["at"]) + Vector2(0, 14)
+			await wait(0.4)
+			await _act(touch)
+			await wait(0.3)
+			await shot(pre + "dojo-door-sealed")
+			break
+	# a vista pull-back
+	for v in ta.get("vistas", []):
+		hero_node().global_position = AreaLayout.rect_px(v["rect"]).get_center()
+		await wait(1.6)
+		await shot(pre + "vista-pullback")
+		print("env vista zoom ", current_scene.get("_cam").zoom.x)
+		await _walk(Vector2.DOWN, 0.4, touch)
+		await wait(0.8)
+		print("env after vista zoom ", current_scene.get("_cam").zoom.x)
+		break
+	# the crane deck: the travel map (tap only on touch), fly to a seen town, arrive on Kazetsuru
+	hero_node().global_position = AreaLayout.to_px(ta["launch"][0]["at"])
+	await wait(0.4)
+	await _act(touch)
+	await wait(0.5)
+	await shot(pre + "travel-map")
+	var map: Node = rt.get("map")
+	var dest := ""
+	for k in (map.get("buttons") as Dictionary):
+		if k != "close" and k != town:
+			dest = k
+			break
+	print("env map open=", map.call("is_open"), " stops=", map.get("stops"), " dest=", dest)
+	if dest != "":
+		var b: Button = map.get("buttons")[dest]
+		if touch:
+			await tap(b.get_global_rect().get_center())
+		else:
+			b.grab_focus()
+			await wait(0.1)
+			await key(KEY_ENTER)
+		await wait(1.4)
+		print("env flew to ", g.area, " mount=", hero_node().get("mount_id"))
+		await shot(pre + "flew-to-%s" % g.area)
+	if touch:
+		var L2 := layout()
+		L2.force_touch = false
+		L2.set_touch(false)
+		await set_window(Vector2i(960, 540))
+	print("env done")
+
+
+## Compiler look pass: every area (or ENV_AREAS=id,id) at its spawn, beside its first colossal landmark, in its first
+## arena and on its first vista (pulled back). ENV_ZOOM=0.5 overrides the field zoom to compare camera widths
+## (it sets CombatCam.override_zoom); the arena shot is the widest arena at CombatCam's combat zoom.
+func _env_tour(g: Node) -> void:
+	var db: WorldDB = WorldDB.shared()
+	# pass 2: project.godot stretches canvas items x2, so a 960x540 window sees 480 x 270 world units at zoom 1;
+	# ENV_WINDOW=1920x1080 shoots what a desktop window sees (960 x 540: 50 x 28 cells at the combat zoom 0.6)
+	var win := OS.get_environment("ENV_WINDOW").split("x")
+	await set_window(Vector2i(int(win[0]), int(win[1])) if win.size() == 2 else Vector2i(960, 540))
+	g.reset_run()
+	g.choose_hero("boy")
+	g.flags.append("hint_mounts")
+	g.flags.append("hint_launch")
+	g.flags.append(StoryAct1.FROGGLE_FLAG)  # pass 2: no tutorial and no arrival beats over the look tour
+	for tid in db.town_ids():
+		g.flags.append(StoryScript.arrival_flag(tid))
+	var only := OS.get_environment("ENV_AREAS")
+	var zoom := OS.get_environment("ENV_ZOOM")
+	for id in db.area_ids():
+		if only != "" and not only.split(",").has(id):
+			continue
+		g.travel(id, "")
+		await wait(1.0)
+		_hide_wilds()
+		var rt: Node = current_scene.get("area_rt")
+		if zoom != "":
+			rt.set("base_zoom", float(zoom))
+			var cc: Node = rt.get("ccam")
+			if cc:
+				cc.set("override_zoom", float(zoom))  # pass 2: CombatCam owns the zoom
+				var cp: Dictionary = cc.get("params")
+				cp["min_zoom"] = minf(float(cp.get("min_zoom", 0.4)), float(zoom))  # a comparison zoom may go under the game's floor
+		await wait(0.9)
+		await shot("tour-%s-1-spawn" % id)
+		var a := db.area(id)
+		var lay: AreaLayout = db.layout(id)
+		for p in a.get("props", []):
+			if db.kit_entry(String(p.get("kit", ""))).get("class", "") == "colossal":
+				var c := AreaLayout.cell_of(p["at"])
+				var best := Vector2i(-1, -1)
+				for r in range(2, 9):  # the nearest walkable cell below or beside the landmark
+					for dx in range(-r, r + 1):
+						if best.x < 0 and lay.walkable(c.x + dx, c.y + r):
+							best = Vector2i(c.x + dx, c.y + r)
+					if best.x >= 0:
+						break
+				if best.x >= 0:
+					hero_node().global_position = AreaLayout.to_px([best.x, best.y])
+					await wait(0.9)
+					await shot("tour-%s-2-landmark" % id)
+					break
+		# pass 2: the widest arena, at CombatCam's combat zoom (what a fight there sees), then back to the field zoom
+		var wide: Dictionary = {}
+		for ar in a.get("arenas", []):
+			if wide.is_empty() or float(ar["rect"][2]) * float(ar["rect"][3]) > float(wide["rect"][2]) * float(wide["rect"][3]):
+				wide = ar
+		if not wide.is_empty():
+			hero_node().global_position = AreaLayout.rect_px(wide["rect"]).get_center()
+			var cc2: Node = rt.get("ccam")
+			if cc2 and zoom == "":
+				cc2.set("override_zoom", CombatFeel.num(cc2.get("params"), "combat_zoom", 0.6))
+			await wait(0.9)
+			if cc2:
+				var vs: Vector2 = cc2.call("view_size") / float(cc2.call("current_zoom"))
+				print("arena %s %s %dx%d cells, view %.1f x %.1f cells (view_size %s, zoom %.2f)" % [id, wide.get("id", ""), int(wide["rect"][2]), int(wide["rect"][3]), vs.x / 32.0, vs.y / 32.0, cc2.call("view_size"), float(cc2.call("current_zoom"))])
+			await shot("tour-%s-3-arena" % id)
+			if cc2 and zoom == "":
+				cc2.set("override_zoom", 0.0)
+		for v in a.get("vistas", []):
+			hero_node().global_position = AreaLayout.rect_px(v["rect"]).get_center()
+			await wait(1.8)
+			await shot("tour-%s-4-vista" % id)
+			break
+	print("env tour done")
+
+
+## pass 2: close any story talk or beat (arrival lines, the road-closed hint) so the tour can walk on.
+func _env_story_clear() -> void:
+	for i in 40:
+		var st: Node = current_scene.get("story") if current_scene else null
+		if st == null or String(st.call("mode")) == "":
+			break
+		if String(st.call("mode")) == "talk":
+			st.call("skip_talk")
+		else:
+			st.call("advance")
+		await wait(0.2)
+	paused = false
+
+
+func _face_vec(face: String) -> Vector2:
+	return {"n": Vector2.UP, "s": Vector2.DOWN, "e": Vector2.RIGHT, "w": Vector2.LEFT}.get(face, Vector2.DOWN)
+
+
+func _find_link_exit(db: WorldDB, mode: String) -> Dictionary:
+	for l in db.region.get("links", []):
+		if String(l.get("mode", "walk")) == mode:
+			var e := WorldDB.split_end(String(l["a"]))
+			return {"area": e[0], "exit": e[1]}
+	return {}
+
+
+## Walk (keys) or drag the touch stick (touch) in a direction for `sec` seconds.
+func _walk(dir: Vector2, sec: float, touch: bool) -> void:
+	var acts := []
+	if dir.x > 0.3: acts.append(&"move_right")
+	if dir.x < -0.3: acts.append(&"move_left")
+	if dir.y > 0.3: acts.append(&"move_down")
+	if dir.y < -0.3: acts.append(&"move_up")
+	if touch:
+		var tl := touch_layer()
+		var home: Vector2 = tl.call("stick_home") if tl else Vector2(60, 400)
+		var e := InputEventScreenTouch.new()
+		e.index = 0
+		e.position = ui_px(home)
+		e.pressed = true
+		Input.parse_input_event(e)
+		await wait(0.05)
+		var m := InputEventScreenDrag.new()
+		m.index = 0
+		m.position = ui_px(home + dir.normalized() * 30.0)
+		m.relative = dir.normalized() * 30.0
+		Input.parse_input_event(m)
+		await wait(sec)
+		e = e.duplicate()
+		e.pressed = false
+		Input.parse_input_event(e)
+		await process_frame
+		return
+	for a in acts:
+		Input.action_press(a)
+	await wait(sec)
+	for a in acts:
+		Input.action_release(a)
+	await process_frame
+
+
+func _act(touch: bool) -> void:
+	if touch:
+		var tl := touch_layer()
+		await tap(tl.call("button_pos", "interact"))
+	else:
+		await press(&"interact")
 # ---------- v0.6 lighting (docs/lighting/PLAN.md) ----------
 ## "lighting" (960x540): before/after pairs, "before" = Lighting.set_enabled(false) (the legacy look):
 ##   light-field-dusk, light-field-night, light-battle, light-spell (mid hit, flash visible), and the Light Lab in
