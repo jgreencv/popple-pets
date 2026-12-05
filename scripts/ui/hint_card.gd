@@ -24,14 +24,18 @@ static func show_on(parent: Node, p_title: String, p_lines: PackedStringArray, p
 func _ready() -> void:
 	layer = 22
 	_card = Control.new()
-	_card.mouse_filter = Control.MOUSE_FILTER_STOP
+	# IGNORE, not STOP: a STOP card swallowed later taps elsewhere on touch (the story talk box could not advance).
+	# The card still closes early on a tap inside it, read in _input without consuming the event.
+	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card.draw.connect(_draw_card)
-	_card.gui_input.connect(func(e: InputEvent) -> void:
-		if (e is InputEventMouseButton and (e as InputEventMouseButton).pressed) or (e is InputEventScreenTouch and (e as InputEventScreenTouch).pressed):
-			_t = maxf(_t, life - 0.25))
 	add_child(_card)
 	_layout()
 	Layout.changed.connect(func(_m: String) -> void: _layout())
+
+
+func _input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and (e as InputEventMouseButton).pressed and _card.get_global_rect().has_point((e as InputEventMouseButton).position):
+		_t = maxf(_t, life - 0.25)
 
 
 func _layout() -> void:

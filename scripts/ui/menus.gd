@@ -305,7 +305,7 @@ func _rebuild() -> void:
 					_harvest_rows()
 				"Journey":
 					var t := int(Game.region_time)
-					_rows = [
+					_rows = _story_rows() + [
 						{"text": "Suiren docks", "sub": "%d%% explored   %d:%02d in the region" % [Game.exploration.percent(), t / 60, t % 60]},
 						{"text": "Popples calmed  %d" % Game.calmed},
 						{"text": "Contracts  %d" % Game.contracted.size()},
@@ -341,6 +341,21 @@ func _harvest_rows() -> void:
 				var r := Game.harvest_collect(ii)
 				_say("The crew is home. Goods at your stall." if not r.is_empty() else "Not back yet.")
 				_rebuild()})
+
+## v0.5 story play: the Journey tab opens with the Act 1 scene 1 chain (StoryAct1): the goal and the steps done.
+func _story_rows() -> Array:
+	var f := Game.flags
+	var n := Game.contracted.size()
+	var d := Game.dojos_beaten
+	if f.has(StoryAct1.SCENE2_FLAG):
+		return [{"text": "Act 1, scene 2 unlocked", "sub": "Waking in Suiren: done. Scene 2 comes in the next build."}]
+	var cur := StoryAct1.current(f, n, d)
+	var done: PackedStringArray = []
+	for st in StoryAct1.STEPS:
+		if StoryAct1.step_done(String(st["id"]), f, n, d):
+			done.append(String(st["short"]).get_slice(" (", 0))
+	return [{"text": "Act 1, scene 1: Waking in Suiren", "sub": "Goal: " + String(StoryAct1.step(cur).get("goal", ""))},
+		{"text": "Steps done  %d / %d" % [done.size(), StoryAct1.STEPS.size()], "sub": ", ".join(done) if not done.is_empty() else "None yet"}]
 
 
 func _after_item(who: String, n: int) -> void:

@@ -13,6 +13,7 @@ var trail := Trail.new()
 var hud: CanvasLayer
 var menus: GameMenu
 var contract: ContractPanel
+var story: StoryDirector
 var _gate_armed := false
 var _t := 0.0
 var _boat_base: Dictionary = {}
@@ -98,6 +99,11 @@ func _ready() -> void:
 	contract = ContractPanel.new()
 	add_child(contract)
 	contract.finished.connect(_on_contract_finished)
+	# v0.5 story play: Act 1 scene 1 in Suiren (the Lantern Keeper, the goal line, the scene 2 unlock)
+	story = StoryDirector.new()
+	story.name = "Story"
+	add_child(story)
+	story.bind(self, hero, ($PlayerSpawn as Marker2D).position)
 	$DojoGate.body_entered.connect(_on_gate)
 	for b in get_tree().get_nodes_in_group(&"boats"):
 		_boat_base[b] = (b as Node2D).position

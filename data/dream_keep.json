@@ -1,13 +1,31 @@
 {
-  "_doc": "v0.5 step 2: the Pale Keep (docs/ROADMAP-v0.5.md; farm/story/STORY-ARC-v0.2.md). Visits fire once each, in order, on a trigger: save (bed, shrine or the Save menu), sleep, dojo (a dojo clear), boss. Names are proposals (Lyra, Dora) (names locked by Jerome, Dec 4).",
+  "_doc": "v0.5 step 2: the Pale Keep (docs/ROADMAP-v0.5.md; farm/story/STORY-ARC-v0.2.md). Visits fire once each, in order, on a trigger: save (bed, shrine or the Save menu), sleep, dojo (a dojo clear), boss; intro (the v0.5 crossing). Names are proposals (Lyra, Dora) (names locked by Jerome, Dec 4).",
   "visits": [
+    {
+      "id": "crossing", "trigger": ["intro"], "beat": 0,
+      "_doc": "v0.5 story play: the end of Act 1 scene 3. The intro sends you here; Lyra guides choose yourself (hero, race, path, weapon), then after_lines play and you wake on the Suiren docks. Never fires from a save.",
+      "lines": [
+        ["", "You fall through the light of the screen, and land on white stone."],
+        ["", "No body yet. Only a small blue star, hovering over a sea of cloud."],
+        ["Lyra", "Oh. You actually came through."],
+        ["Lyra", "I'm Lyra. This is the Pale Keep. Every Popple starts the way you are now: a spark of Essence."],
+        ["Lyra", "But a spark gets to choose what it becomes. Go on. Choose yourself."]
+      ],
+      "after_lines": [
+        ["", "The star unfolds into you. A long black coat settles on your shoulders, its seams glowing white."],
+        ["Lyra", "There you are, {hero}. I'd know that light anywhere."],
+        ["Lyra", "Below the clouds is Hunto. Its Light Contracts are thinning, and it needs someone who can still make one."],
+        ["Lyra", "Find a Popple. Earn its trust. I'll see you when you sleep."],
+        ["", "The stone gives way. You fall through the clouds, toward a town built on water..."]
+      ]
+    },
     {
       "id": "first_rest", "trigger": ["save", "sleep"], "beat": 1,
       "lines": [
         ["", "White stone. A sea of cloud below. You are wearing a long black coat you have never owned."],
         ["", "Thin white seams glow along its edges, brighter when you think of your Popples."],
         ["Lyra", "There you are. You took the long way, {hero}."],
-        ["Lyra", "No, you never told me your name. This place remembers it for you."],
+        ["Lyra", "You never told me your name, did you? This place remembers it for you."],
         ["Lyra", "Rest here whenever the road gets heavy. I will show you what I can."]
       ],
       "lore": ["The Pale Keep", "A dream that every bonded tamer shares. It floats above the clouds, it never gets dark, and it keeps what the world forgets."]

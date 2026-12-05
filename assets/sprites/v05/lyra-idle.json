@@ -1,0 +1,35 @@
+{
+ "image": "lyra-idle.png",
+ "cell": [
+  64,
+  64
+ ],
+ "anchor": [
+  32,
+  60
+ ],
+ "columns": 4,
+ "rows": 1,
+ "native_resolution": [
+  960,
+  540
+ ],
+ "anims": {
+  "idle_s": {
+   "row": 0,
+   "frames": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "count": 4,
+   "fps": 5,
+   "loop": true
+  }
+ },
+ "directions": [
+  "s"
+ ],
+ "note": "v0.5 stand-in, Pale Keep mentor. Gold memory threads rotate one dash step per frame."
+}

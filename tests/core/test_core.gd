@@ -76,6 +76,7 @@ func _init() -> void:
 	_v05_harvest_tests(db)
 
 	_v05_lane_c_tests(db)
+	_v05_story_tests()
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
 
@@ -516,6 +517,54 @@ func _v05_dream_tests() -> void:
 	for v in DreamKeep.visits():
 		for t in v.get("trigger", []):
 			check(DreamKeep.TRIGGERS.has(t), "visit %s trigger %s is known" % [v.get("id"), t])
+
+
+func _v05_story_tests() -> void:
+	print("v0.5 story play (Act 1 scenes 1-3, the Suiren exit test)")
+	check(StoryAct1.INTRO.size() == 3, "the intro is the first 3 scenes")
+	var ids: Array = StoryAct1.INTRO.map(func(sc: Dictionary) -> String: return String(sc["id"]))
+	check(ids == ["spark", "everyday", "night"], "spark, everyday world, the night the game pulls you in")
+	var chars := 0
+	for sc in StoryAct1.INTRO:
+		check((sc["lines"] as Array).size() >= 3, "scene %s has 3+ lines" % sc["id"])
+		for l in sc["lines"]:
+			chars += String(l).length()
+	# typewriter at 0.032 s a character plus a 2.4 s hold per line: well under 4 minutes of just watching
+	var secs: float = chars * 0.032 + StoryAct1.intro_line_count() * 2.4
+	check(secs > 30.0 and secs < 150.0, "intro plays in about %d s" % int(secs))
+	# the crossing visit hosts creation and never fires from a save
+	check(not DreamKeep.visit(StoryAct1.CROSSING_VISIT).is_empty(), "the crossing visit exists")
+	check(DreamKeep.lines(StoryAct1.CROSSING_VISIT, "Ren").size() >= 3 and DreamKeep.lines(StoryAct1.CROSSING_VISIT, "Ren", "after_lines").size() >= 3, "crossing has lines before and after choose yourself")
+	check(String(DreamKeep.lines(StoryAct1.CROSSING_VISIT, "Mika", "after_lines")[1][1]).contains("Mika"), "after lines name the hero")
+	var none := PackedStringArray()
+	for t in ["save", "sleep", "dojo", "boss"]:
+		check(DreamKeep.next_visit(t, none, PackedStringArray(["tide"])) != StoryAct1.CROSSING_VISIT, "a %s never replays the crossing" % t)
+	check(DreamKeep.next_visit("save", PackedStringArray([StoryAct1.CROSSING_VISIT]), none) == "first_rest", "after the crossing, the first save still opens first_rest")
+	for k in ["pick", "race", "path", "weapon", "class"]:
+		check(String(StoryAct1.GUIDE.get(k, "")).begins_with("LYRA"), "Lyra guides the %s step" % k)
+	# the exit test
+	var f := PackedStringArray()
+	check(StoryAct1.current(f, 0, none) == "talk", "first goal: talk to the Lantern Keeper")
+	check(StoryAct1.goal_line(f, 0, none).begins_with("GOAL 1/4"), "goal line 1/4")
+	f.append(StoryAct1.TALKED_FLAG)
+	check(StoryAct1.current(f, 0, none) == "contract", "then a Light Contract")
+	check(StoryAct1.current(f, 1, none) == "mount", "a contract counts")
+	check(StoryAct1.current(f, 0, PackedStringArray(["tide"])) == "contract", "steps can be done out of order (dojo first)")
+	f.append(StoryAct1.MOUNTED_FLAG)
+	check(StoryAct1.current(f, 1, none) == "tide" and StoryAct1.done_count(f, 1, none) == 3, "then the Tide Dojo, 3 of 4 done")
+	check(not StoryAct1.should_unlock(f, 1, none), "no unlock before the dojo")
+	var dj := PackedStringArray(["tide"])
+	check(StoryAct1.current(f, 1, dj) == "" and StoryAct1.should_unlock(f, 1, dj), "all four done: unlock scene 2")
+	check(StoryAct1.goal_line(f, 1, dj) == "", "no goal line when done")
+	f.append(StoryAct1.SCENE2_FLAG)
+	check(not StoryAct1.should_unlock(f, 1, dj), "the unlock beat shows once")
+	var first: Array = StoryAct1.keeper_lines(PackedStringArray(), 0, none, "Ren")
+	check(first.size() >= 3 and String(first[1][1]).contains("Ren"), "the Keeper's welcome names the hero")
+	var hint: Array = StoryAct1.keeper_lines(PackedStringArray([StoryAct1.TALKED_FLAG]), 0, none, "Ren")
+	check(hint.size() == 1 and String(hint[0][1]).contains("contract"), "after the welcome the Keeper hints at the current goal")
+	# locked names only; no placeholder tag in the story text
+	var all_text := JSON.stringify(StoryAct1.INTRO) + JSON.stringify(DreamKeep.visit(StoryAct1.CROSSING_VISIT))
+	check(all_text.contains("Lyra") and all_text.contains("Pale Keep") and not all_text.contains("PLACEHOLDER"), "story text uses the locked names")
 
 
 func _v05_regions_tests() -> void:

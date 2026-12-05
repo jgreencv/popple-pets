@@ -1,0 +1,384 @@
+class_name StoryDirector
+extends Node
+## v0.5 story play in Suiren: Act 1 scene 1, "Waking in Suiren" (rules and text in StoryAct1).
+## The world adds one of these. It owns:
+##   - the wake-up beat on the docks after the crossing (once, StoryAct1.WOKE_FLAG),
+##   - the Lantern Keeper, a dock-keeper NPC you talk to (Space / pad A / the ACT button),
+##   - the goal line under the HUD card (GOAL 2/4 ...),
+##   - the step flags (talked, mounted), and the "Act 1, scene 2 unlocked" beat when the chain is done.
+## Dialogue and the beat pause the tree (the touch overlay hides) and advance with ONE tap / click / key.
+
+const TALK_RANGE := 30.0
+const CHAR_TIME := 0.022
+const KEEPER_OFFSET := Vector2(64, -6)  ## from the player spawn on the docks
+
+var world: Node
+var hero: Hero
+var keeper: Node2D
+var _ui: CanvasLayer
+var _root: Control
+var _goal: Control
+var _prompt: Label
+var _catch: Control  ## full-screen tap catcher while a dialogue or the beat is up
+var _box: PanelContainer
+var _who: Label
+var _text: Label
+var _more: Label
+var _beat: PanelContainer
+var _beat_body: Label
+var _beat_ok: Label
+var _lines: Array = []
+var _line := 0
+var _shown := 0.0
+var _mode := ""  ## "" | talk | beat
+var _on_done: Callable
+var _open_t := 0.0
+var _check_t := 0.0
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	Events.mounted.connect(func(_id: String) -> void: _flag(StoryAct1.MOUNTED_FLAG))
+	_ui = CanvasLayer.new()
+	_ui.layer = 12
+	add_child(_ui)
+	_root = Control.new()
+	_root.theme = UITheme.get_theme()
+	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui.add_child(_root)
+	_goal = Control.new()
+	_goal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_goal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_goal.draw.connect(_draw_goal)
+	_root.add_child(_goal)
+	_prompt = UITheme.label("", Color("fff3c8"))
+	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_root.add_child(_prompt)
+	_catch = Control.new()
+	_catch.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_catch.mouse_filter = Control.MOUSE_FILTER_STOP
+	_catch.visible = false
+	_catch.gui_input.connect(_on_catch_input)
+	_catch.draw.connect(func() -> void:
+		if _mode == "beat":
+			_catch.draw_rect(Rect2(Vector2.ZERO, _catch.size), Color(UITheme.INK, 0.6)))
+	_root.add_child(_catch)
+	_box = PanelContainer.new()
+	_box.add_theme_stylebox_override("panel", UITheme.card(UITheme.LANTERN, 0.94))
+	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 2)
+	_box.add_child(col)
+	_who = UITheme.label("", UITheme.GOLD, 1, true)
+	col.add_child(_who)
+	_text = UITheme.label("", UITheme.PAPER)
+	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(_text)
+	_more = UITheme.label("", Color(UITheme.MUTED, 0.9))
+	_more.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	col.add_child(_more)
+	_box.visible = false
+	_root.add_child(_box)
+	_build_beat()
+	ignore_mouse(_box)
+	ignore_mouse(_beat)
+	Layout.changed.connect(func(_m: String) -> void: _layout())
+	Layout.touch_changed.connect(func(_on: bool) -> void: _layout())
+	_layout()
+
+
+## Called by the world once the hero exists.
+func bind(w: Node, h: Hero, spawn: Vector2) -> void:
+	world = w
+	hero = h
+	_spawn_keeper(spawn + KEEPER_OFFSET, w.get_node("Actors"))
+	if Game.flags.has(StoryAct1.CROSSED_FLAG) and not Game.flags.has(StoryAct1.WOKE_FLAG) and Game.dream_pending == "":
+		(func() -> void:
+			_flag(StoryAct1.WOKE_FLAG)
+			say(StoryAct1.WAKE, func() -> void: Events.toast.emit("Goal: " + String(StoryAct1.step(StoryAct1.current(Game.flags, Game.contracted.size(), Game.dojos_beaten)).get("short", ""))))).call_deferred()
+
+
+func _flag(f: String) -> void:
+	if not Game.flags.has(f):
+		Game.flags.append(f)
+		print("[popple] story flag ", f)
+		_goal.queue_redraw()
+
+
+# ---------- the Lantern Keeper ----------
+
+func _spawn_keeper(at: Vector2, actors: Node) -> void:
+	keeper = Node2D.new()
+	keeper.name = "LanternKeeper"
+	keeper.position = at
+	var shadow := Polygon2D.new()
+	var pts := PackedVector2Array()
+	for k in 12:
+		pts.append(Vector2(cos(TAU * k / 12.0) * 8.0, sin(TAU * k / 12.0) * 3.0))
+	shadow.polygon = pts
+	shadow.color = Color(0.1, 0.05, 0.16, 0.35)
+	keeper.add_child(shadow)
+	var spr := AnimatedSprite2D.new()
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://assets/shaders/flash.gdshader")
+	spr.material = mat
+	HeroVisual.apply_to(spr, HeroVisual.resolve("girl", "yomayu"))
+	SheetLoader.play_dir(spr, ["idle"], "w")
+	keeper.add_child(spr)
+	# a paper lantern on a staff, drawn in code (placeholder until the NPC sheet exists)
+	var staff := Node2D.new()
+	staff.position = Vector2(-11, 0)
+	staff.draw.connect(func() -> void:
+		staff.draw_line(Vector2(0, 0), Vector2(0, -34), Color("3a2a2a"), 1.0)
+		staff.draw_line(Vector2(0, -34), Vector2(-5, -34), Color("3a2a2a"), 1.0)
+		staff.draw_rect(Rect2(-9, -33, 7, 9), Color("ffb466"))
+		staff.draw_rect(Rect2(-9, -33, 7, 1), Color("fff0c8"))
+		staff.draw_rect(Rect2(-9, -25, 7, 1), Color("b8443a")))
+	keeper.add_child(staff)
+	var glow := FX.carry_light(staff, 0.8, 0.8, -28)
+	glow.color = Color("ffd9a8")
+	glow.position.x = -5
+	var mark := Node2D.new()
+	mark.name = "Mark"
+	mark.z_index = 20
+	mark.position = Vector2(0, -52)
+	mark.draw.connect(func() -> void:
+		if Game.flags.has(StoryAct1.TALKED_FLAG):
+			return
+		mark.draw_rect(Rect2(-3, -9, 6, 11), UITheme.INK)
+		mark.draw_rect(Rect2(-2, -8, 4, 6), UITheme.GOLD)
+		mark.draw_rect(Rect2(-2, -1, 4, 2), UITheme.GOLD))
+	keeper.add_child(mark)
+	actors.add_child(keeper)
+
+
+func near_keeper() -> bool:
+	return hero != null and keeper != null and hero.global_position.distance_to(keeper.global_position) <= TALK_RANGE
+
+
+func talk_to_keeper() -> void:
+	var lines := StoryAct1.keeper_lines(Game.flags, Game.contracted.size(), Game.dojos_beaten, Game.hero_name())
+	say(lines, func() -> void:
+		var first := not Game.flags.has(StoryAct1.TALKED_FLAG)
+		_flag(StoryAct1.TALKED_FLAG)
+		if first:
+			Events.toast.emit("Goal: " + String(StoryAct1.step(StoryAct1.current(Game.flags, Game.contracted.size(), Game.dojos_beaten)).get("short", "")))
+		keeper.get_node("Mark").queue_redraw())
+
+
+# ---------- dialogue ----------
+
+## Shows [[speaker, text], ...] one line at a time; `done` runs after the last line.
+func say(lines: Array, done: Callable = Callable()) -> void:
+	if lines.is_empty() or _mode != "":
+		return
+	_lines = lines
+	_line = 0
+	_on_done = done
+	_mode = "talk"
+	_open()
+	_box.visible = true
+	_show_line()
+
+
+func _open() -> void:
+	_open_t = 0.0
+	_catch.visible = true
+	_catch.queue_redraw()
+	_prompt.text = ""
+	if hero:
+		hero.input_locked = true
+	get_tree().paused = true
+
+
+func _close() -> void:
+	_mode = ""
+	_catch.visible = false
+	_box.visible = false
+	_beat.visible = false
+	get_tree().paused = false
+	var cb := _on_done
+	_on_done = Callable()
+	if cb.is_valid():
+		cb.call()
+	_goal.queue_redraw()
+	await get_tree().create_timer(0.15).timeout  # let the closing key go before the field reads input
+	if hero and _mode == "":
+		hero.input_locked = false
+
+
+func _show_line() -> void:
+	var who := String(_lines[_line][0])
+	_who.text = who
+	_who.visible = who != ""
+	_text.text = String(_lines[_line][1])
+	_text.visible_characters = 0
+	_shown = 0.0
+	_more.text = ("TAP" if Game.wants_touch() else "SPACE") + ("  >" if _line + 1 < _lines.size() else "  OK")
+
+
+## One tap / key: finish the line, next line, or close. Public so tests can drive it.
+func advance() -> void:
+	match _mode:
+		"talk":
+			if _shown < _text.text.length():
+				_shown = _text.text.length()
+				_text.visible_characters = -1
+				return
+			_line += 1
+			if _line < _lines.size():
+				_show_line()
+			else:
+				_close()
+		"beat":
+			if _open_t > 0.5:
+				_close()
+
+
+func _on_catch_input(ev: InputEvent) -> void:
+	# touch = emulated mouse. Act on the release: hiding this control on the press left Godot's mouse focus on a
+	# hidden control, and every later tap was dropped (the unlock beat could not be closed by touch).
+	if ev is InputEventMouseButton and not ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+		advance()
+		_catch.accept_event()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _mode == "":
+		return
+	if not event.is_pressed() or event.is_echo():
+		return
+	if event.is_action_pressed(&"interact") or event.is_action_pressed(&"confirm") or event.is_action_pressed(&"attack") \
+			or event.is_action_pressed(&"ui_accept") or event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
+		advance()
+		get_viewport().set_input_as_handled()
+
+
+# ---------- the exit test ----------
+
+func _process(delta: float) -> void:
+	_open_t += delta
+	if _mode == "talk" and _shown < _text.text.length():
+		_shown = minf(_text.text.length(), _shown + delta / CHAR_TIME)
+		_text.visible_characters = int(_shown)
+	if hero == null or _mode != "":
+		return
+	var free := not hero.input_locked and not get_tree().paused
+	var near := near_keeper()
+	_prompt.text = (("ACT  Talk" if Game.wants_touch() else "Space  Talk") if near and free else "")
+	if free and near and Input.is_action_just_pressed(&"interact"):
+		talk_to_keeper()
+		return
+	_check_t -= delta
+	if _check_t <= 0.0:
+		_check_t = 0.5
+		_goal.queue_redraw()
+		if free and Game.dream_pending == "" and StoryAct1.should_unlock(Game.flags, Game.contracted.size(), Game.dojos_beaten):
+			show_unlock()
+
+
+## The exit test is passed: set the flag, show the beat, save.
+func show_unlock() -> void:
+	if _mode != "":
+		return
+	_flag(StoryAct1.SCENE2_FLAG)
+	print("[popple] act 1 scene 2 unlocked")
+	_mode = "beat"
+	_on_done = func() -> void:
+		Game.save_game()
+		Events.toast.emit("Act 1, scene 2 unlocked")
+	_open()
+	_beat.visible = true
+	_beat.modulate.a = 0.0
+	create_tween().tween_property(_beat, "modulate:a", 1.0, 0.35)
+	_layout()
+	_layout.call_deferred()  # again once the wrapped body label knows its width (else the card grows tall)
+
+
+func _build_beat() -> void:
+	_beat = PanelContainer.new()
+	_beat.add_theme_stylebox_override("panel", UITheme.card(UITheme.GOLD, 0.96))
+	_beat.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	_beat.add_child(v)
+	var a := UITheme.label("POPPLE PETS  ·  ACT 1", UITheme.MUTED)
+	a.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(a)
+	var star := Control.new()
+	star.custom_minimum_size = Vector2(0, 18)
+	star.draw.connect(func() -> void:
+		var c := Vector2(star.size.x / 2.0, 9)
+		star.draw_circle(c, 9, Color("6fc8ff", 0.2))
+		var pts := PackedVector2Array()
+		for k in 8:
+			var ang := -PI / 2.0 + PI * k / 4.0
+			pts.append(c + Vector2(cos(ang), sin(ang)) * (7.0 if k % 2 == 0 else 2.5))
+		star.draw_colored_polygon(pts, Color("dff4ff")))
+	v.add_child(star)
+	var t := UITheme.label(StoryAct1.UNLOCK_TITLE, UITheme.GOLD, 1, true)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var b := UITheme.label(StoryAct1.UNLOCK_BODY, UITheme.PAPER)
+	_beat_body = b
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(b)
+	var ok := UITheme.label("TAP TO CONTINUE", UITheme.LANTERN)
+	_beat_ok = ok
+	ok.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(ok)
+	_beat.visible = false
+	_root.add_child(_beat)
+
+
+func _layout() -> void:
+	var vs := Layout.size()
+	var safe := Layout.safe()
+	var port := Layout.is_portrait()
+	var w := minf(400.0, vs.x - 16.0)
+	_box.custom_minimum_size = Vector2(w, 50)
+	_box.size = Vector2(w, 0)
+	_text.custom_minimum_size = Vector2(w - 12, 0)
+	_box.position = Vector2(roundf((vs.x - w) / 2.0), safe.end.y - (110 if port else 64))
+	_prompt.size = Vector2(vs.x, 10)
+	_prompt.position = Vector2(0, safe.position.y + safe.size.y * (0.5 if port else 0.62))
+	var bw := minf(300.0, vs.x - 30.0)
+	_beat.custom_minimum_size = Vector2(bw, 0)
+	_beat_body.custom_minimum_size = Vector2(bw - 12, 0)
+	_beat_ok.text = "TAP TO CONTINUE" if Game.wants_touch() else "SPACE TO CONTINUE"
+	_beat_body.size = Vector2(bw - 12, 0)
+	_beat.size = Vector2(bw, 0)
+	_beat.reset_size()
+	_beat.position = Vector2(roundf((vs.x - bw) / 2.0), roundf(vs.y * (0.3 if port else 0.24)))
+	_goal.queue_redraw()
+
+
+## The goal chip under the HUD card (left), so the current step is always in view.
+func _draw_goal() -> void:
+	var line := StoryAct1.goal_line(Game.flags, Game.contracted.size(), Game.dojos_beaten)
+	if line == "" or _mode == "beat":
+		return
+	var s := Layout.safe()
+	var p := s.position + Vector2(4, 50 if Layout.is_portrait() else 58)  # clear of the party line and the toast
+	var f := UITheme.font()
+	var tw := UITheme.text_width(line)
+	var maxw := Layout.size().x * (0.62 if Layout.is_portrait() else 0.5)
+	if tw > maxw:
+		while line.length() > 4 and UITheme.text_width(line + "..") > maxw:
+			line = line.substr(0, line.length() - 1)
+		line += ".."
+		tw = UITheme.text_width(line)
+	_goal.draw_rect(Rect2(p, Vector2(tw + 14, 12)), Color(UITheme.INK, 0.78))
+	_goal.draw_rect(Rect2(p, Vector2(2, 12)), UITheme.GOLD)
+	_goal.draw_string(f, p + Vector2(8, 9), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)
+
+
+
+## Containers default to PASS and swallow taps meant for the catcher behind them: make the cards see-through.
+static func ignore_mouse(n: Node) -> void:
+	if n is Control:
+		(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for ch in n.get_children():
+		ignore_mouse(ch)

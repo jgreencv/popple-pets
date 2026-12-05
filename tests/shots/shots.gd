@@ -472,6 +472,10 @@ func _run() -> void:
 		await _ceremony(g, false)
 	if scenario in ["mobile", "mobile_ceremony"]:
 		await _ceremony(g, true)
+	if scenario in ["v05", "story"]:
+		await _story(g, "land")
+	if scenario in ["story", "story_portrait"]:
+		await _story(g, "port")
 	if scenario in ["mobile", "mobile_field"]:
 		await _mobile(g, "field")
 	if scenario in ["mobile", "mobile_menus"]:
@@ -646,6 +650,186 @@ func _dream(g: Node) -> void:
 	await wait(1.5)
 	check_dream((g.get("dream_seen") as PackedStringArray).has("first_rest"), "visit marked seen after waking")
 	await shot("dream-woke")
+
+
+## v0.5 story play: Act 1 scenes 1-3, "choose yourself" in the Pale Keep, waking in Suiren, the exit test.
+## `mode` "land" drives it with keys at 960x540; "port" drives it with single taps at 540x960 (touch UI on).
+func _story(g: Node, mode: String) -> void:
+	var port := mode == "port"
+	var pre := "story-" + ("portrait-" if port else "")
+	var L := layout()
+	if port:
+		L.force_touch = true
+		L.set_touch(true)
+		await set_window(Vector2i(540, 960))
+	else:
+		L.force_touch = false
+		L.set_touch(false)
+		await set_window(Vector2i(960, 540))
+	L.set("_applied", "")
+	L.call("_on_size_changed")
+	g.call("reset_run")
+	await goto(g.TITLE_SCENE)
+	await wait(0.3)
+	g.call("new_game")
+	await wait(1.0)
+	var intro: Node = current_scene
+	check_dream(intro.has_method("skip"), "New Game opens the story intro")
+	await wait(4.0)
+	await shot(pre + "1-spark")
+	intro.call("_start_scene", 1)
+	await wait(0.8)
+	intro.call("advance")
+	intro.call("next_line")
+	await wait(2.5)
+	await shot(pre + "2-everyday")
+	intro.call("_start_scene", 2)
+	await wait(0.8)
+	intro.call("advance")
+	await shot(pre + "3-night")
+	for i in 3:
+		intro.call("next_line")
+	await wait(3.0)
+	await shot(pre + "3-night-star")
+	# skip: one tap on SKIP (or Esc)
+	if port:
+		var sk: Button = intro.get("_skip")
+		await tap(sk.position + sk.size / 2.0)
+	else:
+		await key(KEY_ESCAPE)
+	await wait(1.4)
+	var keep: Node = current_scene
+	check_dream(keep.get("crossing") == true, "the intro lands in the Pale Keep crossing")
+	await wait(1.2)
+	await shot(pre + "4-keep-spark")
+	for i in 2:
+		keep.call("advance")
+		keep.call("advance")
+	await wait(0.6)
+	await shot(pre + "5-keep-lyra")
+	keep.call("skip")
+	await wait(0.6)
+	await shot(pre + "6-keep-hero-pick")
+	var pick: Node = keep.get("_pick")
+	var cr: Control = keep.get("_create")
+	if port:
+		var cards: Array = pick.get("_cards")
+		await tap((cards[1] as Control).position + Vector2(40, 50))  # one tap selects Mika
+		await wait(0.2)
+		check_dream(pick.get("choice") == 1, "one tap selects a hero card")
+		var bg: Button = pick.get("_begin")
+		await tap(bg.position + bg.size / 2.0)
+		await wait(0.5)
+		check_dream(cr.visible, "BEGIN opens race creation")
+		var r1: Rect2 = cr.call("_row_rect", 4)
+		await tap(r1.get_center())  # Yomayu
+		await wait(0.3)
+		await shot(pre + "7-keep-race")
+		var nx: Rect2 = cr.call("_next_rect")
+		await tap(nx.get_center())
+		await wait(0.3)
+		await shot(pre + "8-keep-path")
+		await tap(nx.get_center())
+		await wait(0.3)
+		await shot(pre + "9-keep-weapon")
+		await tap(nx.get_center())
+	else:
+		await key(KEY_D)
+		await key(KEY_A)
+		await key(KEY_SPACE)
+		await wait(0.5)
+		await key(KEY_S)
+		await key(KEY_S)
+		await wait(0.3)
+		await shot(pre + "7-keep-race")
+		await key(KEY_SPACE)
+		await wait(0.3)
+		await shot(pre + "8-keep-path")
+		await key(KEY_SPACE)
+		await wait(0.3)
+		await shot(pre + "9-keep-weapon")
+		await key(KEY_SPACE)
+	await wait(1.0)
+	check_dream((g.get("flags") as PackedStringArray).has("act1_crossed"), "choose yourself sets act1_crossed")
+	await shot(pre + "10-keep-after")
+	for i in 12:
+		if port:  # by touch: one tap per step, on the text box or anywhere
+			if keep.get("_phase") == "out":
+				break
+			await tap(Vector2(130, 200 + (i % 2) * 220))
+			await wait(0.05)
+		else:
+			keep.call("advance")
+	await wait(2.0)
+	check_dream(String(g.get("current_scene")) == String(g.WORLD_SCENE), "the crossing wakes you in Suiren")
+	await wait(0.6)
+	await shot(pre + "11-docks-wake")
+	var st: Node = current_scene.get("story")
+	for i in 8:
+		st.call("advance")
+	await wait(0.4)
+	await shot(pre + "12-docks-goal")
+	# walk up to the Lantern Keeper and talk (ACT / Space)
+	var hn := hero_node()
+	var kp: Node2D = st.get("keeper")
+	hn.global_position = kp.global_position + Vector2(-20, 4)
+	await wait(0.4)
+	await shot(pre + "13-keeper-prompt")
+	if port:
+		var tl := touch_layer()
+		await tap(tl.call("button_pos", "interact"))
+	else:
+		await press(&"interact")
+	await wait(0.6)
+	await shot(pre + "14-keeper-talk")
+	for i in 12:
+		if st.get("_mode") == "":
+			break
+		if port:
+			await tap(Vector2(100, 100))
+		else:
+			await key(KEY_SPACE)
+		await wait(0.05)
+	await wait(0.4)
+	check_dream((g.get("flags") as PackedStringArray).has("act1_talked"), "talking to the Keeper ticks step 1")
+	await shot(pre + "15-goal-contract")
+	# the other three steps through the real signals and state
+	var con: PackedStringArray = g.get("contracted")
+	con.append("ripplet")
+	g.set("contracted", con)
+	root.get_node("/root/Events").emit_signal("mounted", "akarima")
+	await wait(0.7)
+	await press(&"scroll")
+	await wait(0.4)
+	var m: Node = null
+	for n in current_scene.get_children():
+		if n.has_method("_set_tab"):
+			m = n
+	var tabs: Array = m.get("TABS") if m.get("TABS") != null else []
+	var ji := tabs.find("Journey") if not tabs.is_empty() else 6
+	m.call("_set_tab", ji)
+	await wait(0.3)
+	await shot(pre + "16-journey")
+	m.call("close")
+	await wait(0.4)
+	var dj: PackedStringArray = g.get("dojos_beaten")
+	dj.append("tide")
+	g.set("dojos_beaten", dj)
+	await wait(1.4)
+	check_dream((g.get("flags") as PackedStringArray).has("act1_scene2_open"), "clearing the chain sets act1_scene2_open")
+	await shot(pre + "17-scene2-unlocked")
+	await wait(0.5)
+	if port:
+		await tap(Vector2(100, 200))
+	else:
+		await key(KEY_SPACE)
+	await wait(0.5)
+	check_dream(st.get("_mode") == "", "one tap / key closes the unlock beat")
+	await shot(pre + "18-after")
+	if port:
+		L.force_touch = false
+		L.set_touch(false)
+		await set_window(Vector2i(960, 540))
 
 
 func check_dream(ok: bool, msg: String) -> void:
@@ -1020,8 +1204,10 @@ func _mobile(g: Node, part: String) -> void:
 		await goto(g.INTRO_SCENE)
 		await wait(2.0)
 		await shot("mobile-portrait-intro")
-		await key(KEY_X)
-		await wait(0.8)
+		await key(KEY_ESCAPE)  # v0.5: skip the story to "choose yourself" in the Pale Keep
+		await wait(1.6)
+		current_scene.call("skip")
+		await wait(0.6)
 		await shot("mobile-portrait-hero-pick")
 		await key(KEY_SPACE)
 		await wait(0.6)

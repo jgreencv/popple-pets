@@ -5,7 +5,7 @@ extends RefCounted
 ## "after" (an earlier visit seen) and "requires_dojo" (a dojo id in Game.dojos_beaten).
 
 const PATH := "res://data/dream_keep.json"
-const TRIGGERS := ["save", "sleep", "dojo", "boss"]
+const TRIGGERS := ["save", "sleep", "dojo", "boss", "intro"]  ## intro: the v0.5 crossing (StoryAct1), never from a save
 
 static var _data: Dictionary = {}
 
@@ -47,8 +47,9 @@ static func next_visit(trigger: String, seen: PackedStringArray, dojos: PackedSt
 
 
 ## The visit's lines with {hero} filled in: [[speaker, text], ...].
-static func lines(id: String, hero_name: String) -> Array:
+## `key` "after_lines": the crossing's lines after "choose yourself".
+static func lines(id: String, hero_name: String, key := "lines") -> Array:
 	var out: Array = []
-	for l in visit(id).get("lines", []):
+	for l in visit(id).get(key, []):
 		out.append([String(l[0]), String(l[1]).replace("{hero}", hero_name)])
 	return out

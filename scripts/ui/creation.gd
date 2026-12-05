@@ -23,10 +23,15 @@ var _big: AnimatedSprite2D
 var _big_mat: ShaderMaterial
 var _dw := 236.0  ## detail text width (left of the preview sprite in landscape)
 var _dw2 := 266.0  ## full detail width
+## v0.5: a guide line per step (the Pale Keep passes Lyra's lines, StoryAct1.GUIDE); it replaces the crumbs row.
+var guides: Dictionary = {}
+var backdrop := 0.55  ## the veil over the scene behind (the Pale Keep uses a lighter one)
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	# v0.5 fix: anchors AND offsets. set_anchors_preset alone left the panel 0x0, so taps on rows and NEXT
+	# never reached it (keys worked, which hid it). This is the "stuck on the creation screen" bug on phones.
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_races = RaceClassDB.races()
 	gui_input.connect(_on_gui_input)
@@ -231,7 +236,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_gui_input(event: InputEvent) -> void:
-	var pressed: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT  # touch = emulated mouse
+	# touch = emulated mouse. v0.5: act on the release, so the last step (which hides the panel) never leaves
+	# the GUI's mouse focus on a hidden control (later taps were dropped).
+	var pressed: bool = event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT
 	if not pressed:
 		return
 	for i in _rows():
@@ -276,14 +283,20 @@ func _wrap(t: String, p: Vector2, w: float, col: Color, max_lines := 6) -> float
 func _draw() -> void:
 	var vs := Layout.size()
 	var port := Layout.is_portrait()
-	draw_rect(Rect2(Vector2.ZERO, vs), Color(UITheme.INK, 0.55))
+	draw_rect(Rect2(Vector2.ZERO, vs), Color(UITheme.INK, backdrop))
 	var title: String = {"race": "CHOOSE YOUR RACE", "path": "CHOOSE YOUR PATH", "weapon": "CHOOSE A MAIN WEAPON"}.get(step, "BRANCH CLASSES (TESTING)")
 	var ts := 2 if UITheme.text_width(title) * 2 <= vs.x - 16 else 1
 	_t(title, Vector2(roundf((vs.x - UITheme.text_width(title) * ts) / 2.0), 22 if ts == 2 else 28), UITheme.GOLD, ts)
 	var crumbs := "%s  >  %s" % [Game.HERO_NAMES.get(hero, hero), "RACE" if step == "race" else _race.display_name]
 	if step == "weapon":
 		crumbs += "  >  " + RaceClassDB.path_name(_path)
-	_t(crumbs, Vector2(20, 8), UITheme.MUTED)
+	var guide := String(guides.get(step, ""))
+	if guide != "":
+		var gw := UITheme.text_width(guide)
+		draw_rect(Rect2(0, 4, vs.x, 15), Color(UITheme.INK, 0.8))
+		_t(guide, Vector2(maxf(4.0, roundf((vs.x - gw) / 2.0)), 7), UITheme.LANTERN)
+	else:
+		_t(crumbs, Vector2(20, 8), UITheme.MUTED)
 	# detail panel
 	var dp := _detail_rect()
 	_dw = dp.size.x - (16 if port else 52)
