@@ -2899,6 +2899,19 @@ func _env(g: Node, touch: bool) -> void:
 		await wait(1.4)
 		print("env flew to ", g.area, " mount=", hero_node().get("mount_id"))
 		await shot(pre + "flew-to-%s" % g.area)
+	# every town seen: all names on the map (checks edge labels such as Ishikiri in portrait), then close
+	var seen_before := PackedStringArray(g.areas_seen)
+	for aid in db.area_ids():
+		if not g.areas_seen.has(aid):
+			g.areas_seen.append(aid)
+	var map2: Node = current_scene.get("area_rt").get("map") if current_scene.get("area_rt") else null
+	if map2:
+		map2.call("open", "fly", g.area)
+		await wait(0.5)
+		await shot(pre + "travel-map-all-seen")
+		map2.call("close")
+		await wait(0.2)
+	g.areas_seen = seen_before
 	if touch:
 		var L2 := layout()
 		L2.force_touch = false
