@@ -320,8 +320,8 @@
   },
   "carry": {
    "color": "#ffd9a8",
-   "energy": 0.95,
-   "radius": 72,
+   "energy": 0.75,
+   "radius": 66,
    "z": 18,
    "flicker": 0.03,
    "priority": 3,

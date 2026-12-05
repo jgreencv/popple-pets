@@ -76,3 +76,10 @@ environment, dojo and action combat farms call instead of hand-rolling PointLigh
 ## Pass 4 (on test f8b941d)
 - Per-town colour: `Lighting.attach(root, mood, {"ambient_tint": Color or "#hex", "tint_mix": 0..1})` and `Lighting.set_ambient_tint(color, mix, blend_sec)` blend the mood ambient toward a scene's hue at the mood's own brightness (`LightingRules.tint_ambient`), so night stays night. A new scene starts with no tint. `ambient_tint()` reads it back.
 - Shadow direction settled to the towns' baked prop shadows (key from the upper left, shadows fall right and down): outdoor moods dawn/day/dusk/night now have shadow.dir [0.5, 0.3] and a key light from the west. Dojo moods unchanged.
+
+## Pass 5 review (on test 3a5b81c): 10 towns, 9 roads, 4 dojos
+- New shots scenario `lighting_audit` (ENV_AREAS=a,b limits it): per area and tier it prints registered lights, lights in budget, raw PointLight2Ds not owned by Lighting, and saves a LOW shot.
+- Audit result: 0 raw lights in all 19 areas; active lights never pass the tier cap (LOW 4 of 6 with 2 kept for flashes, MED 8 of 10, HIGH up to 12 of 14). Big towns register 87 to 153 lights (town_10 the most).
+- Perf: lights the budget switched off are hidden once and then skipped in the per-frame loop (before, all 150 lights in a big town were written every frame).
+- Carry light back down to energy 0.75, radius 66: on pale stone streets the hero's ring was blowing out to white.
+- Dojo moods (dojo_fire/frost/lightning/plant) from the dojo farm reviewed in the `dojo` shots: readable units, warm pools, unlit marks. No change needed.
