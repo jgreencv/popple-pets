@@ -492,6 +492,19 @@ func _run() -> void:
 		await _harvest(g)
 	if scenario in ["v06", "music", "mobile_music"]:
 		await _music(g, scenario == "mobile_music")
+	# v0.6 live-combat: plug-in scenarios tests/shots/lc_*.gd (`extends RefCounted`, `func run(s)`, s = this tree)
+	if scenario in ["lc_hero", "lc_world"]:
+		await _lc_run("res://tests/shots/%s.gd" % scenario)
+	if scenario == "lc_mobile":
+		var L := layout()
+		L.force_touch = true
+		L.set_touch(true)
+		L.set("_applied", "")
+		L.call("_on_size_changed")
+		lc_mobile = true
+		await _lc_run("res://tests/shots/lc_hero.gd")
+		await _lc_run("res://tests/shots/lc_world.gd")
+	# end v0.6 live-combat
 	quit()
 
 
@@ -568,6 +581,17 @@ func _music(g: Node, mobile: bool) -> void:
 	print("music dojo entrance: ", mu.current)
 	await goto(g.BATTLE_SCENE)
 	print("music tactics battle: ", mu.current)
+
+
+# v0.6 live-combat: plug-in runner (lc_mobile = true while the lc_mobile scenario forces portrait touch)
+var lc_mobile := false
+
+
+func _lc_run(path: String) -> void:
+	if ResourceLoader.exists(path):
+		print("lc scenario ", path, " mobile=", lc_mobile)
+		await (load(path) as GDScript).new().run(self)
+# end v0.6 live-combat
 
 
 ## v0.5 Harvest Market (step 10): the Scroll's Harvest tab locked and open, the sites, picking a crew by keyboard,

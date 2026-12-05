@@ -2,6 +2,9 @@ class_name Companion
 extends Node2D
 ## A party Popple following the hero's path (trail line, ported from game-v3) and attacking on F.
 ## Fox kit breathes fire, Froggle spits water.
+## v0.6 live combat: while enemies are near the hero, followers auto-attack the hero's target every few seconds
+## (faster with bond; the L command stays a focused burst with its refuse rule), the nearest free follower adds a
+## follow-up on a heavy or launch hit, and followers hop out of an enemy telegraph they stand in.
 
 enum State { FOLLOW, GO, ATTACK }
 
@@ -22,6 +25,13 @@ var _side := 1
 var _last_dir := "s"
 var _move_base := "walk"
 var _attack_len := 0.5
+## v0.6 live combat
+var auto_attacks := 0  ## auto-assist and follow-up attacks started (tests)
+var _assist_t := -1.0  ## < 0: no fight near the hero
+var _follow_cd := 0.0
+var _hop_t := -1.0
+var _hop_from := Vector2.ZERO
+var _hop_to := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -55,12 +65,95 @@ func command_attack(tgt: Node2D, side: int, delay: float) -> bool:
 	if popple != null and Game.no_refuse_t <= 0.0 and Game.rng.randf() < Contract.refuse_chance(popple.bond):
 		_refuse()
 		return false
+	_begin(tgt, side, delay)
+	return true
+
+
+func _begin(tgt: Node2D, side: int, delay: float) -> void:
 	target = tgt
 	_side = side
 	_delay = delay
 	state = State.GO
 	_t = 0.0
-	return true
+
+
+## v0.6: free for a follow-up (CombatFeel.follow_up picks the nearest free follower).
+func can_follow_up() -> bool:
+	return state == State.FOLLOW and _follow_cd <= 0.0 and _hop_t < 0.0
+
+
+func follow_up_on(enemy: Node2D) -> void:
+	_follow_cd = CombatFeel.num(CombatFeel.section("assist"), "follow_up_cd", 1.5)
+	auto_attacks += 1
+	_begin(enemy, -1 if global_position.x < enemy.global_position.x else 1, 0.0)
+
+
+func _order() -> int:
+	return maxi(0, int(round((trail_distance - 30.0) / 24.0)))
+
+
+## The hero's last target if it is still a live enemy near the fight, else the enemy nearest the hero.
+func _assist_target(hero: Node2D, radius: float) -> Node2D:
+	var lt := CombatFeel.last_hero_target
+	if is_instance_valid(lt) and lt.is_in_group(&"enemies") and lt.global_position.distance_to(hero.global_position) <= radius * 1.5:
+		return lt
+	var best: Node2D = null
+	var bd := radius
+	for e in get_tree().get_nodes_in_group(&"enemies"):
+		var d := (e as Node2D).global_position.distance_to(hero.global_position)
+		if d <= bd:
+			bd = d
+			best = e
+	return best
+
+
+func _assist_tick(delta: float) -> void:
+	var a := CombatFeel.section("assist")
+	var hero := get_tree().get_first_node_in_group(&"player") as Node2D
+	if hero == null or (hero.has_method(&"is_mounted") and hero.call(&"is_mounted")):
+		_assist_t = -1.0
+		return
+	var tgt := _assist_target(hero, CombatFeel.num(a, "engage_radius", 140.0))
+	if tgt == null:
+		_assist_t = -1.0
+		return
+	if _assist_t < 0.0:
+		_assist_t = CombatFeel.num(a, "first_delay", 0.5) + _order() * CombatFeel.num(a, "stagger_per_follower", 0.45)
+	_assist_t -= delta
+	if _assist_t <= 0.0 and state == State.FOLLOW and _hop_t < 0.0:
+		_assist_t = CombatFeel.assist_interval(popple.bond if popple != null else 20.0, a)
+		auto_attacks += 1
+		_begin(tgt, -1 if hero.global_position.x < tgt.global_position.x else 1, 0.0)
+
+
+## Standing in a live enemy telegraph: hop out of it (followers take no field damage; this is for readability).
+func _check_telegraphs() -> bool:
+	for n in get_tree().get_nodes_in_group(&"telegraphs"):
+		var tg := n as Telegraph
+		if tg and tg.is_live() and tg.contains(global_position):
+			var esc := tg.escape_from(global_position)
+			if esc == Vector2.ZERO:
+				continue
+			_hop_from = global_position
+			_hop_to = global_position + esc
+			_hop_t = 0.0
+			_last_dir = SheetLoader.dir8(esc)
+			return true
+	return false
+
+
+func _hop_step(delta: float) -> void:
+	var a := CombatFeel.section("assist")
+	var dur := CombatFeel.num(a, "hop_time", 0.24)
+	_hop_t += delta
+	var u := clampf(_hop_t / dur, 0.0, 1.0)
+	global_position = _hop_from.lerp(_hop_to, u)
+	_sprite.position.y = -roundf(sin(u * PI) * CombatFeel.num(a, "hop_height", 8.0))
+	if u >= 1.0:
+		_hop_t = -1.0
+		_sprite.position.y = 0.0
+		if state == State.GO:
+			_delay = maxf(_delay, 0.35)  # let the attack land before walking back in
 
 
 func _work_speed() -> float:
@@ -88,6 +181,13 @@ func buff_flash() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_follow_cd = maxf(0.0, _follow_cd - delta)
+	if _hop_t >= 0.0:
+		_hop_step(delta)
+		return
+	if state != State.ATTACK and _check_telegraphs():
+		return
+	_assist_tick(delta)
 	match state:
 		State.FOLLOW:
 			_follow(delta)
@@ -113,7 +213,7 @@ func _go(delta: float) -> void:
 	if _delay > 0.0:
 		_delay -= delta
 		return
-	if not is_instance_valid(target):
+	if not is_instance_valid(target) or not target.is_in_group(&"enemies"):
 		state = State.FOLLOW
 		return
 	var dist := 34.0 if is_fox() else 26.0

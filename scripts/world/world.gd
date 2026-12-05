@@ -83,6 +83,10 @@ func _ready() -> void:
 	hero.add_child(cam)
 	cam.make_current()
 	_cam = cam
+	# v0.6 live-combat: wide top-down combat camera (zoom, look-ahead, pack framing) + Encounter (F9 dev patrol)
+	CombatCam.attach(self, cam)
+	add_child(Encounter.new())
+	# end v0.6 live-combat
 	_setup_launch()
 	pack_tokens = Combo.Tokens.new(int(CombatTuning.section("crowd").get("tokens", 2)))
 	Events.shake.connect(func(a: float) -> void: _shake = maxf(_shake, a))

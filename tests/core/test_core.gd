@@ -81,6 +81,12 @@ func _init() -> void:
 	_v06_systems_tests(db)
 
 	_v06_music_tests()
+
+	# v0.6 live-combat: plug-in test files (each `extends RefCounted` with `func run(t)`; t = this script, use t.check)
+	for lc in ["res://tests/core/test_live_combat_hero.gd", "res://tests/core/test_live_combat_world.gd"]:
+		if ResourceLoader.exists(lc):
+			(load(lc) as GDScript).new().run(self)
+	# end v0.6 live-combat
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
 
