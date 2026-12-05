@@ -1,0 +1,62 @@
+# v0.6 dynamic lighting (Dec 5, 2026)
+
+Farm: Dynamic lighting. Spec: `docs/lighting/PLAN.md`. Lights, shadows, normal maps, shaders and light rigs for the
+2D-to-3D diorama look in the field (live action) and in dojo battles, behind one autoload API (`Lighting`) that the
+environment, dojo and action combat farms call instead of hand-rolling PointLight2Ds.
+
+## Try it
+- Light Lab: `res://scenes/lighting/lighting_lab.tscn` (web: `?scene=lightlab`). Keys 1-5 or one tap on the buttons
+  (left column in landscape, bottom row in portrait):
+  1 before/after (legacy look), 2 mood cycle, 3 cast a spell (cycles the 9 elements: a projectile with a spell
+  light, then a hit flash), 4 quality tier LOW/MED/HIGH, 5 time-of-day sweep (a full day in 12 s; again to stop).
+  The hero walks a loop past three lantern posts, a window glow and a torch, with three Popples on the trail;
+  WASD / arrows take over for 3 s. Below the deck is a 6x4 dojo tile slice with four units. HUD: mood, tier,
+  active/registered lights and FPS from `Lighting.stats()`.
+- Field: Suiren at dusk now uses the lit look (lantern pools, lit hero / Popples, light-aware shadows).
+- Dojo: the Tide Dojo battle runs in the `dojo_day` mood with the two shrine stone lanterns as a light rig; every
+  hit flashes in the move's element colour.
+- Quality: `?lq=low|med|high` on web; touch devices start on LOW.
+
+## Integration (Worker B)
+- `project.godot`: autoload `Lighting="*res://scripts/autoload/lighting.gd"` after `Game` (marked comment).
+- `scripts/world/world.gd` (one block after the camera exists, marked `# v0.6 lighting`):
+  `Lighting.attach(self, &"dusk", {"camera": cam})`, `Lighting.adopt_light(carry, &"carry")`,
+  `Lighting.light_actors(actors)`. The old lantern flicker loop now finds an empty `lanterns` group (Lighting adopts
+  those lights and drives the flicker itself).
+- `scripts/battle/tactics_battle.gd` (marked): at the end of setup `Lighting.attach(self, &"dojo_day",
+  {"rig": "cloud_shrine", "camera": _cam})`, `Lighting.light_actors(_units_root)`, `Lighting.make_unlit(_grid)`;
+  beside `FX.hit_sparks` in `_strike`: `Lighting.hit_flash(top, <lowercase element name of mv.element>)`
+  (`neutral` falls back to the plain `hit` flash).
+- New: `scenes/lighting/lighting_lab.tscn`, `scripts/lighting/lighting_lab.gd`.
+- `tests/shots/shots.gd` (marked): scenarios `lighting` (960x540) and `lighting_touch` (540x960, single taps).
+  ```
+  xvfb-run -a godot --path . --resolution 960x540 --script res://tests/shots/shots.gd -- /tmp/after lighting
+  xvfb-run -a godot --path . --resolution 540x960 --script res://tests/shots/shots.gd -- /tmp/after lighting_touch
+  ```
+  `lighting` writes before/after pairs (`before` = `Lighting.set_enabled(false)`): `light-field-dusk`,
+  `light-field-night`, `light-battle`, `light-spell` (a real `_strike`, shot mid hit), plus
+  `light-lab-{dusk,night,day,dojo,dojo-interior,cast,night-before}`. `lighting_touch` taps every lab button
+  in portrait, checks each effect (prints `ok` / `FAIL`), checks the tier reads LOW, then shoots landscape.
+
+## Core (Worker A)
+<!-- Worker A: paste your bullet list here (autoload, rules, shader, moods, budget, normal maps, tools, tests). -->
+- _pending: Worker A's notes._
+
+## Review notes from the integration pass (Dec 5, B)
+- `cloud_shrine` rig: the backdrop's two stone lanterns stand at x 64 and x 453 with their bases at y 185 and the
+  lit window 18 px up, so the rig wants `{"pos": [64, 185], "z": 18}` and `{"pos": [453, 185], "z": 18}`
+  (ground point + height, PLAN design decision 1).
+- Web export could not run here (no 4.7.2 web export templates on this machine).
+
+## Open / device checks
+- iPhone Safari (WebGL2) frame rate on LOW and MED in the lab, first-cast shader hitch, glow (HIGH only).
+- Companions and wild Popples still create their own small carry light (`FX.carry_light`); they are raw
+  PointLight2Ds unless Lighting adopts them, so they sit outside the light budget.
+
+## Compiler pass (rebased on test c406297)
+- lit_sprite.gdshader carries the class-paths palette swap (swap_count / swap_from / swap_to), same as flash.gdshader.
+- Every flash adds a short additive burst sprite, so hits read in bright moods (dojo_day) too.
+- `attach` creates an FXOverlay layer when the scene has none (battle), so damage numbers stay full bright.
+- Tuning: dojo_day ambient #f8f6fb (as bright as before), lantern 1.45/78, carry 0.95/72, hit 2.2/56,
+  cloud_shrine rig at the stone lanterns (64,185) and (453,185), z 18.
+- Comparisons for Jerome: /mnt/project-files/popple-pets/farm/lighting/.

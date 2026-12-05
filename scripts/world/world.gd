@@ -87,6 +87,10 @@ func _ready() -> void:
 	CombatCam.attach(self, cam)
 	add_child(Encounter.new())
 	# end v0.6 live-combat
+	# v0.6 lighting: moods, banded lantern pools, lit actors and light-aware shadows (docs/lighting/PLAN.md)
+	Lighting.attach(self, &"dusk", {"camera": cam})
+	Lighting.adopt_light(carry, &"carry")
+	Lighting.light_actors(actors)
 	_setup_launch()
 	pack_tokens = Combo.Tokens.new(int(CombatTuning.section("crowd").get("tokens", 2)))
 	Events.shake.connect(func(a: float) -> void: _shake = maxf(_shake, a))

@@ -87,6 +87,7 @@ func _init() -> void:
 		if ResourceLoader.exists(lc):
 			(load(lc) as GDScript).new().run(self)
 	# end v0.6 live-combat
+	_v06_lighting_tests()  # v0.6 lighting
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
 
@@ -1011,3 +1012,80 @@ func _v06_music_tests() -> void:
 	for id: String in m.track_ids() + m.jingle_ids():
 		bytes += FileAccess.get_file_as_bytes(m.file_of(id)).size()
 	check(bytes < 12 * 1024 * 1024, "all music is under 12 MB for the web build (%.1f MB)" % (bytes / 1048576.0))
+# v0.6 lighting: pure maths in LightingRules (docs/lighting/PLAN.md section 6)
+func _v06_lighting_tests() -> void:
+	print("v0.6 lighting")
+	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LightingRules.DATA_PATH))
+	var d := LightingRules.load_data()
+	for id in raw["moods"]:
+		var m: Dictionary = d["moods"].get(StringName(id), {})
+		check(m.has("ambient") and m["ambient"] is Color and m["lift"] is Vector3 and m["key_dir"] is Vector2 \
+			and m.has("shadow_alpha") and m.has("glow"), "lighting mood %s loads with defaults" % id)
+		check(LightingRules.luminance(m["ambient"]) >= LightingRules.luminance(LightingRules.NIGHT_FLOOR) - 0.001,
+			"lighting mood %s ambient no darker than the night floor" % id)
+		check((m["lift"] as Vector3).x >= 1.0 and (m["lift"] as Vector3).y >= 1.0 and (m["lift"] as Vector3).z >= 1.0,
+			"lighting mood %s never darkens characters" % id)
+	for id in ["dawn", "day", "dusk", "night", "dojo_day", "dojo_interior", "battle_spell"]:
+		check(d["moods"].has(StringName(id)), "lighting mood %s exists" % id)
+	for id in raw["kinds"]:
+		var k: Dictionary = d["kinds"].get(StringName(id), {})
+		check(k.get("color") is Color and float(k.get("radius", 0)) > 0.0 and k.has("z") and k.has("priority") \
+			and k.has("tex") and k.has("life"), "lighting kind %s loads with defaults" % id)
+	var sparse := LightingRules.normalize({"moods": {"x": {}}, "kinds": {"y": {"energy": 2}}})
+	check(sparse["moods"][&"x"]["light_scale"] == 1.0 and sparse["kinds"][&"y"]["energy"] == 2.0
+		and sparse["kinds"][&"y"]["radius"] == LightingRules.DEFAULT_KIND["radius"], "lighting sparse presets get defaults")
+	check(sparse["kinds"].has(&"spell_fire") and sparse["kinds"].has(&"hit") and sparse["tiers"].size() == 3,
+		"lighting missing spell kinds, hit and tiers are filled in")
+	# mood blend
+	var a: Dictionary = d["moods"][&"day"]
+	var b: Dictionary = d["moods"][&"night"]
+	var b0 := LightingRules.blend_moods(a, b, 0.0)
+	var b5 := LightingRules.blend_moods(a, b, 0.5)
+	var b1 := LightingRules.blend_moods(a, b, 1.0)
+	check((b0["ambient"] as Color).is_equal_approx(a["ambient"]) and is_equal_approx(b0["light_scale"], a["light_scale"]), "lighting blend 0 = first mood")
+	check((b1["ambient"] as Color).is_equal_approx(b["ambient"]) and (b1["lift"] as Vector3).is_equal_approx(b["lift"]), "lighting blend 1 = second mood")
+	check((b5["ambient"] as Color).is_equal_approx((a["ambient"] as Color).lerp(b["ambient"], 0.5))
+		and is_equal_approx(b5["key_energy"], (float(a["key_energy"]) + float(b["key_energy"])) * 0.5), "lighting blend 0.5 = halfway")
+	# hour to mood mix
+	var h0 := LightingRules.hour_mix(0.0)
+	var h6 := LightingRules.hour_mix(6.0)
+	var h12 := LightingRules.hour_mix(12.0)
+	var h18 := LightingRules.hour_mix(18.0)
+	var h24 := LightingRules.hour_mix(24.0)
+	check(h0["a"] == &"night" and h0["b"] == &"night", "lighting hour 0 = night")
+	check(h6["a"] == &"night" and h6["b"] == &"dawn" and float(h6["t"]) > 0.0 and float(h6["t"]) < 1.0, "lighting hour 6 = night to dawn")
+	check(h12["a"] == &"day" and h12["b"] == &"day", "lighting hour 12 = day")
+	check((h18["a"] == &"dusk" and is_zero_approx(float(h18["t"]))) or (h18["b"] == &"dusk" and is_equal_approx(float(h18["t"]), 1.0)), "lighting hour 18 = dusk")
+	check(h24["b"] == &"night" or h24["a"] == &"night", "lighting hour 24 = night")
+	# budget pick
+	var cands: Array = []
+	for i in 30:
+		cands.append({"priority": i % 4, "dist": float((i * 37) % 200)})
+	for n in [0, 3, 6, 10, 14, 40]:
+		var picks := LightingRules.pick_budget(cands, n)
+		check(picks.size() == mini(n, cands.size()), "lighting budget picks %d of 30" % mini(n, 30))
+		var ok := true
+		for j in range(1, picks.size()):
+			var p0: Dictionary = cands[picks[j - 1]]
+			var p1: Dictionary = cands[picks[j]]
+			if int(p0["priority"]) < int(p1["priority"]) or (p0["priority"] == p1["priority"] and float(p0["dist"]) > float(p1["dist"])):
+				ok = false
+		check(ok, "lighting budget keeps priority then distance order (n=%d)" % n)
+	for t in d["tiers"]:
+		check(int(d["tiers"][t]["max_lights"]) <= 14, "lighting tier %d stays under the 15-lights-per-item cap" % t)
+	# shadow vector
+	var sv := LightingRules.shadow_vector(Vector2(100, 100), Vector2(0, 100), 10.0, 44.0)
+	check(sv.length() <= LightingRules.SHADOW_CAP + 0.001 and sv.x > 0.0, "lighting shadow vector capped and points away")
+	check(LightingRules.shadow_vector(Vector2(5, 5), Vector2(5, 5), 30.0, 44.0) == Vector2.ZERO, "lighting shadow vector zero under the light")
+	var short := LightingRules.shadow_vector(Vector2(0, 10), Vector2(0, 0), 40.0, 40.0)
+	check(is_equal_approx(short.y, 10.0), "lighting shadow vector similar triangles")
+	check(LightingRules.light_weight(0.0, 50.0, 1.0) > LightingRules.light_weight(25.0, 50.0, 1.0)
+		and LightingRules.light_weight(60.0, 50.0, 1.0) == 0.0, "lighting light weight falls off to the radius")
+	# tier pick and element kinds
+	check(LightingRules.tier_for(true, false, true) == LightingRules.LOW and LightingRules.tier_for(false, true, false) == LightingRules.LOW, "lighting tier LOW on touch / mobile")
+	check(LightingRules.tier_for(false, false, true) == LightingRules.MED, "lighting tier MED on desktop web")
+	check(LightingRules.tier_for(false, false, false) == LightingRules.HIGH, "lighting tier HIGH on native desktop")
+	check(LightingRules.tier_from_name("low", 2) == 0 and LightingRules.tier_from_name("HIGH", 0) == 2 and LightingRules.tier_from_name("x", 1) == 1, "lighting ?lq= names")
+	check(LightingRules.element_kind(&"fire") == &"spell_fire" and LightingRules.element_kind(&"ice") == &"spell_frost"
+		and LightingRules.element_kind(&"leaf") == &"spell_plant" and LightingRules.element_kind(&"Lightning") == &"spell_lightning", "lighting element kinds + aliases")
+	check(LightingRules.element_kind(&"") == &"hit" and LightingRules.element_kind(&"neutral") == &"hit" and LightingRules.element_kind(&"zzz") == &"hit", "lighting unknown element falls back to hit")
