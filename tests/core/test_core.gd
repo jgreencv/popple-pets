@@ -741,10 +741,11 @@ func _v06_story_data_tests() -> void:
 	check(lines_ok, "every Keep visit has 3-6 [speaker, text] lines of at most 150 characters")
 	check(String(DreamKeep.visit("act_close").get("requires_flag", "")) == StoryScript.ren_flag("lantern_hall"), "act_close waits for the Lantern Hall beat")
 	check(String(StoryScript._find("ren", "lantern_hall").get("requires_flag", "")) == StoryScript.ren_flag("lantern_barge"), "lantern_hall follows lantern_barge")
-	# the tutorial names the real ContractPanel buttons: "Offer  [Space]" on keys, "Offer" on touch
-	check(StoryAct1.tutorial_prompt("confirm", false).contains("Offer [Space]") and StoryAct1.tutorial_prompt("confirm", false).contains("Space"), "tutorial confirm (keys) names the Offer [Space] button")
+	# v0.6 integration: the offer is one step now (timed window), so "confirm" only describes the animation
+	var tk := StoryAct1.tutorial_prompt("confirm", false)
 	var tc := StoryAct1.tutorial_prompt("confirm", true)
-	check(tc.contains("Tap Offer") and not tc.contains("[Space]") and not tc.contains("OFFER CONTRACT") and not tc.contains("Enter"), "tutorial confirm (touch) says Tap Offer")
+	check(tk != "" and tc != "" and tc.contains("tap") and not tc.contains("[Space]") and not tc.contains("Enter"), "tutorial confirm describes the contract animation, with touch wording")
+	check(StoryAct1.tutorial_prompt("offer", false) != "" and not StoryAct1.tutorial_prompt("offer", true).contains("[Space]"), "tutorial offer has key and touch wording")
 
 
 func _v05_regions_tests() -> void:
