@@ -2642,7 +2642,14 @@ func _env(g: Node, touch: bool) -> void:
 			await wait(0.4)
 			await _act(touch)
 			await wait(0.3)
-			await shot(pre + "dojo-door-sealed")
+			if hero_node() == null:  # integrator: the dojo is built now, the door opens the dojo entrance
+				await shot(pre + "dojo-door-open")
+				g.dojo_run = null
+				g.goto_area(town)
+				await wait(1.2)
+				rt = current_scene.get("area_rt")
+			else:
+				await shot(pre + "dojo-door-sealed")
 			break
 	# a vista pull-back
 	for v in ta.get("vistas", []):
