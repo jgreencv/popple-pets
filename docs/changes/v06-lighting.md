@@ -66,3 +66,4 @@ environment, dojo and action combat farms call instead of hand-rolling PointLigh
 - The Hollows' victim sprite (scripts/story/hollows_encounter.gd) is lit like every actor (`Lighting.make_lit`, one marked line).
 - Story opening arrival at the Suiren docks and the Hollows run-in were checked lit (shots `opening`, `hollows`).
 - Home town and login night are drawn as Controls on a UI CanvasLayer (layer 10). 2D lights and CanvasModulate only touch their own canvas layer, so the Lighting system cannot light them without also tinting their buttons and text. To light them, the street/room would move to a Node2D under the scene root (UI stays on the CanvasLayer), then `Lighting.attach(self, &"dusk")` and `add_light` for the street lamps, windows and monitor.
+- New kinds ready for the story's home town and login night: `monitor` (cool blue screen glow, z 16) and `street_lamp` (warm, tall z 40).
