@@ -184,3 +184,9 @@ the hint card against the goal chip and the contract prompt in landscape (touch)
 Left for other farms: the WorldMap (environment) clips a town name at the right edge of its sheet (Ishikiri in
 portrait); the map could offer a "fly / sail from here" hint per town once decks and docks are in the world db
 API. Journey's next-seal text comes from `StoryAct1.journey_rows` (story farm).
+
+### Toasts and tip cards vs the level-up card (integrator ask, Dec 5)
+- hud.gd: while a level-up card is up, the toast line moves just under the card (landscape and portrait), so a
+  closed-exit or area toast never sits on it. New `levelup_up()` on the HUD (group `hud`).
+- hint_card.gd: a tip card holds (hidden, timer paused) while a level-up card is up or queued, then shows.
+- shots: `nav_toast` checks both orientations.

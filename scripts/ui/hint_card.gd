@@ -51,6 +51,12 @@ func _layout() -> void:
 
 
 func _process(delta: float) -> void:
+	# v0.6 nav: wait (hidden, timer held) while a level-up card is up, so the two never stack
+	var hud := get_tree().get_first_node_in_group(&"hud")
+	if hud and hud.has_method(&"levelup_up") and hud.call(&"levelup_up"):
+		_card.visible = false
+		return
+	_card.visible = true
 	_t += delta
 	if _t >= life:
 		queue_free()

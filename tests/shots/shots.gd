@@ -545,6 +545,8 @@ func _run() -> void:
 		await _lighting(g)
 	if scenario == "lighting_touch":
 		await _lighting_touch(g)
+	if scenario in ["v06", "nav_toast"]:  # v0.6 nav: toasts stay off the level-up card
+		await _nav_toast(g)
 	if scenario in ["v06", "nav"]:
 		await _nav(g, false)
 	if scenario in ["v06", "nav_portrait"]:
@@ -3563,3 +3565,29 @@ func _lighting_audit(g: Node) -> void:
 				await shot("audit-%s-low" % id)
 	lt.call("set_quality", 1)
 
+
+## v0.6 nav: an area toast while a level-up card is up sits under the card, landscape then portrait.
+func _nav_toast(g: Node) -> void:
+	g.choose_hero("boy")
+	await goto(g.WORLD_SCENE)
+	await wait(0.6)
+	_hide_wilds()
+	for tag in ["landscape", "portrait"]:
+		if tag == "portrait":
+			await set_window(Vector2i(540, 960))
+			await wait(0.4)
+		g.pending_levelups.append({"name": g.hero_name(), "from": 1, "to": 2, "gains": {}, "hero": true, "unlocks": [], "evo_ready": [], "milestones": []})
+		g.get_node("/root/Events").levelups_ready.emit()
+		await wait(0.5)
+		g.get_node("/root/Events").toast.emit("This way is not open yet.")
+		await wait(0.2)
+		var hud: Node = null
+		for n in current_scene.get_children():
+			if n.get("_toast") != null and n.get("_card") != null:
+				hud = n
+		var card: Control = hud.get("_card") if hud else null
+		var toast: Control = hud.get("_toast") if hud else null
+		var ok := card != null and toast != null and not Rect2(card.position, card.size).intersects(Rect2(toast.position, toast.size))
+		check_n(ok, "the toast clears the level-up card (%s)" % tag)
+		await shot("nav-toast-card-%s" % tag)
+		await wait(3.6)
