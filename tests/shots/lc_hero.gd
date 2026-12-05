@@ -225,6 +225,10 @@ func run(shots) -> void:
 	var hp0 := int(hero.get("hp"))
 	await aim(Vector2.RIGHT)
 	_force_lunge(w)
+	# with a telegraph, the read is: dodge on the commit flash at the end of the wind-up
+	var windup := float(CombatFeel.sub("telegraph", "wild_lunge").get("windup", 0.0)) if w.has_method("_start_lunge") else 0.0
+	if windup > 0.0:
+		await until(func() -> bool: return float(w.get("_lunge_t")) >= windup - 0.04, windup + 0.3)
 	await act(&"dodge", 0.04)
 	var perfect := await until(func() -> bool: return bool(hero.get("_perfect_done")), 0.4)
 	await s.shot(pre + "perfect-dodge")
@@ -315,6 +319,9 @@ func _wild_at(p: Vector2) -> Node2D:
 func _force_lunge(w: Node2D) -> void:
 	if not is_instance_valid(w):
 		return
+	w.set("_lunge_cd", 5.0)
+	if w.has_method("_start_lunge"):  # v0.6 world: telegraphed lunge (wind-up, then the dash)
+		w.call("_start_lunge", hero.global_position - w.global_position)
+		return
 	w.set("_lunge_dir", (hero.global_position - w.global_position).normalized())
 	w.set("_lunge_t", 0.0)
-	w.set("_lunge_cd", 5.0)

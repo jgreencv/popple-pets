@@ -189,7 +189,13 @@ func run(p_s) -> void:
 func _strip(w: Node, hero: Node2D, cc: Node) -> void:
 	hero.global_position = PLAZA
 	await s.wait(0.3)
-	var pack: Array = Encounter.spawn(w, "arena_mix", PLAZA + Vector2(60, 0))
+	for n in s.root.find_children("*", "", true, false):  # level-up cards from earlier fights would cover the strip
+		if n is LevelUpCard:
+			n.queue_free()
+		elif n.get("_cards") is Array:
+			(n.get("_cards") as Array).clear()
+	s.game().pending_levelups.clear()
+	var pack: Array = Encounter.spawn(w, "arena_mix", PLAZA + Vector2(36, 6))
 	for p in pack:
 		p.set_physics_process(false)
 	var imgs: Array[Image] = []
@@ -197,12 +203,12 @@ func _strip(w: Node, hero: Node2D, cc: Node) -> void:
 	layer.layer = 100
 	var bg := ColorRect.new()
 	bg.color = Color(0.1, 0.07, 0.13, 0.85)
-	bg.position = Vector2(150, 200)
+	bg.position = Vector2(150, 236)
 	bg.size = Vector2(180, 20)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(bg)
 	var lab := Label.new()
-	lab.position = Vector2(150, 200)
+	lab.position = Vector2(150, 236)
 	lab.size = Vector2(180, 20)
 	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lab.add_theme_color_override("font_color", Color("ffe9a0"))
