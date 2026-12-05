@@ -5,6 +5,10 @@ extends Node2D
 ## then the room goes dark, you fall asleep at the desk, and the blue star drifts out of the screen and pulls you
 ## in: Game.dream_pending = "crossing" and the Pale Keep. Lines type out and move on by themselves; one tap
 ## hurries a line. SKIP > (one tap) or Esc jumps straight to the Keep.
+## Lighting (v0.6): the room is a Node2D "Stage" under the scene root, lit by the Lighting autoload (dusk mood,
+## a monitor light on the desk below the screen, a window light under the rainy window, night mood at the
+## "that night" beat, a small light on the drifting star); only the UI sits on the layer-10 CanvasLayer.
+## Stage layers: Room (lit) > Glow (unlit window glass and screen) > Over (unlit star, flash and fades).
 
 const CHAR_TIME := 0.03
 const HOLD := 2.2
@@ -22,7 +26,14 @@ var _fade := 1.0
 var _login: Dictionary
 var _night: Dictionary
 var _root: Control
-var _stage: Control
+var _stage: Node2D  ## "Stage": every room drawing, under the scene root so 2D lights reach it
+var _room: Node2D
+var _glow: Node2D
+var _over: Node2D
+var _star_node: Node2D
+var _lights: Array[PointLight2D] = []  ## monitor + window (rebuilt on a layout change)
+var _star_light: PointLight2D
+var _lit := false
 var _title: Label
 var _text: Label
 var _band: Control
@@ -35,7 +46,17 @@ func _ready() -> void:
 	Game.current_scene = StoryAct1.LOGIN_SCENE
 	_login = StoryScript.opening("login")
 	_night = StoryScript.opening("night")
-	var ui := CanvasLayer.new()
+	_stage = Node2D.new()
+	_stage.name = "Stage"
+	add_child(_stage)
+	_room = _layer("Room", _draw_room)
+	_glow = _layer("Glow", _draw_glow)
+	_over = _layer("Over", _draw_over)
+	_star_node = Node2D.new()
+	_star_node.name = "Star"
+	_stage.add_child(_star_node)
+	var ui := CanvasLayer.new()  # UI only: never tinted by the lights
+	ui.name = "UI"
 	ui.layer = 10
 	add_child(ui)
 	_root = Control.new()
@@ -44,11 +65,6 @@ func _ready() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	_root.gui_input.connect(_on_tap)
 	ui.add_child(_root)
-	_stage = Control.new()
-	_stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_stage.draw.connect(_draw_room)
-	_root.add_child(_stage)
 	_band = Control.new()
 	_band.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -81,9 +97,59 @@ func _ready() -> void:
 	_layout()
 	Layout.changed.connect(func(_m: String) -> void: _layout())
 	Layout.touch_changed.connect(func(_on: bool) -> void: _layout())
+	var lt := _lighting()
+	if lt:
+		lt.attach(self, &"dusk")
+		for n: CanvasItem in [_glow, _over]:
+			lt.make_unlit(n)  # the screen, the window glass and the star give light; fades cover everything
+	_lit = true
+	_rebuild_lights()
 	_start(_login.get("lines", []))
 	_music("login_night")
 	print("[popple] login night")
+
+
+func _layer(n: String, cb: Callable) -> Node2D:
+	var d := Node2D.new()
+	d.name = n
+	d.draw.connect(cb)
+	_stage.add_child(d)
+	return d
+
+
+## The Lighting autoload, or null (the scene still runs without it).
+func _lighting() -> Node:
+	return get_node_or_null(^"/root/Lighting")
+
+
+## The window rect (left in landscape, top-left in portrait).
+func window_rect() -> Rect2:
+	var vs := Layout.size()
+	var sr := screen_rect()
+	if vs.x > vs.y:
+		return Rect2(vs.x * 0.06, sr.position.y, minf(vs.x * 0.2, 90.0), sr.size.y * 0.9)
+	return Rect2(vs.x * 0.06, sr.position.y - 70, vs.x * 0.36, 56)
+
+
+func desk_y() -> float:
+	return screen_rect().end.y + 34
+
+
+## The monitor light on the desk below the screen and the window light under the rainy window.
+func _rebuild_lights() -> void:
+	var lt := _lighting()
+	if lt == null or not _lit:
+		return
+	for l in _lights:
+		if is_instance_valid(l):
+			lt.remove_light(l, 0.0)
+	_lights.clear()
+	var sr := screen_rect()
+	var win := window_rect()
+	_lights.append(lt.add_light(_stage, &"monitor", {"offset": Vector2(sr.get_center().x, desk_y()),
+		"radius": maxf(sr.size.x * 1.25, 150.0), "z": 40.0, "energy": 1.35}))
+	_lights.append(lt.add_light(_stage, &"window", {"offset": win.get_center(),
+		"radius": maxf(win.size.x * 1.5, 80.0), "color": Color("9fb0e8"), "energy": 1.15, "tex": "pool", "z": 12.0}))
 
 
 static func _music(id: String) -> void:
@@ -119,6 +185,7 @@ func _layout() -> void:
 	_btn.size = Vector2(80, 24)
 	_btn.position = Vector2(roundf(sr.get_center().x - 40), roundf(sr.end.y - 32))
 	_band.queue_redraw()
+	_rebuild_lights()
 
 
 func _start(raw: Array) -> void:
@@ -158,7 +225,9 @@ func _process(delta: float) -> void:
 	_btn.visible = phase == "wait"
 	if phase == "wait":
 		_btn.modulate = Color(1, 1, 1, 0.8 + 0.2 * sin(_t * 5.0))
-	_stage.queue_redraw()
+	_update_star_light()
+	for n: CanvasItem in [_room, _glow, _over]:
+		n.queue_redraw()
 
 
 func next_line() -> void:
@@ -240,19 +309,53 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-# ---------- drawing ----------
+## Where the blue star is while it leaves the screen.
+func star_pos() -> Vector2:
+	var vs := Layout.size()
+	var a := screen_rect().get_center()
+	var b := Vector2(vs.x / 2.0, vs.y * 0.45)
+	return a.lerp(b, _star_out) + Vector2(sin(_t * 2.0) * 6.0 * _star_out, 0)
 
+
+## A small cold light rides the star once it leaves the screen.
+func _update_star_light() -> void:
+	if _star_out <= 0.0:
+		return
+	_star_node.position = star_pos().round()
+	var lt := _lighting()
+	if lt and not is_instance_valid(_star_light):
+		_star_light = lt.add_light(_star_node, &"monitor", {"color": Color("bfe8ff"), "radius": 70.0, "z": 24.0,
+			"energy": 1.1, "priority": 3})
+
+
+# ---------- drawing (Stage layers) ----------
+
+## Lit: wall, window frame, desk, monitor case and stand, the sleeper.
 func _draw_room() -> void:
-	var c := _stage
-	var vs := c.size
+	var c := _room
+	var vs := Layout.size()
 	var night := _dark
-	var wall := Color("4a3a66").lerp(Color("141026"), night)
-	c.draw_rect(Rect2(Vector2.ZERO, vs), wall)
+	c.draw_rect(Rect2(Vector2.ZERO, vs), Color("4a3a66").lerp(Color("2a2248"), night))
 	var sr := screen_rect()
-	var desk_y := sr.end.y + 34
-	# window with rain and harbour lights (left in landscape, top-left in portrait)
-	var win := Rect2(vs.x * 0.06, sr.position.y, minf(vs.x * 0.2, 90.0), sr.size.y * 0.9) if vs.x > vs.y else Rect2(vs.x * 0.06, sr.position.y - 70, vs.x * 0.36, 56)
+	var dy := desk_y()
+	var win := window_rect()
 	c.draw_rect(win.grow(3), Color("2a2036"))
+	c.draw_rect(Rect2(0, dy, vs.x, vs.y - dy), Color("5a4052").lerp(Color("2e2234"), night))
+	c.draw_rect(Rect2(0, dy, vs.x, 3), Color("7a5a6a").lerp(Color("44303e"), night))
+	c.draw_rect(sr.grow(8), Color("cfc6b8").lerp(Color("6a6470"), night))
+	c.draw_rect(Rect2(sr.get_center().x - 14, sr.end.y + 8, 28, dy - sr.end.y - 8), Color("b0a698").lerp(Color("4a4450"), night))
+	if phase in ["night", "out", "gone"]:  # the sleeper: folded arms and a head on the desk
+		var hx := sr.get_center().x - sr.size.x * 0.25
+		var hy := dy - 4
+		c.draw_rect(Rect2(hx - 22, hy - 4, 44, 8), Color("3a3050"))
+		c.draw_circle(Vector2(hx, hy - 8), 9, Color("2a2238"))
+
+
+## Unlit: the window glass with rain and harbour lights, and the screen.
+func _draw_glow() -> void:
+	var c := _glow
+	var night := _dark
+	var win := window_rect()
 	c.draw_rect(win, Color("6b5a98").lerp(Color("1a1838"), night))
 	for k in 9:
 		c.draw_rect(Rect2(win.position.x + 4 + k * win.size.x / 9.0, win.end.y - 8 - (k % 3) * 3, 2, 2), Color("ffd27a", 0.8))
@@ -261,29 +364,18 @@ func _draw_room() -> void:
 		var ry := win.position.y + fmod(k * 23.0 + _t * 90.0, win.size.y)
 		c.draw_line(Vector2(rx, ry), Vector2(rx - 1, ry + 5), Color("c8d8ff", 0.4), 1.0)
 	c.draw_rect(Rect2(win.position.x + win.size.x / 2.0 - 1, win.position.y, 2, win.size.y), Color("2a2036"))
-	# desk and monitor
-	c.draw_rect(Rect2(0, desk_y, vs.x, vs.y - desk_y), Color("5a4052").lerp(Color("1e1424"), night))
-	c.draw_rect(Rect2(0, desk_y, vs.x, 3), Color("7a5a6a").lerp(Color("2e2030"), night))
-	c.draw_rect(sr.grow(8), Color("cfc6b8").lerp(Color("4a4450"), night))
-	c.draw_rect(Rect2(sr.get_center().x - 14, sr.end.y + 8, 28, desk_y - sr.end.y - 8), Color("b0a698").lerp(Color("3a3440"), night))
-	# glow of the screen on the room
-	for k in 5:  # soft layered glow, no hard edge
-		c.draw_circle(sr.get_center(), sr.size.x * (0.55 + k * 0.12), Color("6fa8ff", (0.012 + 0.02 * night)))
-	_draw_screen(c, sr)
-	# the sleeper: folded arms and a head on the desk at night
-	if phase in ["night", "out", "gone"]:
-		var hx := sr.get_center().x - sr.size.x * 0.25
-		var hy := desk_y - 4
-		c.draw_rect(Rect2(hx - 22, hy - 4, 44, 8), Color("3a3050"))
-		c.draw_circle(Vector2(hx, hy - 8), 9, Color("2a2238"))
-	# the blue star leaving the screen
+	_draw_screen(c, screen_rect())
+
+
+## Unlit, on top: the blue star leaving the screen, its white flash, the fades.
+func _draw_over() -> void:
+	var c := _over
+	var vs := Layout.size()
 	if _star_out > 0.0:
-		var a := sr.get_center()
-		var b := Vector2(vs.x / 2.0, vs.y * 0.45)
-		var p := a.lerp(b, _star_out) + Vector2(sin(_t * 2.0) * 6.0 * _star_out, 0)
+		var p := star_pos()
 		var r := 3.0 + 8.0 * _star_out
-		for k in 4:
-			c.draw_circle(p, r * (3.0 - k * 0.6), Color("6fc8ff", 0.08 + 0.04 * k))
+		for k in 3:
+			c.draw_circle(p, r * (2.4 - k * 0.6), Color("6fc8ff", 0.08 + 0.04 * k))
 		_star(c, p, r)
 		if _star_out > 0.6:
 			c.draw_rect(Rect2(Vector2.ZERO, vs), Color("dff4ff", (_star_out - 0.6) * 1.5))
@@ -291,7 +383,7 @@ func _draw_room() -> void:
 		c.draw_rect(Rect2(Vector2.ZERO, vs), Color(0.05, 0.03, 0.08, _fade if phase != "out" else _fade * 0.0))
 
 
-func _draw_screen(c: Control, sr: Rect2) -> void:
+func _draw_screen(c: CanvasItem, sr: Rect2) -> void:
 	var f := UITheme.bold()
 	if phase in ["login", "wait"]:
 		c.draw_rect(sr, Color("1c2a5a"))
@@ -333,7 +425,7 @@ func _draw_screen(c: Control, sr: Rect2) -> void:
 		y += 3.0
 
 
-func _star(c: Control, p: Vector2, r: float) -> void:
+func _star(c: CanvasItem, p: Vector2, r: float) -> void:
 	var pts := PackedVector2Array()
 	for k in 8:
 		var a := -PI / 2.0 + PI * k / 4.0 + _t * 0.5
