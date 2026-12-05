@@ -555,7 +555,23 @@ func _show_card(title: String, line: String, hold: float) -> void:
 				_card.visible = false)
 
 
+## True while the HUD shows (or has queued) a level-up card, so the area banner waits instead of overlapping it.
+func _levelup_card_up() -> bool:
+	var h: Variant = world.get(&"hud")
+	if not (h is Node) or not is_instance_valid(h):
+		return false
+	var c: Variant = (h as Node).get(&"_card")
+	var q: Variant = (h as Node).get(&"_cards")
+	return (c is Node and is_instance_valid(c)) or (q is Array and not (q as Array).is_empty())
+
+
 func _show_title() -> void:
+	var waited := 0.0
+	while _levelup_card_up() and waited < 8.0 and is_inside_tree():
+		await get_tree().create_timer(0.25).timeout
+		waited += 0.25
+	if not is_inside_tree():
+		return
 	var m := db.meta(id)
 	var band := db.level_band(id)
 	var line := String(m.get("theme", "")).capitalize() if m.has("theme") else ("Road" if String(m.get("kind", "")) == "road" else "")
