@@ -528,7 +528,7 @@ func _run() -> void:
 	if scenario in ["env_tour"]:  # compiler: a look at every area's landmark, arena and edge (ENV_AREAS=a,b limits it)
 		await _env_tour(g)
 	# v0.6 live-combat: plug-in scenarios tests/shots/lc_*.gd (`extends RefCounted`, `func run(s)`, s = this tree)
-	if scenario in ["lc_hero", "lc_world"]:
+	if scenario in ["lc_hero", "lc_world", "lc_arena"]:
 		await _lc_run("res://tests/shots/%s.gd" % scenario)
 	if scenario == "lc_mobile":
 		var L := layout()
