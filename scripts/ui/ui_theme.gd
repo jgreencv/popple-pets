@@ -24,6 +24,15 @@ const FONT_BIG := 18  ## display: pixel-doubled
 const FONT_HUGE := 27  ## (legacy name) maps to the display size
 const FOCUS := Color("ffd27a")  ## keyboard / pad focus ring
 const HOVER := Color("fff3dc")  ## mouse hover edge
+## v0.6 nav: "lantern lacquer" palette (NAV-SPEC section 2; moved from the private constants in menus.gd).
+const LACQUER := Color("1d1830")
+const WOOD := Color("4a2620")
+const WOOD_HI := Color("7a3a2a")
+const PAPER_DEEP := Color("f3e2c0")
+const INK_SOFT := Color("6a4a5a")
+const SEAL := Color("b8443a")
+const GOOD := Color("8fe08a")
+const BAD := Color("ff7a6a")
 
 static var _theme: Theme
 static var _fonts: Dictionary = {}

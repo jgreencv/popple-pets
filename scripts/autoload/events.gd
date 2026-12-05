@@ -33,3 +33,5 @@ signal popple_evolved(uid: int, from_id: StringName, to_id: StringName)
 # --- v0.6 environment ---
 ## The hero arrived in an area (area id, the area they came from or "").
 signal area_entered(area_id: String, from_id: String)
+# v0.6 nav: the hero's worn equipment changed (Menu > Hero > Showcase, or a Lv 36 / 60 grant).
+signal equipment_changed

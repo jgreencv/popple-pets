@@ -600,6 +600,7 @@ func remove_light(light: PointLight2D, fade_sec: float = 0.15) -> void:
 			light.queue_free()
 		return
 	var e: Dictionary = _entries[i]
+	_free_fallback(e)
 	if fade_sec <= 0.0:
 		_entries.remove_at(i)
 		if is_instance_valid(light):
@@ -1015,6 +1016,7 @@ func _process(delta: float) -> void:
 		var e: Dictionary = _entries[i]
 		var l: Variant = e["light"]
 		if not is_instance_valid(l):
+			_free_fallback(e)
 			_entries.remove_at(i)
 			continue
 		var pl := l as PointLight2D
@@ -1028,6 +1030,10 @@ func _process(delta: float) -> void:
 		if bool(e["removing"]) and float(e["fade"]) <= 0.0:
 			_entries.remove_at(i)
 			pl.queue_free()
+			continue
+		if target == 0.0 and float(e["fade"]) <= 0.0 and float(e["pulse_t"]) <= 0.0:
+			if pl.visible:  # budgeted out: hide once, then skip it (big towns register 100+ lights)
+				pl.visible = false
 			continue
 		var p := 1.0
 		if float(e["pulse_t"]) > 0.0:
@@ -1076,6 +1082,7 @@ func _budget() -> void:
 			cands.append({"priority": int(e["priority"]), "dist": pos.distance_to(center), "kind": e["kind"]})
 			idx.append(i)
 	var picks := LightingRules.pick_budget(cands, max_lights() - FLASH_RESERVED)
+	_update_fallbacks(idx, picks)
 	var shadows_left := int(_tier()["occluders"]) if _enabled else 0
 	for j in picks:
 		var e: Dictionary = _entries[idx[j]]
@@ -1104,6 +1111,48 @@ func _budget() -> void:
 			(oldest["light"] as PointLight2D).visible = false
 			_sync_twin(oldest.get("twin"), oldest["light"], 1.0)
 		busy -= 1
+
+
+## Lamps the budget cuts while they are on screen keep a cheap additive halo at the bulb (no light slot), so a cut
+## lamp still reads as lit on LOW. The halo hangs off the light's parent: the light itself is hidden when cut.
+const FALLBACK_KINDS := [&"lantern", &"torch", &"street_lamp", &"monitor"]
+
+
+func _free_fallback(e: Dictionary) -> void:
+	var h: Variant = e.get("fallback")
+	if h != null and is_instance_valid(h):
+		(h as Node).queue_free()
+	e.erase("fallback")
+
+
+func _update_fallbacks(idx: Array[int], picks: PackedInt32Array) -> void:
+	var picked := {}
+	for j in picks:
+		picked[idx[j]] = true
+	for i in _entries.size():
+		var e: Dictionary = _entries[i]
+		var cut := _enabled and idx.has(i) and not picked.has(i) and FALLBACK_KINDS.has(e["kind"]) and not bool(e["removing"])
+		var h: Variant = e.get("fallback")
+		if cut and (h == null or not is_instance_valid(h)):
+			var l := e["light"] as PointLight2D
+			var host := l.get_parent() as Node2D if is_instance_valid(l) else null
+			if host == null:
+				continue
+			var spr := Sprite2D.new()
+			spr.name = "LampHalo"
+			spr.texture = _tex_for("halo")
+			spr.material = _halo_mat
+			spr.light_mask = 0
+			spr.z_index = 5
+			spr.position = l.position + Vector2(0, -float(e["z"]))
+			var sc := clampf(float(e["radius"]) / 64.0, 0.5, 1.4)
+			spr.scale = Vector2(sc, sc)
+			spr.modulate = Color(l.color.r, l.color.g, l.color.b, 0.5)
+			host.add_child(spr)
+			e["fallback"] = spr
+			h = spr
+		if h != null and is_instance_valid(h):
+			(h as CanvasItem).visible = cut
 
 
 func _view_rect() -> Rect2:

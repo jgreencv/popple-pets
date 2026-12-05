@@ -72,7 +72,7 @@ func _ready() -> void:
 	help.size = Vector2(480, 10)
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(help)
-	var foot := UITheme.label("MAKE BELIEVE  V0.5", UITheme.MUTED)
+	var foot := UITheme.label("MAKE BELIEVE  V0.6", UITheme.MUTED)
 	_foot = foot
 	foot.position = Vector2(4, 258)
 	foot.modulate.a = 0.7

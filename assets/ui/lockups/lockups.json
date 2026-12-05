@@ -1,0 +1,107 @@
+{
+  "canvas": [
+    140,
+    316
+  ],
+  "feet": [
+    74,
+    306
+  ],
+  "thumb_canvas": [
+    44,
+    86
+  ],
+  "thumb_feet": [
+    23,
+    78
+  ],
+  "scale": 0.22472,
+  "thumb_scale": 0.05393,
+  "filter": "premultiplied LANCZOS downscale + UnsharpMask(r0.8,70%,t2)",
+  "heroes": {
+    "zeke": {
+      "a": {
+        "front": "res://assets/ui/lockups/zeke_a_front.png",
+        "side": "res://assets/ui/lockups/zeke_a_side.png",
+        "back": "res://assets/ui/lockups/zeke_a_back.png",
+        "thumb": "res://assets/ui/lockups/zeke_a_thumb.png",
+        "height_px": {
+          "front": 239,
+          "side": 238,
+          "back": 238
+        }
+      },
+      "b": {
+        "front": "res://assets/ui/lockups/zeke_b_front.png",
+        "side": "res://assets/ui/lockups/zeke_b_side.png",
+        "back": "res://assets/ui/lockups/zeke_b_back.png",
+        "thumb": "res://assets/ui/lockups/zeke_b_thumb.png",
+        "height_px": {
+          "front": 295,
+          "side": 295,
+          "back": 296
+        }
+      },
+      "c": {
+        "front": "res://assets/ui/lockups/zeke_c_front.png",
+        "side": "res://assets/ui/lockups/zeke_c_side.png",
+        "back": "res://assets/ui/lockups/zeke_c_back.png",
+        "thumb": "res://assets/ui/lockups/zeke_c_thumb.png",
+        "height_px": {
+          "front": 300,
+          "side": 299,
+          "back": 299
+        }
+      }
+    },
+    "mika": {
+      "a": {
+        "front": "res://assets/ui/lockups/mika_a_front.png",
+        "side": "res://assets/ui/lockups/mika_a_side.png",
+        "back": "res://assets/ui/lockups/mika_a_back.png",
+        "thumb": "res://assets/ui/lockups/mika_a_thumb.png",
+        "height_px": {
+          "front": 241,
+          "side": 241,
+          "back": 241
+        }
+      },
+      "b": {
+        "front": "res://assets/ui/lockups/mika_b_front.png",
+        "side": "res://assets/ui/lockups/mika_b_side.png",
+        "back": "res://assets/ui/lockups/mika_b_back.png",
+        "thumb": "res://assets/ui/lockups/mika_b_thumb.png",
+        "height_px": {
+          "front": 294,
+          "side": 295,
+          "back": 295
+        }
+      },
+      "c": {
+        "front": "res://assets/ui/lockups/mika_c_front.png",
+        "side": "res://assets/ui/lockups/mika_c_side.png",
+        "back": "res://assets/ui/lockups/mika_c_back.png",
+        "thumb": "res://assets/ui/lockups/mika_c_thumb.png",
+        "height_px": {
+          "front": 291,
+          "side": 291,
+          "back": 292
+        }
+      }
+    }
+  },
+  "tiers": {
+    "a": {
+      "name": "Clean-up",
+      "from_level": 1
+    },
+    "b": {
+      "name": "Adventure refit",
+      "from_level": 36
+    },
+    "c": {
+      "name": "Hero-forward",
+      "from_level": 60
+    }
+  }
+}

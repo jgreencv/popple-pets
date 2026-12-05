@@ -2,6 +2,8 @@ extends SceneTree
 ## Desktop screenshot driver (needs a display; on Linux CI use xvfb-run):
 ##   xvfb-run -a godot --path . --resolution 960x540 --script res://tests/shots/shots.gd -- OUTDIR [scenario]
 ## Drives the real scenes with simulated input actions and saves PNGs. Used for the v0.2 review screenshots.
+## v0.6 nav: `nav` (960x540, keys only) and `nav_portrait` (switches the window to 540x960 itself, touch UI on,
+## single taps only): run both with --resolution 960x540.
 
 var out := "user://shots"
 var scenario := "all"
@@ -136,11 +138,10 @@ func _run() -> void:
 		await shot("field-girl-mist")
 		await press(&"scroll")
 		await wait(0.3)
-		await key(KEY_D)
+		current_scene.menus.goto("scroll/log")  # v0.6 nav: was D once
 		await wait(0.1)
 		await shot("scroll-popples")
-		for i in 2:
-			await key(KEY_D)
+		current_scene.menus.goto("scroll/skills")  # v0.6 nav: was D twice more
 		await wait(0.2)
 		await shot("scroll-skills")
 		await key(KEY_ESCAPE)
@@ -219,20 +220,25 @@ func _run() -> void:
 		await shot("v0.3-stage3-accent")
 		await press(&"scroll")
 		await wait(0.3)
-		for i in 4:
-			await key(KEY_D)
-		await wait(0.3)
-		await shot("v0.3-gear-tab")
-		for i in 8:
-			g.drop_gear()
-		current_scene.menus._rebuild()
-		for i in 18:
-			await key(KEY_S)
-		await wait(0.2)
-		await shot("v0.3-gear-scrolled")
-		await key(KEY_A)
-		await wait(0.2)
-		await shot("v0.3-skills-tab")
+		# v0.6 nav: routes instead of A / D counts. Since v0.5 the intro ends in the Pale Keep, not the field, so
+		# there may be no menu here (this used to raise a script error on `menus`): skip the menu shots then.
+		var mv: Node = current_scene.get("menus") if current_scene else null
+		if mv == null:
+			print("v03: no field menu after the intro (v0.5 flow), menu shots skipped")
+		else:
+			mv.call("goto", "hero/resonance")  # the old Gear tab (was D x4)
+			await wait(0.3)
+			await shot("v0.3-gear-tab")
+			for i in 8:
+				g.drop_gear()
+			mv.call("_rebuild")
+			for i in 18:
+				await key(KEY_S)
+			await wait(0.2)
+			await shot("v0.3-gear-scrolled")
+			mv.call("goto", "scroll/skills")  # was A back to Skills
+			await wait(0.2)
+			await shot("v0.3-skills-tab")
 		await key(KEY_ESCAPE)
 		await wait(0.3)
 	if scenario == "v04b":
@@ -276,8 +282,9 @@ func _run() -> void:
 		await wait(5.0)
 		await press(&"scroll")
 		await wait(0.3)
-		for i in 3:
-			await key(KEY_D)
+		var mv: Node = current_scene.get("menus") if current_scene else null  # the new run may sit in the intro
+		if mv:
+			mv.goto("scroll/skills")  # v0.6 nav: was D x3
 		await wait(0.3)
 		await shot("v0.4b-skills-lv60")
 		await key(KEY_ESCAPE)
@@ -538,6 +545,12 @@ func _run() -> void:
 		await _lighting(g)
 	if scenario == "lighting_touch":
 		await _lighting_touch(g)
+	if scenario in ["v06", "nav"]:
+		await _nav(g, false)
+	if scenario in ["v06", "nav_portrait"]:
+		await _nav(g, true)
+	if scenario == "lighting_audit":  # v0.6 lighting: per-area light counts per tier, raw lights, one LOW shot each
+		await _lighting_audit(g)
 	quit()
 
 
@@ -591,6 +604,8 @@ func _music(g: Node, mobile: bool) -> void:
 	var m: Node = current_scene.get("menus")
 	await press(&"pause")
 	await wait(0.4)
+	m.call("goto", "system")  # v0.6 nav: pause shows the hub; the Music rows live on System
+	await wait(0.2)
 	await shot(tag + "-pause")
 	# the Music rows: volume steps down, mute toggles (through the menu's own actions, as a tap or key would)
 	var rows: Array = m.get("_rows")
@@ -1031,9 +1046,11 @@ func mouse_button(p: Vector2, down: bool) -> void:
 	await process_frame
 
 
-## Scroll-panel point (UI units) to window pixels.
+## Menu-panel point (UI units) to window pixels (v0.6 nav: the panel origin comes from the menu, not a constant).
 func panel_px(p: Vector2) -> Vector2:
-	return (Vector2(36, 18) + p) * 2.0
+	var m: Node = current_scene.get("menus") if current_scene else null
+	var o: Vector2 = (m.get("_panel") as Control).position if m else Vector2(36, 18)
+	return ui_px(o + p)
 
 
 ## v0.4a Scroll: Hero card, skills board, drag-and-drop equip, evolve, loadout 2, level-up cards and milestones.
@@ -1057,13 +1074,14 @@ func _board(g: Node) -> void:
 	await wait(3.3)
 	await press(&"scroll")
 	await wait(0.4)
+	var menus: Node = current_scene.get("menus")
+	menus.call("goto", "hero/road")  # v0.6 nav: the old Hero card
+	await wait(0.3)
 	await shot("v0.4a-hero-card")
-	for i in 3:
-		await key(KEY_D)
+	menus.call("goto", "scroll/skills")  # v0.6 nav: was D x3
 	await wait(0.3)
 	await shot("v0.4a-skills-board")
 	# drag the newly learned card (board index 3) onto E
-	var menus: Node = current_scene.get("menus")
 	var from := panel_px(menus.call("_card_rect", 3).get_center())
 	var to := panel_px(menus.call("_slot_rect", 1).get_center())
 	await mouse_to(from)
@@ -1098,9 +1116,7 @@ func _board(g: Node) -> void:
 	await wait(3.3)
 	await press(&"scroll")
 	await wait(0.3)
-	await key(KEY_A)
-	await key(KEY_A)
-	await key(KEY_A)
+	current_scene.get("menus").call("goto", "hero/road")  # v0.6 nav: was A x3 back to Hero
 	await wait(0.3)
 	await shot("v0.4a-progression-milestones")
 	await key(KEY_ESCAPE)
@@ -1329,11 +1345,10 @@ func _mobile(g: Node, part: String) -> void:
 		await tap(pnl.position + sr.get_center())
 		await wait(0.3)
 		await shot("mobile-portrait-skills-equipped")
-		# review fix: a second tap on the selected card evolves it by touch (Lotus Cut has 18 uses, ready)
-		var c0: Rect2 = m.call("_card_rect", 0)
-		await tap(pnl.position + c0.get_center() + Vector2(-40, 0))
-		await wait(0.15)
-		await tap(pnl.position + c0.get_center() + Vector2(-40, 0))
+		# v0.6 nav, single taps: one tap on the card's Evolve chip evolves it (Lotus Cut has 18 uses, ready)
+		var spg: Node = m.call("current_page")
+		var ev: Rect2 = spg.call("evolve_rect", 0)
+		await tap(pnl.position + spg.position + ev.get_center())
 		await wait(0.3)
 		print("touch evolve stage ", g.skill_progress.get_stage(g.equipped[0]))
 		await shot("mobile-portrait-skills-touch-evolved")
@@ -2196,6 +2211,8 @@ func _systems6(g: Node, mobile: bool) -> void:
 		check_c(li >= 0, "the Bond tab shows Froggle's line (%s)" % (rows[li]["sub"] if li >= 0 else "?"))
 		if mobile:
 			var pnl: Control = m.get("_panel")
+			m.set("sel", li)  # v0.6 nav: Froggle in focus, so its line is the strip in the detail pane
+			await wait(0.1)
 			await tap(pnl.position + (m.call("_row_rect", li) as Rect2).get_center())  # one tap
 		else:
 			m.call("_activate", li)
@@ -3187,3 +3204,358 @@ func _lighting_touch(g: Node) -> void:
 	await set_window(Vector2i(540, 960))
 	L.force_touch = false
 	L.set_touch(false)
+
+
+# ---------- v0.6 navigation (NAV-SPEC section 10) ----------
+
+func check_n(ok: bool, msg: String) -> void:
+	print(("check ok   " if ok else "check FAIL ") + msg)
+
+
+func _menu() -> Node:
+	return current_scene.get("menus") if current_scene else null
+
+
+## A panel-local rect's centre in UI units (for tap()).
+func _mp(m: Node, r: Rect2) -> Vector2:
+	return (m.get("_panel") as Control).position + r.get_center()
+
+
+## A page-local rect's centre in UI units.
+func _pp(m: Node, r: Rect2) -> Vector2:
+	var pg: Control = m.call("current_page")
+	return (m.get("_panel") as Control).position + pg.position + r.get_center()
+
+
+func _lay(m: Node, k: String) -> Variant:
+	return (m.get("_lay") as Dictionary)[k]
+
+
+## Worker 2's Bag / Popples / Scroll steps: tests/shots/nav_pages_steps.gd (NavPagesSteps.run(shots, g, portrait)).
+func _nav_pages(g: Node, portrait: bool) -> void:
+	await NavPagesSteps.run(self, g, portrait)
+
+
+## `nav`: keys only at 960x540. `nav_portrait`: single taps at 540x960 with the touch UI.
+func _nav(g: Node, portrait: bool) -> void:
+	var L := layout()
+	var pre := "nav-p-" if portrait else "nav-"
+	L.force_touch = portrait
+	L.set_touch(portrait)
+	await set_window(Vector2i(540, 960) if portrait else Vector2i(960, 540))
+	L.set("_applied", "")
+	L.call("_on_size_changed")
+	g.choose_hero("boy")
+	g.hero_level = 12
+	g.call("sync_equipment")
+	var ids: PackedStringArray = []
+	for v in DreamKeep.visits():
+		ids.append(String(v.get("id", "")))
+	g.set("dream_seen", ids)  # no Pale Keep visit on Save during the test
+	g.world_pos = Vector2(1180, 900)
+	g.has_world_pos = true
+	await goto(g.WORLD_SCENE)
+	await wait(0.4)
+	_hide_wilds()
+	if portrait:
+		await _nav_touch(g, pre)
+	else:
+		await _nav_keys(g, pre)
+
+
+func _nav_keys(g: Node, pre: String) -> void:
+	var m := _menu()
+	await key(KEY_ESCAPE)
+	await wait(0.4)
+	check_n(m.call("is_open") and m.get("route") == "hub", "Esc shows the hub")
+	await shot(pre + "01-hub")
+	await key(KEY_J)
+	await wait(0.3)
+	check_n(m.get("route") == "hero/gear", "J on Hero opens the Showcase (%s)" % m.get("route"))
+	await shot(pre + "02-showcase-lv12")
+	g.hero_level = 36
+	m.call("_rebuild")
+	await wait(0.2)
+	check_n(g.equipment.equipped_id("weapon").ends_with("_b_weapon") and HeroTier.look_tier(g.hero_level) == 1, "Lv 36: tier B gear worn, look B")
+	await shot(pre + "03-showcase-lv36")
+	g.hero_level = 60
+	m.call("_rebuild")
+	await wait(0.2)
+	check_n(g.equipment.equipped_id("weapon").ends_with("_c_weapon"), "Lv 60: tier C gear worn")
+	await shot(pre + "04-showcase-lv60")
+	# weapon slot, Change, move to the tier B piece, compare, Equip
+	await key(KEY_D)
+	check_n(m.get("sel") == 4, "D jumps across the figure to the weapon slot")
+	var pwr0: int = g.hero_stats().pwr
+	await key(KEY_J)
+	await wait(0.1)
+	var pg: Node = m.call("current_page")
+	check_n(pg.get("_picking"), "J (Change) opens the piece list")
+	await key(KEY_S)
+	await wait(0.1)
+	await shot(pre + "05-compare")
+	var pid: String = (pg.get("_pick") as Array)[pg.get("_pick_sel")]["id"]
+	await key(KEY_J)
+	await wait(0.1)
+	check_n(g.equipment.equipped_id("weapon") == pid and g.hero_stats().pwr < pwr0, "Equip: %s worn, Pow %d -> %d" % [pid, pwr0, g.hero_stats().pwr])
+	await key(KEY_F)
+	await wait(0.1)
+	await shot(pre + "06-turned-side")
+	await key(KEY_F)
+	await key(KEY_F)
+	# up from the top row reaches the chapter strip; D changes chapter
+	await key(KEY_W)
+	await key(KEY_W)
+	await key(KEY_W)
+	await key(KEY_W)
+	check_n(m.get("_chip_focus"), "W from the top slot focuses the chapter strip")
+	await key(KEY_D)
+	await wait(0.2)
+	check_n(m.get("route") == "hero/resonance", "D on the strip: Resonance")
+	await shot(pre + "07-resonance")
+	await key(KEY_S)
+	await key(KEY_S)
+	await key(KEY_J)
+	await wait(0.1)
+	check_n(g.gear.attuned != GearSet.AUTO, "Resonance: J attunes (%s)" % Elements.name_of(g.gear.attuned) if g.gear.attuned >= 0 else "auto")
+	await shot(pre + "08-resonance-attuned")
+	await key(KEY_E)
+	await wait(0.3)
+	check_n(m.get("route") == "popples", "E: Popples")
+	await shot(pre + "09-popples")
+	await key(KEY_E)
+	await wait(0.3)
+	check_n(m.get("route") == "bag", "E: Bag")
+	await shot(pre + "10-bag")
+	await key(KEY_E)
+	await wait(0.3)
+	check_n(String(m.get("route")).begins_with("scroll/"), "E: Scroll (%s)" % m.get("route"))
+	var seen: Array = []
+	for i in 4:
+		seen.append(m.get("route"))
+		await shot(pre + "11-scroll-%d" % i)
+		await key(KEY_D)
+		await wait(0.2)
+	check_n(seen.size() == 4 and seen.has("scroll/log") and seen.has("scroll/skills") and seen.has("scroll/dojos") and seen.has("scroll/journey"), "A / D cycles the four Scroll chapters")
+	await _nav_pages(g, false)
+	await _nav_class(g, pre, false)
+	m.call("goto", "harvest")
+	await wait(0.2)
+	await shot(pre + "12-harvest")
+	await key(KEY_E)
+	await wait(0.2)
+	check_n(m.get("route") == "system", "E: System")
+	await key(KEY_S)
+	await key(KEY_J)
+	await wait(0.2)
+	check_n(m.get("_msg") == "Saved.", "System: Save says Saved.")
+	await shot(pre + "13-system-saved")
+	await key(KEY_K)
+	await wait(0.2)
+	check_n(m.get("route") == "hub", "K goes back to the hub")
+	await key(KEY_K)
+	await wait(0.4)
+	check_n(not m.call("is_open"), "K on the hub closes")
+	await press(&"scroll")
+	await wait(0.4)
+	check_n(m.call("is_open") and String(m.get("route")).begins_with("scroll/"), "Tab opens the Scroll (%s)" % m.get("route"))
+	await key(KEY_TAB)
+	await wait(0.4)
+	check_n(not m.call("is_open"), "Tab closes")
+	await press(&"bag")
+	await wait(0.4)
+	check_n(m.call("is_open") and m.get("route") == "bag", "I opens the Bag")
+	await key(KEY_K)
+	await wait(0.4)
+	check_n(not m.call("is_open"), "K closes the Bag (opened directly)")
+
+
+func _nav_touch(g: Node, pre: String) -> void:
+	var m := _menu()
+	var tl := touch_layer()
+	await tap(tl.call("button_pos", "pause"))
+	await wait(0.5)
+	check_n(m.call("is_open") and m.get("route") == "hub", "tap the pause chip: hub")
+	await shot(pre + "01-hub")
+	var pg: Node = m.call("current_page")
+	var tiles: int = pg.get("_tiles")
+	for i in tiles:
+		pg = m.call("current_page")
+		var want: String = (pg.get("rows") as Array)[i]["route"]
+		await tap(_pp(m, pg.call("row_rect", i)))
+		await wait(0.35)
+		check_n(String(m.get("route")).begins_with(want), "tile %d opens %s (%s)" % [i, want, m.get("route")])
+		if i == 0:
+			await shot(pre + "02-showcase")
+		await tap(_mp(m, _lay(m, "back")))
+		await wait(0.35)
+		check_n(m.get("route") == "hub", "Back returns to the hub")
+	# Hero at Lv 40: one tap on a slot opens its pieces, one tap on a piece equips it
+	g.hero_level = 40
+	pg = m.call("current_page")
+	await tap(_pp(m, pg.call("row_rect", 0)))
+	await wait(0.35)
+	pg = m.call("current_page")
+	await tap(_pp(m, pg.call("slot_rect", 4)))
+	await wait(0.35)
+	check_n(m.get("sel") == 4 and pg.get("_picking"), "one tap on the weapon slot selects it and opens the piece list")
+	await shot(pre + "03-slot-list")
+	var picks: Array = pg.get("_pick")
+	var want_id := ""
+	var k_tap := -1
+	for k in picks.size():
+		if String(picks[k]["id"]).ends_with("_weapon") and String(picks[k]["id"]) != g.equipment.equipped_id("weapon"):
+			want_id = picks[k]["id"]
+			k_tap = k
+	await tap(_pp(m, pg.call("pick_rect", k_tap)))
+	await wait(0.2)
+	await shot(pre + "04-equipped-compare")
+	check_n(g.equipment.equipped_id("weapon") == want_id and not pg.get("_picking"), "one tap on a piece equips it: %s worn" % want_id)
+	check_n(String(m.get("_msg")).begins_with("Equipped ") and (String(m.get("_msg")).contains("+") or String(m.get("_msg")).contains("-") or String(m.get("_msg")).contains("no stat")),
+		"the message carries the compare (%s)" % m.get("_msg"))
+	# turn the hero: three single taps on the lockup
+	for v in 3:
+		await tap(_pp(m, pg.call("lockup_rect")) + Vector2(0, 20))
+		await wait(0.4)
+		await shot(pre + "05-turn-%d" % v)
+	check_n(pg.get("_view") == 0, "three taps turn front > side > back > front")
+	# tier thumbnail C previews the Hero-forward look (scroll it into view first)
+	pg.set("scroll", 200.0)
+	m.set("_scroll", 200.0)
+	await wait(0.1)
+	await tap(_pp(m, pg.call("row_rect", 11)))
+	await wait(0.35)
+	check_n(m.get("sel") == 11, "tap thumbnail C: preview")
+	m.set("_scroll", 0.0)
+	await wait(0.1)
+	await shot(pre + "06-preview-c")
+	# rotate with the Showcase open
+	await set_window(Vector2i(960, 540))
+	await wait(0.2)
+	await shot(pre + "07-rotated-landscape")
+	check_n(m.get("sel") == 11 and m.get("route") == "hero/gear", "rotation keeps the page and the selection (landscape)")
+	await set_window(Vector2i(540, 960))
+	await wait(0.2)
+	await shot(pre + "08-rotated-back")
+	check_n(m.get("sel") == 11 and m.get("route") == "hero/gear", "rotation keeps the page and the selection (portrait)")
+	m.set("sel", 0)
+	await _nav_pages(g, true)
+	await _nav_class(g, pre, true)
+	# System: rows act on one tap; Title screen is a confirm row (first tap asks, nothing happens yet)
+	m.call("goto", "system")
+	await wait(0.3)
+	var sp: Node = m.call("current_page")
+	var srows: Array = sp.get("rows")
+	var ti := -1
+	for i in srows.size():
+		if String(srows[i].get("text", "")) == "Title screen":
+			ti = i
+	sp.call("keep_visible", sp.call("row_rect", ti))
+	await wait(0.1)
+	await tap(_pp(m, sp.call("row_rect", ti)))
+	await wait(0.35)
+	check_n(m.call("is_open") and m.get("route") == "system" and String(sp.call("row_sub", ti)) == "Tap again to leave",
+		"Title screen asks first: \"%s\"" % sp.call("row_sub", ti))
+	await shot(pre + "16-system-confirm")
+	# a swipe scrolls the Showcase body
+	m.call("goto", "hero/gear")
+	await wait(0.2)
+	pg = m.call("current_page")
+	var from := _pp(m, Rect2(Vector2(130, 300), Vector2.ZERO))
+	await mouse_button(ui_px(from), true)
+	for k in 6:
+		await mouse_to(ui_px(from + Vector2(0, -12.0 * (k + 1))), true)
+	await mouse_button(ui_px(from + Vector2(0, -72)), false)
+	await wait(0.2)
+	check_n(float(m.get("_scroll")) > 20.0, "a swipe scrolls the body (%.0f)" % float(m.get("_scroll")))
+	await shot(pre + "09-showcase-scrolled")
+	# a notch: the hub inside the safe area
+	L_notch(Rect2(0, 22, 0, 14))
+	await wait(0.1)
+	m.call("goto", "hub")
+	await wait(0.3)
+	await shot(pre + "10-hub-notch")
+	L_notch(Rect2())
+	m.call("close")
+	await wait(0.3)
+	var L := layout()
+	L.force_touch = false
+	L.set_touch(false)
+	await set_window(Vector2i(960, 540))
+
+
+## Hero > Class: the current class first, then the open branches; one J or one tap changes class.
+func _nav_class(g: Node, pre: String, touch: bool) -> void:
+	var m := _menu()
+	m.call("goto", "hero/class")
+	await wait(0.3)
+	check_n(m.get("route") == "hero/class", "Hero > Class opens")
+	var pg: Node = m.call("current_page")
+	var rows: Array = pg.get("rows")
+	check_n(not rows.is_empty() and String(rows[0].get("kind", "")) == "current" and String(rows[0].get("class_id", "")) == g.hero_class,
+		"Class: the current class (%s) is the first row" % g.hero_class)
+	await shot(pre + "14-class")
+	var oi := -1
+	for i in rows.size():
+		if String(rows[i].get("kind", "")) == "open":
+			oi = i
+			break
+	if oi < 0:
+		check_n(g.open_branches().is_empty(), "Class: no open branch listed, none open")
+		return
+	var want := String(rows[oi]["class_id"])
+	if touch:
+		await tap(_pp(m, pg.call("row_rect", oi)))
+	else:
+		for k in 20:
+			if int(m.get("sel")) == oi:
+				break
+			await key(KEY_S)
+		await key(KEY_J)
+	await wait(0.2)
+	check_n(g.hero_class == want and String(m.get("_msg")).begins_with("Now a"), "Class: one %s changes class (%s, \"%s\")" % ["tap" if touch else "J", want, m.get("_msg")])
+	await shot(pre + "15-class-changed")
+
+
+func L_notch(ins: Rect2) -> void:
+	var L := layout()
+	L.debug_insets = ins
+	L.changed.emit(L.mode)
+
+
+# v0.6 lighting: audit every area (ENV_AREAS=a,b limits it). Prints one line per area and tier:
+#   registered lights, lights in budget, raw PointLight2Ds the Lighting autoload does not own, plus a LOW shot.
+func _lighting_audit(g: Node) -> void:
+	var lt := lighting_node()
+	var db: WorldDB = WorldDB.shared()
+	g.reset_run()
+	g.choose_hero("boy")
+	for f in ["hint_mounts", "hint_launch", StoryAct1.FROGGLE_FLAG]:
+		g.flags.append(f)
+	for tid in db.town_ids():
+		g.flags.append(StoryScript.arrival_flag(tid))
+	var only := OS.get_environment("ENV_AREAS")
+	for id in db.area_ids():
+		if only != "" and not only.split(",").has(id):
+			continue
+		g.travel(id, "")
+		await wait(1.2)
+		_hide_wilds()
+		var raw := 0
+		var total := 0
+		for n in current_scene.find_children("*", "PointLight2D", true, false):
+			total += 1
+			if n.name == "ActorLight" or String(n.name).begins_with("LightingFlash"):
+				continue
+			if int(lt.call("_find", n)) < 0:
+				raw += 1
+				print("  raw light in %s: %s" % [id, current_scene.get_path_to(n)])
+		for tier in [0, 1, 2]:
+			lt.call("set_quality", tier)
+			await wait(0.3)
+			var st: Dictionary = lt.call("stats")
+			print("AUDIT %-14s tier %d  registered %3d  active %2d / max %2d  raw %d  nodes %d" % [id, tier, int(st["lights"]), int(st["active"]), int(lt.call("max_lights")), raw, total])
+			if tier == 0:
+				await shot("audit-%s-low" % id)
+	lt.call("set_quality", 1)
+
