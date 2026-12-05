@@ -51,7 +51,10 @@ func show_for(hh: Dictionary) -> void:
 
 
 func place(vs: Vector2, safe: Rect2, port: bool) -> void:
-	position = Vector2(roundf((vs.x - W) / 2.0), roundf(safe.position.y + (64.0 if port else 30.0)))
+	if port:
+		position = Vector2(roundf((vs.x - W) / 2.0), roundf(safe.position.y + 64.0))
+	else:  # beside the friends, not over their heads
+		position = Vector2(roundf(safe.end.x - W - 30.0), roundf(safe.position.y + 40.0))
 
 
 func _process(delta: float) -> void:

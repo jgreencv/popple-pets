@@ -43,6 +43,7 @@ var _on_done: Callable
 var _open_t := 0.0
 var _check_t := 0.0
 var tutorial: FroggleTutorial
+var area_id := "suiren"  ## v0.6: other towns use StoryDirector.attach(world, hero, area_id, spawn)
 var spots: SuirenSpots
 var hollows: HollowsEncounter
 
@@ -99,10 +100,28 @@ func _ready() -> void:
 	_layout()
 
 
+## v0.6: one line for each area_*.gd of the environment farm. Adds a director to `w` that plays the town's
+## arrival beat once (act1_arrive_<id>) and shows the goal line. Suiren (the docks scene) keeps its full chain.
+static func attach(w: Node, h: Hero, p_area: String, spawn: Vector2) -> StoryDirector:
+	var d := StoryDirector.new()
+	d.name = "Story"
+	d.area_id = p_area
+	w.add_child(d)
+	d.bind(w, h, spawn)
+	return d
+
+
 ## Called by the world once the hero exists.
 func bind(w: Node, h: Hero, spawn: Vector2) -> void:
 	world = w
 	hero = h
+	if area_id != "suiren":
+		var lines := TownBeats.pending_arrival(area_id, Game.flags, Game.hero_name())
+		if not lines.is_empty():
+			(func() -> void:
+				_flag(StoryScript.arrival_flag(area_id))
+				say(lines)).call_deferred()
+		return
 	_spawn_keeper(spawn + KEEPER_OFFSET, w.get_node("Actors"))
 	# v0.6: the three lantern marks
 	var list: Array = []
@@ -364,7 +383,7 @@ func _process(delta: float) -> void:
 	if _check_t <= 0.0:
 		_check_t = 0.5
 		_goal.queue_redraw()
-		if StoryAct1.hollows_ready(Game.flags) and hollows == null:
+		if area_id == "suiren" and StoryAct1.hollows_ready(Game.flags) and hollows == null:
 			_spawn_hollows()
 		# v0.6: the road opens after the Hollows run-in (HOLLOWS_FLAG); the card shows once (SCENE2_FLAG)
 		if free and Game.dream_pending == "" and Game.flags.has(StoryAct1.HOLLOWS_FLAG) and not Game.flags.has(StoryAct1.SCENE2_FLAG):

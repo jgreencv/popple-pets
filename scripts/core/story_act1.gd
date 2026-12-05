@@ -233,3 +233,26 @@ static func migrate_flags(flags: PackedStringArray, _has_froggle: bool, is_old: 
 		if not out.has(f):
 			out.append(f)
 	return out
+
+
+## The Scroll's Journey tab rows ({text, sub}) for the Act 1 story: the Suiren chain, then the road north.
+static func journey_rows(flags: PackedStringArray, dojos: PackedStringArray) -> Array:
+	if not road_open(flags):
+		var cur := current(flags)
+		var done: PackedStringArray = []
+		for st in STEPS:
+			if step_done(String(st["id"]), flags):
+				done.append(String(st["short"]).get_slice(" (", 0))
+		return [{"text": "Act 1: The Spark  -  Waking in Suiren", "sub": "Goal: " + String(step(cur).get("goal", ""))},
+			{"text": "Steps done  %d / %d" % [done.size(), STEPS.size()], "sub": ", ".join(done) if not done.is_empty() else "None yet"}]
+	var rows: Array = [{"text": "Act 1: The Spark  -  The road north", "sub": String(hollows().get("road_open_body", ""))}]
+	var next := {}
+	for d in StoryScript.dojos():
+		if d is Dictionary and not dojos.has(String(d.get("id", ""))):
+			next = d
+			break
+	if next.is_empty():
+		rows.append({"text": "All four Hunto seals", "sub": "A skyship waits. Hoshirai is next."})
+	else:
+		rows.append({"text": "Next seal: " + String(next.get("name", "")), "sub": "In " + StoryScript.town_name(String(next.get("town", ""))) + ". Seals %d / 4" % mini(dojos.size(), 4)})
+	return rows

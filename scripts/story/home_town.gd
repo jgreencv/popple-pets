@@ -7,7 +7,7 @@ extends Node2D
 ## SKIP TUTORIAL (straight to the Suiren docks with Froggle contracted, Game.apply_tutorial_skip).
 
 const SPEED := 70.0
-const TALK_RANGE := 26.0
+const TALK_RANGE := 34.0
 const FRIEND_SETS := {"ollo": ["boy", "rillkin"], "suzu": ["girl", "sagiri"], "bram": ["boy", "iwabe"]}
 
 var hero_x := 40.0
@@ -115,8 +115,8 @@ func _layout() -> void:
 	var safe := Layout.safe()
 	var port := Layout.is_portrait()
 	_width = maxf(vs.x * 2.0, 760.0)
-	_ground = roundf(safe.position.y + safe.size.y * (0.56 if port else 0.74))
-	_friends_x = [_width * 0.46 - 6.0, _width * 0.46 + 40.0]  # either side of the big tree
+	_ground = roundf(safe.position.y + safe.size.y * (0.64 if port else 0.74))
+	_friends_x = [_width * 0.46 - 12.0, _width * 0.46 + 46.0]  # either side of the big tree
 	_skip.position = Vector2(safe.end.x - 62, safe.position.y + 6)
 	_skip.size = Vector2(56, 22)
 	_skip_tut.position = Vector2(safe.position.x + 6, safe.position.y + 6)
@@ -136,7 +136,7 @@ func _update_goal() -> void:
 		g = String(_home.get("goal_home", ""))
 	_goal.text = "GOAL  " + g
 	if Game.wants_touch():
-		_hint.text = "TAP THE STREET TO WALK, TAP A FRIEND TO TALK"
+		_hint.text = "TAP THE STREET TO WALK\nTAP A FRIEND TO TALK"
 	else:
 		_hint.text = "A / D WALK    SPACE TALK"
 
@@ -203,10 +203,12 @@ func talk_to(i: int) -> void:
 		return
 	if absf(hero_x - _friends_x[i]) > TALK_RANGE:
 		_pending_friend = i
-		target_x = _friends_x[i] - 22.0 if hero_x < _friends_x[i] else _friends_x[i] + 22.0
+		target_x = _friends_x[i] - 30.0 if hero_x < _friends_x[i] else _friends_x[i] + 30.0
 		return
 	_pending_friend = -1
 	target_x = -1.0
+	if absf(hero_x - _friends_x[i]) < 26.0:  # step back a little so the two figures do not overlap
+		hero_x = _friends_x[i] - 28.0 if hero_x < _friends_x[i] else _friends_x[i] + 28.0
 	_dir = "e" if _friends_x[i] > hero_x else "w"
 	var fr: Dictionary = _friends[i]
 	_card.show_for(fr.get("handheld", {}))

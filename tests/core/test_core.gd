@@ -575,6 +575,16 @@ func _v06_story_tests() -> void:
 	check(hint.size() == 1, "after the welcome the Keeper gives one hint line")
 	check(StoryAct1.wake_lines("Nova").size() >= 2, "wake lines exist")
 	check(StoryAct1.unlock_body() != "", "the road-open card has a body")
+	# towns, dojos, journey
+	check(TownBeats.pending_arrival("suiren", none, "Nova").is_empty(), "Suiren has no arrival beat (the wake-up is it)")
+	check(TownBeats.pending_arrival("kirimori", none, "Nova").size() >= 2, "Kirimori plays its arrival once")
+	check(TownBeats.pending_arrival("kirimori", PackedStringArray([StoryScript.arrival_flag("kirimori")]), "Nova").is_empty(), "and never again")
+	var post4 := TownBeats.pending_dojo("lantern_river", "post", none, "Nova")
+	check(post4.size() > StoryScript.dojo_lines("lantern_river", "post", "Nova").size(), "dojo 4 post lines end with Ren on the barge")
+	check(TownBeats.pending_dojo("tide", "pre", PackedStringArray([StoryScript.dojo_flag("tide", "pre")]), "Nova").is_empty(), "a dojo beat plays once")
+	check(String(StoryAct1.journey_rows(none, none)[0]["sub"]).begins_with("Goal:"), "Journey shows the current goal")
+	var jr := StoryAct1.journey_rows(PackedStringArray([StoryAct1.HOLLOWS_FLAG]), PackedStringArray(["tide"]))
+	check(String(jr[1]["text"]).contains(String(StoryScript.dojo("mist_temple").get("name", "?"))), "after the road opens, Journey names the next seal")
 	# the Keep: hollows_met only after the flag
 	check(DreamKeep.next_visit("save", PackedStringArray(["crossing", "first_rest", "first_contract"]), none, none) != "hollows_met", "no Hollows visit before the run-in")
 

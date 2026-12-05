@@ -690,7 +690,12 @@ func _story(g: Node, mode: String) -> void:
 	await shot(pre + "00-title")
 	if port:
 		var menu: Control = current_scene.get("_menu")
-		await tap(menu.global_position + Vector2(menu.size.x / 2.0, 34.0 * (menu.get("_items") as Array).size() - 50))  # the NEW GAME row
+		var its: Array = current_scene.get("_items")
+		var ni := 0
+		for i in its.size():
+			if its[i]["id"] == "new":
+				ni = i
+		await tap(menu.global_position + Vector2(menu.size.x / 2.0, 34.0 * (ni + 0.5)))  # one tap on the NEW GAME row
 	else:
 		var items: Array = current_scene.get("_items")
 		for i in items.size():
@@ -764,6 +769,13 @@ func _story(g: Node, mode: String) -> void:
 	# walk to the first friend: tap the friend (touch) or hold D (keys)
 	var fx: Array = home.get("_friends_x")
 	if port:
+		var vsx: float = layout().call("size").x
+		for k in 8:  # tap the right edge of the street to walk until the friend is on screen
+			var cam0: float = home.get("_cam")
+			if float(fx[0]) - cam0 < vsx - 20:
+				break
+			await tap(Vector2(vsx - 8, float(home.get("_ground")) + 10))
+			await wait(1.2)
 		var cam: float = home.get("_cam")
 		await tap(Vector2(float(fx[0]) - cam, float(home.get("_ground")) - 20))
 		for i in 60:

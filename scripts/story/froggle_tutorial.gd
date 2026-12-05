@@ -140,8 +140,10 @@ func _layout() -> void:
 	_card.size = Vector2(w, 0)
 	_card.reset_size()
 	var y := safe.position.y + (72.0 if port else 76.0)
-	if step == "confirm":  # the contract panel fills the top: sit under it
-		y = safe.end.y - _card.size.y - (150.0 if port else 40.0)
+	if step == "confirm":  # the contract panel fills the top: sit right under it
+		var c: Object = world.get("contract") if world else null
+		var pn: Control = c.get("_panel") as Control if c != null and c.get("_panel") is Control else null
+		y = (pn.position.y + pn.size.y + 6.0) if pn != null else safe.end.y - _card.size.y - 40.0
 	_card.position = Vector2(roundf((vs.x - w) / 2.0), roundf(y))
 
 
