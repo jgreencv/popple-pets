@@ -45,6 +45,7 @@ func _ready() -> void:
 			SheetLoader.play_dir(_victim, ["hurt", "idle"], "s")
 	_victim.position = Vector2(0, 4)
 	add_child(_victim)
+	Lighting.make_lit(_victim)  # v0.6 lighting: the Hollows' victim takes the scene's light like every actor
 	print("[popple] hollows waiting at %s" % position)
 
 

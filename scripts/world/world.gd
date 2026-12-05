@@ -370,8 +370,7 @@ func _setup_launch() -> void:
 		deck.draw_line(Vector2(-13, -2), Vector2(13, -2), Color("9fe0d8", 0.6), 1.0))
 	add_child(deck)  # flat on the ground: above the tile layers, below every actor
 	move_child(deck, $Actors.get_index())
-	var glow := FX.carry_light(deck, 0.6, 0.5, -20)
-	glow.color = Color("9fe0d8")
+	Lighting.add_light(deck, &"launch_deck", {"offset": Vector2(0, -8)})  # v0.6 lighting: was a raw FX.carry_light
 
 
 # ---------- v0.4a crowding packs ----------

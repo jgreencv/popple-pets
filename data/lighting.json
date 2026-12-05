@@ -320,6 +320,15 @@
    "priority": 4,
    "tex": "pool",
    "halo": true
+  },
+  "launch_deck": {
+   "color": "#9fe0d8",
+   "energy": 0.8,
+   "radius": 44,
+   "z": 20,
+   "flicker": 0.04,
+   "priority": 1,
+   "tex": "pool"
   }
  },
  "tiers": {
