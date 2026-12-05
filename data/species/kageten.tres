@@ -24,16 +24,16 @@ tags = PackedStringArray()
 
 [sub_resource type="Resource" id="Resource_6clit"]
 script = ExtResource("2_b06nr")
-id = &"shade_pounce"
-display_name = "Shade Pounce"
+id = &"night_curl"
+display_name = "Night Curl"
 element = 9
 kind = 1
-power = 70
-range_cells = 2
-cooldown = 2
-field_range_px = 88.0
+power = 76
+range_cells = 3
+cooldown = 3
+field_range_px = 112.0
 tags = PackedStringArray()
-description = "hides in shadow for a turn, then strikes first"
+description = "A curl of shadow smoke wraps the target; it misses its next attack."
 
 [sub_resource type="Resource" id="Resource_8go0s"]
 script = ExtResource("3_qjgl6")
@@ -47,9 +47,9 @@ script = ExtResource("3_qjgl6")
 stage = 2
 species_id = &"smokeslink"
 display_name = "Smokeslink"
-min_level = 16
+min_level = 11
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("contracts_4")
 note = "Longer, slimmer body; a shadow wisp trails from the tail"
 
 [sub_resource type="Resource" id="Resource_smc1o"]
@@ -57,12 +57,37 @@ script = ExtResource("3_qjgl6")
 stage = 3
 species_id = &"kageten"
 display_name = "Kageten"
-min_level = 32
+min_level = 20
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("calmed_15")
 note = "Sleek adult; a soft curl of shadow smoke flows from the tail"
 
 [sub_resource type="Resource" id="Resource_nhe4l"]
+script = ExtResource("2_b06nr")
+id = &"shade_pounce"
+display_name = "Shade Pounce"
+element = 9
+kind = 1
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "hides in shadow for a turn, then strikes first"
+
+[sub_resource type="Resource" id="Resource_3ttdl"]
+script = ExtResource("2_b06nr")
+id = &"smoke_slip"
+display_name = "Smoke Slip"
+element = 9
+kind = 1
+power = 58
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "Slips through a foe in a puff of smoke and strikes from behind."
+
+[sub_resource type="Resource" id="Resource_8lg6o"]
 script = ExtResource("4_iy12m")
 id = &"night_foraging"
 display_name = "Night foraging"
@@ -78,8 +103,9 @@ role = 3
 base_stats = SubResource("Resource_53qbr")
 basic_move = SubResource("Resource_oetv4")
 combat_skill = SubResource("Resource_6clit")
-field_skill = SubResource("Resource_nhe4l")
+extra_moves = Array[ExtResource("2_b06nr")]([SubResource("Resource_nhe4l"), SubResource("Resource_3ttdl")])
+field_skill = SubResource("Resource_8lg6o")
 evolution = Array[ExtResource("3_qjgl6")]([SubResource("Resource_8go0s"), SubResource("Resource_o3txn"), SubResource("Resource_smc1o")])
-height_px = 30
+height_px = 36
 habitat = "Old forests, shrine rooftops and castle ruins"
 description = "Japanese marten · Shadow. Trait: A wisp of shadow smoke at the tail tip. Sleek adult; a soft curl of shadow smoke flows from the tail Habitat: Old forests, shrine rooftops and castle ruins"

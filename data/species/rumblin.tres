@@ -24,15 +24,15 @@ tags = PackedStringArray()
 
 [sub_resource type="Resource" id="Resource_a38cp"]
 script = ExtResource("2_r3mp2")
-id = &"boulder_roll"
-display_name = "Boulder Roll"
+id = &"rumble_curl"
+display_name = "Rumble Curl"
 element = 4
-power = 55
+power = 58
 range_cells = 2
 cooldown = 2
 field_range_px = 88.0
 tags = PackedStringArray()
-description = "rolls through a line of enemies, damaging each"
+description = "Curls up and rolls two tiles into the target."
 
 [sub_resource type="Resource" id="Resource_72o6s"]
 script = ExtResource("3_em42n")
@@ -46,9 +46,9 @@ script = ExtResource("3_em42n")
 stage = 2
 species_id = &"rumblin"
 display_name = "Rumblin"
-min_level = 16
+min_level = 13
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("calmed_5")
 note = "Rounder, bigger body; stone-hard edges on its back scales"
 
 [sub_resource type="Resource" id="Resource_ne7e0"]
@@ -56,12 +56,23 @@ script = ExtResource("3_em42n")
 stage = 3
 species_id = &"boulderoll"
 display_name = "Boulderoll"
-min_level = 32
+min_level = 22
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("seal_lantern")
 note = "Adult; back scales edged in smooth grey stone"
 
 [sub_resource type="Resource" id="Resource_f21l0"]
+script = ExtResource("2_r3mp2")
+id = &"boulder_roll"
+display_name = "Boulder Roll"
+element = 4
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "rolls through a line of enemies, damaging each"
+
+[sub_resource type="Resource" id="Resource_h5tut"]
 script = ExtResource("4_ms86t")
 id = &"mining"
 display_name = "Mining"
@@ -76,8 +87,9 @@ elements = PackedInt32Array(4)
 base_stats = SubResource("Resource_pxigq")
 basic_move = SubResource("Resource_nvmk2")
 combat_skill = SubResource("Resource_a38cp")
-field_skill = SubResource("Resource_f21l0")
+extra_moves = Array[ExtResource("2_r3mp2")]([SubResource("Resource_f21l0")])
+field_skill = SubResource("Resource_h5tut")
 evolution = Array[ExtResource("3_em42n")]([SubResource("Resource_72o6s"), SubResource("Resource_rcch2"), SubResource("Resource_ne7e0")])
-height_px = 22
+height_px = 27
 habitat = "Hill forests and termite mounds near the mines"
 description = "Chinese pangolin · Earth. Trait: Back scales edged in stone. Rounder, bigger body; stone-hard edges on its back scales Habitat: Hill forests and termite mounds near the mines"

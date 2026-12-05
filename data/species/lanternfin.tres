@@ -23,16 +23,16 @@ tags = PackedStringArray()
 
 [sub_resource type="Resource" id="Resource_whjv8"]
 script = ExtResource("2_pf31i")
-id = &"moon_veil"
-display_name = "Moon Veil"
+id = &"lantern_wake"
+display_name = "Lantern Wake"
 element = 8
 kind = 1
-power = 55
+power = 58
 range_cells = 2
 cooldown = 2
 field_range_px = 88.0
 tags = PackedStringArray()
-description = "a light flash that blinds one row of enemies for a turn"
+description = "A glowing wake that lights a row and lowers the aim of foes in it."
 
 [sub_resource type="Resource" id="Resource_8dl3u"]
 script = ExtResource("3_p7sih")
@@ -46,9 +46,9 @@ script = ExtResource("3_p7sih")
 stage = 2
 species_id = &"lanternfin"
 display_name = "Lanternfin"
-min_level = 16
+min_level = 9
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("walked_town_2")
 note = "Longer young koi; fin edges glow like moonlight"
 
 [sub_resource type="Resource" id="Resource_qihsi"]
@@ -56,12 +56,24 @@ script = ExtResource("3_p7sih")
 stage = 3
 species_id = &"tsukigoi"
 display_name = "Tsukigoi"
-min_level = 32
+min_level = 20
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("seal_lantern")
 note = "Great koi (old koi really grow huge); long fins edged in pale light and a small crescent mark on the head"
 
 [sub_resource type="Resource" id="Resource_7l1v7"]
+script = ExtResource("2_pf31i")
+id = &"moon_veil"
+display_name = "Moon Veil"
+element = 8
+kind = 1
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "a light flash that blinds one row of enemies for a turn"
+
+[sub_resource type="Resource" id="Resource_dibv2"]
 script = ExtResource("4_6dplh")
 id = &"towing_and_night_light"
 display_name = "Towing and night light"
@@ -77,8 +89,9 @@ role = 2
 base_stats = SubResource("Resource_a4c0j")
 basic_move = SubResource("Resource_tchs6")
 combat_skill = SubResource("Resource_whjv8")
-field_skill = SubResource("Resource_7l1v7")
+extra_moves = Array[ExtResource("2_pf31i")]([SubResource("Resource_7l1v7")])
+field_skill = SubResource("Resource_dibv2")
 evolution = Array[ExtResource("3_p7sih")]([SubResource("Resource_8dl3u"), SubResource("Resource_yq8tg"), SubResource("Resource_qihsi")])
-height_px = 22
+height_px = 18
 habitat = "Temple moats, garden ponds and the lantern canal"
 description = "Kohaku koi carp · Light. Trait: Fin edges lit with soft moonlight. Longer young koi; fin edges glow like moonlight Habitat: Temple moats, garden ponds and the lantern canal"

@@ -1,0 +1,32 @@
+{
+  "_doc": "v0.5 region model (docs/ROADMAP-v0.5.md step 1; farm/story/STORY-ARC-v0.2.md). Jerome, Dec 4: 4 dojos per region across 10 towns; deviation grows per region; skyships between regions. Names marked tbd are proposals.",
+  "rules": { "towns_per_region": 10, "dojos_per_region": 4, "level_after_three_regions": 60 },
+  "regions": [
+    {
+      "id": "hunto", "name": "Hunto", "inspired_by": "China", "order": 1, "status": "playable",
+      "levels": [1, 22], "deviation_pct": [5, 7], "species_target": 152, "base_creatures": [20, 50],
+      "towns": ["suiren", "town_2", "kirimori", "town_4", "town_5", "town_6", "hanyao", "town_8", "town_9", "town_10"], "_towns_note": "Jerome, Dec 4: the 3rd dojo (Kiln Court) sits in the 7th town, Hanyao, where Harvest and Market unlock",
+      "_dojos_note": "v0.6 lane brief (working names, TBD Jerome): tide = fire, mist_temple = ice (Elements frost), kiln_court = lightning, lantern_river = leaf (Elements plant) and earth. Ids and statuses kept for saves.",
+      "dojos": [
+        { "id": "tide", "town": "suiren", "name": "Ember Tide Dojo", "element": "fire", "status": "built" },
+        { "id": "mist_temple", "town": "kirimori", "name": "Frost Mist Temple", "element": "ice", "status": "built" },
+        { "id": "kiln_court", "town": "hanyao", "name": "Storm Kiln Court", "element": "lightning", "status": "built" },
+        { "id": "lantern_river", "town": "town_10", "name": "Rootstone Lantern Dojo", "element": "leaf", "elements": ["leaf", "earth"], "status": "built", "tbd": true }
+      ],
+      "life_skills": ["fishing", "tea", "kiln", "gathering"],
+      "businesses": [{ "id": "tea_house", "town": "kirimori", "status": "planned" }],
+      "skyship_dock": "hanyao", "_skyship_note": "v0.6 environment: Hanyao (town 7) carries the skyship mast in data/world/areas/hanyao.json; the ticket comes from the Lantern Hall in town_10 (data/story/act1.json).",
+      "harvest": { "unlock_dojos": 3, "unlock_town": "hanyao", "market_town": "kirimori", "_doc": "v0.5 step 10 (Jerome, Dec 4): Harvest and the Harvest Market open with the 3rd dojo seal, which he places in the 7th town. Counted as badges, so any 3 of the 4 Hunto dojos open it (HarvestRules.is_unlocked)." }
+    },
+    {
+      "id": "hoshirai", "name": "Hoshirai", "tbd": true, "inspired_by": "Japan (hero academy, hunter licences)", "order": 2, "status": "coming_soon",
+      "levels": [22, 44], "deviation_pct": [7, 12], "species_added": 150,
+      "towns": [], "dojos": [], "life_skills": [], "businesses": [{ "id": "ramen_stall" }, { "id": "training_gym" }]
+    },
+    {
+      "id": "golden_reach", "name": "Golden Reach", "capital": "Fogharbor", "tbd": true, "inspired_by": "San Francisco, 90s adventure", "order": 3, "status": "coming_soon",
+      "levels": [44, 60], "deviation_pct": null, "species_added": 74,
+      "towns": [], "dojos": [], "life_skills": [], "businesses": []
+    }
+  ]
+}

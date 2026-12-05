@@ -58,3 +58,5 @@ looks = {
 "iwabe": "Hero piece: a huge driftwood crook with a bell, wide straw hat, cream apron. Evolves into Saddle Knight (straw cape over plates, stone stirrups).",
 "yomayu": "Hero piece: a crook with a hanging silk-cocoon lantern. Evolves into Lantern Warden (double wing cloak with glowing eyespots, lantern yoke)."
 }
+path = "beast_tamer"
+tier = "branch"

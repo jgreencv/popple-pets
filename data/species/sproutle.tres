@@ -23,16 +23,16 @@ tags = PackedStringArray()
 
 [sub_resource type="Resource" id="Resource_yg0gu"]
 script = ExtResource("2_uuo1f")
-id = &"root_guard"
-display_name = "Root Guard"
+id = &"sprout_guard"
+display_name = "Sprout Guard"
 element = 3
 kind = 1
-power = 55
+power = 58
 range_cells = 2
 cooldown = 2
 field_range_px = 88.0
 tags = PackedStringArray()
-description = "roots in place, cannot be pushed, and heals a little each turn"
+description = "Raises a sprout wall on one tile for two turns."
 
 [sub_resource type="Resource" id="Resource_2rh03"]
 script = ExtResource("3_c4574")
@@ -46,9 +46,9 @@ script = ExtResource("3_c4574")
 stage = 2
 species_id = &"sproutle"
 display_name = "Sproutle"
-min_level = 16
+min_level = 13
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("walked_town_6")
 note = "Rounder body; a moss patch and one small sprout on its shell"
 
 [sub_resource type="Resource" id="Resource_qkluk"]
@@ -56,12 +56,24 @@ script = ExtResource("3_c4574")
 stage = 3
 species_id = &"bonshell"
 display_name = "Bonshell"
-min_level = 32
+min_level = 22
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("harvest_3")
 note = "Adult; a mossy shell top with a tiny flowering sprout, like a little bonsai"
 
 [sub_resource type="Resource" id="Resource_ww8fk"]
+script = ExtResource("2_uuo1f")
+id = &"root_guard"
+display_name = "Root Guard"
+element = 3
+kind = 1
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "roots in place, cannot be pushed, and heals a little each turn"
+
+[sub_resource type="Resource" id="Resource_yv4l1"]
 script = ExtResource("4_5mpit")
 id = &"farming"
 display_name = "Farming"
@@ -77,8 +89,9 @@ role = 2
 base_stats = SubResource("Resource_5bw8u")
 basic_move = SubResource("Resource_2lcro")
 combat_skill = SubResource("Resource_yg0gu")
-field_skill = SubResource("Resource_ww8fk")
+extra_moves = Array[ExtResource("2_uuo1f")]([SubResource("Resource_ww8fk")])
+field_skill = SubResource("Resource_yv4l1")
 evolution = Array[ExtResource("3_c4574")]([SubResource("Resource_2rh03"), SubResource("Resource_n0f8a"), SubResource("Resource_qkluk")])
-height_px = 22
+height_px = 27
 habitat = "Lotus ponds and temple gardens"
 description = "Reeves's pond turtle · Plant. Trait: Moss on the shell that grows into a tiny garden. Rounder body; a moss patch and one small sprout on its shell Habitat: Lotus ponds and temple gardens"

@@ -24,16 +24,16 @@ tags = PackedStringArray()
 
 [sub_resource type="Resource" id="Resource_85y4u"]
 script = ExtResource("2_wcas4")
-id = &"static_bump"
-display_name = "Static Bump"
+id = &"static_tumble"
+display_name = "Static Tumble"
 element = 6
 kind = 1
-power = 55
+power = 58
 range_cells = 2
 cooldown = 2
 field_range_px = 88.0
 tags = PackedStringArray()
-description = "a tackle that paralyses for one turn"
+description = "Rolls through a foe; the static streak jolts it and the next one behind."
 
 [sub_resource type="Resource" id="Resource_uwl81"]
 script = ExtResource("3_113la")
@@ -47,9 +47,9 @@ script = ExtResource("3_113la")
 stage = 2
 species_id = &"nukkle"
 display_name = "Nukkle"
-min_level = 16
+min_level = 10
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("walked_kirimori")
 note = "Longer, lower body; a thin static streak runs along its back"
 
 [sub_resource type="Resource" id="Resource_6hnp7"]
@@ -57,12 +57,24 @@ script = ExtResource("3_113la")
 stage = 3
 species_id = &"boltanu"
 display_name = "Boltanu"
-min_level = 32
+min_level = 20
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("seal_kiln")
 note = "Thick-coated adult; small lightning lines crackle through its fur"
 
 [sub_resource type="Resource" id="Resource_jqhi5"]
+script = ExtResource("2_wcas4")
+id = &"static_bump"
+display_name = "Static Bump"
+element = 6
+kind = 1
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "a tackle that paralyses for one turn"
+
+[sub_resource type="Resource" id="Resource_tlx1r"]
 script = ExtResource("4_2lfly")
 id = &"foraging"
 display_name = "Foraging"
@@ -78,8 +90,9 @@ role = 3
 base_stats = SubResource("Resource_jfn8q")
 basic_move = SubResource("Resource_l4c13")
 combat_skill = SubResource("Resource_85y4u")
-field_skill = SubResource("Resource_jqhi5")
+extra_moves = Array[ExtResource("2_wcas4")]([SubResource("Resource_jqhi5")])
+field_skill = SubResource("Resource_tlx1r")
 evolution = Array[ExtResource("3_113la")]([SubResource("Resource_uwl81"), SubResource("Resource_rjaph"), SubResource("Resource_6hnp7")])
-height_px = 22
+height_px = 27
 habitat = "Woodland edges, farms and village rubbish heaps"
 description = "Raccoon dog (tanuki) · Lightning. Trait: Static that crackles along the fur. Longer, lower body; a thin static streak runs along its back Habitat: Woodland edges, farms and village rubbish heaps"

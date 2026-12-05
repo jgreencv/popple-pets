@@ -23,16 +23,16 @@ tags = PackedStringArray()
 
 [sub_resource type="Resource" id="Resource_gmgc0"]
 script = ExtResource("2_vnxda")
-id = &"glow_trail"
-display_name = "Glow Trail"
+id = &"flicker_dance"
+display_name = "Flicker Dance"
 element = 8
 kind = 1
-power = 55
+power = 58
 range_cells = 2
 cooldown = 2
 field_range_px = 88.0
 tags = PackedStringArray()
-description = "lays a light path that raises allies' accuracy"
+description = "A flicker that confuses the target's aim for a turn."
 
 [sub_resource type="Resource" id="Resource_gvwlm"]
 script = ExtResource("3_qtnbw")
@@ -46,9 +46,9 @@ script = ExtResource("3_qtnbw")
 stage = 2
 species_id = &"flickwing"
 display_name = "Flickwing"
-min_level = 16
+min_level = 13
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("practised")
 note = "Young firefly with soft wings and a warm glowing abdomen"
 
 [sub_resource type="Resource" id="Resource_842xy"]
@@ -56,12 +56,24 @@ script = ExtResource("3_qtnbw")
 stage = 3
 species_id = &"lumawick"
 display_name = "Lumawick"
-min_level = 32
+min_level = 22
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("walked_town_10")
 note = "Adult; a warm amber lantern abdomen that leaves a short light trail"
 
 [sub_resource type="Resource" id="Resource_etymd"]
+script = ExtResource("2_vnxda")
+id = &"glow_trail"
+display_name = "Glow Trail"
+element = 8
+kind = 1
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "lays a light path that raises allies' accuracy"
+
+[sub_resource type="Resource" id="Resource_ync23"]
 script = ExtResource("4_g756n")
 id = &"lighting"
 display_name = "Lighting"
@@ -77,8 +89,9 @@ role = 2
 base_stats = SubResource("Resource_82kv2")
 basic_move = SubResource("Resource_q45j3")
 combat_skill = SubResource("Resource_gmgc0")
-field_skill = SubResource("Resource_etymd")
+extra_moves = Array[ExtResource("2_vnxda")]([SubResource("Resource_etymd")])
+field_skill = SubResource("Resource_ync23")
 evolution = Array[ExtResource("3_qtnbw")]([SubResource("Resource_gvwlm"), SubResource("Resource_qv2by"), SubResource("Resource_842xy")])
-height_px = 22
+height_px = 27
 habitat = "Canal banks and paddies at dusk"
 description = "Genji firefly · Light. Trait: A warm amber light that leaves a short trail. Young firefly with soft wings and a warm glowing abdomen Habitat: Canal banks and paddies at dusk"

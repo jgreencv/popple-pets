@@ -1,29 +1,44 @@
 class_name CreationPanel
 extends Control
-## Character creation (v0.3), after the intro's hero pick: choose a race (all 5, with a one-line identity and the
-## race's Popple bonus), then a starting class (the race's valid list, strong ones marked). Hunfolk are the story
-## heroes and may take any class; the other races are locked to their affinity list (DECISIONS.md 1).
+## Character creation, after the intro's hero pick: choose a race (all 5, with a one-line identity and the race's
+## Popple bonus), then (v0.4b, Jerome's class memo) one of the three starting PATHS: Sword Master, Light Bearer or
+## Beast Tamer, open to every race (strong ones marked). Sword Master then picks a main weapon (sword / spear / bow).
+## A fourth row, "Branch classes (testing)", opens the old v0.3 class list (now branch classes under the paths) so
+## every class stays testable until the branch unlocks are built.
 ## Keys: W / S (or arrows) move, Space / J / Enter confirm, K / Esc back. Mouse / touch: tap a row, tap again.
 
 signal done(hero: String, race: String, class_id: String)
 signal back
 
 var hero := "boy"
-var step := "race"  ## race | class
+var step := "race"  ## race | path | weapon | class (class = the branch list, testing)
 var sel := 0
 var _races: Array[RaceData] = []
 var _classes: Array[String] = []
+var _path := ""
+const WEAPON_TAGS := {"sword": "CLOSE ARCS, LUNGES", "spear": "LONG REACH, VAULTS", "bow": "RANGED, PIERCING"}
 var _race: RaceData
 var _sprites: Array[AnimatedSprite2D] = []
 var _big: AnimatedSprite2D
 var _big_mat: ShaderMaterial
+var _dw := 236.0  ## detail text width (left of the preview sprite in landscape)
+var _dw2 := 266.0  ## full detail width
+## v0.5: a guide line per step (the Pale Keep passes Lyra's lines, StoryAct1.GUIDE); it replaces the crumbs row.
+var guides: Dictionary = {}
+var backdrop := 0.55  ## the veil over the scene behind (the Pale Keep uses a lighter one)
+var hero_label := ""  ## v06-story: the typed name (name step) shown in the crumbs; "" = Zeke / Mika
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	# v0.5 fix: anchors AND offsets. set_anchors_preset alone left the panel 0x0, so taps on rows and NEXT
+	# never reached it (keys worked, which hid it). This is the "stuck on the creation screen" bug on phones.
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_races = RaceClassDB.races()
 	gui_input.connect(_on_gui_input)
+	Layout.changed.connect(func(_m: String) -> void:
+		_place_big()
+		queue_redraw())
 
 
 func begin(p_hero: String) -> void:
@@ -58,28 +73,90 @@ func _build_sprites() -> void:
 		_big.queue_free()
 		_big = null
 	_big = _make_sprite(_sheet_for("hunfolk"))
-	_big.position = Vector2(432, 232)
+	_place_big()
 	_big.scale *= 2.0  # preview at 2x the field size (integer, nearest)
 	_big_mat = _big.material as ShaderMaterial
 
 
+## The 2x preview: bottom-right of the detail card in landscape; right of the list in portrait.
+func _place_big() -> void:
+	if _big == null:
+		return
+	if Layout.is_portrait():
+		var last := _row_rect(maxi(0, _rows() - 1))
+		_big.position = Vector2(Layout.size().x - 40, minf(last.end.y, 44 + 5 * 30) - 2)
+	else:
+		_big.position = Vector2(432, 232)
+
+
+func _detail_rect() -> Rect2:
+	if Layout.is_portrait():
+		var vs := Layout.size()
+		var top := _row_rect(_rows() - 1).end.y + 8
+		return Rect2(8, top, vs.x - 16, vs.y - top - 42)
+	return Rect2(176, 44, 288, 196)
+
+
+func _note(t: String, dp: Rect2, col: Color) -> void:
+	if Layout.is_portrait():
+		_wrap(t, Vector2(dp.position.x + 8, dp.end.y - 24), dp.size.x - 16, col, 2)
+	else:
+		_t(t, Vector2(dp.position.x + 8, dp.end.y - 14), col)
+
+
 func _rows() -> int:
-	return _races.size() if step == "race" else _classes.size()
+	match step:
+		"race":
+			return _races.size()
+		"path":
+			return RaceClassDB.PATH_ORDER.size() + 1
+		"weapon":
+			return (RaceClassDB.WEAPONS.get(_path, []) as Array).size()
+	return _classes.size()
+
+
+## v0.5 mobile fix: a big NEXT button, so moving on never depends on a second tap (iOS can swallow a quick
+## second tap as a double-tap gesture, which left players stuck on this screen).
+func _next_rect() -> Rect2:
+	var vs := Layout.size()
+	return Rect2(vs.x - 92, vs.y - 28, 80, 22)
 
 
 func _row_rect(i: int) -> Rect2:
+	if Layout.is_portrait():
+		var w := Layout.size().x - 24 - 64  # the preview sprite stands to the right
+		if step == "class":
+			return Rect2(20, 46 + i * 16, w - 8, 15)
+		return Rect2(12, 44 + i * 30, w, 27)
 	if step == "race":
+		return Rect2(20, 46 + i * 34, 140, 30)
+	if step == "path" or step == "weapon":
 		return Rect2(20, 46 + i * 34, 140, 30)
 	return Rect2(20, 44 + i * 12, 150, 11)
 
 
+## The class id the current row stands for ("" on the race step and the branch row).
+func _row_class(i: int) -> String:
+	match step:
+		"path":
+			if i >= RaceClassDB.PATH_ORDER.size():
+				return ""
+			return String(RaceClassDB.PATH_START[RaceClassDB.PATH_ORDER[i]])
+		"weapon":
+			return String((RaceClassDB.WEAPONS[_path] as Array)[i][1])
+		"class":
+			return _classes[i]
+	return ""
+
+
 func _refresh() -> void:
 	sel = clampi(sel, 0, maxi(0, _rows() - 1))
+	_place_big()
 	for i in _sprites.size():
 		_sprites[i].visible = step == "race"
 		SheetLoader.play_dir(_sprites[i], ["walk"] if (i == sel and step == "race") else ["idle"], "s")
 	var rid := String(_races[sel].id) if step == "race" else String(_race.id)
-	var cid := "" if step == "race" else _classes[sel]
+	var cid := _row_class(sel)
 	var sv := _sheet_for(rid, cid)
 	HeroVisual.apply_tint(_big_mat, sv)
 	SheetLoader.play_dir(_big, ["walk"], "s")
@@ -87,27 +164,54 @@ func _refresh() -> void:
 
 
 func _confirm() -> void:
-	if step == "race":
-		_race = _races[sel]
-		_classes = ClassRules.valid_classes(_race)
-		step = "class"
-		# start on the race's doc start class
-		sel = maxi(0, _classes.find(String(_race.start_classes[0]) if not _race.start_classes.is_empty() else ""))
-		if _race.flexible:
-			sel = maxi(0, _classes.find(HeroClass.for_hero(hero)))
-		_refresh()
-	else:
-		done.emit(hero, String(_race.id), _classes[sel])
+	match step:
+		"race":
+			_race = _races[sel]
+			step = "path"
+			sel = 0
+			# start on the race's strongest path
+			for i in RaceClassDB.PATH_ORDER.size():
+				if ClassRules.path_affinity(_race, RaceClassDB.PATH_ORDER[i]) == "strong":
+					sel = i
+					break
+			_refresh()
+		"path":
+			if sel >= RaceClassDB.PATH_ORDER.size():
+				_classes = ClassRules.valid_classes(_race).filter(func(id: String) -> bool: return RaceClassDB.cls(id).tier != "path")
+				step = "class"
+				sel = maxi(0, _classes.find(String(_race.start_classes[0]) if not _race.start_classes.is_empty() else ""))
+				if _race.flexible:
+					sel = maxi(0, _classes.find(HeroClass.for_hero(hero)))
+				_refresh()
+				return
+			_path = RaceClassDB.PATH_ORDER[sel]
+			if RaceClassDB.WEAPONS.has(_path):
+				step = "weapon"
+				sel = 0
+				_refresh()
+			else:
+				done.emit(hero, String(_race.id), String(RaceClassDB.PATH_START[_path]))
+		"weapon", "class":
+			done.emit(hero, String(_race.id), _row_class(sel))
 
 
 func _back() -> void:
-	if step == "class":
-		step = "race"
-		sel = maxi(0, _races.find(_race))
-		_refresh()
-	else:
-		visible = false
-		back.emit()
+	match step:
+		"weapon":
+			step = "path"
+			sel = maxi(0, RaceClassDB.PATH_ORDER.find(_path))
+			_refresh()
+		"class":
+			step = "path"
+			sel = RaceClassDB.PATH_ORDER.size()
+			_refresh()
+		"path":
+			step = "race"
+			sel = maxi(0, _races.find(_race))
+			_refresh()
+		_:
+			visible = false
+			back.emit()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -133,7 +237,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_gui_input(event: InputEvent) -> void:
-	var pressed: bool = (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed)
+	# touch = emulated mouse. v0.5: act on the release, so the last step (which hides the panel) never leaves
+	# the GUI's mouse focus on a hidden control (later taps were dropped).
+	var pressed: bool = event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT
 	if not pressed:
 		return
 	for i in _rows():
@@ -144,16 +250,18 @@ func _on_gui_input(event: InputEvent) -> void:
 				sel = i
 				_refresh()
 			return
-	if Rect2(20, 246, 60, 14).has_point(event.position):
+	if Rect2(12, Layout.size().y - 26, 70, 22).has_point(event.position):
 		_back()
+	elif _next_rect().has_point(event.position):
+		_confirm()
 
 
 func _t(t: String, p: Vector2, col: Color, scale: int = 1) -> void:
-	draw_string(UITheme.font(), p + Vector2(0, 8 * scale), t.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 9 * scale, col)
+	draw_string(UITheme.font(), p + Vector2(0, 8 * scale), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 9 * scale, col)
 
 
 func _wrap(t: String, p: Vector2, w: float, col: Color, max_lines := 6) -> float:
-	var words := t.to_upper().split(" ")
+	var words := t.split(" ")
 	var line := ""
 	var y := p.y
 	var n := 0
@@ -174,23 +282,51 @@ func _wrap(t: String, p: Vector2, w: float, col: Color, max_lines := 6) -> float
 
 
 func _draw() -> void:
-	draw_rect(Rect2(0, 0, 480, 270), Color(UITheme.INK, 0.55))
-	var title := "CHOOSE YOUR RACE" if step == "race" else "CHOOSE A STARTING CLASS"
-	_t(title, Vector2(roundf((480 - UITheme.text_width(title) * 2) / 2.0), 22), UITheme.GOLD, 2)
-	var crumbs := "%s  >  %s" % [Game.HERO_NAMES.get(hero, hero), "RACE" if step == "race" else _race.display_name]
-	_t(crumbs, Vector2(20, 8), UITheme.MUTED)
+	var vs := Layout.size()
+	var port := Layout.is_portrait()
+	draw_rect(Rect2(Vector2.ZERO, vs), Color(UITheme.INK, backdrop))
+	var title: String = {"race": "CHOOSE YOUR RACE", "path": "CHOOSE YOUR PATH", "weapon": "CHOOSE A MAIN WEAPON"}.get(step, "BRANCH CLASSES (TESTING)")
+	var ts := 2 if UITheme.text_width(title) * 2 <= vs.x - 16 else 1
+	_t(title, Vector2(roundf((vs.x - UITheme.text_width(title) * ts) / 2.0), 22 if ts == 2 else 28), UITheme.GOLD, ts)
+	var crumbs := "%s  >  %s" % [hero_label.to_upper() if hero_label != "" else Game.HERO_NAMES.get(hero, hero), "RACE" if step == "race" else _race.display_name]
+	if step == "weapon":
+		crumbs += "  >  " + RaceClassDB.path_name(_path)
+	var guide := String(guides.get(step, ""))
+	if guide != "":
+		var gw := UITheme.text_width(guide)
+		draw_rect(Rect2(0, 4, vs.x, 15), Color(UITheme.INK, 0.8))
+		_t(guide, Vector2(maxf(4.0, roundf((vs.x - gw) / 2.0)), 7), UITheme.LANTERN)
+	else:
+		_t(crumbs, Vector2(20, 8), UITheme.MUTED)
 	# detail panel
-	var dp := Rect2(176, 44, 288, 196)
+	var dp := _detail_rect()
+	_dw = dp.size.x - (16 if port else 52)
+	_dw2 = dp.size.x - 22
 	draw_style_box(UITheme.card(UITheme.LANTERN, 0.9), dp)
 	if step == "race":
 		_draw_race_list()
 		_draw_race_detail(_races[sel], dp)
+	elif step == "path" or step == "weapon":
+		_draw_path_list()
+		if _row_class(sel) == "":
+			_draw_branch_detail(dp)
+		else:
+			_draw_class_detail(RaceClassDB.cls(_row_class(sel)), dp)
 	else:
 		_draw_class_list()
 		_draw_class_detail(RaceClassDB.cls(_classes[sel]), dp)
-	var help := "W / S  CHOOSE    SPACE  NEXT    K  BACK" if not Game.wants_touch() else "TAP TO CHOOSE, TAP AGAIN FOR NEXT"
-	_t(help, Vector2(roundf((480 - UITheme.text_width(help)) / 2.0), 250), UITheme.MUTED)
-	_t("< BACK", Vector2(20, 250), UITheme.MUTED)
+	var help := "W / S  CHOOSE    SPACE  NEXT    K  BACK" if not Game.wants_touch() else "TAP TO CHOOSE, THEN NEXT"
+	if port:
+		_t(help, Vector2(roundf((vs.x - UITheme.text_width(help)) / 2.0), vs.y - 34), UITheme.MUTED)
+		draw_rect(Rect2(12, vs.y - 24, 70, 18), Color(UITheme.INK, 0.6))
+		_t("< BACK", Vector2(20, vs.y - 20), UITheme.MUTED)
+	else:
+		_t(help, Vector2(roundf((480 - UITheme.text_width(help)) / 2.0), 250), UITheme.MUTED)
+		_t("< BACK", Vector2(20, 250), UITheme.MUTED)
+	var nr := _next_rect()
+	draw_style_box(UITheme.box(Color(UITheme.INK, 0.92), UITheme.LANTERN, 1, 2), nr)
+	var nt := "BEGIN >" if step == "weapon" or step == "class" else "NEXT >"
+	_t(nt, nr.position + Vector2(roundf((nr.size.x - UITheme.text_width(nt)) / 2.0), 7), UITheme.GOLD)
 
 
 func _draw_race_list() -> void:
@@ -214,10 +350,10 @@ func _draw_race_detail(rd: RaceData, dp: Rect2) -> void:
 	var y := dp.position.y + 8
 	_t(rd.display_name, Vector2(x, y), UITheme.GOLD, 2)
 	y += 22
-	y = _wrap(rd.one_line, Vector2(x, y), 236, UITheme.PAPER, 2) + 4
+	y = _wrap(rd.one_line, Vector2(x, y), _dw, UITheme.PAPER, 2) + 4
 	_t("POPPLES: " + rd.popple_headline.get_slice(":", 0), Vector2(x, y), Color("bfe6ff"))
 	y += 11
-	y = _wrap(rd.popple_short, Vector2(x, y), 236, UITheme.PAPER, 2) + 4
+	y = _wrap(rd.popple_short, Vector2(x, y), _dw, UITheme.PAPER, 2) + 4
 	_t("LEAN: " + rd.stat_summary, Vector2(x, y), UITheme.MUTED)
 	y += 11
 	var names: PackedStringArray = []
@@ -226,17 +362,17 @@ func _draw_race_detail(rd: RaceData, dp: Rect2) -> void:
 	else:
 		for id in ClassRules.valid_classes(rd):
 			names.append(RaceClassDB.class_name_of(id) + (" (S)" if rd.affinity(id) == "strong" else ""))
-	y = _wrap("CLASSES: " + ", ".join(names), Vector2(x, y), 236, UITheme.PAPER, 3) + 4
+	y = _wrap("CLASSES: " + ", ".join(names), Vector2(x, y), _dw, UITheme.PAPER, 3) + 4
 	var fast: PackedStringArray = []
 	if rd.resonance_first_contract:
 		fast.append("FIRST CONTRACT'S ELEMENT")
 	for e in rd.resonance_fast:
 		fast.append(Elements.name_of(e))
-	_wrap("RESONATES FAST: " + ", ".join(fast), Vector2(x, y), 236, UITheme.MUTED, 2)
+	_wrap("RESONATES FAST: " + ", ".join(fast), Vector2(x, y), _dw, UITheme.MUTED, 2)
 	if rd.flexible:
-		_t("STORY HEROES: ANY CLASS, LOWER BASE OUTPUT", Vector2(x, dp.end.y - 14), UITheme.LANTERN)
+		_note("STORY HEROES: ANY CLASS, LOWER BASE OUTPUT", dp, UITheme.LANTERN)
 	elif rd.tint_strength > 0.0:
-		_t("PLACEHOLDER LOOK: RECOLOURED HERO", Vector2(x, dp.end.y - 14), UITheme.MUTED)
+		_note("PLACEHOLDER LOOK: RECOLOURED HERO", dp, UITheme.MUTED)
 
 
 func _draw_class_list() -> void:
@@ -256,8 +392,52 @@ func _draw_class_list() -> void:
 		if cd.tier == "advanced":
 			_t("ADV", r.position + Vector2(r.size.x - 34, 1), Color(UITheme.MUTED, 0.8))
 	var ly := 44 + _classes.size() * 12 + 6
+	if Layout.is_portrait():
+		ly = 8
+		_pip(Vector2(Layout.size().x - 80, ly + 4))
+		_t("STRONG", Vector2(Layout.size().x - 72, ly), UITheme.LANTERN)
+		return
 	_pip(Vector2(24, ly + 4))
 	_t("STRONG AFFINITY", Vector2(32, ly), UITheme.LANTERN)
+
+
+## v0.4b: the path rows (or the Sword Master weapon rows), as big cards like the race list.
+func _draw_path_list() -> void:
+	for i in _rows():
+		var r := _row_rect(i)
+		var on := i == sel
+		var cid := _row_class(i)
+		draw_style_box(UITheme.box(Color(UITheme.INK, 0.9 if on else 0.6), UITheme.LANTERN if on else UITheme.EDGE, 1, 2), r)
+		if cid == "":
+			_t("Branch classes", r.position + Vector2(10, 5), UITheme.GOLD if on else UITheme.MUTED)
+			_t("ALL %d, FOR TESTING" % ClassRules.valid_classes(_race).filter(func(id: String) -> bool: return RaceClassDB.cls(id).tier != "path").size(), r.position + Vector2(10, 16), UITheme.MUTED)
+			continue
+		var cd := RaceClassDB.cls(cid)
+		var sw := cd.color
+		draw_rect(Rect2(r.position + Vector2(6, 7), Vector2(16, 16)), UITheme.INK)
+		draw_rect(Rect2(r.position + Vector2(7, 8), Vector2(14, 14)), sw)
+		var label := RaceClassDB.path_name(cd.path) if step == "path" else cd.weapon.capitalize()
+		_t(label, r.position + Vector2(30, 5), UITheme.GOLD if on else UITheme.PAPER)
+		var aff := ClassRules.path_affinity(_race, cd.path)
+		var sub := "%d BRANCHES" % (RaceClassDB.classes_in_path(cd.path).size() - (3 if cd.path == "sword_master" else 1)) if step == "path" else String(WEAPON_TAGS.get(cd.weapon, ""))
+		_t(sub, r.position + Vector2(30, 16), UITheme.MUTED)
+		if aff == "strong":
+			_pip(r.position + Vector2(r.size.x - 10, 15))
+
+
+func _draw_branch_detail(dp: Rect2) -> void:
+	var x := dp.position.x + 8
+	var y := dp.position.y + 8
+	_t("Branch classes", Vector2(x, y), UITheme.GOLD, 2)
+	y += 22
+	y = _wrap("Every class from v0.3 now sits under one of the three paths as a branch you will grow into, plus the new Blade Master and Lumen Lancer. Branch unlocks are not built yet, so they are open here for testing.", Vector2(x, y), _dw2, UITheme.PAPER, 5) + 6
+	for p in RaceClassDB.PATH_ORDER:
+		var names: PackedStringArray = []
+		for id in RaceClassDB.classes_in_path(p):
+			var cd := RaceClassDB.cls(id)
+			if cd.tier != "path":
+				names.append(cd.display_name)
+		y = _wrap(RaceClassDB.path_name(p).to_upper() + ": " + ", ".join(names), Vector2(x, y), _dw2, UITheme.MUTED, 3) + 4
 
 
 ## A small lantern diamond: the strong-affinity mark.
@@ -270,17 +450,17 @@ func _pip(c: Vector2) -> void:
 func _draw_class_detail(cd: ClassData, dp: Rect2) -> void:
 	var x := dp.position.x + 8
 	var y := dp.position.y + 8
-	_t(cd.display_name, Vector2(x, y), UITheme.GOLD, 2)
+	_t(RaceClassDB.class_name_of(String(cd.id)), Vector2(x, y), UITheme.GOLD, 2)
 	y += 20
 	var aff := ClassRules.affinity(_race, String(cd.id))
 	var out := ClassRules.base_output(_race, String(cd.id))
-	var lab := "%s  OUTPUT %d%%" % [aff.to_upper().replace("FLEX", "ANY CLASS"), int(round(out * 100.0))]
+	var lab := "%s  OUTPUT %d%%" % [aff.replace("FLEX", "ANY CLASS"), int(round(out * 100.0))]
 	_t(lab, Vector2(x, y), UITheme.LANTERN if aff == "strong" else (UITheme.MUTED if aff == "flex" else UITheme.PAPER))
 	y += 11
 	if aff == "flex":
 		_t("CATCHES UP WITH GEAR RESONANCE + POPPLE BOND", Vector2(x, y), UITheme.MUTED)
 		y += 11
-	y = _wrap(cd.field_text, Vector2(x, y + 2), 236, UITheme.PAPER, 3) + 4
+	y = _wrap(cd.field_text, Vector2(x, y + 2), _dw, UITheme.PAPER, 3) + 4
 	var keys := ["Q", "E", "F"]
 	for i in cd.skill_ids.size():
 		var sd := SkillDB.get_skill(cd.skill_ids[i])
@@ -293,6 +473,6 @@ func _draw_class_detail(cd: ClassData, dp: Rect2) -> void:
 	y += 2
 	_t("GEAR: " + cd.starter_set_name, Vector2(x, y), Color("bfe6ff"))
 	y += 11
-	_wrap("POPPLES: " + cd.popples_fight, Vector2(x, y), 236, UITheme.MUTED, 3)
-	if cd.tier == "advanced":
-		_t("ADVANCED CLASS: UNLOCKS NOT BUILT YET, OPEN FOR TESTING", Vector2(x, dp.end.y - 14), UITheme.MUTED)
+	_wrap("POPPLES: " + cd.popples_fight, Vector2(x, y), _dw, UITheme.MUTED, 3)
+	if cd.tier == "advanced" or cd.tier == "branch":
+		_note("%s BRANCH: UNLOCKS NOT BUILT YET, OPEN FOR TESTING" % RaceClassDB.path_name(cd.path).to_upper(), dp, UITheme.MUTED)

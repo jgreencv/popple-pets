@@ -24,16 +24,16 @@ tags = PackedStringArray()
 
 [sub_resource type="Resource" id="Resource_q8pwd"]
 script = ExtResource("2_n7q4i")
-id = &"leaf_swirl"
-display_name = "Leaf Swirl"
+id = &"red_leaf_storm"
+display_name = "Red Leaf Storm"
 element = 3
 kind = 1
-power = 70
-range_cells = 2
-cooldown = 2
-field_range_px = 88.0
+power = 76
+range_cells = 3
+cooldown = 3
+field_range_px = 112.0
 tags = PackedStringArray()
-description = "whirls leaves that cut and lower the target's accuracy"
+description = "Maple leaves swirl over a wide patch and slow every foe in it."
 
 [sub_resource type="Resource" id="Resource_x0d6g"]
 script = ExtResource("3_hhwjf")
@@ -47,9 +47,9 @@ script = ExtResource("3_hhwjf")
 stage = 2
 species_id = &"pandleaf"
 display_name = "Pandleaf"
-min_level = 16
+min_level = 10
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("calmed_5")
 note = "Chunkier body; clear maple-leaf marks in its tail rings"
 
 [sub_resource type="Resource" id="Resource_7p352"]
@@ -57,12 +57,37 @@ script = ExtResource("3_hhwjf")
 stage = 3
 species_id = &"momijin"
 display_name = "Momijin"
-min_level = 32
+min_level = 20
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("gift_bamboo")
 note = "Adult; two small real maple leaves grow from the tail fur"
 
 [sub_resource type="Resource" id="Resource_ww7fn"]
+script = ExtResource("2_n7q4i")
+id = &"leaf_swirl"
+display_name = "Leaf Swirl"
+element = 3
+kind = 1
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "whirls leaves that cut and lower the target's accuracy"
+
+[sub_resource type="Resource" id="Resource_ueyxu"]
+script = ExtResource("2_n7q4i")
+id = &"maple_whirl"
+display_name = "Maple Whirl"
+element = 3
+kind = 1
+power = 58
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "Leaf-marked tail spin; pushes adjacent foes back one tile."
+
+[sub_resource type="Resource" id="Resource_n2j2b"]
 script = ExtResource("4_jajgq")
 id = &"foraging"
 display_name = "Foraging"
@@ -78,8 +103,9 @@ role = 2
 base_stats = SubResource("Resource_gvt5q")
 basic_move = SubResource("Resource_poufo")
 combat_skill = SubResource("Resource_q8pwd")
-field_skill = SubResource("Resource_ww7fn")
+extra_moves = Array[ExtResource("2_n7q4i")]([SubResource("Resource_ww7fn"), SubResource("Resource_ueyxu")])
+field_skill = SubResource("Resource_n2j2b")
 evolution = Array[ExtResource("3_hhwjf")]([SubResource("Resource_x0d6g"), SubResource("Resource_g6xtw"), SubResource("Resource_7p352")])
-height_px = 30
+height_px = 36
 habitat = "Bamboo and maple forests on the mountain road"
 description = "Red panda · Plant. Trait: Maple-leaf marks in the tail rings that become real maple leaves. Adult; two small real maple leaves grow from the tail fur Habitat: Bamboo and maple forests on the mountain road"

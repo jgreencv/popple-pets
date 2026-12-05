@@ -64,3 +64,5 @@ looks = {
 "sagiri": "Hero piece: a tall narrow kasa with the plumes passing through the crown, slim lantern staff. Evolves into Storm Caller (bell-ringed brim, cloud cape like wings in rain).",
 "yomayu": "Hero piece: a straw kasa with slits for the antennae. Evolves into Ink Sage (lavender hood, ink-swirl eyespots)."
 }
+path = "light_bearer"
+tier = "branch"

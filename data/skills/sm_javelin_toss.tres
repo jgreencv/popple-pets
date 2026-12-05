@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_pume1"]
+
+[resource]
+script = ExtResource("1_pume1")
+range_min = 2
+range_max = 5
+battle_cd = 1
+battle_effect = ""
+display_name = "Javelin Toss"
+hero_class = "sword_master"
+slot = "F"
+element = 0
+move_kind = 0
+icon_color = Color(0.86, 0.78, 0.62, 1)
+cooldown = 6.0
+power = 66
+range_px = 130.0
+battle_power = 58
+id = &"sm_javelin_toss"
+kind = "javelin"
+reuses = ""
+amount = 3.0
+battle_fx = "bolt"
+description = "Swap to the javelin on your back and throw it: a heavy line that pierces up to 3 foes, 20% weaker each."

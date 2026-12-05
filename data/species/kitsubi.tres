@@ -24,16 +24,16 @@ tags = PackedStringArray()
 
 [sub_resource type="Resource" id="Resource_b6x8l"]
 script = ExtResource("2_n43e0")
-id = &"ember_flick"
-display_name = "Ember Flick"
+id = &"foxfire_ring"
+display_name = "Foxfire Ring"
 element = 2
 kind = 1
-power = 70
-range_cells = 2
-cooldown = 2
-field_range_px = 88.0
+power = 76
+range_cells = 3
+cooldown = 3
+field_range_px = 112.0
 tags = PackedStringArray()
-description = "a tail swipe that leaves a burn for 2 turns"
+description = "A ring of small flames around the fox that burns everything next to it."
 
 [sub_resource type="Resource" id="Resource_q1xtn"]
 script = ExtResource("3_hpfj4")
@@ -47,9 +47,9 @@ script = ExtResource("3_hpfj4")
 stage = 2
 species_id = &"flickbrush"
 display_name = "Flickbrush"
-min_level = 16
+min_level = 8
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("practised")
 note = "Bigger body, smaller head; a tiny ember flame at the tail tip"
 
 [sub_resource type="Resource" id="Resource_2julh"]
@@ -57,12 +57,37 @@ script = ExtResource("3_hpfj4")
 stage = 3
 species_id = &"kitsubi"
 display_name = "Kitsubi"
-min_level = 32
+min_level = 18
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("walked_hanyao")
 note = "Adult fox; a small steady flame at the tail tip with drifting sparks"
 
 [sub_resource type="Resource" id="Resource_yk2ha"]
+script = ExtResource("2_n43e0")
+id = &"ember_flick"
+display_name = "Ember Flick"
+element = 2
+kind = 1
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "a tail swipe that leaves a burn for 2 turns"
+
+[sub_resource type="Resource" id="Resource_2wjr7"]
+script = ExtResource("2_n43e0")
+id = &"cinder_sweep"
+display_name = "Cinder Sweep"
+element = 2
+kind = 1
+power = 58
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "A low tail sweep that leaves embers on the tile for a turn."
+
+[sub_resource type="Resource" id="Resource_15313"]
 script = ExtResource("4_ycnis")
 id = &"lighting"
 display_name = "Lighting"
@@ -78,8 +103,9 @@ role = 1
 base_stats = SubResource("Resource_cdhnn")
 basic_move = SubResource("Resource_0igqe")
 combat_skill = SubResource("Resource_b6x8l")
-field_skill = SubResource("Resource_yk2ha")
+extra_moves = Array[ExtResource("2_n43e0")]([SubResource("Resource_yk2ha"), SubResource("Resource_2wjr7")])
+field_skill = SubResource("Resource_15313")
 evolution = Array[ExtResource("3_hpfj4")]([SubResource("Resource_q1xtn"), SubResource("Resource_n72uc"), SubResource("Resource_2julh")])
-height_px = 30
+height_px = 36
 habitat = "Shrine woods and lantern streets at the forest edge"
 description = "Red fox · Fire. Trait: An ember at the white tail tip. Adult fox; a small steady flame at the tail tip with drifting sparks Habitat: Shrine woods and lantern streets at the forest edge"

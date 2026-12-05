@@ -1,0 +1,35 @@
+{
+ "_doc": "v0.6 systems lane: levels across Act 1 of a region (10 towns). Read by scripts/core/progression.gd (Progression). The XP curve itself is Stats.xp_to_next (floor(12 * L^1.5 + 20)); this file sets where levels sit on the map, what each XP source pays and the pacing the test simulates. Numbers are proposals to tune.",
+ "start_level": 1,
+ "area_levels": {
+  "_doc": "Level of wild Popples by town (1-based town index, order in data/regions.json). Progression.area_level(town_index). A region after the first adds its 'levels'[0] - 1 from regions.json.",
+  "towns": [1, 3, 5, 8, 10, 12, 15, 17, 19, 21],
+  "wild_spread": [-1, 1],
+  "dojo_bonus": 1,
+  "boss_bonus": 2
+ },
+ "xp": {
+  "_doc": "Every source is a multiple of the KO XP for its level (Stats.xp_for_ko = 8 x level), so sources keep their share as levels rise.",
+  "fight": 1.0,
+  "contract": 1.0,
+  "contract_first_species": 0.5,
+  "dojo_floor": 1.5,
+  "dojo_clear": 3.0,
+  "story_beat": 1.5,
+  "harvest_per_minute": 0.6,
+  "harvest_min": 0.5,
+  "harvest_hero_share": 0.2
+ },
+ "pacing": {
+  "_doc": "What a normal playthrough does in each town (the test's simulated run). Dojo floors happen in the 4 dojo towns; Harvest trips start once it unlocks (the 7th town).",
+  "fights_per_town": [6, 6, 6, 6, 6, 6, 6, 6, 6, 6],
+  "contracts_per_town": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+  "new_species_per_town": [2, 2, 2, 1, 1, 1, 1, 1, 1, 1],
+  "story_beats_per_town": [3, 2, 2, 2, 2, 2, 2, 2, 2, 3],
+  "dojo_floors": 3,
+  "harvest_trips_per_town": 3,
+  "harvest_trip_minutes": 3,
+  "level_band_at_end": [20, 24],
+  "max_gap_to_area": 3
+ }
+}

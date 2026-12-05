@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_0gt0r"]
+
+[resource]
+script = ExtResource("1_0gt0r")
+hero_class = "race"
+slot = ""
+effect = ""
+reuses = ""
+move_kind = 0
+power = 24
+amount = 0.0
+duration = 0.16
+range_px = 72.0
+battle_power = 30
+range_min = 1
+range_max = 2
+sp_cost = 3
+battle_cd = 2
+display_name = "Slipstream"
+kind = "race_slip"
+element = 1
+icon_color = Color(0.25, 0.6, 0.56, 1)
+description = "[working name] Slip through foes in a short dash, untouchable. With a Water Popple in the lead, your next Popple command has no cooldown."
+cooldown = 8.0
+battle_target = "enemy"
+battle_effect = ""
+battle_fx = "dash_slash"
+id = &"race_rillkin"

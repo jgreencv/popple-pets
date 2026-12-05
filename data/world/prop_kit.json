@@ -1,0 +1,804 @@
+{
+  "_doc": "v0.6 shared prop kit (PLAN 3.4). 14 Suiren atlas props + atlas deco + code-drawn stand-ins. foot = collider [w, h] in world units, bottom-centred at the prop's ground contact. tint = palette slot. class colossal = landmark 5-16 tiles tall that the frame crops. group is a note for the art team.",
+  "props": {
+    "house_teal": {
+      "src": {"atlas": "res://assets/tiles/hunto-town1-tiles-32.png", "rect": [128, 96, 128, 128]},
+      "foot": [104, 40],
+      "solid": true,
+      "group": "house"
+    },
+    "house_red": {
+      "src": {"atlas": "res://assets/tiles/hunto-town1-tiles-32.png", "rect": [256, 96, 128, 128]},
+      "foot": [104, 40],
+      "solid": true,
+      "group": "house"
+    },
+    "house_stilt_teal": {
+      "src": {"atlas": "res://assets/tiles/hunto-town1-tiles-32.png", "rect": [0, 96, 128, 144]},
+      "foot": [104, 40],
+      "solid": true,
+      "group": "house"
+    },
+    "tree_cherry": {
+      "src": {"atlas": "res://assets/tiles/hunto-town1-tiles-32.png", "rect": [384, 96, 64, 96]},
+      "foot": [14, 8],
+      "solid": true,
+      "group": "tree"
+    },
+    "tree_willow": {
+      "src": {"atlas": "res://assets/tiles/hunto-town1-tiles-32.png", "rect": [448, 96, 64, 96]},
+      "foot": [14, 8],
+      "solid": true,
+      "group": "tree"
+    },
+    "lantern_post": {
+      "src": {"atlas": "res://assets/tiles/hunto-town1-tiles-32.png", "rect": [0, 240, 32, 64]},
+      "foot": [8, 6],
+      "solid": true,
+      "group": "light",
+      "light": {"at": [4, -50], "energy": 1.15, "scale": 0.9, "color": "#ffb466"}
+    },
+    "stone_lantern": {
+      "src": {"atlas": "res://assets/tiles/hunto-town1-tiles-32.png", "rect": [32, 240, 32, 64]},
+      "foot": [12, 8],
+      "solid": true,
+      "group": "light",
+      "light": {"at": [0, -36], "energy": 0.9, "scale": 0.9, "color": "#ffb466"}
+    },
+    "red_lantern": {
+      "src": {"atlas": "res://assets/tiles/hunto-town1-tiles-32.png", "rect": [160, 64, 32, 32]},
+      "foot": [0, 0],
+      "solid": false,
+      "group": "light",
+      "light": {"at": [0, -16], "energy": 0.6, "scale": 0.7, "color": "#ff8a5a"}
+    },
+    "bamboo": {
+      "src": {"atlas": "res://assets/tiles/hunto-town1-tiles-32.png", "rect": [64, 240, 32, 64]},
+      "foot": [10, 6],
+      "solid": true,
+      "group": "tree"
+    },
+    "crate": {
+      "src": {"atlas": "res://assets/tiles/hunto-town1-tiles-32.png", "rect": [64, 64, 32, 32]},
+      "foot": [28, 14],
+      "solid": true,
+      "group": "clutter"
+    },
+    "fence": {
+      "src": {"atlas": "res://assets/tiles/hunto-town1-tiles-32.png", "rect": [96, 64, 32, 32]},
+      "foot": [32, 8],
+      "solid": true,
+      "group": "wall"
+    },
+    "fence_end": {
+      "src": {"atlas": "res://assets/tiles/hunto-town1-tiles-32.png", "rect": [128, 64, 32, 32]},
+      "foot": [32, 8],
+      "solid": true,
+      "group": "wall"
+    },
+    "boat": {
+      "src": {"atlas": "res://assets/tiles/hunto-town1-tiles-32.png", "rect": [288, 64, 64, 32]},
+      "foot": [0, 0],
+      "solid": false,
+      "group": "boat",
+      "light": {"at": [22, -22], "energy": 0.45, "scale": 0.5, "color": "#ffb466"}
+    },
+    "bridge_arch": {
+      "src": {"atlas": "res://assets/tiles/hunto-town1-tiles-32.png", "rect": [96, 240, 160, 64]},
+      "foot": [0, 0],
+      "solid": false,
+      "group": "bridge",
+      "z": -1,
+      "_note": "deck is walkable; actors always draw over it (z -1)"
+    },
+    "lily_pad": {
+      "src": {"atlas": "res://assets/tiles/hunto-town1-tiles-32.png", "rect": [480, 32, 32, 32]},
+      "foot": [0, 0],
+      "solid": false,
+      "group": "deco",
+      "z": -1
+    },
+    "lily_lotus": {
+      "src": {"atlas": "res://assets/tiles/hunto-town1-tiles-32.png", "rect": [0, 64, 32, 32]},
+      "foot": [0, 0],
+      "solid": false,
+      "group": "deco",
+      "z": -1
+    },
+    "reeds": {
+      "src": {"atlas": "res://assets/tiles/hunto-town1-tiles-32.png", "rect": [32, 64, 32, 32]},
+      "foot": [0, 0],
+      "solid": false,
+      "group": "deco"
+    },
+    "house_small": {
+      "standin": {"shape": "house", "size": [96, 96], "colors": ["#c85a4a", "#e8d8c0", "#5a3a30"]},
+      "foot": [80, 32],
+      "solid": true,
+      "tint": "roof",
+      "group": "house"
+    },
+    "house_mid": {
+      "standin": {"shape": "house", "size": [128, 128], "colors": ["#c85a4a", "#e8d8c0", "#5a3a30"]},
+      "foot": [104, 40],
+      "solid": true,
+      "tint": "roof",
+      "group": "house"
+    },
+    "house_wide": {
+      "standin": {"shape": "house", "size": [192, 128], "colors": ["#c85a4a", "#e8d8c0", "#5a3a30"]},
+      "foot": [168, 44],
+      "solid": true,
+      "tint": "roof",
+      "group": "house"
+    },
+    "house_tall": {
+      "standin": {"shape": "house", "size": [128, 192], "colors": ["#c85a4a", "#e8d8c0", "#5a3a30"]},
+      "foot": [104, 44],
+      "solid": true,
+      "tint": "roof",
+      "group": "house",
+      "_note": "two storeys with a balcony"
+    },
+    "longhouse": {
+      "standin": {"shape": "house", "size": [256, 112], "colors": ["#8a5a4a", "#d8c8b0", "#4a3028"]},
+      "foot": [232, 44],
+      "solid": true,
+      "tint": "roof",
+      "group": "house",
+      "_note": "warehouse, granary, miners' barracks"
+    },
+    "house_stilt": {
+      "standin": {"shape": "house", "size": [128, 160], "colors": ["#4a8a8a", "#e8d8c0", "#3a2a24"], "stilts": true},
+      "foot": [96, 28],
+      "solid": true,
+      "tint": "roof",
+      "group": "house",
+      "_note": "on posts; stands on pier or shallow bank"
+    },
+    "teahouse": {
+      "standin": {"shape": "house", "size": [224, 176], "colors": ["#5a8a6a", "#efe2c8", "#4a3028"]},
+      "foot": [196, 48],
+      "solid": true,
+      "tint": "roof",
+      "group": "house"
+    },
+    "shrine_small": {
+      "standin": {"shape": "house", "size": [80, 96], "colors": ["#c8503a", "#efe2c8", "#3a2420"]},
+      "foot": [56, 28],
+      "solid": true,
+      "tint": "roof",
+      "group": "house"
+    },
+    "dojo_hall": {
+      "standin": {"shape": "house", "size": [288, 224], "colors": ["#c8503a", "#efe2c8", "#3a2420"]},
+      "foot": [256, 56],
+      "solid": true,
+      "tint": "roof",
+      "group": "house",
+      "_note": "dojo building; the door point sits in front of its centre"
+    },
+    "bell_tower": {
+      "standin": {"shape": "tower", "size": [112, 224], "colors": ["#c8503a", "#d8c8b0", "#3a2420"]},
+      "foot": [88, 36],
+      "solid": true,
+      "tint": "roof",
+      "group": "house"
+    },
+    "stall_market": {
+      "standin": {"shape": "stall", "size": [96, 80], "colors": ["#d86a4a", "#e8d8c0", "#5a3a30"]},
+      "foot": [88, 28],
+      "solid": true,
+      "tint": "cloth",
+      "group": "clutter"
+    },
+    "stall_food": {
+      "standin": {"shape": "stall", "size": [80, 72], "colors": ["#e8a04a", "#e8d8c0", "#5a3a30"]},
+      "foot": [72, 24],
+      "solid": true,
+      "tint": "cloth",
+      "group": "clutter"
+    },
+    "pagoda_colossal": {
+      "standin": {"shape": "tower", "size": [192, 448], "colors": ["#c8503a", "#3a2a30", "#e8c070"]},
+      "foot": [150, 60],
+      "solid": true,
+      "tint": "roof",
+      "class": "colossal"
+    },
+    "granary_colossal": {
+      "standin": {"shape": "house", "size": [256, 352], "colors": ["#b8904a", "#e8d8b0", "#4a3428"]},
+      "foot": [224, 60],
+      "solid": true,
+      "tint": "roof",
+      "_note": "the Sky Granary: stacked straw roofs on tall posts",
+      "class": "colossal"
+    },
+    "waterwheel_colossal": {
+      "standin": {"shape": "wheel", "size": [224, 288], "colors": ["#7a5a3a", "#4a3428", "#a8d8e8"]},
+      "foot": [180, 40],
+      "solid": true,
+      "class": "colossal"
+    },
+    "cedar_giant": {
+      "standin": {"shape": "tree", "size": [128, 352], "colors": ["#2f5a4a", "#1f3d38", "#6a4030"]},
+      "foot": [36, 16],
+      "solid": true,
+      "tint": "leaf",
+      "class": "colossal"
+    },
+    "cedar_grandfather": {
+      "standin": {"shape": "tree", "size": [224, 512], "colors": ["#2f5a4a", "#1f3d38", "#6a4030"]},
+      "foot": [64, 24],
+      "solid": true,
+      "tint": "leaf",
+      "class": "colossal"
+    },
+    "banyan_colossal": {
+      "standin": {"shape": "tree", "size": [352, 384], "colors": ["#3f6a4a", "#2a4a38", "#7a5a40"], "kind": "banyan"},
+      "foot": [120, 40],
+      "solid": true,
+      "tint": "leaf",
+      "class": "colossal"
+    },
+    "headframe_colossal": {
+      "standin": {"shape": "tower", "size": [160, 448], "colors": ["#5a4a52", "#2a1a1a", "#ffb060"]},
+      "foot": [128, 48],
+      "solid": true,
+      "light": {"at": [0, -300], "energy": 1.1, "scale": 1.2, "color": "#ffa040"},
+      "_note": "mine headframe over the lamp shafts",
+      "class": "colossal"
+    },
+    "kiln_stack_colossal": {
+      "standin": {"shape": "tower", "size": [112, 480], "colors": ["#8a4a3a", "#3a2420", "#ff8a4a"]},
+      "foot": [88, 40],
+      "solid": true,
+      "light": {"at": [0, -420], "energy": 0.9, "scale": 1.0, "color": "#ff7a3a"},
+      "_note": "dragon-kiln chimney, ember glow at the top",
+      "class": "colossal"
+    },
+    "monolith_colossal": {
+      "standin": {"shape": "rock", "size": [160, 480], "colors": ["#d8ccd0", "#a89aa8", "#f0e8e8"]},
+      "foot": [128, 48],
+      "solid": true,
+      "tint": "stone",
+      "_note": "uncut stone pillar left standing in the quarry",
+      "class": "colossal"
+    },
+    "cliff_spire_colossal": {
+      "standin": {"shape": "rock", "size": [192, 512], "colors": ["#6a6478", "#4a4458", "#8a84a0"]},
+      "foot": [150, 60],
+      "solid": true,
+      "tint": "stone",
+      "class": "colossal"
+    },
+    "waterfall_colossal": {
+      "standin": {"shape": "falls", "size": [160, 416], "colors": ["#a8d8f0", "#6a98c8", "#ffffff"]},
+      "foot": [0, 0],
+      "solid": false,
+      "_note": "placed against a cliff band; spray at the base",
+      "class": "colossal"
+    },
+    "statue_colossal": {
+      "standin": {"shape": "tower", "size": [192, 448], "colors": ["#8a9aa0", "#5a6a70", "#c8d8d8"]},
+      "foot": [140, 52],
+      "solid": true,
+      "tint": "stone",
+      "_note": "the Stone Warden: a robed river guardian holding a lantern",
+      "class": "colossal"
+    },
+    "bridge_tower_colossal": {
+      "standin": {"shape": "tower", "size": [128, 448], "colors": ["#a87a5a", "#4a3428", "#e8c070"]},
+      "foot": [96, 40],
+      "solid": true,
+      "tint": "roof",
+      "class": "colossal"
+    },
+    "heron_tower_colossal": {
+      "standin": {"shape": "tower", "size": [128, 480], "colors": ["#8a7a5a", "#4a3a28", "#e8e8d8"]},
+      "foot": [96, 40],
+      "solid": true,
+      "_note": "stilted watchtower with heron nests on every ledge",
+      "class": "colossal"
+    },
+    "crane_derrick_colossal": {
+      "standin": {"shape": "tower", "size": [192, 480], "colors": ["#7a5a3a", "#3a2a20", "#c8b8a0"]},
+      "foot": [64, 40],
+      "solid": true,
+      "_note": "timber quarry crane with a hanging stone block",
+      "class": "colossal"
+    },
+    "skyship_mast_colossal": {
+      "standin": {"shape": "tower", "size": [96, 512], "colors": ["#6a4a3a", "#2a1a1a", "#e8c070"]},
+      "foot": [64, 32],
+      "solid": true,
+      "_note": "skyship mooring mast (the ship to Hoshirai comes later)",
+      "class": "colossal"
+    },
+    "city_gate_colossal": {
+      "standin": {"shape": "citygate", "size": [288, 256], "colors": ["#c8503a", "#d8b070", "#3a2420"]},
+      "foot": [0, 0],
+      "solid": false,
+      "tint": "roof",
+      "_note": "walk-through gatehouse; place on a city wall gap",
+      "class": "colossal"
+    },
+    "rootbound_gate_colossal": {
+      "standin": {"shape": "arch", "size": [320, 384], "colors": ["#6a5a48", "#3f6a4a", "#a89a80"]},
+      "foot": [0, 0],
+      "solid": false,
+      "_note": "old stone gate swallowed by banyan roots; walk-through",
+      "class": "colossal"
+    },
+    "aqueduct_colossal": {
+      "standin": {"shape": "aqueduct", "size": [384, 288], "colors": ["#a89a8a", "#6a5a50", "#88b8d8"]},
+      "foot": [0, 0],
+      "solid": false,
+      "_note": "overhead stone aqueduct span; walk under it",
+      "class": "colossal"
+    },
+    "paifang_colossal": {
+      "standin": {"shape": "gate", "size": [288, 320], "colors": ["#c8503a", "#3a2a30", "#e8c070"]},
+      "foot": [0, 0],
+      "solid": false,
+      "tint": "roof",
+      "_note": "towering memorial archway; walk-through",
+      "class": "colossal"
+    },
+    "paifang": {
+      "standin": {"shape": "gate", "size": [224, 176], "colors": ["#c8503a", "#3a2a30", "#e8c070"]},
+      "foot": [0, 0],
+      "solid": false,
+      "tint": "roof"
+    },
+    "road_gate": {
+      "standin": {"shape": "gate", "size": [160, 144], "colors": ["#8a5a3a", "#3a2a20", "#e8c070"]},
+      "foot": [0, 0],
+      "solid": false,
+      "tint": "roof",
+      "_note": "exit marker; walk-through"
+    },
+    "shrine_gate": {
+      "standin": {"shape": "gate", "size": [128, 128], "colors": ["#c8503a", "#3a2420", "#e8c070"]},
+      "foot": [0, 0],
+      "solid": false,
+      "tint": "roof"
+    },
+    "wall_city": {
+      "standin": {"shape": "wall", "size": [128, 112], "colors": ["#c8a070", "#8a6a48", "#c8503a"]},
+      "foot": [128, 40],
+      "solid": true,
+      "tint": "wall"
+    },
+    "wall_low": {
+      "standin": {"shape": "wall", "size": [64, 40], "colors": ["#b8a890", "#8a7a68", "#d8c8b0"]},
+      "foot": [64, 16],
+      "solid": true,
+      "tint": "wall"
+    },
+    "ruins_wall": {
+      "standin": {"shape": "wall", "size": [128, 80], "colors": ["#8a8278", "#5a5450", "#3f6a4a"]},
+      "foot": [120, 24],
+      "solid": true,
+      "tint": "stone"
+    },
+    "cliff_face": {
+      "standin": {"shape": "wall", "size": [192, 192], "colors": ["#6a6478", "#4a4458", "#8a84a0"]},
+      "foot": [192, 48],
+      "solid": true,
+      "tint": "stone",
+      "_note": "rock face dressing at the foot of a cliff band"
+    },
+    "stairs_stone": {
+      "standin": {"shape": "deck", "size": [96, 64], "colors": ["#a8a0a8", "#7a7280", "#c8c0c8"], "flat": true},
+      "foot": [0, 0],
+      "solid": false,
+      "z": -1
+    },
+    "bridge_long": {
+      "standin": {"shape": "deck", "size": [224, 64], "colors": ["#a8603a", "#5a3020", "#e8c070"]},
+      "foot": [0, 0],
+      "solid": false,
+      "tint": "roof",
+      "z": -1
+    },
+    "bridge_moon": {
+      "standin": {"shape": "deck", "size": [128, 80], "colors": ["#c8503a", "#5a3020", "#e8c070"]},
+      "foot": [0, 0],
+      "solid": false,
+      "tint": "roof",
+      "z": -1
+    },
+    "waterwheel": {
+      "standin": {"shape": "wheel", "size": [128, 144], "colors": ["#7a5a3a", "#4a3428", "#a8d8e8"]},
+      "foot": [96, 24],
+      "solid": true
+    },
+    "barge": {
+      "standin": {"shape": "boat", "size": [192, 64], "colors": ["#6a4a3a", "#3a2a20", "#d8c8a0"]},
+      "foot": [0, 0],
+      "solid": false
+    },
+    "sampan": {
+      "standin": {"shape": "boat", "size": [96, 40], "colors": ["#7a5a3a", "#3a2a20", "#d8c8a0"]},
+      "foot": [0, 0],
+      "solid": false
+    },
+    "lantern_float": {
+      "standin": {"shape": "pile", "size": [24, 20], "colors": ["#ffb070", "#c85a4a", "#fff0c0"], "flat": true},
+      "foot": [0, 0],
+      "solid": false,
+      "light": {"at": [0, -8], "energy": 0.55, "scale": 0.5, "color": "#ffb070"},
+      "_note": "floating river lantern (lit)"
+    },
+    "dock_post": {
+      "standin": {"shape": "post", "size": [24, 48], "colors": ["#7a5a3a", "#3a2a20", "#c8b8a0"]},
+      "foot": [0, 0],
+      "solid": false,
+      "interact": "dock"
+    },
+    "launch_deck": {
+      "standin": {"shape": "deck", "size": [128, 96], "colors": ["#8a5a3a", "#6a4030", "#9fe0d8"]},
+      "foot": [0, 0],
+      "solid": false,
+      "interact": "launch",
+      "_note": "Kazetsuru lookout: plank deck with a wind-ribbon pole"
+    },
+    "cedar": {
+      "standin": {"shape": "tree", "size": [64, 160], "colors": ["#2f5a4a", "#1f3d38", "#6a4030"]},
+      "foot": [16, 10],
+      "solid": true,
+      "tint": "leaf",
+      "group": "tree"
+    },
+    "pine": {
+      "standin": {"shape": "tree", "size": [64, 128], "colors": ["#3a5a48", "#24403a", "#6a4a38"]},
+      "foot": [14, 10],
+      "solid": true,
+      "tint": "leaf",
+      "group": "tree"
+    },
+    "pine_snow": {
+      "standin": {"shape": "tree", "size": [64, 128], "colors": ["#3a5a58", "#e8f0f0", "#6a4a38"], "kind": "snow"},
+      "foot": [14, 10],
+      "solid": true,
+      "group": "tree"
+    },
+    "maple": {
+      "standin": {"shape": "tree", "size": [80, 112], "colors": ["#c8503a", "#8a3028", "#5a3a28"], "kind": "broad"},
+      "foot": [14, 8],
+      "solid": true,
+      "group": "tree"
+    },
+    "willow_big": {
+      "standin": {"shape": "tree", "size": [112, 144], "colors": ["#6a9a5a", "#4a7048", "#5a4030"], "kind": "willow"},
+      "foot": [18, 10],
+      "solid": true,
+      "tint": "leaf",
+      "group": "tree"
+    },
+    "bamboo_clump": {
+      "standin": {"shape": "bamboo", "size": [64, 144], "colors": ["#6a9a4a", "#4a7038", "#a8c870"]},
+      "foot": [20, 10],
+      "solid": true,
+      "group": "tree"
+    },
+    "dead_tree": {
+      "standin": {"shape": "tree", "size": [96, 192], "colors": ["#6a6058", "#4a4038", "#8a8070"], "kind": "dead"},
+      "foot": [16, 10],
+      "solid": true,
+      "group": "tree"
+    },
+    "grove_cedar": {
+      "standin": {"shape": "grove", "size": [160, 224], "colors": ["#2f5a4a", "#1f3d38", "#6a4030"], "kind": "conifer"},
+      "foot": [40, 16],
+      "solid": true,
+      "tint": "leaf",
+      "group": "grove",
+      "_note": "a clump of trees as one prop: cheap dense edges"
+    },
+    "grove_pine": {
+      "standin": {"shape": "grove", "size": [160, 192], "colors": ["#3a5a48", "#24403a", "#6a4a38"], "kind": "conifer"},
+      "foot": [40, 16],
+      "solid": true,
+      "tint": "leaf",
+      "group": "grove"
+    },
+    "grove_bamboo": {
+      "standin": {"shape": "grove", "size": [128, 176], "colors": ["#6a9a4a", "#4a7038", "#a8c870"], "kind": "bamboo"},
+      "foot": [36, 14],
+      "solid": true,
+      "group": "grove"
+    },
+    "grove_maple": {
+      "standin": {"shape": "grove", "size": [160, 176], "colors": ["#c8603a", "#8a3a28", "#5a3a28"], "kind": "broad"},
+      "foot": [40, 16],
+      "solid": true,
+      "group": "grove"
+    },
+    "grove_willow": {
+      "standin": {"shape": "grove", "size": [176, 160], "colors": ["#6a9a5a", "#4a7048", "#5a4030"], "kind": "willow"},
+      "foot": [40, 16],
+      "solid": true,
+      "tint": "leaf",
+      "group": "grove"
+    },
+    "reeds_tall": {
+      "standin": {"shape": "reeds", "size": [48, 48], "colors": ["#9aa860", "#5f7442", "#d4d690"]},
+      "foot": [0, 0],
+      "solid": false,
+      "group": "deco"
+    },
+    "thicket_reed": {
+      "standin": {"shape": "reeds", "size": [96, 64], "colors": ["#9aa860", "#5f7442", "#d4d690"]},
+      "foot": [0, 0],
+      "solid": false,
+      "group": "deco"
+    },
+    "grass_tall": {
+      "standin": {"shape": "reeds", "size": [40, 32], "colors": ["#7aa45a", "#4f7a44", "#b4d07e"]},
+      "foot": [0, 0],
+      "solid": false,
+      "group": "deco"
+    },
+    "tea_bushes": {
+      "standin": {"shape": "bush", "size": [64, 28], "colors": ["#4a8a5a", "#2f6a48", "#8ac08a"]},
+      "foot": [0, 0],
+      "solid": false,
+      "group": "deco"
+    },
+    "flowers": {
+      "standin": {"shape": "flowers", "size": [32, 16], "colors": ["#e8a0c0", "#c8789a", "#f0e080"]},
+      "foot": [0, 0],
+      "solid": false,
+      "group": "deco"
+    },
+    "rock_small": {
+      "standin": {"shape": "rock", "size": [32, 24], "colors": ["#8a8494", "#5e586a", "#aaa4b4"]},
+      "foot": [24, 10],
+      "solid": true,
+      "tint": "stone",
+      "group": "rock"
+    },
+    "rock_big": {
+      "standin": {"shape": "rock", "size": [96, 72], "colors": ["#7a7488", "#55505c", "#9a94a8"]},
+      "foot": [80, 28],
+      "solid": true,
+      "tint": "stone",
+      "group": "rock"
+    },
+    "boulder_moss": {
+      "standin": {"shape": "rock", "size": [64, 48], "colors": ["#6a7468", "#4a5448", "#8a9a78"]},
+      "foot": [52, 20],
+      "solid": true,
+      "group": "rock"
+    },
+    "stone_stack": {
+      "standin": {"shape": "stack", "size": [80, 56], "colors": ["#d8ccd0", "#a89aa8", "#f0e8e8"]},
+      "foot": [72, 24],
+      "solid": true,
+      "tint": "stone",
+      "group": "clutter",
+      "_note": "cut stone blocks"
+    },
+    "statue_guardian": {
+      "standin": {"shape": "tower", "size": [48, 112], "colors": ["#8a9aa0", "#5a6a70", "#c8d8d8"]},
+      "foot": [32, 16],
+      "solid": true,
+      "tint": "stone"
+    },
+    "watchtower": {
+      "standin": {"shape": "tower", "size": [96, 256], "colors": ["#7a5a3a", "#3a2a20", "#d8c8a0"]},
+      "foot": [72, 32],
+      "solid": true
+    },
+    "kiln_chimney": {
+      "standin": {"shape": "tower", "size": [64, 224], "colors": ["#8a4a3a", "#3a2420", "#ff8a4a"]},
+      "foot": [48, 24],
+      "solid": true
+    },
+    "dragon_kiln": {
+      "standin": {"shape": "kiln", "size": [320, 96], "colors": ["#a85a3a", "#5a2a20", "#ff9a5a"]},
+      "foot": [300, 40],
+      "solid": true,
+      "tint": "roof",
+      "_note": "one segment of a stepped climbing kiln"
+    },
+    "mine_mouth": {
+      "standin": {"shape": "arch", "size": [128, 112], "colors": ["#5a4a52", "#2a1a1a", "#ffb060"]},
+      "foot": [96, 16],
+      "solid": true,
+      "interact": "harvest",
+      "light": {"at": [0, -60], "energy": 0.8, "scale": 0.8, "color": "#ffa040"}
+    },
+    "mine_cart": {
+      "standin": {"shape": "cart", "size": [48, 36], "colors": ["#6a5a50", "#3a2a24", "#c87a4a"]},
+      "foot": [40, 16],
+      "solid": true,
+      "group": "clutter"
+    },
+    "well": {
+      "standin": {"shape": "well", "size": [48, 40], "colors": ["#8a8494", "#5e586a", "#5a8ab8"]},
+      "foot": [36, 20],
+      "solid": true,
+      "group": "clutter"
+    },
+    "drying_rack": {
+      "standin": {"shape": "wall", "size": [112, 56], "colors": ["#a88a5a", "#6a5030", "#d8c890"]},
+      "foot": [104, 14],
+      "solid": true,
+      "group": "clutter"
+    },
+    "hay_cart": {
+      "standin": {"shape": "cart", "size": [80, 48], "colors": ["#c8a85a", "#7a5a38", "#e8d890"]},
+      "foot": [64, 20],
+      "solid": true,
+      "group": "clutter"
+    },
+    "barrel_stack": {
+      "standin": {"shape": "barrels", "size": [48, 40], "colors": ["#8a5a3a", "#5a3a28", "#c8a070"]},
+      "foot": [40, 16],
+      "solid": true,
+      "group": "clutter"
+    },
+    "banner_pole": {
+      "standin": {"shape": "post", "size": [16, 128], "colors": ["#c8503a", "#3a2420", "#e8c070"]},
+      "foot": [0, 0],
+      "solid": false,
+      "tint": "cloth"
+    },
+    "sign_post": {
+      "standin": {"shape": "post", "size": [24, 48], "colors": ["#8a5a3a", "#3a2420", "#e8d8b0"]},
+      "foot": [8, 6],
+      "solid": true,
+      "interact": "sign"
+    },
+    "harvest_marker": {
+      "standin": {"shape": "post", "size": [32, 64], "colors": ["#e8c070", "#5a3a28", "#9fe0d8"]},
+      "foot": [10, 8],
+      "solid": true,
+      "interact": "harvest",
+      "_note": "generic harvest site marker (basket on a pole)"
+    },
+    "fish_weir": {
+      "standin": {"shape": "deck", "size": [96, 48], "colors": ["#8a6a48", "#4a3428", "#a8d8e8"], "flat": true},
+      "foot": [0, 0],
+      "solid": false,
+      "interact": "harvest"
+    },
+    "lantern_tall": {
+      "standin": {"shape": "post", "size": [32, 112], "colors": ["#3a2a2a", "#c85a3a", "#ffd080"]},
+      "foot": [10, 8],
+      "solid": true,
+      "group": "light",
+      "light": {"at": [0, -96], "energy": 1.2, "scale": 1.1, "color": "#ffc070"}
+    },
+    "banyan_root_arch": {
+      "standin": {"shape": "arch", "size": [192, 160], "colors": ["#7a5a40", "#4a3428", "#3f6a4a"]},
+      "foot": [0, 0],
+      "solid": false,
+      "tint": "leaf"
+    },
+    "tea_rack": {
+      "standin": {"shape": "wall", "size": [96, 48], "colors": ["#a88a5a", "#6a5030", "#6a9a5a"]},
+      "foot": [88, 12],
+      "solid": true,
+      "group": "clutter"
+    },
+    "crate_stack": {
+      "standin": {"shape": "crates", "size": [48, 40], "colors": ["#b08a5a", "#6a4a30", "#d8c8a0"]},
+      "foot": [40, 14],
+      "solid": true,
+      "group": "clutter"
+    },
+    "barrels": {
+      "standin": {"shape": "barrels", "size": [44, 44], "colors": ["#8a5a3a", "#4a3020", "#c8a070"]},
+      "foot": [36, 14],
+      "solid": true,
+      "group": "clutter"
+    },
+    "planter": {
+      "standin": {"shape": "planter", "size": [28, 28], "colors": ["#4f8a4a", "#8a5a3a", "#e8a0c0"]},
+      "foot": [22, 10],
+      "solid": true,
+      "tint": "leaf",
+      "group": "clutter"
+    },
+    "planter_tree": {
+      "standin": {"shape": "planter", "size": [36, 64], "colors": ["#4f8a4a", "#7a6a60", "#f0c0d0"]},
+      "foot": [26, 12],
+      "solid": true,
+      "tint": "leaf",
+      "group": "clutter"
+    },
+    "stone_lantern_deco": {
+      "standin": {"shape": "stone_lantern", "size": [28, 52], "colors": ["#b0a8b4", "#5e586a", "#ffcf8a"]},
+      "foot": [18, 10],
+      "solid": true,
+      "tint": "stone",
+      "group": "clutter",
+      "_note": "unlit: dressing, not a light"
+    },
+    "laundry_line": {
+      "standin": {"shape": "laundry", "size": [80, 44], "colors": ["#6a4a32", "#ece4d4", "#8aa8c8"]},
+      "foot": [72, 6],
+      "solid": true,
+      "group": "clutter"
+    },
+    "bench": {
+      "standin": {"shape": "bench", "size": [44, 18], "colors": ["#8a6040"]},
+      "foot": [40, 8],
+      "solid": true,
+      "group": "clutter"
+    },
+    "fence_wood": {
+      "standin": {"shape": "fence", "size": [64, 24], "colors": ["#8a6040"]},
+      "foot": [64, 8],
+      "solid": true,
+      "group": "wall"
+    },
+    "bush": {
+      "standin": {"shape": "bush", "size": [40, 28], "colors": ["#4f8a52", "#2f6a48", "#9ac87a"]},
+      "foot": [0, 0],
+      "solid": false,
+      "tint": "leaf",
+      "group": "deco"
+    },
+    "bush_flower": {
+      "standin": {"shape": "bush", "size": [36, 24], "colors": ["#5a8a52", "#356a48", "#f0a8c8"]},
+      "foot": [0, 0],
+      "solid": false,
+      "group": "deco"
+    },
+    "hedge": {
+      "standin": {"shape": "bush", "size": [96, 28], "colors": ["#4a7a4a", "#2a5a3e", "#8ab878"]},
+      "foot": [88, 12],
+      "solid": true,
+      "tint": "leaf",
+      "group": "wall"
+    },
+    "cattails": {
+      "standin": {"shape": "reeds", "size": [40, 52], "colors": ["#8aa060", "#5a7040", "#c8d090"]},
+      "foot": [0, 0],
+      "solid": false,
+      "group": "deco"
+    },
+    "tree_round": {
+      "standin": {"shape": "tree", "size": [72, 96], "colors": ["#4f8a5a", "#2f5a48", "#6a4a34"]},
+      "foot": [14, 8],
+      "solid": true,
+      "tint": "leaf",
+      "group": "tree"
+    },
+    "tree_round_big": {
+      "standin": {"shape": "tree", "size": [112, 144], "colors": ["#4a8058", "#2a5040", "#6a4a34"]},
+      "foot": [20, 10],
+      "solid": true,
+      "tint": "leaf",
+      "group": "tree"
+    },
+    "grove_round": {
+      "standin": {"shape": "grove", "kind": "broad", "size": [176, 176], "colors": ["#4a8058", "#2a5040", "#6a4a34"]},
+      "foot": [48, 16],
+      "solid": true,
+      "tint": "leaf",
+      "group": "grove"
+    },
+    "stilt_hut": {
+      "standin": {"shape": "house", "stilts": true, "size": [96, 112], "colors": ["#8a9a6a", "#e0d8c0", "#4a3428"]},
+      "foot": [72, 20],
+      "solid": true,
+      "tint": "roof",
+      "group": "house"
+    },
+    "field_lantern": {
+      "standin": {"shape": "stone_lantern", "size": [24, 36], "colors": ["#b0a8b4", "#5e586a", "#ffcf8a"]},
+      "foot": [0, 0],
+      "solid": false,
+      "tint": "stone",
+      "group": "light",
+      "light": {"at": [0, -18], "energy": 0.95, "scale": 1.0, "color": "#ffc070"},
+      "_note": "low lit lantern with no collider: light for fight fields (arenas)"
+    }
+  }
+}

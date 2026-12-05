@@ -46,9 +46,9 @@ script = ExtResource("3_gofgg")
 stage = 2
 species_id = &"saildrake"
 display_name = "Saildrake"
-min_level = 16
+min_level = 10
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("calmed_5")
 note = "Rounder, plain-coloured young duck; a small wind eddy at the wings"
 
 [sub_resource type="Resource" id="Resource_357u6"]
@@ -56,9 +56,9 @@ script = ExtResource("3_gofgg")
 stage = 3
 species_id = &"breezedrake"
 display_name = "Breezedrake"
-min_level = 32
+min_level = 20
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("harvest_3")
 note = "Full-colour drake; orange sail feathers carry a visible wind ribbon"
 
 [sub_resource type="Resource" id="Resource_gfl3s"]
@@ -79,6 +79,6 @@ basic_move = SubResource("Resource_xhl8m")
 combat_skill = SubResource("Resource_b53t1")
 field_skill = SubResource("Resource_gfl3s")
 evolution = Array[ExtResource("3_gofgg")]([SubResource("Resource_5dnpr"), SubResource("Resource_d01xd"), SubResource("Resource_357u6")])
-height_px = 15
+height_px = 18
 habitat = "Quiet ponds and shrine streams"
 description = "Mandarin duck · Wind. Trait: The sail feathers catch a small wind ribbon. Fluffy brown duckling; a tiny breeze curl by its tail Habitat: Quiet ponds and shrine streams"

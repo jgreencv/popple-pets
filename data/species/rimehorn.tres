@@ -24,16 +24,16 @@ tags = PackedStringArray()
 
 [sub_resource type="Resource" id="Resource_ehn1l"]
 script = ExtResource("2_4icwt")
-id = &"rime_butt"
-display_name = "Rime Butt"
+id = &"rime_avalanche"
+display_name = "Rime Avalanche"
 element = 7
 kind = 1
-power = 70
-range_cells = 2
-cooldown = 2
-field_range_px = 88.0
+power = 76
+range_cells = 3
+cooldown = 3
+field_range_px = 112.0
 tags = PackedStringArray()
-description = "a head butt that slows the target"
+description = "A frost-crusted charge downhill that chills every foe in the line."
 
 [sub_resource type="Resource" id="Resource_juf7r"]
 script = ExtResource("3_j2x5r")
@@ -47,9 +47,9 @@ script = ExtResource("3_j2x5r")
 stage = 2
 species_id = &"cragbeard"
 display_name = "Cragbeard"
-min_level = 16
+min_level = 12
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("seal_mist")
 note = "Stockier young serow; a frosty beard"
 
 [sub_resource type="Resource" id="Resource_utmac"]
@@ -57,12 +57,37 @@ script = ExtResource("3_j2x5r")
 stage = 3
 species_id = &"rimehorn"
 display_name = "Rimehorn"
-min_level = 32
+min_level = 21
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("walked_town_9")
 note = "Sturdy adult with short horns; an icy frost-crystal beard"
 
 [sub_resource type="Resource" id="Resource_fctre"]
+script = ExtResource("2_4icwt")
+id = &"rime_butt"
+display_name = "Rime Butt"
+element = 7
+kind = 1
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "a head butt that slows the target"
+
+[sub_resource type="Resource" id="Resource_02aef"]
+script = ExtResource("2_4icwt")
+id = &"crag_leap"
+display_name = "Crag Leap"
+element = 7
+kind = 1
+power = 58
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "Leaps up to three tiles, even up a ledge, and butts the target."
+
+[sub_resource type="Resource" id="Resource_umecu"]
 script = ExtResource("4_h4syf")
 id = &"climbing"
 display_name = "Climbing"
@@ -78,8 +103,9 @@ role = 3
 base_stats = SubResource("Resource_pvcwa")
 basic_move = SubResource("Resource_s38ye")
 combat_skill = SubResource("Resource_ehn1l")
-field_skill = SubResource("Resource_fctre")
+extra_moves = Array[ExtResource("2_4icwt")]([SubResource("Resource_fctre"), SubResource("Resource_02aef")])
+field_skill = SubResource("Resource_umecu")
 evolution = Array[ExtResource("3_j2x5r")]([SubResource("Resource_juf7r"), SubResource("Resource_icdkd"), SubResource("Resource_utmac")])
-height_px = 30
+height_px = 36
 habitat = "High cliffs and mountain passes"
 description = "Japanese serow · Frost. Trait: Frost on the beard that never melts. Sturdy adult with short horns; an icy frost-crystal beard Habitat: High cliffs and mountain passes"

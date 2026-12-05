@@ -24,16 +24,16 @@ tags = PackedStringArray()
 
 [sub_resource type="Resource" id="Resource_cs28b"]
 script = ExtResource("2_iu77k")
-id = &"horn_toss"
-display_name = "Horn Toss"
+id = &"volt_fork"
+display_name = "Volt Fork"
 element = 6
 kind = 1
-power = 70
-range_cells = 2
-cooldown = 2
-field_range_px = 88.0
+power = 76
+range_cells = 3
+cooldown = 3
+field_range_px = 112.0
 tags = PackedStringArray()
-description = "flips a target over one tile and shocks it"
+description = "The forked horn throws a bolt that jumps to a second foe."
 
 [sub_resource type="Resource" id="Resource_qk8g0"]
 script = ExtResource("3_83jen")
@@ -47,9 +47,9 @@ script = ExtResource("3_83jen")
 stage = 2
 species_id = &"shellspark"
 display_name = "Shellspark"
-min_level = 16
+min_level = 13
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("calmed_5")
 note = "Young pale-brown beetle with a small horn and a faint spark"
 
 [sub_resource type="Resource" id="Resource_70n8i"]
@@ -57,12 +57,37 @@ script = ExtResource("3_83jen")
 stage = 3
 species_id = &"volthorn"
 display_name = "Volthorn"
-min_level = 32
+min_level = 22
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("seal_kiln")
 note = "Glossy adult with a big forked horn whose tip crackles with lightning"
 
 [sub_resource type="Resource" id="Resource_va4e6"]
+script = ExtResource("2_iu77k")
+id = &"horn_toss"
+display_name = "Horn Toss"
+element = 6
+kind = 1
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "flips a target over one tile and shocks it"
+
+[sub_resource type="Resource" id="Resource_f051q"]
+script = ExtResource("2_iu77k")
+id = &"shell_bash"
+display_name = "Shell Bash"
+element = 6
+kind = 1
+power = 58
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "A hard shell bash that lowers the target's guard."
+
+[sub_resource type="Resource" id="Resource_blv8m"]
 script = ExtResource("4_oxjcy")
 id = &"carrying"
 display_name = "Carrying"
@@ -78,8 +103,9 @@ role = 3
 base_stats = SubResource("Resource_nfaad")
 basic_move = SubResource("Resource_frx40")
 combat_skill = SubResource("Resource_cs28b")
-field_skill = SubResource("Resource_va4e6")
+extra_moves = Array[ExtResource("2_iu77k")]([SubResource("Resource_va4e6"), SubResource("Resource_f051q")])
+field_skill = SubResource("Resource_blv8m")
 evolution = Array[ExtResource("3_83jen")]([SubResource("Resource_qk8g0"), SubResource("Resource_6xuhw"), SubResource("Resource_70n8i")])
-height_px = 30
+height_px = 36
 habitat = "Oak woods and sap trees in summer"
 description = "Japanese rhinoceros beetle · Lightning. Trait: A spark at the horn tip. Glossy adult with a big forked horn whose tip crackles with lightning Habitat: Oak woods and sap trees in summer"

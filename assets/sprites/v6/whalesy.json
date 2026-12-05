@@ -1,0 +1,960 @@
+{
+ "image": "whalesy.png",
+ "cell": [
+  192,
+  136
+ ],
+ "anchor": [
+  96,
+  131
+ ],
+ "columns": 6,
+ "rows": 9,
+ "directions": [
+  "s",
+  "e",
+  "n"
+ ],
+ "mirror": {
+  "w": "e"
+ },
+ "native_resolution": [
+  960,
+  540
+ ],
+ "hero_reference": "sprites/v5 boy/girl, cell 64x96, 88 px tall",
+ "anims": {
+  "idle_s": {
+   "row": 0,
+   "frames": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "grid_frames": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "count": 6,
+   "fps": 6,
+   "loop": true,
+   "mode": "loop"
+  },
+  "idle_e": {
+   "row": 1,
+   "frames": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "grid_frames": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "count": 6,
+   "fps": 6,
+   "loop": true,
+   "mode": "loop"
+  },
+  "idle_n": {
+   "row": 2,
+   "frames": [
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "grid_frames": [
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "count": 6,
+   "fps": 6,
+   "loop": true,
+   "mode": "loop"
+  },
+  "swim_s": {
+   "row": 3,
+   "frames": [
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+   ],
+   "grid_frames": [
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+   ],
+   "count": 6,
+   "fps": 8,
+   "loop": true,
+   "mode": "loop"
+  },
+  "swim_e": {
+   "row": 4,
+   "frames": [
+    24,
+    25,
+    26,
+    27,
+    28,
+    29
+   ],
+   "grid_frames": [
+    24,
+    25,
+    26,
+    27,
+    28,
+    29
+   ],
+   "count": 6,
+   "fps": 8,
+   "loop": true,
+   "mode": "loop"
+  },
+  "swim_n": {
+   "row": 5,
+   "frames": [
+    30,
+    31,
+    32,
+    33,
+    34,
+    35
+   ],
+   "grid_frames": [
+    30,
+    31,
+    32,
+    33,
+    34,
+    35
+   ],
+   "count": 6,
+   "fps": 8,
+   "loop": true,
+   "mode": "loop"
+  },
+  "surface_s": {
+   "row": 6,
+   "frames": [
+    36,
+    37,
+    38,
+    39,
+    40,
+    41
+   ],
+   "grid_frames": [
+    36,
+    37,
+    38,
+    39,
+    40,
+    41
+   ],
+   "count": 6,
+   "fps": 8,
+   "loop": true,
+   "mode": "loop",
+   "events": {
+    "spout_frame": 3,
+    "note": "blowhole cloud spout; play occasionally while idle or swimming"
+   }
+  },
+  "surface_e": {
+   "row": 7,
+   "frames": [
+    42,
+    43,
+    44,
+    45,
+    46,
+    47
+   ],
+   "grid_frames": [
+    42,
+    43,
+    44,
+    45,
+    46,
+    47
+   ],
+   "count": 6,
+   "fps": 8,
+   "loop": true,
+   "mode": "loop",
+   "events": {
+    "spout_frame": 3,
+    "note": "blowhole cloud spout; play occasionally while idle or swimming"
+   }
+  },
+  "surface_n": {
+   "row": 8,
+   "frames": [
+    48,
+    49,
+    50,
+    51,
+    52,
+    53
+   ],
+   "grid_frames": [
+    48,
+    49,
+    50,
+    51,
+    52,
+    53
+   ],
+   "count": 6,
+   "fps": 8,
+   "loop": true,
+   "mode": "loop",
+   "events": {
+    "spout_frame": 3,
+    "note": "blowhole cloud spout; play occasionally while idle or swimming"
+   }
+  }
+ },
+ "frames": [
+  {
+   "anim": "idle_s",
+   "i": 0,
+   "x": 0,
+   "y": 0,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "idle_s",
+   "i": 1,
+   "x": 192,
+   "y": 0,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "idle_s",
+   "i": 2,
+   "x": 384,
+   "y": 0,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "idle_s",
+   "i": 3,
+   "x": 576,
+   "y": 0,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "idle_s",
+   "i": 4,
+   "x": 768,
+   "y": 0,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "idle_s",
+   "i": 5,
+   "x": 960,
+   "y": 0,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "idle_e",
+   "i": 0,
+   "x": 0,
+   "y": 136,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "idle_e",
+   "i": 1,
+   "x": 192,
+   "y": 136,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "idle_e",
+   "i": 2,
+   "x": 384,
+   "y": 136,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "idle_e",
+   "i": 3,
+   "x": 576,
+   "y": 136,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "idle_e",
+   "i": 4,
+   "x": 768,
+   "y": 136,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "idle_e",
+   "i": 5,
+   "x": 960,
+   "y": 136,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "idle_n",
+   "i": 0,
+   "x": 0,
+   "y": 272,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "idle_n",
+   "i": 1,
+   "x": 192,
+   "y": 272,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "idle_n",
+   "i": 2,
+   "x": 384,
+   "y": 272,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "idle_n",
+   "i": 3,
+   "x": 576,
+   "y": 272,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "idle_n",
+   "i": 4,
+   "x": 768,
+   "y": 272,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "idle_n",
+   "i": 5,
+   "x": 960,
+   "y": 272,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "swim_s",
+   "i": 0,
+   "x": 0,
+   "y": 408,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "swim_s",
+   "i": 1,
+   "x": 192,
+   "y": 408,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "swim_s",
+   "i": 2,
+   "x": 384,
+   "y": 408,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "swim_s",
+   "i": 3,
+   "x": 576,
+   "y": 408,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "swim_s",
+   "i": 4,
+   "x": 768,
+   "y": 408,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "swim_s",
+   "i": 5,
+   "x": 960,
+   "y": 408,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "swim_e",
+   "i": 0,
+   "x": 0,
+   "y": 544,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "swim_e",
+   "i": 1,
+   "x": 192,
+   "y": 544,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "swim_e",
+   "i": 2,
+   "x": 384,
+   "y": 544,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "swim_e",
+   "i": 3,
+   "x": 576,
+   "y": 544,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "swim_e",
+   "i": 4,
+   "x": 768,
+   "y": 544,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "swim_e",
+   "i": 5,
+   "x": 960,
+   "y": 544,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "swim_n",
+   "i": 0,
+   "x": 0,
+   "y": 680,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "swim_n",
+   "i": 1,
+   "x": 192,
+   "y": 680,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "swim_n",
+   "i": 2,
+   "x": 384,
+   "y": 680,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "swim_n",
+   "i": 3,
+   "x": 576,
+   "y": 680,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "swim_n",
+   "i": 4,
+   "x": 768,
+   "y": 680,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "swim_n",
+   "i": 5,
+   "x": 960,
+   "y": 680,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "surface_s",
+   "i": 0,
+   "x": 0,
+   "y": 816,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "surface_s",
+   "i": 1,
+   "x": 192,
+   "y": 816,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "surface_s",
+   "i": 2,
+   "x": 384,
+   "y": 816,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "surface_s",
+   "i": 3,
+   "x": 576,
+   "y": 816,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "surface_s",
+   "i": 4,
+   "x": 768,
+   "y": 816,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "surface_s",
+   "i": 5,
+   "x": 960,
+   "y": 816,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "surface_e",
+   "i": 0,
+   "x": 0,
+   "y": 952,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "surface_e",
+   "i": 1,
+   "x": 192,
+   "y": 952,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "surface_e",
+   "i": 2,
+   "x": 384,
+   "y": 952,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "surface_e",
+   "i": 3,
+   "x": 576,
+   "y": 952,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "surface_e",
+   "i": 4,
+   "x": 768,
+   "y": 952,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "surface_e",
+   "i": 5,
+   "x": 960,
+   "y": 952,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "surface_n",
+   "i": 0,
+   "x": 0,
+   "y": 1088,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "surface_n",
+   "i": 1,
+   "x": 192,
+   "y": 1088,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "surface_n",
+   "i": 2,
+   "x": 384,
+   "y": 1088,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "surface_n",
+   "i": 3,
+   "x": 576,
+   "y": 1088,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "surface_n",
+   "i": 4,
+   "x": 768,
+   "y": 1088,
+   "w": 192,
+   "h": 136
+  },
+  {
+   "anim": "surface_n",
+   "i": 5,
+   "x": 960,
+   "y": 1088,
+   "w": 192,
+   "h": 136
+  }
+ ],
+ "title": "#26 Whalesy (swim)",
+ "rider_anchor": {
+  "idle_s": [
+   [
+    0,
+    -65
+   ],
+   [
+    0,
+    -62
+   ],
+   [
+    0,
+    -61
+   ],
+   [
+    0,
+    -64
+   ],
+   [
+    0,
+    -65
+   ],
+   [
+    0,
+    -65
+   ]
+  ],
+  "idle_e": [
+   [
+    14,
+    -53
+   ],
+   [
+    14,
+    -48
+   ],
+   [
+    14,
+    -47
+   ],
+   [
+    14,
+    -52
+   ],
+   [
+    14,
+    -55
+   ],
+   [
+    14,
+    -52
+   ]
+  ],
+  "idle_n": [
+   [
+    0,
+    -63
+   ],
+   [
+    0,
+    -64
+   ],
+   [
+    0,
+    -58
+   ],
+   [
+    0,
+    -65
+   ],
+   [
+    0,
+    -65
+   ],
+   [
+    0,
+    -65
+   ]
+  ],
+  "swim_s": [
+   [
+    0,
+    -65
+   ],
+   [
+    0,
+    -64
+   ],
+   [
+    0,
+    -59
+   ],
+   [
+    0,
+    -65
+   ],
+   [
+    0,
+    -64
+   ],
+   [
+    0,
+    -64
+   ]
+  ],
+  "swim_e": [
+   [
+    14,
+    -53
+   ],
+   [
+    14,
+    -49
+   ],
+   [
+    14,
+    -47
+   ],
+   [
+    14,
+    -57
+   ],
+   [
+    14,
+    -54
+   ],
+   [
+    14,
+    -53
+   ]
+  ],
+  "swim_n": [
+   [
+    0,
+    -63
+   ],
+   [
+    0,
+    -61
+   ],
+   [
+    0,
+    -57
+   ],
+   [
+    0,
+    -63
+   ],
+   [
+    0,
+    -63
+   ],
+   [
+    0,
+    -62
+   ]
+  ],
+  "surface_s": [
+   [
+    0,
+    -65
+   ],
+   [
+    0,
+    -66
+   ],
+   [
+    0,
+    -66
+   ],
+   [
+    0,
+    -65
+   ],
+   [
+    0,
+    -65
+   ],
+   [
+    0,
+    -65
+   ]
+  ],
+  "surface_e": [
+   [
+    14,
+    -53
+   ],
+   [
+    14,
+    -57
+   ],
+   [
+    14,
+    -59
+   ],
+   [
+    14,
+    -57
+   ],
+   [
+    14,
+    -54
+   ],
+   [
+    14,
+    -52
+   ]
+  ],
+  "surface_n": [
+   [
+    0,
+    -63
+   ],
+   [
+    0,
+    -71
+   ],
+   [
+    0,
+    -71
+   ],
+   [
+    0,
+    -66
+   ],
+   [
+    0,
+    -69
+   ],
+   [
+    0,
+    -68
+   ]
+  ]
+ },
+ "rider_anchor_note": "per-frame [dx, dy] from the feet anchor to the saddle top (where the rider's seat sits). Overlay route: put a seated-rider sprite's hip point here. Flip dx for facing w. The composited -ride-boy/-ride-girl sheets already include the rider.",
+ "palette": [
+  "#120918",
+  "#221624",
+  "#2a1840",
+  "#34213c",
+  "#3c1c20",
+  "#572d45",
+  "#58241e",
+  "#5b446a",
+  "#6f5c6d",
+  "#7a5347",
+  "#7c2e3e",
+  "#7d4854",
+  "#856d99",
+  "#944932",
+  "#956081",
+  "#995651",
+  "#9d87aa",
+  "#a97172",
+  "#a980c1",
+  "#ac4544",
+  "#ae9498",
+  "#b27153",
+  "#b997ad",
+  "#c8a0d2",
+  "#cd917b",
+  "#d18857",
+  "#d3654b",
+  "#d7c7d9",
+  "#e0bcc3",
+  "#e1bdde",
+  "#e2b6ad",
+  "#eaa75e",
+  "#ecb582",
+  "#f1e6eb",
+  "#f4d9d0",
+  "#f8cc74",
+  "#f8dbc0"
+ ],
+ "anchor_note": "anchor = [x, y] in every cell = the feet / waterline centre. Godot: AnimatedSprite2D.centered = false, offset = -anchor; node position = feet. Facing w = play the e row with flip_h = true.",
+ "ids_note": "anims[k].frames index frames[] (AtlasTexture regions); grid_frames = row*6+col (hframes/vframes)."
+}

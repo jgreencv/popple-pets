@@ -1,0 +1,13 @@
+{
+ "title": "Popple Pets: Tower Dojo (co-op mode) v0.4b rules, from Jerome's voice memo Dec 4 2026. Numbers to tune.",
+ "floors": 100,
+ "boss_every": 10,
+ "ladder_size": 100,
+ "modes": ["action", "turn"],
+ "mode_rule": "In a player challenge the RECIPIENT picks action combat or turn-based; both teams go into a closed instance (an arena of their own).",
+ "boss_rule": "The 10 boss floors (10, 20 ... 100) are held by ladder ranks 10 down to 1 (floor 100 = rank 1). Ranks 11-100 guard the normal floors, climbing up the board as you climb the tower.",
+ "challenge_rule": "After clearing floor 100 you can challenge any ranked slot. Win and you take it: your saved team (class, skills, 6 Popples) is played by AI for everyone climbing after you.",
+ "hub": "Dojo World: a hub to explore and meet players before going in, with a grass area for wild Popple fights.",
+ "covenant_bloom_per_floor": 1,
+ "status": "rules only (scripts/core/tower_dojo.gd + tests). No hub scene, networking or ghost AI yet."
+}

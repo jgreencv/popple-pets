@@ -24,16 +24,16 @@ tags = PackedStringArray()
 
 [sub_resource type="Resource" id="Resource_5b8vs"]
 script = ExtResource("2_bh6gw")
-id = &"spark_burr"
-display_name = "Spark Burr"
+id = &"quill_zap"
+display_name = "Quill Zap"
 element = 6
 kind = 1
-power = 55
+power = 58
 range_cells = 2
 cooldown = 2
 field_range_px = 88.0
 tags = PackedStringArray()
-description = "rolls into a ball and shocks anyone who hits it"
+description = "Lightning-tipped spines jolt every adjacent foe."
 
 [sub_resource type="Resource" id="Resource_srsmf"]
 script = ExtResource("3_rboss")
@@ -47,9 +47,9 @@ script = ExtResource("3_rboss")
 stage = 2
 species_id = &"zipine"
 display_name = "Zipine"
-min_level = 16
+min_level = 13
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("walked_town_6")
 note = "Rounder, chubbier body; a few lightning-tipped spines"
 
 [sub_resource type="Resource" id="Resource_leouj"]
@@ -57,12 +57,24 @@ script = ExtResource("3_rboss")
 stage = 3
 species_id = &"stormburr"
 display_name = "Stormburr"
-min_level = 32
+min_level = 21
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("gift_copper_ore")
 note = "Adult; many spine tips crackle with small yellow lightning"
 
 [sub_resource type="Resource" id="Resource_soxe7"]
+script = ExtResource("2_bh6gw")
+id = &"spark_burr"
+display_name = "Spark Burr"
+element = 6
+kind = 1
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "rolls into a ball and shocks anyone who hits it"
+
+[sub_resource type="Resource" id="Resource_ye58h"]
 script = ExtResource("4_4dw3a")
 id = &"mining"
 display_name = "Mining"
@@ -78,8 +90,9 @@ role = 3
 base_stats = SubResource("Resource_510ue")
 basic_move = SubResource("Resource_d2nj7")
 combat_skill = SubResource("Resource_5b8vs")
-field_skill = SubResource("Resource_soxe7")
+extra_moves = Array[ExtResource("2_bh6gw")]([SubResource("Resource_soxe7")])
+field_skill = SubResource("Resource_ye58h")
 evolution = Array[ExtResource("3_rboss")]([SubResource("Resource_srsmf"), SubResource("Resource_f2gd1"), SubResource("Resource_leouj")])
-height_px = 22
+height_px = 27
 habitat = "Hedgerows, gardens and the old mine road"
 description = "Amur hedgehog · Lightning. Trait: Lightning-tipped spines. Rounder, chubbier body; a few lightning-tipped spines Habitat: Hedgerows, gardens and the old mine road"

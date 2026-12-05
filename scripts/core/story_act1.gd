@@ -1,0 +1,290 @@
+class_name StoryAct1
+extends RefCounted
+## v0.6 story play: the opening of Act 1 and the first Suiren chain, up to the first run-in with the Hollows.
+## Pure data and decisions, no nodes (tested in tests/core). The words live in data/story/act1.json (StoryScript);
+## this file holds the flags, the step rules and the lookups the scenes use.
+##
+## Flow (Jerome, Dec 5): New Game > "Play the tutorial" / "Skip the tutorial" > the light cutscene > choose
+## yourself (hero, name, race, path, weapon) > the home town (two friends show you the game "Popple") > log in
+## > that night > the Pale Keep with Lyra > you wake on the Suiren docks > the Froggle Light Contract tutorial
+## > talk to the Lantern Keeper, ride a mount, look around Suiren > the Hollows > "The road north is open".
+## Names (Jerome): the hero is Zeke or Mika by default; Ren leads the Hollow Accord; its foot soldiers are Hollows.
+
+const CROSSED_FLAG := "act1_crossed"  ## came through the Pale Keep into Hunto
+const WOKE_FLAG := "act1_woke"  ## saw the wake-up on the docks
+const FROGGLE_FLAG := "act1_froggle"  ## the Froggle Light Contract tutorial is done
+const TALKED_FLAG := "act1_talked"  ## spoke with the Lantern Keeper
+const MOUNTED_FLAG := "act1_mounted"  ## called a mount once
+const EXPLORED_FLAG := "act1_explored"  ## visited the three marked spots in Suiren
+const HOLLOWS_FLAG := "act1_hollows_met"  ## fought the Hollow Binders, heard Ren's name: the road north is open
+const SCENE2_FLAG := "act1_scene2_open"  ## kept from v0.5: set together with HOLLOWS_FLAG
+const SKIPPED_FLAG := "act1_tutorial_skipped"  ## New Game > Skip the tutorial
+const HOME_FLAG := "act1_home_done"  ## played the home town
+const SPOT_PREFIX := "act1_spot_"
+const CROSSING_VISIT := "crossing"  ## the Pale Keep visit after the night scene (data/dream_keep.json)
+const SPOT_IDS := ["bridge", "house", "dojo"]
+const TUTORIAL_SPECIES := "froggle"
+const HOME_SCENE := "res://scenes/story/home_town.tscn"
+const LOGIN_SCENE := "res://scenes/story/login_night.tscn"
+
+## The Suiren chain, in the order the goal line shows it (mirrors data/story/act1.json "suiren_chain").
+const STEPS := [
+	{"id": "froggle", "goal": "Make a Light Contract with the Froggle on the docks", "short": "Contract the Froggle"},
+	{"id": "talk", "goal": "Talk to the Lantern Keeper on the docks", "short": "Talk to the Lantern Keeper"},
+	{"id": "mount", "goal": "Call a mount: hold M (or tap M)", "short": "Call a mount (M)"},
+	{"id": "explore", "goal": "Look around Suiren: visit the three lantern marks", "short": "Look around Suiren"},
+	{"id": "hollows", "goal": "Something is wrong at the edge of town. Go and see", "short": "Go to the edge of town"},
+]
+
+const TICKET_BEAT := "lantern_hall"  ## the Ren beat that hands over the skyship ticket (flag act1_ren_lantern_hall)
+const KEEPER_NAME := "LANTERN KEEPER"
+const UNLOCK_TITLE := "THE ROAD NORTH IS OPEN"
+
+
+# ---------- the opening (text from data/story/act1.json) ----------
+
+## The light cutscene's lines (plain strings).
+static func light_lines() -> Array:
+	return StoryScript.opening("light").get("lines", [])
+
+
+static func light_title() -> String:
+	return String(StoryScript.opening("light").get("title", "THE SPARK"))
+
+
+## The heading over each "choose yourself" step: pick | name | race | path | weapon | class.
+static func choose_prompt(step: String) -> String:
+	var p: Variant = StoryScript.opening("choose").get("prompt", {})
+	return String((p as Dictionary).get(step, "")) if p is Dictionary else ""
+
+
+static func choose_prompts() -> Dictionary:
+	var p: Variant = StoryScript.opening("choose").get("prompt", {})
+	return p if p is Dictionary else {}
+
+
+static func wake_lines(hero_name: String) -> Array:
+	return StoryScript.fill_lines(StoryScript.opening("wake").get("lines", []), hero_name)
+
+
+## Seconds the light cutscene takes if you only watch (typewriter + hold per line).
+static func light_seconds(char_time: float, hold: float) -> float:
+	var chars := 0
+	for l in light_lines():
+		chars += String(l).length()
+	return chars * char_time + light_lines().size() * hold
+
+
+# ---------- the Froggle tutorial ----------
+
+static func tutorial() -> Dictionary:
+	return StoryScript.section("tutorial")
+
+
+## The tutorial step for what is true right now: approach > weaken > offer > confirm > done.
+static func tutorial_step(has_froggle: bool, near: bool, downed: bool, panel_open: bool) -> String:
+	if has_froggle:
+		return "done"
+	if panel_open:
+		return "confirm"
+	if downed:
+		return "offer"
+	return "weaken" if near else "approach"
+
+
+## The prompt for a tutorial step, worded for the touch buttons or for keys and pad.
+static func tutorial_prompt(step: String, touch: bool) -> String:
+	for s in tutorial().get("steps", []):
+		if s is Dictionary and String(s.get("id", "")) == step:
+			return String(s.get("touch" if touch else "keys", ""))
+	return ""
+
+
+static func tutorial_step_index(step: String) -> int:
+	var steps: Array = tutorial().get("steps", [])
+	for i in steps.size():
+		if String((steps[i] as Dictionary).get("id", "")) == step:
+			return i
+	return -1
+
+
+# ---------- the Suiren chain ----------
+
+static func spot_flag(id: String) -> String:
+	return SPOT_PREFIX + id
+
+
+static func spots() -> Array:
+	return StoryScript.section("suiren_chain").get("spots", [])
+
+
+static func spots_seen(flags: PackedStringArray) -> int:
+	var n := 0
+	for id in SPOT_IDS:
+		if flags.has(spot_flag(id)):
+			n += 1
+	return n
+
+
+## `_contracts` and `_dojos` are kept for v0.5 callers; the v0.6 chain reads flags only.
+static func step_done(id: String, flags: PackedStringArray, _contracts: int = 0, _dojos: PackedStringArray = PackedStringArray()) -> bool:
+	match id:
+		"froggle":
+			return flags.has(FROGGLE_FLAG)
+		"talk":
+			return flags.has(TALKED_FLAG)
+		"mount":
+			return flags.has(MOUNTED_FLAG)
+		"explore":
+			return flags.has(EXPLORED_FLAG) or spots_seen(flags) >= SPOT_IDS.size()
+		"hollows":
+			return flags.has(HOLLOWS_FLAG)
+	return false
+
+
+## The first unfinished step id, or "" when the whole chain is done. The Hollows only come after the rest.
+static func current(flags: PackedStringArray, contracts: int = 0, dojos: PackedStringArray = PackedStringArray()) -> String:
+	for s in STEPS:
+		if not step_done(String(s["id"]), flags, contracts, dojos):
+			return String(s["id"])
+	return ""
+
+
+static func done_count(flags: PackedStringArray, contracts: int = 0, dojos: PackedStringArray = PackedStringArray()) -> int:
+	var n := 0
+	for s in STEPS:
+		if step_done(String(s["id"]), flags, contracts, dojos):
+			n += 1
+	return n
+
+
+static func step(id: String) -> Dictionary:
+	for s in STEPS:
+		if s["id"] == id:
+			return s
+	return {}
+
+
+## The HUD goal line: "GOAL 4/5  Look around Suiren 2/3", or "" once the road north is open.
+static func goal_line(flags: PackedStringArray, contracts: int = 0, dojos: PackedStringArray = PackedStringArray()) -> String:
+	if flags.has(HOLLOWS_FLAG):
+		return ""
+	var cur := current(flags, contracts, dojos)
+	if cur == "":
+		return ""
+	var txt := String(step(cur)["short"])
+	if cur == "explore":
+		txt += " %d/%d" % [spots_seen(flags), SPOT_IDS.size()]
+	return "GOAL %d/%d  %s" % [done_count(flags, contracts, dojos) + 1, STEPS.size(), txt]
+
+
+## True once every step before the Hollows is done: the Binders appear at the edge of town.
+static func hollows_ready(flags: PackedStringArray) -> bool:
+	return current(flags) == "hollows"
+
+
+## What the Lantern Keeper says now: the full welcome the first time, then a hint for the current goal.
+static func keeper_lines(flags: PackedStringArray, contracts: int, dojos: PackedStringArray, hero_name: String) -> Array:
+	var chain := StoryScript.section("suiren_chain")
+	if not flags.has(TALKED_FLAG):
+		return StoryScript.fill_lines(chain.get("keeper_first", []), hero_name)
+	var tmp := flags.duplicate()
+	var cur := current(tmp, contracts, dojos)
+	var hints: Dictionary = chain.get("keeper_hint", {})
+	return [[KEEPER_NAME, StoryScript.fill(String(hints.get(cur, hints.get("", ""))), hero_name)]]
+
+
+static func hollows() -> Dictionary:
+	return StoryScript.section("hollows")
+
+
+static func unlock_body() -> String:
+	return String(hollows().get("road_open_body", ""))
+
+
+## Flags a run starts with when the tutorial is skipped (New Game > Skip the tutorial, and the quick-start hooks):
+## you are already on the docks with Froggle contracted.
+static func skip_flags() -> PackedStringArray:
+	return PackedStringArray([SKIPPED_FLAG, HOME_FLAG, CROSSED_FLAG, WOKE_FLAG, FROGGLE_FLAG])
+
+
+## SKIP TUTORIAL (title row, home town button): the whole Suiren chain counts as done and the road north is
+## open (act1_hollows_met). SCENE2_FLAG is left out on purpose: StoryDirector shows the road-open card once on the
+## docks (it names the Hollows and Ren for a player who skipped the run-in) and saves.
+static func skip_tutorial_flags() -> PackedStringArray:
+	var out := skip_flags()
+	out.append_array(PackedStringArray([TALKED_FLAG, MOUNTED_FLAG, EXPLORED_FLAG, HOLLOWS_FLAG]))
+	for id in SPOT_IDS:
+		out.append(spot_flag(id))
+	return out
+
+
+## `flags` plus skip_tutorial_flags() (no duplicates). Pure.
+static func with_tutorial_skipped(flags: PackedStringArray) -> PackedStringArray:
+	var out := flags.duplicate()
+	for f in skip_tutorial_flags():
+		if not out.has(f):
+			out.append(f)
+	return out
+
+
+# ---------- v0.6 hooks for other farms ----------
+
+## True once the road out of Suiren is open (after the Hollows run-in; v0.5 saves with scene 2 open count too).
+static func road_open(flags: PackedStringArray) -> bool:
+	return flags.has(HOLLOWS_FLAG) or flags.has(SCENE2_FLAG)
+
+
+## True until the Froggle Light Contract tutorial is done. Other farms hold back packs, random dreams and hints.
+static func in_tutorial(flags: PackedStringArray) -> bool:
+	return not flags.has(FROGGLE_FLAG)
+
+
+## Old saves (v0.5 and before have no "hero_name" key) start after the tutorial: they get skip_flags(), and a save
+## that had already opened scene 2 also gets the rest of the Suiren chain with the road open. Pure: returns the
+## new flag list; the caller adds Froggle to the party if `has_froggle` is false (old saves have it as a starter).
+static func migrate_flags(flags: PackedStringArray, _has_froggle: bool, is_old: bool) -> PackedStringArray:
+	var out := flags.duplicate()
+	if not is_old:
+		return out
+	var add := Array(skip_flags())
+	if flags.has(SCENE2_FLAG) or flags.has(HOLLOWS_FLAG):
+		add.append_array([TALKED_FLAG, MOUNTED_FLAG, EXPLORED_FLAG, HOLLOWS_FLAG, SCENE2_FLAG])
+	for f in add:
+		if not out.has(f):
+			out.append(f)
+	return out
+
+
+## The Scroll's Journey tab rows ({text, sub}) for the Act 1 story: the Suiren chain, then the road north.
+static func journey_rows(flags: PackedStringArray, dojos: PackedStringArray) -> Array:
+	if not road_open(flags):
+		var cur := current(flags)
+		var done: PackedStringArray = []
+		for st in STEPS:
+			if step_done(String(st["id"]), flags):
+				done.append(String(st["short"]).get_slice(" (", 0))
+		return [{"text": "Act 1: The Spark  -  Waking in Suiren", "sub": "Goal: " + String(step(cur).get("goal", ""))},
+			{"text": "Steps done  %d / %d" % [done.size(), STEPS.size()], "sub": ", ".join(done) if not done.is_empty() else "None yet"}]
+	var rows: Array = [{"text": "Act 1: The Spark  -  The road north", "sub": String(hollows().get("road_open_body", ""))}]
+	var next := {}
+	for d in StoryScript.dojos():
+		if d is Dictionary and not dojos.has(String(d.get("id", ""))):
+			next = d
+			break
+	if next.is_empty():
+		# the skyship ticket is handed over in the Lantern Hall (ren beat lantern_hall), after Ren's barge
+		if flags.has(StoryScript.ren_flag(TICKET_BEAT)):
+			rows.append({"text": "All four Hunto seals", "sub": "You hold a skyship ticket. Hoshirai is next."})
+		else:
+			rows.append({"text": "All four Hunto seals", "sub": "Someone in the Lantern Hall in " + StoryScript.town_name("town_10") + " owes you the truth."})
+	else:
+		rows.append({"text": "Next seal: " + String(next.get("name", "")), "sub": "In " + StoryScript.town_name(String(next.get("town", ""))) + ". Seals %d / 4" % mini(dojos.size(), 4)})
+	return rows
+
+
+## v06-story: Story beats that pay team XP once (Game.award_story_xp): the first contract, the Hollows, town arrivals,
+## Ren's beats and dojo wins. Tutorial sub-steps do not.
+static func pays_xp(f: String) -> bool:
+	return f == StoryAct1.FROGGLE_FLAG or f == StoryAct1.HOLLOWS_FLAG or f.begins_with(StoryScript.arrival_flag("")) \
+		or f.begins_with(StoryScript.ren_flag("")) or f.begins_with(StoryScript.dojo_flag("", "post"))

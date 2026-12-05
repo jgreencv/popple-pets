@@ -26,3 +26,5 @@ Thumbs.db
 __pycache__/
 node_modules/
 tests/web/screens/
+.cache/
+.claude/

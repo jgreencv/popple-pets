@@ -1,0 +1,42 @@
+{
+ "image": "hero-dusk-mantle-idle.png",
+ "cell": [
+  64,
+  64
+ ],
+ "anchor": [
+  32,
+  60
+ ],
+ "columns": 4,
+ "rows": 1,
+ "native_resolution": [
+  960,
+  540
+ ],
+ "anims": {
+  "idle_s": {
+   "row": 0,
+   "frames": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "count": 4,
+   "fps": 5,
+   "loop": true
+  }
+ },
+ "directions": [
+  "s"
+ ],
+ "seam_mask": "hero-dusk-mantle-seams.png",
+ "seam_pulse": [
+  0.45,
+  0.75,
+  1.0,
+  0.75
+ ],
+ "note": "Seams are baked at a 4-step pulse. For a shader pulse, draw the sheet and add the seam mask (white = seam) with additive blend and a modulated alpha."
+}
