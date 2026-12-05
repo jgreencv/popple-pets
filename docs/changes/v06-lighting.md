@@ -67,3 +67,8 @@ environment, dojo and action combat farms call instead of hand-rolling PointLigh
 - Story opening arrival at the Suiren docks and the Hollows run-in were checked lit (shots `opening`, `hollows`).
 - Home town and login night are drawn as Controls on a UI CanvasLayer (layer 10). 2D lights and CanvasModulate only touch their own canvas layer, so the Lighting system cannot light them without also tinting their buttons and text. To light them, the street/room would move to a Node2D under the scene root (UI stays on the CanvasLayer), then `Lighting.attach(self, &"dusk")` and `add_light` for the street lamps, windows and monitor.
 - New kinds ready for the story's home town and login night: `monitor` (cool blue screen glow, z 16) and `street_lamp` (warm, tall z 40).
+
+## Pass 3 (on test 21a9e2f)
+- New smooth pool `assets/lighting/soft.png` (48 dithered levels, no visible rings). Kinds may set `pool_tex`; `window`, `street_lamp` and `monitor` use `soft` even when a caller passes `"tex": "pool"`. `street_lamp` and `monitor` default to `soft`.
+- Budget balance: each light of a kind already picked costs the next one of that kind 0.75 priority (`LightingRules.KIND_SHARE`), so street lamps no longer crowd out windows on LOW. Test added.
+- `light_actors` now also lights bare AnimatedSprite2D children (the story's side-view home town); before, they were skipped and read dark.

@@ -113,6 +113,8 @@ static func kind_from(id: String, k: Dictionary) -> Dictionary:
 		d[f] = float(k.get(f, d[f]))
 	d["priority"] = int(k.get("priority", d["priority"]))
 	d["tex"] = String(k.get("tex", d["tex"]))
+	if k.has("pool_tex"):
+		d["pool_tex"] = String(k["pool_tex"])
 	d["halo"] = bool(k.get("halo", d["halo"]))
 	d["emissive"] = bool(k.get("emissive", d["emissive"]))
 	return d
@@ -203,6 +205,10 @@ static func element_color(element: String) -> Color:
 
 ## Indices of the lights to keep on: highest priority first, then nearest; never more than max_n.
 ## candidates: [{"priority": int, "dist": float}, ...]
+## Priority a light loses for each light of its own kind already picked (budget balance).
+const KIND_SHARE := 0.75
+
+
 static func pick_budget(candidates: Array, max_n: int) -> PackedInt32Array:
 	var idx: Array = range(candidates.size())
 	idx.sort_custom(func(i: int, j: int) -> bool:
@@ -218,8 +224,26 @@ static func pick_budget(candidates: Array, max_n: int) -> PackedInt32Array:
 			return da < db
 		return i < j)
 	var out := PackedInt32Array()
-	for i in mini(maxi(max_n, 0), idx.size()):
-		out.append(int(idx[i]))
+	var n := mini(maxi(max_n, 0), idx.size())
+	# Balance (candidates that carry "kind"): every light of a kind already picked costs the next one of that kind
+	# KIND_SHARE priority, so one numerous kind (street lamps) cannot crowd out the rest (windows) on LOW.
+	var taken: Dictionary = {}
+	var left: Array = idx.duplicate()
+	while out.size() < n and not left.is_empty():
+		var best := 0
+		var best_score := -INF
+		for k in left.size():
+			var c: Dictionary = candidates[left[k]]
+			var score := float(c.get("priority", 0)) - KIND_SHARE * float(taken.get(c.get("kind", null), 0)) if c.has("kind") else float(c.get("priority", 0))
+			if score > best_score + 0.0001:
+				best_score = score
+				best = k
+		var pick: int = left[best]
+		left.remove_at(best)
+		out.append(pick)
+		var cd: Dictionary = candidates[pick]
+		if cd.has("kind"):
+			taken[cd["kind"]] = int(taken.get(cd["kind"], 0)) + 1
 	return out
 
 
