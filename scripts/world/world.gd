@@ -375,6 +375,8 @@ func _update_packs(delta: float) -> void:
 	if Input.is_action_just_pressed(&"debug_pack") and _pack.is_empty():
 		spawn_pack(hero.global_position)
 		return
+	if StoryAct1.in_tutorial(Game.flags) or StoryAct1.hollows_ready(Game.flags):  # v06-story: no packs during the Froggle tutorial or the Hollows run-in
+		return
 	var z: Dictionary = CombatTuning.section("crowd").get("zone", {})
 	if z.is_empty() or not _pack.is_empty() or _pack_cd > 0.0:
 		return
@@ -434,7 +436,7 @@ var _evo_check_t := 0.0
 func _lane_c_ready() -> void:
 	# the first time a save has a mount: a short tip card (once per save, Game.flags "hint_mounts")
 	var owned := Game.owned_mounts()
-	if not owned.is_empty() and not Game.flags.has("hint_mounts") and Game.dream_pending == "":
+	if not owned.is_empty() and not Game.flags.has("hint_mounts") and Game.dream_pending == "" and not StoryAct1.in_tutorial(Game.flags):  # v06-story: after the tutorial
 		Game.flags.append("hint_mounts")
 		HintCard.show_on(self, "Mount Popples are ready!", MountRules.hint_lines(owned, Game.wants_touch()), 10.0)
 

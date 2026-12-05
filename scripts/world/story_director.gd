@@ -7,6 +7,14 @@ extends Node
 ##   - the goal line under the HUD card (GOAL 2/4 ...),
 ##   - the step flags (talked, mounted), and the "Act 1, scene 2 unlocked" beat when the chain is done.
 ## Dialogue and the beat pause the tree (the touch overlay hides) and advance with ONE tap / click / key.
+## v0.6 story: the chain is froggle > talk > mount > explore > hollows. This node also adds the Froggle Light
+## Contract tutorial (scripts/story/froggle_tutorial.gd), the three lantern marks (suiren_spots.gd) and the first
+## Hollows run-in (hollows_encounter.gd); the road-open card shows once act1_hollows_met is set.
+## Positions: the world's StoryMarkers/<id> Marker2D when the environment farm adds them, else FALLBACK.
+
+## World pixels in scenes/world/suiren_docks.tscn, used until StoryMarkers exists.
+const FALLBACK := {"froggle": Vector2(200, 384), "spot_bridge": Vector2(1008, 340), "spot_house": Vector2(800, 330),
+	"spot_dojo": Vector2(480, 830), "hollows": Vector2(1760, 390), "north_gate": Vector2(1760, 340)}
 
 const TALK_RANGE := 30.0
 const CHAR_TIME := 0.022
@@ -34,6 +42,9 @@ var _mode := ""  ## "" | talk | beat
 var _on_done: Callable
 var _open_t := 0.0
 var _check_t := 0.0
+var tutorial: FroggleTutorial
+var spots: SuirenSpots
+var hollows: HollowsEncounter
 
 
 func _ready() -> void:
@@ -93,10 +104,89 @@ func bind(w: Node, h: Hero, spawn: Vector2) -> void:
 	world = w
 	hero = h
 	_spawn_keeper(spawn + KEEPER_OFFSET, w.get_node("Actors"))
+	# v0.6: the three lantern marks
+	var list: Array = []
+	for sd in StoryAct1.spots():
+		var d: Dictionary = (sd as Dictionary).duplicate()
+		d["pos"] = marker("spot_" + String(d.get("id", "")))
+		list.append(d)
+	spots = SuirenSpots.new()
+	spots.name = "StorySpots"
+	spots.setup(self, h, list)
+	w.get_node("Actors").add_child(spots)
 	if Game.flags.has(StoryAct1.CROSSED_FLAG) and not Game.flags.has(StoryAct1.WOKE_FLAG) and Game.dream_pending == "":
 		(func() -> void:
 			_flag(StoryAct1.WOKE_FLAG)
-			say(StoryAct1.wake_lines(Game.hero_name()), func() -> void: Events.toast.emit("Goal: " + String(StoryAct1.step(StoryAct1.current(Game.flags, Game.contracted.size(), Game.dojos_beaten)).get("short", ""))))).call_deferred()
+			var lines := StoryAct1.wake_lines(Game.hero_name())
+			if StoryAct1.in_tutorial(Game.flags):
+				_start_tutorial()
+				lines.append_array(StoryScript.fill_lines(StoryAct1.tutorial().get("intro_lines", []), Game.hero_name()))
+			say(lines, _goal_toast)).call_deferred()
+	elif StoryAct1.in_tutorial(Game.flags):
+		_start_tutorial.call_deferred()  # a save made mid-tutorial (or a world entered without the opening)
+
+
+## A story position by id: the world's StoryMarkers/<id> if the environment farm placed it, else FALLBACK.
+func marker(id: String) -> Vector2:
+	if world and world.has_node("StoryMarkers/" + id):
+		return (world.get_node("StoryMarkers/" + id) as Node2D).global_position
+	return FALLBACK.get(id, Vector2.ZERO)
+
+
+func _goal_toast() -> void:
+	var cur := StoryAct1.current(Game.flags, Game.contracted.size(), Game.dojos_beaten)
+	if cur != "":
+		Events.toast.emit("Goal: " + String(StoryAct1.step(cur).get("short", "")))
+
+
+func _start_tutorial() -> void:
+	if tutorial != null or not StoryAct1.in_tutorial(Game.flags):
+		return
+	tutorial = FroggleTutorial.new()
+	tutorial.name = "FroggleTutorial"
+	tutorial.setup(world, hero, self, marker("froggle"))
+	add_child(tutorial)
+	tutorial.show_card()
+	tutorial.completed.connect(func() -> void:
+		tutorial = null
+		_goal_toast()
+		_goal.queue_redraw())
+
+
+## The current dialogue mode: "" (free), "talk" or "beat". Story helpers wait for "".
+func mode() -> String:
+	return _mode
+
+
+## Public flag setter for the story helpers (redraws the goal line).
+func flag(f: String) -> void:
+	_flag(f)
+
+
+## say(), but waits until no other talk or beat is up and the tree is running.
+func say_when_free(lines: Array, done: Callable = Callable()) -> void:
+	while _mode != "" or get_tree().paused:
+		await get_tree().create_timer(0.2, true).timeout
+	say(lines, done)
+
+
+## For the environment farm: an exit from Suiren calls this when StoryAct1.road_open(Game.flags) is false.
+func say_road_closed() -> void:
+	var hint: Dictionary = StoryScript.section("suiren_chain").get("keeper_hint", {})
+	var cur := StoryAct1.current(Game.flags)
+	var line := String(hint.get(cur, "")) if cur != "" else ""
+	if line == "":
+		line = "Not yet. Something in Suiren still needs you."
+	say([["", StoryScript.fill(line, Game.hero_name())]])
+
+
+func _spawn_hollows() -> void:
+	if hollows != null:
+		return
+	hollows = HollowsEncounter.new()
+	hollows.name = "Hollows"
+	hollows.setup(self, world, hero, marker("hollows"))
+	world.get_node("Actors").add_child(hollows)
 
 
 func _flag(f: String) -> void:
@@ -274,6 +364,8 @@ func _process(delta: float) -> void:
 	if _check_t <= 0.0:
 		_check_t = 0.5
 		_goal.queue_redraw()
+		if StoryAct1.hollows_ready(Game.flags) and hollows == null:
+			_spawn_hollows()
 		# v0.6: the road opens after the Hollows run-in (HOLLOWS_FLAG); the card shows once (SCENE2_FLAG)
 		if free and Game.dream_pending == "" and Game.flags.has(StoryAct1.HOLLOWS_FLAG) and not Game.flags.has(StoryAct1.SCENE2_FLAG):
 			show_unlock()
@@ -288,7 +380,7 @@ func show_unlock() -> void:
 	_mode = "beat"
 	_on_done = func() -> void:
 		Game.save_game()
-		Events.toast.emit("Act 1, scene 2 unlocked")
+		Events.toast.emit(String(StoryAct1.hollows().get("road_open_title", StoryAct1.UNLOCK_TITLE)).capitalize())
 	_open()
 	_beat.visible = true
 	_beat.modulate.a = 0.0
@@ -318,7 +410,7 @@ func _build_beat() -> void:
 			pts.append(c + Vector2(cos(ang), sin(ang)) * (7.0 if k % 2 == 0 else 2.5))
 		star.draw_colored_polygon(pts, Color("dff4ff")))
 	v.add_child(star)
-	var t := UITheme.label(StoryAct1.UNLOCK_TITLE, UITheme.GOLD, 1, true)
+	var t := UITheme.label(String(StoryAct1.hollows().get("road_open_title", StoryAct1.UNLOCK_TITLE)), UITheme.GOLD, 1, true)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
 	var b := UITheme.label(StoryAct1.unlock_body(), UITheme.PAPER)
@@ -361,6 +453,10 @@ func _draw_goal() -> void:
 	var line := StoryAct1.goal_line(Game.flags, Game.contracted.size(), Game.dojos_beaten)
 	if line == "" or _mode == "beat":
 		return
+	if world:  # v0.6: a one-time tip card sits in the same spot; the goal line comes back when it fades
+		for ch in world.get_children():
+			if ch is HintCard:
+				return
 	var s := Layout.safe()
 	var p := s.position + Vector2(4, 50 if Layout.is_portrait() else 58)  # clear of the party line and the toast
 	var f := UITheme.font()

@@ -27,6 +27,7 @@ var _skip: Button
 
 func _ready() -> void:
 	layer = 14
+	process_mode = Node.PROCESS_MODE_ALWAYS  # also plays over a paused tree (dojo beats)
 	_root = Control.new()
 	_root.theme = UITheme.get_theme()
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -77,6 +78,18 @@ func _layout() -> void:
 	_text.custom_minimum_size = Vector2(w - 12, 0)
 	_box.position = Vector2(roundf((vs.x - w) / 2.0), safe.end.y - (96 if port else 64))
 	_skip.position = Vector2(safe.end.x - 62, safe.position.y + 6)
+
+
+## v0.6: one-call helper for other farms (dojo pre/post lines, Ren beats): adds a box to `host`, plays the
+## lines, calls `done`, then frees itself.  StoryTalk.play(self, StoryScript.dojo_lines("tide", "pre", Game.hero_name()), cb)
+static func play(host: Node, lines: Array, done: Callable = Callable()) -> StoryTalk:
+	var t := StoryTalk.new()
+	host.add_child(t)
+	t.say(lines, func() -> void:
+		t.queue_free()
+		if done.is_valid():
+			done.call())
+	return t
 
 
 ## Shows the lines one at a time; `done` runs after the last line (or the skip).

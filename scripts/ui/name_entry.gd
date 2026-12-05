@@ -107,7 +107,9 @@ func layout() -> void:
 	var sa := Layout.safe()
 	var port := Layout.is_portrait()
 	_h.text = heading
-	_h.size = Vector2(vs.x - 20, 40 if port else 20)
+	_h.custom_minimum_size = Vector2(vs.x - 20, 0)  # the wrap width first, else the label sizes for 0 width (very tall)
+	_h.size = Vector2(vs.x - 20, 0)
+	_h.size = Vector2(vs.x - 20, maxf(_h.get_minimum_size().y, 40 if port else 20))
 	_h.position = Vector2(10, roundf(sa.position.y + vs.y * (0.08 if port else 0.07)))
 	var cx := roundf(vs.x / 2.0)
 	# portrait keeps everything in the top half, so the phone keyboard never covers the field

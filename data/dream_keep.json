@@ -1,37 +1,47 @@
 {
-  "_doc": "v0.5 step 2: the Pale Keep (docs/ROADMAP-v0.5.md; farm/story/STORY-ARC-v0.2.md). Visits fire once each, in order, on a trigger: save (bed, shrine or the Save menu), sleep, dojo (a dojo clear), boss; intro (the v0.5 crossing). Names are proposals (Lyra, Dora) (names locked by Jerome, Dec 4).",
+  "_doc": "v0.6 story lane: the Pale Keep visits (farm/story/v06/ARC-v0.6.md). Visits fire once each, in order, on a trigger: save (bed, shrine or the Save menu), sleep, dojo (a dojo clear), boss; intro (the opening crossing, after the night scene). Creation no longer happens here. Gates: requires_dojo, requires_flag. Lines are [speaker, text]; {hero} is the chosen name.",
   "visits": [
     {
-      "id": "crossing", "trigger": ["intro"], "beat": 0,
-      "_doc": "v0.5 story play: the end of Act 1 scene 3. The intro sends you here; Lyra guides choose yourself (hero, race, path, weapon), then after_lines play and you wake on the Suiren docks. Never fires from a save.",
+      "id": "crossing",
+      "trigger": [
+        "intro"
+      ],
+      "beat": 0,
+      "_doc": "v0.6: the opening crossing after the night scene. No creation here: the hero was already chosen before the home town. Play lines, then after_lines (if read), then wake on the Suiren docks. Never fires from a save.",
       "lines": [
-        ["", "You fall through the light of the screen, and land on white stone."],
-        ["", "No body yet. Only a small blue star, hovering over a sea of cloud."],
-        ["Lyra", "Oh. You actually came through."],
-        ["Lyra", "I'm Lyra. This is the Pale Keep. Every Popple starts the way you are now: a spark of Essence."],
-        ["Lyra", "But a spark gets to choose what it becomes. Go on. Choose yourself."]
+        ["", "You fall through the light of the screen, and land on white stone above a sea of cloud."],
+        ["", "A long black coat settles on your shoulders. You have never owned it. Its seams glow white."],
+        ["Lyra", "Oh. You actually came through. Hello, {hero}. I'm Lyra, and this is the Pale Keep."],
+        ["Lyra", "Below the clouds is Hunto. Its Light Contracts are thinning, and it needs someone who can still make one."],
+        ["Lyra", "Find a Popple. Earn its trust. I'll see you when you sleep."]
       ],
       "after_lines": [
-        ["", "The star unfolds into you. A long black coat settles on your shoulders, its seams glowing white."],
-        ["Lyra", "There you are, {hero}. I'd know that light anywhere."],
-        ["Lyra", "Below the clouds is Hunto. Its Light Contracts are thinning, and it needs someone who can still make one."],
-        ["Lyra", "Find a Popple. Earn its trust. I'll see you when you sleep."],
         ["", "The stone gives way. You fall through the clouds, toward a town built on water..."]
       ]
     },
     {
-      "id": "first_rest", "trigger": ["save", "sleep"], "beat": 1,
+      "id": "first_rest",
+      "trigger": ["save", "sleep"],
+      "beat": 1,
       "lines": [
-        ["", "White stone. A sea of cloud below. You are wearing a long black coat you have never owned."],
-        ["", "Thin white seams glow along its edges, brighter when you think of your Popples."],
+        ["", "White stone again, and the cloud sea. The black coat is back on your shoulders."],
+        ["", "Its white seams glow brighter when you think of your Popples."],
         ["Lyra", "There you are. You took the long way, {hero}."],
-        ["Lyra", "You never told me your name, did you? This place remembers it for you."],
+        ["Lyra", "This place is a dream every bonded tamer shares. It keeps what the world forgets."],
         ["Lyra", "Rest here whenever the road gets heavy. I will show you what I can."]
       ],
       "lore": ["The Pale Keep", "A dream that every bonded tamer shares. It floats above the clouds, it never gets dark, and it keeps what the world forgets."]
     },
     {
-      "id": "first_contract", "trigger": ["save", "sleep", "dojo", "boss"], "beat": 2, "after": "first_rest",
+      "id": "first_contract",
+      "trigger": [
+        "save",
+        "sleep",
+        "dojo",
+        "boss"
+      ],
+      "beat": 2,
+      "after": "first_rest",
       "lines": [
         ["Lyra", "Watch. This is a memory, not a story."],
         ["", "A young tamer kneels by a river, backlit and hard to see, holding out an open hand to a small blue star."],
@@ -42,15 +52,78 @@
       "lore": ["The first Light Contract", "Before contracts, Essences drifted wild. Dora's bond proved a Popple could choose a partner, and every Light Contract since is a copy of that first promise."]
     },
     {
-      "id": "tide_cleared", "trigger": ["dojo"], "beat": 3, "requires_dojo": "tide",
+      "id": "hollows_met",
+      "trigger": ["save", "sleep"],
+      "beat": 3,
+      "requires_flag": "act1_hollows_met",
       "lines": [
-        ["Lyra", "The Tide Dojo bowed to you. Old Nami doesn't bow to just anyone."],
-        ["Lyra", "Listen. The Light Contracts are thinning, all over Hunto. Bonds fray like old rope."],
-        ["Lyra", "Someone is forging the opposite: Dark Contracts. A bond with no heart in it."],
-        ["Lyra", "They call themselves the Hollow Accord. They'll notice you soon, if they haven't already."],
+        ["Lyra", "You met them. I felt it from here: a violet thread, and yours snapping it."],
+        ["Lyra", "They are the Hollow Accord. The ones on the road are Hollows. Binders. They forge Dark Contracts, a bond with no heart in it."],
+        ["Lyra", "And you heard a name. Ren."],
+        ["", "Lyra's hands go still on the white stone."],
+        ["Lyra", "He leads them. He was not always what he is. That is all I can tell you tonight, {hero}."]
+      ],
+      "lore": ["The Hollow Accord", "A faction that forges Dark Contracts: bonds a Popple cannot refuse. Its Binders wear blank masks. Its leader is called Ren."]
+    },
+    {
+      "id": "tide_cleared",
+      "trigger": [
+        "dojo"
+      ],
+      "beat": 4,
+      "requires_dojo": "tide",
+      "lines": [
+        ["Lyra", "The Ember Tide seal. Old Nami doesn't hand that to just anyone."],
+        ["Lyra", "Listen. All over Hunto, Light Contracts are thinning. Guild lanterns that burned for years are going dark."],
+        ["Lyra", "The Hollow Accord is not doing that alone. Something is helping them. I don't know what yet."],
         ["", "For a moment the seams on your coat flare white, and Lyra looks at them a little too long."]
       ],
-      "lore": ["Dark Contracts", "A forced bond. The Popple obeys but cannot choose. Hollow Popples, grown in vats with no Essence, take them most easily."]
+      "lore": ["Dark Contracts", "A forced bond. The Popple obeys but cannot choose. Hollows, grown in vats with no Essence, take them most easily."]
+    },
+    {
+      "id": "mist_cleared",
+      "trigger": [
+        "dojo"
+      ],
+      "beat": 5,
+      "requires_dojo": "mist_temple",
+      "lines": [
+        ["Lyra", "Stand up. Tonight you do not watch a memory. You fight in one."],
+        ["", "The Dusk Mantle's seams blaze white. For the first time the coat moves with you like a second skin."],
+        ["Lyra", "This is your Mantle form. It is as strong as your bonds are, and not one spark stronger."],
+        ["Lyra", "Dora wore one like it. Do not ask me how I know its stitching."]
+      ],
+      "lore": ["The Dusk Mantle", "A black long-coat with white seams, worn only in the Pale Keep. Its light is the sum of your bonds."]
+    },
+    {
+      "id": "dora_line",
+      "trigger": [
+        "dojo"
+      ],
+      "beat": 6,
+      "requires_dojo": "kiln_court",
+      "lines": [
+        ["Lyra", "Your contract glowed white in Hanyao. In front of him."],
+        ["Lyra", "Only one line of tamers has ever made that light. I should have said it sooner. You carry Dora's line, {hero}."],
+        ["Lyra", "It is why the game pulled you in. It is why Ren let your Popple go. He does not want your partner."],
+        ["Lyra", "He wants what you can do."]
+      ],
+      "lore": ["Dora's line", "Dora made the first Light Contract and kept light and dark in balance. His descendants can rekindle bonds that others have given up on."]
+    },
+    {
+      "id": "act_close",
+      "trigger": [
+        "dojo"
+      ],
+      "beat": 7,
+      "requires_dojo": "lantern_river",
+      "lines": [
+        ["Lyra", "Four seals, and a ticket across the sea. The Guild is relighting the hall. You leave Hunto brighter than you found it."],
+        ["Lyra", "Ren said 'this time'? ... Not tonight, {hero}. Hoshirai first: academies, licences, tamers who think a bond is a score."],
+        ["", "Behind Lyra, where the cloud sea meets the white wall, a second shadow is standing. She does not turn around."],
+        ["Lyra", "Sleep well. I will be here. I am always here."]
+      ],
+      "lore": ["The second shadow", "Someone else is in the Pale Keep. Lyra has not said who."]
     }
   ]
 }
