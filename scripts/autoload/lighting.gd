@@ -136,6 +136,13 @@ func attach(scene_root: Node2D, mood_id: StringName = &"", opts: Dictionary = {}
 		if not scene_root.tree_exiting.is_connected(_on_root_exiting):
 			scene_root.tree_exiting.connect(_on_root_exiting.bind(scene_root), CONNECT_ONE_SHOT)
 		_modulate = null
+		if not is_instance_valid(FX.overlay):  # damage numbers and sparks stay full bright above the mood tint
+			var ov := CanvasLayer.new()
+			ov.name = "FXOverlay"
+			ov.layer = 5
+			ov.follow_viewport_enabled = true
+			scene_root.add_child(ov)
+			FX.overlay = ov
 		for c in scene_root.find_children("*", "CanvasModulate", true, false):
 			_modulate = c as CanvasModulate
 			break
@@ -621,6 +628,29 @@ func flash(pos: Vector2, color: Color = Color.WHITE, radius: float = 48.0, time:
 	slot["t"] = 0.0
 	slot["time"] = maxf(time, 0.02)
 	slot["energy"] = energy
+	_flash_burst(l, pos, color, radius, time)
+
+
+## Additive burst sprite with every flash: reads even in bright moods where added light has no headroom.
+func _flash_burst(l: PointLight2D, pos: Vector2, color: Color, radius: float, time: float) -> void:
+	var host := l.get_parent() as Node2D
+	if host == null or not is_inside_tree():
+		return
+	var h := Sprite2D.new()
+	h.texture = _tex_for("halo")
+	h.material = _halo_mat
+	h.light_mask = 0
+	h.z_index = 20
+	host.add_child(h)
+	h.global_position = pos + Vector2(0, -12)
+	var s := clampf(radius / 64.0, 0.4, 1.6)
+	h.scale = Vector2(s, s) * 0.6
+	h.modulate = Color(color.r, color.g, color.b, 0.9)
+	var tw := h.create_tween().set_parallel(true)
+	var d := maxf(time, 0.12) * 1.6
+	tw.tween_property(h, "scale", Vector2(s, s) * 1.15, d).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(h, "modulate:a", 0.0, d).set_ease(Tween.EASE_IN)
+	tw.chain().tween_callback(h.queue_free)
 
 
 ## A flash coloured by the element's spell kind (`hit` when the element is empty or unknown).

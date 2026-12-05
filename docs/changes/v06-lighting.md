@@ -52,3 +52,11 @@ environment, dojo and action combat farms call instead of hand-rolling PointLigh
 - iPhone Safari (WebGL2) frame rate on LOW and MED in the lab, first-cast shader hitch, glow (HIGH only).
 - Companions and wild Popples still create their own small carry light (`FX.carry_light`); they are raw
   PointLight2Ds unless Lighting adopts them, so they sit outside the light budget.
+
+## Compiler pass (rebased on test c406297)
+- lit_sprite.gdshader carries the class-paths palette swap (swap_count / swap_from / swap_to), same as flash.gdshader.
+- Every flash adds a short additive burst sprite, so hits read in bright moods (dojo_day) too.
+- `attach` creates an FXOverlay layer when the scene has none (battle), so damage numbers stay full bright.
+- Tuning: dojo_day ambient #f8f6fb (as bright as before), lantern 1.45/78, carry 0.95/72, hit 2.2/56,
+  cloud_shrine rig at the stone lanterns (64,185) and (453,185), z 18.
+- Comparisons for Jerome: /mnt/project-files/popple-pets/farm/lighting/.
