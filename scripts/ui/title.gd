@@ -50,6 +50,7 @@ func _ready() -> void:
 	if Game.has_save():
 		_items.append({"id": "continue", "text": "CONTINUE"})
 	_items.append({"id": "new", "text": "NEW GAME"})
+	_items.append({"id": "new_skip", "text": "SKIP TUTORIAL"})  # v06-story: New Game straight to the Suiren docks, Froggle contracted
 	_menu = Control.new()
 	_menu.position = Vector2(180, 118)
 	_menu.size = Vector2(120, _items.size() * 20)
@@ -122,8 +123,8 @@ func _layout() -> void:
 		_heroes[0].position = Vector2(150, 170)
 		_heroes[1].position = Vector2(330, 170)
 		_menu.size = Vector2(120, _items.size() * 20)
-		_menu.position = Vector2(180, 118)
-		_si.position.y = 166
+		_menu.position = Vector2(180, 118 - maxf(0, _items.size() - 2) * 10)  # v06-story: room for the third row
+		_si.position.y = _menu.position.y + _menu.size.y + 4
 		_help.position.y = 236
 		_foot.position = Vector2(4, 258)
 
@@ -140,7 +141,10 @@ func _save_summary() -> String:
 	if not (d is Dictionary):
 		return ""
 	var mins := int(float(d.get("play_time", 0.0)) / 60.0)
-	return "%s  LV %d   %d POPPLES   %dH %02dM" % [String(Game.HERO_NAMES.get(d.get("hero", "boy"), "")), int(d.get("hero_level", 5)),
+	var nm := String(d.get("hero_name", ""))  # v06-story: the typed name, else Zeke / Mika
+	if nm == "":
+		nm = String(Game.HERO_NAMES.get(d.get("hero", "boy"), ""))
+	return "%s  LV %d   %d POPPLES   %dH %02dM" % [nm.to_upper(), int(d.get("hero_level", 5)),
 		(d.get("party", []) as Array).size(), mins / 60, mins % 60]
 
 
@@ -193,4 +197,4 @@ func _pick(id: String) -> void:
 			_busy = false
 			return
 	else:
-		Game.new_game()
+		Game.new_game(id == "new_skip")  # v06-story
