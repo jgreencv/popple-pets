@@ -1456,20 +1456,16 @@ func _v06_env_tests(sdb: SpeciesDB) -> void:
 				pairs_ok = false
 				printerr("       travel %s:%s does not pair back" % [id, ex.get("id", "")])
 	check(pairs_ok, "travel: every linked exit leads to its paired area and back")
-	# compiler: with only the story flag that opens Suiren's road and no dojo beaten, all 10 towns can be walked to
+	# integrator: once the dojos are built they gate the roads. With no dojo built every area is walkable on the story
+	# flag alone; with the built dojos, every area is walkable once those badges are held, and fewer without them.
 	var story_flags := PackedStringArray(["act1_hollows_met"])
-	var seen_walk := {"suiren": true}
-	var queue: Array = ["suiren"]
-	while not queue.is_empty():
-		var cur: String = queue.pop_front()
-		for ex in real.area(cur).get("exits", []):
-			var tt := real.travel_target(cur, String(ex.get("id", "")))
-			if tt.is_empty() or String(tt.get("mode", "walk")) != "walk" or seen_walk.has(tt["area"]):
-				continue
-			if WorldDB.requires_met(tt.get("requires", {}), story_flags, PackedStringArray()):
-				seen_walk[tt["area"]] = true
-				queue.append(tt["area"])
-	check(seen_walk.size() == real.area_ids().size(), "all 10 towns and 9 roads are walkable before any planned dojo ships (%d of %d)" % [seen_walk.size(), real.area_ids().size()])
+	var all_built := PackedStringArray(WorldDB.built_dojos())
+	var n_open := _env_walkable(real, story_flags, PackedStringArray(), []).size()
+	var n_gated := _env_walkable(real, story_flags, PackedStringArray()).size()
+	var n_badges := _env_walkable(real, story_flags, all_built).size()
+	check(n_open == real.area_ids().size(), "all 10 towns and 9 roads are walkable when no dojo is built (%d of %d)" % [n_open, real.area_ids().size()])
+	check(n_badges == real.area_ids().size(), "all areas are walkable with every built dojo's badge (%d of %d)" % [n_badges, real.area_ids().size()])
+	check(all_built.is_empty() or n_gated < n_badges, "built dojos gate the roads until their badge is won (%d without badges)" % n_gated)
 	check(not WorldDB.requires_met(real.travel_target("suiren", "north_gate").get("requires", {}), PackedStringArray(), PackedStringArray()), "the road out of Suiren still waits for the story flag")
 	# compiler: levels follow the systems lane's Progression (a road uses the lower town it joins)
 	check(real.levels_follow_progression(), "hunto.json: levels follow Progression")
@@ -1646,3 +1642,19 @@ func _v06_lighting_tests() -> void:
 	check(LightingRules.element_kind(&"fire") == &"spell_fire" and LightingRules.element_kind(&"ice") == &"spell_frost"
 		and LightingRules.element_kind(&"leaf") == &"spell_plant" and LightingRules.element_kind(&"Lightning") == &"spell_lightning", "lighting element kinds + aliases")
 	check(LightingRules.element_kind(&"") == &"hit" and LightingRules.element_kind(&"neutral") == &"hit" and LightingRules.element_kind(&"zzz") == &"hit", "lighting unknown element falls back to hit")
+
+
+## Areas reachable on foot from Suiren with these flags and badges (built = null reads data/regions.json).
+func _env_walkable(real: WorldDB, flags: PackedStringArray, dojos: PackedStringArray, built: Variant = null) -> Dictionary:
+	var seen := {"suiren": true}
+	var queue: Array = ["suiren"]
+	while not queue.is_empty():
+		var cur: String = queue.pop_front()
+		for ex in real.area(cur).get("exits", []):
+			var tt := real.travel_target(cur, String(ex.get("id", "")))
+			if tt.is_empty() or String(tt.get("mode", "walk")) != "walk" or seen.has(tt["area"]):
+				continue
+			if WorldDB.requires_met(tt.get("requires", {}), flags, dojos, built):
+				seen[tt["area"]] = true
+				queue.append(tt["area"])
+	return seen
