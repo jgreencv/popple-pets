@@ -13,11 +13,14 @@ Spec: `farm/combat/DOJO-COMBAT-v0.6.md`. Jerome (Dec 5): Dofus + FFTA feel, smoo
   tackle, line of sight (hatched cells), terrain codes (embers, vents, lava, ice slides, pillars, snow, plates + chain,
   rods, clay, thorns, moss, rootstones), glyphs and traps, statuses (bosses halved, max 2 AP lost), move effects table,
   boss phases with the phase guard, summons (cap 3), wild guests.
-- **Timed Light Contract in battle** (`scripts/core/battle_contract.gd`): a wild guest at <=35% opens a 2-hero-turn
-  window (pips over it, ring of light, gold **CONTRACT nn%** button, key C / pad X), second chance at 15%, missed =
-  back to 40%. Numbers read through one adapter (`BattleContract.numbers()`: `Contract.WINDOW` if the systems lane
-  publishes it, else `_rules.json`). `apply_result` is a temporary copy of the panel's 12 lines, marked for removal.
-  `contract.gd` is not edited.
+- **Timed Light Contract in battle** (`scripts/core/battle_contract.gd`): a wild guest weakened to the shared line
+  (`ContractWindow.weaken_at()`, 30%) opens a 2-hero-turn window (pips over it, ring of light, gold **CONTRACT nn%**
+  button, key C / pad X). The chance is `ContractWindow.chance()` (calm floor 60%, quick offer on the first turn,
+  retries, a save's first contracts, low Essence); a missed window or a failed offer leaves the guest at
+  `ContractWindow.recover_frac()` and weakening it again reopens the window (at most 3 per guest). Only `turns` and
+  `max_windows` are battle numbers (`_rules.json`). `apply_result` is still a copy of the panel's result code (now
+  with `Game.award_contract_xp`): `test` has no shared `Game.complete_contract` yet. `contract.gd` and
+  `contract_window.gd` are not edited.
 - **Presentation** (`scripts/battle/battle_board.gd`): the map is a tilted diorama (top, front and left cliff faces per
   level, a slab under it). Draw layers for the lighting farm: plinth, ground (per row), marks (per row), units (per row
   z). Battle-enter (rows drop in, units pop, camera eases out, title card), floor-to-floor transition, cell-by-cell
@@ -38,9 +41,35 @@ Spec: `farm/combat/DOJO-COMBAT-v0.6.md`. Jerome (Dec 5): Dofus + FFTA feel, smoo
 forward), `scripts/world/world.gd` (one toast line), `tests/core/test_core.gd`, `tests/save/test_save.gd`,
 `tests/shots/shots.gd`.
 
+## Compile pass (merged with the designer's data on `test` c406297)
+- **Levels follow the map.** `DojoRun.scaled_level()` maps each file's level band onto
+  `Progression.dojo_level(town)` .. `dojo_level(town, true)` (Suiren 2-3, Kirimori 6-7, Hanyao 16-17, town 10
+  22-23), so the designer's shape is kept and `data/progression.json` owns the numbers. First dojo: boss HP x1.4,
+  master HP x1.15 (were 1.8 / 1.3).
+- **XP.** A first-clear floor pays `Game.award_dojo_floor_xp(town_index, boss)`; the data's `xp_bonus` and the old
+  `DOJO_WIN_BONUS` are not used by the battle. A held contract pays `Game.award_contract_xp`.
+- **Music.** Trainer floors call `Music.play_for_battle("dojo_floor")`; the master floor keeps the scene default.
+- **Designer schema now supported:** hazard `alternate` (rods take turns, back half / front half), a hazard timer on
+  `S` (timed rootstone rise), event `behavior: rod_hop`, `move_effect` fields `shape: line` + `length`, `range_bonus`,
+  `chain_plates`, `glyph`; unit `partner`, buff target `partners`, buff `brace`, phase `or: partner_down` (partners
+  only when a stage marks any), unit `hp_frac`, top-level `hints` (tutorial log lines), `stages[].tip` (under the
+  floor ladder in the hall). An encounter with only wild guests ends when the guest has joined or fled.
+- **Fixes:** F2 pressed during an action no longer leaves the turn stuck in auto; a phase fired outside an action
+  (hazard, burn, counter, a partner falling) plays before the next turn; open windows close if the hero falls (the
+  guest no longer cowers forever); the floor flag and badge are saved the moment a floor is cleared; hit-stop
+  restores the previous time scale and never outlives the scene; the result card of a LEAVE-only card no longer
+  says "Esc: rest".
+- **Auto-play check:** `... shots.gd -- OUTDIR dojo_auto [dojo_id] [level_plus]` and `mobile_dojo_auto` (540x960,
+  touch) play a dojo from the hall to the badge on auto-battle and print `DOJO_AUTO` lines. In auto mode the
+  player's side offers a contract as soon as a window is open.
+- `data/regions.json`: the four dojos carry the v0.6 names and elements, all `built`.
+
 ## Open
-- The designer's four dojo files: run the validation test and an F2 + manual pass on each master floor when they land.
-- `data/regions.json` still names the old dojo elements (integrator).
-- Systems lane: publish `Contract.WINDOW` and `Game.complete_contract` (then drop `BattleContract.apply_result`).
-- Encounter tutorial hint lines (`encounter_froggle`) are not shown yet; `start_hp` on a wild unit is supported.
-- Art: terrain is procedural, masters use the trainer sheet; dynamic lighting comes from the lighting farm.
+- Balance: the auto-battle AI (same greedy AI on both sides) needs a team a few levels over the map for dojos 3
+  and 4 and loses master floors now and then at level; a player who uses terrain, items and type matchups has more
+  room, but the numbers want a human pass.
+- Systems lane: a shared `Game.complete_contract` (then drop `BattleContract.apply_result`).
+- `scripts/ui/menus.gd` and `scripts/core/story_act1.gd` still say "Tide Dojo" (navigation / story farms).
+- Not built: `boulder_roll`-style lines hit foes only (no ally damage); the wild guest's level is scaled with the
+  roster; master sprites are the trainer sheet; most Popples without a sheet use the tinted stand-in.
+- Art: terrain is procedural; dynamic lighting comes from the lighting farm.

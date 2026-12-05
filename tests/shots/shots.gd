@@ -496,6 +496,9 @@ func _run() -> void:
 		await _dojo(g, false)
 	if scenario in ["v06", "mobile_dojo"]:  # v0.6 dojo
 		await _dojo(g, true)
+	if scenario in ["dojo_auto", "mobile_dojo_auto"]:  # v0.6 dojo: every dojo start to badge on auto-battle
+		var a3 := OS.get_cmdline_user_args()
+		await _dojo_auto(g, scenario == "mobile_dojo_auto", String(a3[2]) if a3.size() > 2 else "", int(a3[3]) if a3.size() > 3 else 0, a3.size() > 4 and String(a3[4]) == "master")
 	quit()
 
 
@@ -1868,6 +1871,9 @@ func _dojo(g: Node, mobile: bool) -> void:
 				if m.walkable(a2) and m.walkable(b2) and m.height(a2) == m.height(b2) + 1 and (b.call("unit_at", a2) == null or b.call("unit_at", a2) == cur) and (b.call("unit_at", b2) == null or b.call("unit_at", b2) == foe):
 					hi = a2
 					lo = b2
+				elif m.walkable(a2) and m.walkable(b2) and m.height(b2) == m.height(a2) + 1 and m.terrain(b2) == "." and (b.call("unit_at", b2) == null or b.call("unit_at", b2) == cur) and (b.call("unit_at", a2) == null or b.call("unit_at", a2) == foe) and hi.x < 0:
+					hi = b2
+					lo = a2
 		if hi.x >= 0:
 			for pair in [[cur, hi], [foe, lo]]:
 				pair[0].cell = pair[1]
@@ -1901,16 +1907,20 @@ func _dojo(g: Node, mobile: bool) -> void:
 			await shot(pre + "hazard-warn")
 	# the wild guest runs in; weaken it to open the contract window
 	var w: Node = null
+	var had_wild := false
 	for def in (b.get("waiting") as Array).duplicate():
 		if String(def.get("kind", "")) == "wild":
 			(b.get("waiting") as Array).erase(def)
 			await b.call("_appear", def)
+			had_wild = true
+	if not had_wild:  # this floor has no guest in the data: one runs in for the contract shots
+		await b.call("_appear", {"kind": "wild", "species": "uribun", "level": 5, "cell": [3, 0]})
 	for u in b.get("units"):
 		if u.kind == "wild" and u.hp > 0:
 			w = u
 	if w and b.get("mode") == 1:
 		w.hp = int(w.max_hp * 0.4)
-		b.call("_deal", w, int(w.max_hp * 0.1), Color.WHITE)
+		b.call("_deal", w, int(ceil(w.max_hp * (0.41 - ContractWindow.weaken_at()))), Color.WHITE)  # to the shared weaken line
 		b.call("_begin_player_turn")
 		await wait(0.4)
 		await shot(pre + "contract-window")
@@ -1937,6 +1947,12 @@ func _dojo(g: Node, mobile: bool) -> void:
 	await wait(0.3)
 	await shot(pre + "victory-floor")
 	print("flags after floor 1: ", g.flags)
+	# the designer's dojos have 2-3 trainer floors: skip to the master floor for the boss shots
+	var drun: DojoRun = b.get("run")
+	for fi in range(1, drun.stage_count() - 1):
+		if not g.flags.has(drun.flag_for(fi)):
+			g.flags.append(drun.flag_for(fi))
+	drun.floor_i = maxi(drun.floor_i, drun.stage_count() - 2)
 	if mobile:
 		var card: Control = b.get("_card")
 		var nb := _find_button(card, "NEXT FLOOR")
@@ -1984,6 +2000,108 @@ func _dojo(g: Node, mobile: bool) -> void:
 		await key(KEY_ENTER)
 	await wait(2.0)
 	print("back in: ", current_scene.name, " run=", g.dojo_run)
+
+
+## v0.6 dojo: plays a dojo (or all four) from the entrance hall to the badge on auto-battle, with a team at the
+## level the map expects (Progression.dojo_level of the dojo's town, +`level_plus`). A lost floor is retried from
+## the hall (cleared floors stay cleared), up to 6 visits. One shot of every floor, and of the master floor.
+##   ... --script res://tests/shots/shots.gd -- OUTDIR dojo_auto [dojo_id] [level_plus] [master]
+##   ... --resolution 540x960 ... -- OUTDIR mobile_dojo_auto [dojo_id] [level_plus]   (touch, portrait)
+func _dojo_auto(g: Node, mobile: bool, only: String, level_plus: int, master_only: bool = false) -> void:
+	var pre := "mobile-auto-" if mobile else "auto-"
+	if mobile:
+		var L := layout()
+		L.force_touch = true
+		L.set_touch(true)
+		L.set("_applied", "")
+		L.call("_on_size_changed")
+	var ids: Array = [only] if only != "" else ["tide", "mist_temple", "kiln_court", "lantern_river"]
+	for id: String in ids:
+		var data: Dictionary = DojoRun.load_dojo(id)
+		var ti := maxi(1, Progression.town_index(String(data.get("town", "suiren"))))
+		var lv := Progression.dojo_level(ti, true) + level_plus
+		g.choose_hero("boy")
+		g.hero_level = lv
+		for p in g.party.members:
+			p.level = lv
+		for sid in [&"ripplet", &"mudlet", &"kindlit"]:
+			if g.db.has(sid):
+				g.party.add(Popple.create(g.db.get_species(sid), maxi(1, lv - 1)))
+		g.flags = PackedStringArray()
+		g.dojos_beaten = PackedStringArray()
+		g.essence = 80.0
+		g.bag.items["tea"] = 3
+		if master_only:  # a fifth argument "master": the trainer floors count as cleared
+			for fi in (data.get("stages", []) as Array).size() - 1:
+				g.flags.append("dojo_%s_f%d" % [id, fi + 1])
+		var visits := 0
+		var floors_won := 0
+		var floors_lost := 0
+		var shot_master := false
+		while not g.dojos_beaten.has(id) and visits < 6 and not bool(data.get("kind", "dojo") == "encounter" and visits > 0):
+			visits += 1
+			for p in g.party.members:
+				p.hp = p.max_hp()
+			Engine.time_scale = 1.0
+			g.enter_dojo(id, Vector2(1180, 650))
+			await wait(3.2)
+			if current_scene.get("auto_play") == null:  # the entrance hall (an encounter goes straight to the fight)
+				if visits == 1:
+					await shot(pre + id + "-hall")
+				if mobile:
+					await tap(Vector2(100, 100))
+				else:
+					await key(KEY_SPACE)
+				await wait(0.5)
+				if mobile:
+					var e: Node = current_scene
+					var pk: Control = e.get("_pick")
+					var n: int = (e.get("_picked") as Array).size()
+					await tap(pk.position + (e.call("_row_rect", n) as Rect2).get_center())
+				else:
+					await key(KEY_ENTER)
+				await wait(1.6)
+			while current_scene != null and current_scene.get("auto_play") != null:
+				var b: Node = current_scene
+				var run: DojoRun = b.get("run")
+				var fl := run.floor_i + 1
+				await _wait_mode(b)
+				var tag := "%s%s-%s" % [pre, id, "master" if run.is_boss() else "f%d" % fl]
+				if not run.is_boss() or not shot_master:
+					await shot(tag)
+					shot_master = shot_master or run.is_boss()
+				Engine.time_scale = 4.0
+				b.call("_toggle_auto")
+				var guard := 0
+				while is_instance_valid(b) and not b.get("_card_wait") and guard < 4000:
+					guard += 1
+					await wait(0.2)
+				if not is_instance_valid(b) or guard >= 4000:
+					print("DOJO_AUTO %s floor %d: STUCK (no result card)" % [id, fl])
+					break
+				var won: bool = b.get("won")
+				print("DOJO_AUTO %s floor %d (%s): %s in %d rounds, visit %d" % [id, fl, run.stage().get("name", ""), "WON" if won else "LOST", b.get("round_no"), visits])
+				var left := PackedStringArray()
+				for u in b.get("units"):
+					if u.hp > 0:
+						left.append("%s%s %d/%d" % ["" if u.team == 0 else ("foe " if u.team == 1 else "wild "), u.display_name, u.hp, u.max_hp])
+				print("  standing: ", ", ".join(left))
+				if won:
+					floors_won += 1
+				else:
+					floors_lost += 1
+				if run.is_boss() and won:
+					Engine.time_scale = 1.0
+					await wait(0.4)
+					await shot(tag + "-seal")
+					Engine.time_scale = 4.0
+				while is_instance_valid(b) and current_scene == b:
+					await wait(0.2)  # auto mode leaves the card by itself (next floor, or outside)
+				await wait(1.2)
+			Engine.time_scale = 1.0
+			await wait(1.0)
+		print("DOJO_AUTO %s RESULT: badge=%s visits=%d floors_won=%d floors_lost=%d team_lv=%d flags=%s" % [id, g.dojos_beaten.has(id), visits, floors_won, floors_lost, lv, g.flags])
+	Engine.time_scale = 1.0
 
 
 func _find_button(n: Node, text: String) -> Button:
