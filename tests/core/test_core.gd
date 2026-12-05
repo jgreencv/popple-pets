@@ -72,6 +72,7 @@ func _init() -> void:
 	_v04b_tests(db)
 	_v05_tests()
 	_v05_regions_tests()
+	_v05_dream_tests()
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
 
@@ -499,6 +500,21 @@ func _ids(a: Array) -> Array:
 
 ## v0.5 mobile: layout-mode selection, UI sizes per mode, safe-area insets, the orientation option; review fix:
 ## a save while mounted keeps the last walkable ground.
+func _v05_dream_tests() -> void:
+	print("v0.5 Pale Keep")
+	var none := PackedStringArray()
+	check(DreamKeep.next_visit("save", none, none) == "first_rest", "first save opens the first visit")
+	check(DreamKeep.next_visit("dojo", none, none) == "", "a dojo clear before any rest has no Tide visit without the badge")
+	check(DreamKeep.next_visit("save", PackedStringArray(["first_rest"]), none) == "first_contract", "next rest shows Dora's first contract")
+	check(DreamKeep.next_visit("dojo", PackedStringArray(["first_rest", "first_contract"]), PackedStringArray(["tide"])) == "tide_cleared", "Tide clear opens the Dark Contract visit")
+	check(DreamKeep.next_visit("save", PackedStringArray(["first_rest", "first_contract", "tide_cleared"]), PackedStringArray(["tide"])) == "", "nothing new: no dream")
+	var ls := DreamKeep.lines("first_rest", "Ren")
+	check(ls.size() >= 3 and String(ls[2][1]).contains("Ren"), "{hero} is filled in")
+	for v in DreamKeep.visits():
+		for t in v.get("trigger", []):
+			check(DreamKeep.TRIGGERS.has(t), "visit %s trigger %s is known" % [v.get("id"), t])
+
+
 func _v05_regions_tests() -> void:
 	print("v0.5 regions")
 	var rules: Dictionary = Regions.data().get("rules", {})

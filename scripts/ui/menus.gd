@@ -173,7 +173,11 @@ func _rebuild() -> void:
 		"pause":
 			_rows = [
 				{"text": "Resume", "act": close},
-				{"text": "Save game", "act": func() -> void: _say("Saved." if Game.save_game() else "Could not save.")},
+				{"text": "Save game", "act": func() -> void:
+					var ok := Game.save_game()
+					_say("Saved." if ok else "Could not save.")
+					if ok and Game.request_dream("save"):
+						Game.enter_dream()},
 				{"text": "Load game", "act": func() -> void:
 					if Game.has_save():
 						close()

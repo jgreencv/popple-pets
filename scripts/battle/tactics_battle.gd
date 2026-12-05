@@ -627,6 +627,7 @@ func _finish() -> void:
 		Game.bag.petals += PETAL_REWARD
 		if not Game.dojos_beaten.has("tide"):
 			Game.dojos_beaten.append("tide")
+		Game.request_dream("dojo")  # v0.5: the Pale Keep opens when the world loads
 	_show_result_card(xp)
 
 

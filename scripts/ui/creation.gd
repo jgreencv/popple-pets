@@ -109,6 +109,13 @@ func _rows() -> int:
 	return _classes.size()
 
 
+## v0.5 mobile fix: a big NEXT button, so moving on never depends on a second tap (iOS can swallow a quick
+## second tap as a double-tap gesture, which left players stuck on this screen).
+func _next_rect() -> Rect2:
+	var vs := Layout.size()
+	return Rect2(vs.x - 92, vs.y - 28, 80, 22)
+
+
 func _row_rect(i: int) -> Rect2:
 	if Layout.is_portrait():
 		var w := Layout.size().x - 24 - 64  # the preview sprite stands to the right
@@ -237,6 +244,8 @@ func _on_gui_input(event: InputEvent) -> void:
 			return
 	if Rect2(12, Layout.size().y - 26, 70, 22).has_point(event.position):
 		_back()
+	elif _next_rect().has_point(event.position):
+		_confirm()
 
 
 func _t(t: String, p: Vector2, col: Color, scale: int = 1) -> void:
@@ -292,7 +301,7 @@ func _draw() -> void:
 	else:
 		_draw_class_list()
 		_draw_class_detail(RaceClassDB.cls(_classes[sel]), dp)
-	var help := "W / S  CHOOSE    SPACE  NEXT    K  BACK" if not Game.wants_touch() else "TAP TO CHOOSE, TAP AGAIN FOR NEXT"
+	var help := "W / S  CHOOSE    SPACE  NEXT    K  BACK" if not Game.wants_touch() else "TAP TO CHOOSE, THEN NEXT"
 	if port:
 		_t(help, Vector2(roundf((vs.x - UITheme.text_width(help)) / 2.0), vs.y - 34), UITheme.MUTED)
 		draw_rect(Rect2(12, vs.y - 24, 70, 18), Color(UITheme.INK, 0.6))
@@ -300,6 +309,10 @@ func _draw() -> void:
 	else:
 		_t(help, Vector2(roundf((480 - UITheme.text_width(help)) / 2.0), 250), UITheme.MUTED)
 		_t("< BACK", Vector2(20, 250), UITheme.MUTED)
+	var nr := _next_rect()
+	draw_style_box(UITheme.box(Color(UITheme.INK, 0.92), UITheme.LANTERN, 1, 2), nr)
+	var nt := "BEGIN >" if step == "weapon" or step == "class" else "NEXT >"
+	_t(nt, nr.position + Vector2(roundf((nr.size.x - UITheme.text_width(nt)) / 2.0), 7), UITheme.GOLD)
 
 
 func _draw_race_list() -> void:

@@ -7,8 +7,9 @@ const INTRO_SCENE := "res://scenes/ui/intro.tscn"
 const WORLD_SCENE := "res://scenes/world/suiren_docks.tscn"
 const ENTRANCE_SCENE := "res://scenes/battle/dojo_entrance.tscn"
 const BATTLE_SCENE := "res://scenes/battle/tactics_battle.tscn"
+const DREAM_SCENE := "res://scenes/dream/pale_keep.tscn"
 const SAVE_PATH := "user://save.json"
-const SAVE_VERSION := 5  ## v5 (v0.4b): class path. v4 (v0.4): loadouts, skill evolution, mounts. v3 (v0.3): race, class, gear. Older saves load with defaults.
+const SAVE_VERSION := 6  ## v6 (v0.5): Pale Keep visits seen (dream_seen). v5 (v0.4b): class path. v4 (v0.4): loadouts, skill evolution, mounts. v3 (v0.3): race, class, gear. Older saves load with defaults.
 
 ## Character sheets (merged by SheetLoader). Heroes: v4 production sheets re-sliced to 44 px (v4.1 hero test,
 ## sprites/v4/hero44) with the v0.2 8-direction attack rows in the same sheet (tools/slice4.py).
@@ -55,6 +56,9 @@ var knowledge := Contract.Knowledge.new()
 var exploration := Contract.Exploration.new()
 var essence: float = Contract.ESSENCE["start"]
 var dojos_beaten: PackedStringArray = PackedStringArray()
+## v0.5 Pale Keep: dream visits already shown, and the one queued for the next return to the world.
+var dream_seen: PackedStringArray = PackedStringArray()
+var dream_pending := ""
 var contracted: PackedStringArray = PackedStringArray()
 var seen_species: PackedStringArray = PackedStringArray()
 var calmed := 0
@@ -157,6 +161,8 @@ func reset_run() -> void:
 	exploration = Contract.Exploration.new()
 	essence = Contract.ESSENCE["start"]
 	dojos_beaten = PackedStringArray()
+	dream_seen = PackedStringArray()
+	dream_pending = ""
 	contracted = PackedStringArray()
 	seen_species = PackedStringArray(["foxkit", "froggle"])
 	calmed = 0
@@ -599,6 +605,28 @@ func leave_dojo() -> void:
 	goto_scene(WORLD_SCENE)
 
 
+## v0.5 Pale Keep: queue the next unseen dream visit for this trigger (save / sleep / dojo / boss).
+## Returns true when a visit is queued. The world opens it on its next _ready (or right away via enter_dream()).
+func request_dream(trigger: String) -> bool:
+	if dream_pending != "":
+		return true
+	dream_pending = DreamKeep.next_visit(trigger, dream_seen, dojos_beaten)
+	return dream_pending != ""
+
+
+func enter_dream() -> void:
+	if dream_pending != "":
+		goto_scene(DREAM_SCENE, false)
+
+
+## Called by the Pale Keep when a visit ends: mark it seen and wake up in the world (which autosaves).
+func finish_dream() -> void:
+	if dream_pending != "" and not dream_seen.has(dream_pending):
+		dream_seen.append(dream_pending)
+	dream_pending = ""
+	goto_scene(WORLD_SCENE)
+
+
 func end_battle(won: bool) -> void:
 	last_battle_won = won
 	returning_from_battle = true
@@ -636,7 +664,7 @@ func to_dict() -> Dictionary:
 		"party": members, "harvest": harvest, "bag": bag.to_dict(), "flags": Array(flags),
 		"equipped": eq, "knowledge": knowledge.value.duplicate(),
 		"explored": Marshalls.raw_to_base64(exploration.visited) if not exploration.visited.is_empty() else "", "essence": essence,
-		"dojos": Array(dojos_beaten), "contracted": Array(contracted), "seen": Array(seen_species),
+		"dojos": Array(dojos_beaten), "dream_seen": Array(dream_seen), "contracted": Array(contracted), "seen": Array(seen_species),
 		"calmed": calmed, "play_time": play_time, "region_time": region_time,
 	}
 
@@ -689,6 +717,7 @@ func from_dict(d: Dictionary) -> void:
 	exploration.visited = Marshalls.base64_to_raw(String(d.get("explored", "")))
 	essence = float(d.get("essence", Contract.ESSENCE["start"]))
 	dojos_beaten = PackedStringArray(d.get("dojos", []))
+	dream_seen = PackedStringArray(d.get("dream_seen", []))  # v5 and older: no visits seen yet
 	contracted = PackedStringArray(d.get("contracted", []))
 	seen_species = PackedStringArray(d.get("seen", ["foxkit", "froggle"]))
 	calmed = int(d.get("calmed", 0))

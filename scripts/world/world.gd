@@ -41,6 +41,8 @@ func _ready() -> void:
 	add_child(fx_layer)
 	FX.overlay = fx_layer
 	Game.current_scene = Game.WORLD_SCENE
+	if Game.dream_pending != "":  # v0.5: a dojo clear (or boss) queued a Pale Keep visit
+		Game.enter_dream.call_deferred()
 	var url_hero := Game.url_param("hero")
 	if (url_hero == "boy" or url_hero == "girl") and not Game.has_world_pos:
 		Game.choose_hero(url_hero)

@@ -466,6 +466,8 @@ func _run() -> void:
 		await _mounts(g)
 	if scenario in ["all", "v04", "crowd"]:
 		await _crowd(g)
+	if scenario in ["v05", "dream"]:
+		await _dream(g)
 	if scenario in ["mobile", "mobile_field"]:
 		await _mobile(g, "field")
 	if scenario in ["mobile", "mobile_menus"]:
@@ -475,6 +477,34 @@ func _run() -> void:
 	if scenario in ["mobile", "mobile_creation"]:
 		await _mobile(g, "creation")
 	quit()
+
+
+## v0.5 Pale Keep: a save queues the first visit; shoot a line, the lore card, and the wake-up.
+func _dream(g: Node) -> void:
+	g.set("dream_seen", PackedStringArray())
+	g.set("dream_pending", "")
+	check_dream(g.call("request_dream", "save"), "save queues a Pale Keep visit")
+	g.call("enter_dream")
+	await wait(1.6)
+	await shot("dream-line1")
+	var k: Node = current_scene
+	for i in 3:
+		k.call("advance")
+		k.call("advance")
+	await wait(1.2)
+	await shot("dream-line4")
+	for i in 6:
+		k.call("advance")
+	await wait(0.3)
+	await shot("dream-lore")
+	k.call("advance")
+	await wait(1.5)
+	check_dream((g.get("dream_seen") as PackedStringArray).has("first_rest"), "visit marked seen after waking")
+	await shot("dream-woke")
+
+
+func check_dream(ok: bool, msg: String) -> void:
+	print(("  ok   " if ok else "  FAIL ") + msg)
 
 
 func hero_node() -> Node2D:

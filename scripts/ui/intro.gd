@@ -34,6 +34,7 @@ var _band: Control
 var _pick_h: Label
 var _pick_help: Label
 var _pick_note: Label
+var _begin: Button  ## v0.5 mobile fix: one tap to pick, one button to begin (no double-tap)
 
 
 func _ready() -> void:
@@ -133,6 +134,7 @@ func _layout() -> void:
 	_pick_help.position.y = below
 	_pick_note.size = Vector2(vs.x, 10)
 	_pick_note.position.y = below + 14
+	_begin.position = Vector2(roundf(vs.x / 2.0 - 45), below + 30)
 	_band.queue_redraw()
 
 
@@ -227,7 +229,7 @@ func _build_pick() -> void:
 		var cl := UITheme.label("HUNFOLK HERO", UITheme.PAPER)
 		cl.position = Vector2(roundf((72 - UITheme.text_width(cl.text)) / 2.0), 86)
 		holder.add_child(cl)
-	var help := UITheme.label("A / D CHOOSE   SPACE BEGIN" if not Game.wants_touch() else "TAP A HERO, TAP AGAIN TO BEGIN", UITheme.MUTED)
+	var help := UITheme.label("A / D CHOOSE   SPACE BEGIN" if not Game.wants_touch() else "TAP A HERO, THEN BEGIN", UITheme.MUTED)
 	_pick_help = help
 	help.position = Vector2(0, 200)
 	help.size = Vector2(480, 10)
@@ -239,6 +241,12 @@ func _build_pick() -> void:
 	note.size = Vector2(480, 10)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_pick_root.add_child(note)
+	_begin = Button.new()
+	_begin.text = "BEGIN >"
+	_begin.focus_mode = Control.FOCUS_NONE
+	_begin.custom_minimum_size = Vector2(90, 22)
+	_begin.pressed.connect(_start)
+	_pick_root.add_child(_begin)
 	_refresh()
 
 

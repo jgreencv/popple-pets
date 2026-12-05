@@ -30,14 +30,14 @@ Rule: each step updates `docs/CHANGES-v0.5.md` with anything that breaks the old
 
 ## Story installment for v0.5: Act 1 part 2, "The Pale Keep"
 
-1. **First sleep in Suiren.** You fall into the Pale Keep in the Dusk Mantle. Lirae greets you by name, which you never told her.
-2. **The first memory.** Lirae shows Auren making the first Light Contract with an Essence. Auren is never seen clearly, always backlit.
-3. **The Tide Dojo win, then the Keep.** Lirae explains that the Light Contracts are thinning and the Hollow Accord is forging Dark Contracts.
+1. **First sleep in Suiren.** You fall into the Pale Keep in the Dusk Mantle. Lyra greets you by name, which you never told her.
+2. **The first memory.** Lyra shows Dora making the first Light Contract with an Essence. Dora is never seen clearly, always backlit.
+3. **The Tide Dojo win, then the Keep.** Lyra explains that the Light Contracts are thinning and the Hollow Accord is forging Dark Contracts.
 4. **Kirimori.** The Mist Temple win, then the Keep. A dream fight against a Hollow echo teaches dodging in Mantle form.
-5. **Hanyao.** At the Kiln Court, the Accord's Binders try to take your Popple's contract. Your bond glows white, the same light as Auren's.
-6. **The Keep.** Lirae says it out loud: you carry Auren's line. That's why the crossing chose you.
+5. **Hanyao.** At the Kiln Court, the Accord's Binders try to take your Popple's contract. Your bond glows white, the same light as Dora's.
+6. **The Keep.** Lyra says it out loud: you carry Dora's line. That's why the crossing chose you.
 7. **The Lantern River Dojo** (the new 4th). The Accord's leader watches from a lantern barge and leaves without a fight.
-8. **The Act 1 close.** A skyship ticket arrives at the Hanyao harbour. Hoshirai is on the horizon. In the last Keep visit, a second shadow stands behind Lirae (Morrow, unnamed).
+8. **The Act 1 close.** A skyship ticket arrives at the Hanyao harbour. Hoshirai is on the horizon. In the last Keep visit, a second shadow stands behind Lyra (Morae, unnamed).
 
 ## Harvest Market design (step 10)
 
@@ -49,4 +49,4 @@ Rule: each step updates `docs/CHANGES-v0.5.md` with anything that breaks the old
 
 ## Waiting on Jerome (this doesn't block steps 1-3)
 
-The species count math, the names (Auren, Morrow, Bax, Lirae, Hoshirai, Golden Reach, Fogharbor), the Region 3 deviation, the Lantern River Dojo, and the 5 COMBAT-v0.2 questions.
+The species count math, the names (Dora, Morae, Vax, Lyra, Hoshirai, Golden Reach, Fogharbor), the Region 3 deviation, the Lantern River Dojo, and the 5 COMBAT-v0.2 questions.

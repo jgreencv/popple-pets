@@ -1,0 +1,38 @@
+{
+  "_doc": "v0.5 step 2: the Pale Keep (docs/ROADMAP-v0.5.md; farm/story/STORY-ARC-v0.2.md). Visits fire once each, in order, on a trigger: save (bed, shrine or the Save menu), sleep, dojo (a dojo clear), boss. Names are proposals (Lyra, Dora) (names locked by Jerome, Dec 4).",
+  "visits": [
+    {
+      "id": "first_rest", "trigger": ["save", "sleep"], "beat": 1,
+      "lines": [
+        ["", "White stone. A sea of cloud below. You are wearing a long black coat you have never owned."],
+        ["", "Thin white seams glow along its edges, brighter when you think of your Popples."],
+        ["Lyra", "There you are. You took the long way, {hero}."],
+        ["Lyra", "No, you never told me your name. This place remembers it for you."],
+        ["Lyra", "Rest here whenever the road gets heavy. I will show you what I can."]
+      ],
+      "lore": ["The Pale Keep", "A dream that every bonded tamer shares. It floats above the clouds, it never gets dark, and it keeps what the world forgets."]
+    },
+    {
+      "id": "first_contract", "trigger": ["save", "sleep", "dojo", "boss"], "beat": 2, "after": "first_rest",
+      "lines": [
+        ["Lyra", "Watch. This is a memory, not a story."],
+        ["", "A young tamer kneels by a river, backlit and hard to see, holding out an open hand to a small blue star."],
+        ["", "The star settles into the palm. Light spills out between the fingers, and the river goes quiet."],
+        ["Lyra", "That was Dora, the first Light Contract. A promise, not a leash."],
+        ["Lyra", "He kept the light and the dark in balance for a long time. Then he was gone."]
+      ],
+      "lore": ["The first Light Contract", "Before contracts, Essences drifted wild. Dora's bond proved a Popple could choose a partner, and every Light Contract since is a copy of that first promise."]
+    },
+    {
+      "id": "tide_cleared", "trigger": ["dojo"], "beat": 3, "requires_dojo": "tide",
+      "lines": [
+        ["Lyra", "The Tide Dojo bowed to you. Old Nami doesn't bow to just anyone."],
+        ["Lyra", "Listen. The Light Contracts are thinning, all over Hunto. Bonds fray like old rope."],
+        ["Lyra", "Someone is forging the opposite: Dark Contracts. A bond with no heart in it."],
+        ["Lyra", "They call themselves the Hollow Accord. They'll notice you soon, if they haven't already."],
+        ["", "For a moment the seams on your coat flare white, and Lyra looks at them a little too long."]
+      ],
+      "lore": ["Dark Contracts", "A forced bond. The Popple obeys but cannot choose. Hollow Popples, grown in vats with no Essence, take them most easily."]
+    }
+  ]
+}
