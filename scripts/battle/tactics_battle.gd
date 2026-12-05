@@ -61,6 +61,7 @@ var _ko_xp := 0
 var _hero: BattleUnit
 var _last_attacker: BattleUnit
 var _pending_phase := -1
+var _no_cells: Array[Vector2i] = []
 
 var _cam: Camera2D
 var _cam_tw: Tween
@@ -247,8 +248,10 @@ func _spawn_def(def: Dictionary, summoner: BattleUnit = null) -> BattleUnit:
 	u.hp = u.max_hp
 	if def.has("ap"):
 		u.ap_max = int(def["ap"])
+		u.set_meta(&"ap_set", true)
 	if def.has("mp"):
 		u.mp_max = int(def["mp"])
+		u.set_meta(&"mp_set", true)
 	if kind == "wild" and def.has("start_hp"):
 		u.hp = maxi(1, int(round(u.max_hp * float(def["start_hp"]))))
 	u.refresh_bar()
@@ -256,8 +259,10 @@ func _spawn_def(def: Dictionary, summoner: BattleUnit = null) -> BattleUnit:
 
 
 func _init_budget(u: BattleUnit) -> void:
-	u.ap_max = u.ap_max if u.ap_max != 6 else TacticsRules.base_ap()
-	u.mp_max = TacticsRules.mp_for(u.base_spd) if u.mp_max == 3 else u.mp_max
+	if not u.has_meta(&"ap_set"):
+		u.ap_max = TacticsRules.base_ap()
+	if not u.has_meta(&"mp_set"):
+		u.mp_max = TacticsRules.mp_for(u.base_spd)
 	u.ap = u.ap_max
 	u.mp = u.mp_max
 
@@ -683,7 +688,7 @@ func _draw_title() -> void:
 	if _title_lines.is_empty():
 		return
 	var vs := Layout.size()
-	var y := roundf(vs.y * (0.3 if Layout.is_portrait() else 0.36))
+	var y := roundf(vs.y * 0.3) if Layout.is_portrait() else 54.0  # under the log, clear of the turn banner
 	_title.draw_rect(Rect2(0, y - 4, vs.x, 40), Color(UITheme.INK, 0.82))
 	_title.draw_rect(Rect2(0, y - 4, vs.x, 1), UITheme.GOLD)
 	_title.draw_rect(Rect2(0, y + 35, vs.x, 1), UITheme.GOLD)
@@ -789,7 +794,7 @@ func _sync_board() -> void:
 	board.move_cells = move_cells
 	board.target_cells = target_cells
 	board.target_color = target_color
-	board.sight_cells = sight_cells
+	board.sight_cells = sight_cells if mode == Mode.TARGET else _no_cells
 	board.cursor = cursor
 	board.show_cursor = mode == Mode.IDLE or mode == Mode.TARGET
 	board.current_cell = current.cell if current and current.hp > 0 else Vector2i(-1, -1)
@@ -972,7 +977,9 @@ func _end_turn(u: BattleUnit) -> void:
 		u.refresh_bar()
 	if u.is_hero:
 		for w in units:
-			if w.kind == "wild" and w.hp > 0 and BattleContract.tick_hero_turn(w.window, tutorial):
+			if w.kind == "wild" and w.window.get("skip_tick", false):
+				w.window.erase("skip_tick")  # the window opened during this hero turn: it does not count
+			elif w.kind == "wild" and w.hp > 0 and BattleContract.tick_hero_turn(w.window, tutorial):
 				w.hp = BattleContract.recover_hp(w.hp, w.max_hp)
 				w.refresh_bar()
 				_say("The light fades. %s recovers and fights on." % w.display_name)
@@ -1767,6 +1774,8 @@ func _deal(u: BattleUnit, amount: int, col: Color, crit := false) -> int:
 		Game.knowledge.fight(String(u.species_id), u.uid, Game.knowledge_mult())
 		if BattleContract.should_open(u.window, float(u.hp) / u.max_hp):
 			BattleContract.open(u.window)
+			if current and current.is_hero:
+				u.window["skip_tick"] = true
 			_say("%s is weakened! The light answers: CONTRACT now (%d turns)." % [u.display_name, int(u.window["turns"])])
 			SkillFX.spawn(_fx_root, "ring", u.global_position, {"life": 0.8, "r0": 4.0, "r1": 26.0, "color": Color("ffe2a8")})
 			_refresh_contract_btn()
@@ -2017,7 +2026,8 @@ func _push(u: BattleUnit, dir: Vector2i) -> void:
 		return
 	var r := TacticsRules.push(map, u.cell, dir, occupied(u))
 	var to: Vector2i = r["to"]
-	if to != u.cell:
+	var moved := to != u.cell
+	if moved:
 		var a := u.position
 		var b := cell_pos(to)
 		u.z_index = board.unit_z(Vector2i(0, maxi(u.cell.y, to.y)))
@@ -2036,7 +2046,7 @@ func _push(u: BattleUnit, dir: Vector2i) -> void:
 		var ph := _pct_damage(u, float(r["pct"]), Color("ffffff"))
 		if ph >= 0:
 			_pending_phase = ph
-	if u.hp > 0 and to != u.cell or r["kind"] == "move":
+	if u.hp > 0 and moved:
 		var res := TacticsRules.on_enter(map, u.cell, glyphs.get(u.cell, {}), u.types, u.team)
 		_apply_cell_effects(u, res)
 		if res["consume"]:
