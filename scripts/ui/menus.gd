@@ -597,7 +597,7 @@ func _tap(p: Vector2) -> void:
 		return
 	for i in _rows.size():
 		if _row_rect(i).has_point(p):
-			if sel == i or bool(_rows[i].get("one_tap", false)):  # v0.5: one-tap rows (Evolve) never need a second tap
+			if sel == i or mode != "scroll" or bool(_rows[i].get("one_tap", false)):  # v0.5: menus and one-tap rows act on the first tap; Scroll lists select first to show details
 				_activate(i)
 			sel = i
 			_content.queue_redraw()
