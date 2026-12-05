@@ -30,3 +30,5 @@ signal mounted(id: String)
 signal dismounted(id: String)
 ## v0.5 lane C: a Popple evolved (uid, old species id, new species id).
 signal popple_evolved(uid: int, from_id: StringName, to_id: StringName)
+# v0.6 nav: the hero's worn equipment changed (Menu > Hero > Showcase, or a Lv 36 / 60 grant).
+signal equipment_changed

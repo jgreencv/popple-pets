@@ -92,6 +92,9 @@ func _init() -> void:
 			(load(lc) as GDScript).new().run(self)
 	# end v0.6 live-combat
 	_v06_lighting_tests()  # v0.6 lighting
+	_v06_nav_tests()  # v0.6 nav (Worker 1): look tiers, equipment, registry, shell layout
+	_v06_nav_pages_tests(db)
+	_v06_nav_integration_tests()  # v0.6 nav integration: the Class page model, the Bag with real Equipment
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
 
@@ -1447,3 +1450,258 @@ func _v06_lighting_tests() -> void:
 	check(LightingRules.element_kind(&"fire") == &"spell_fire" and LightingRules.element_kind(&"ice") == &"spell_frost"
 		and LightingRules.element_kind(&"leaf") == &"spell_plant" and LightingRules.element_kind(&"Lightning") == &"spell_lightning", "lighting element kinds + aliases")
 	check(LightingRules.element_kind(&"") == &"hit" and LightingRules.element_kind(&"neutral") == &"hit" and LightingRules.element_kind(&"zzz") == &"hit", "lighting unknown element falls back to hit")
+
+
+## v0.6 navigation lane, Worker 1 (NAV-SPEC section 10): HeroTier, Equipment, NavRegistry, NavFrame.layout.
+func _v06_nav_tests() -> void:
+	print("v0.6 nav: look tiers, equipment, registry, layout")
+	# look tiers
+	var lv := [1, 35, 36, 59, 60, 70]
+	var want := [0, 0, 1, 1, 2, 2]
+	var ok := true
+	for i in lv.size():
+		ok = ok and HeroTier.look_tier(lv[i]) == want[i]
+	check(ok, "look_tier at 1 35 36 59 60 70 = A A B B C C")
+	check(HeroTier.next_tier_level(1) == 36 and HeroTier.next_tier_level(36) == 60 and HeroTier.next_tier_level(60) == -1, "next_tier_level 36 / 60 / -1")
+	check(HeroTier.lockup_path("boy", 2, "front") == "res://assets/ui/lockups/zeke_c_front.png" and HeroTier.lockup_path("girl", 0, "back") == "res://assets/ui/lockups/mika_a_back.png", "lockup_path: boy = Zeke, girl = Mika")
+	check(HeroTier.lockup_path("boy", 1, "upside") == "res://assets/ui/lockups/zeke_b_front.png", "an unknown view falls back to front")
+	var files_ok := true
+	for h in ["boy", "girl"]:
+		for t in 3:
+			for v in HeroTier.VIEWS:
+				files_ok = files_ok and ResourceLoader.exists(HeroTier.lockup_path(h, t, v))
+			files_ok = files_ok and ResourceLoader.exists(HeroTier.thumb_path(h, t))
+	check(files_ok, "every lockup and thumb the showcase asks for exists")
+	check(HeroTier.caption(12) == "Adventure refit at Lv 36" and HeroTier.caption(40) == "Hero-forward at Lv 60" and HeroTier.caption(65) == "Hero-forward reached", "tier strip captions")
+	# equipment: the starter kit for every class
+	var kit_ok := true
+	var zero_ok := true
+	var dir := DirAccess.open("res://data/classes/")
+	var n := 0
+	for f in dir.get_files():
+		if not f.ends_with(".tres"):
+			continue
+		var cd: ClassData = load("res://data/classes/" + f)
+		var e := Equipment.starter_state(cd, 12)
+		n += 1
+		if e.items.size() != 7:
+			kit_ok = false
+		for i in Equipment.PIECE_ORDER.size():
+			var slot: String = Equipment.PIECE_ORDER[i]
+			var it := e.equipped_item(slot)
+			if it.is_empty() or String(it["slot"]) != slot or String(it["id"]) != "%s_%s" % [cd.id, slot] or String(it["name"]) == "":
+				kit_ok = false
+		var b := e.bonus()
+		if b.hp != 0 or b.pwr != 0 or b.grd != 0 or b.spr != 0 or b.spd != 0:
+			zero_ok = false
+	check(n >= 20 and kit_ok, "starter_state: seven pieces in the right slots for all %d classes" % n)
+	check(zero_ok, "tier A adds no stats")
+	check(Equipment.clean_name("Pauldron Gambeson (teal lacquer pauldron + quilted vest)") == "Pauldron Gambeson" and Equipment.clean_name("(none: twin blades)") == "Twin blades", "piece names lose doc notes")
+	var sw: ClassData = load("res://data/classes/swordsman.tres")
+	var eq := Equipment.starter_state(sw, 12)
+	var g36 := eq.grant_for_level(sw, 36)
+	check(g36.size() == 7 and eq.equipped_id("weapon") == "sword_master_b_weapon", "Lv 36 grants the seven tier B pieces and wears them")
+	check(eq.grant_for_level(sw, 40).is_empty(), "grant_for_level grants once")
+	var g60 := eq.grant_for_level(sw, 60)
+	check(g60.size() == 7 and eq.equipped_id("body") == "sword_master_c_body" and eq.grant_for_level(sw, 61).is_empty(), "Lv 60 grants tier C once")
+	check(eq.bonus().pwr > 0 and eq.bonus().pwr <= 12, "tier C bonus is small (Pow +%d)" % eq.bonus().pwr)
+	check(not eq.equip("head", "sword_master_c_weapon") and not eq.equip("head", "no_such_piece"), "equip refuses a wrong slot and an unknown piece")
+	var cmp := eq.compare("weapon", "swordsman_weapon")
+	check(int(cmp["pwr"]) < 0 and int(cmp["hp"]) == 0, "compare: the starter weapon is a Pow drop")
+	check(int(eq.compare("weapon", "sword_master_c_weapon")["pwr"]) == 0, "compare with the worn piece is zero")
+	check(eq.equip("weapon", "swordsman_weapon") and eq.equip("feet", "sword_master_b_feet"), "equip a lower piece")
+	check(eq.best_fit() == 2 and eq.equipped_id("weapon") == "sword_master_c_weapon" and eq.best_fit() == 0, "best_fit puts the best back (2 changes, then 0)")
+	var gs := GearSet.starter(sw)
+	check(eq.gear_score(gs) == 7 * (60 + 4 * 3), "gear score: ilvl + 4 x rarity per piece (got %d)" % eq.gear_score(gs))
+	gs.add(Elements.Type.WATER, 150.0)
+	gs.add(Elements.Type.FIRE, 40.0)
+	check(eq.gear_score(gs) == 7 * 72 + 12 * 2 + 2 * (2 + 1), "gear score adds 12 x active stage and 2 x all stages (got %d)" % eq.gear_score(gs))
+	var start := Equipment.starter_state(sw, 12)
+	check(start.gear_score(null) == 7, "a Lv 12 starter kit scores 7")
+	eq.equip("weapon", "sword_master_b_weapon")
+	var rt := Equipment.from_dict(JSON.parse_string(JSON.stringify(eq.to_dict())), sw, 60)
+	check(rt.items.size() == eq.items.size() and rt.equipped_id("weapon") == "sword_master_b_weapon" and rt.bonus().pwr == eq.bonus().pwr, "to_dict / from_dict round trip (choices kept)")
+	var fresh := Equipment.from_dict({}, sw, 5)
+	check(fresh.items.size() == 7 and fresh.equipped_id("charm") == "swordsman_charm", "from_dict({}) is the starter kit")
+	check(Equipment.from_dict({}, sw, 40).equipped_id("legs") == "sword_master_b_legs", "from_dict({}) at Lv 40 owns tier B")
+	var lb: ClassData = load("res://data/classes/light_bearer.tres")
+	check(Equipment.starter_state(lb, 60).equipped_id("weapon") == "light_bearer_c_weapon", "paths get their own tier C set")
+	# registry
+	NavRegistry.reset()
+	var secs := NavRegistry.sections()
+	var ids: Array = secs.map(func(e: Dictionary) -> String: return String(e["route"]))
+	check(ids == ["hero", "popples", "bag", "scroll", "harvest", "system"], "built-in sections in order (%s)" % [ids])
+	var chs: Array = NavRegistry.chapters("scroll").map(func(e: Dictionary) -> String: return String(e["route"]))
+	check(chs == ["scroll/log", "scroll/skills", "scroll/dojos", "scroll/journey"], "Scroll chapters in order")
+	check(NavRegistry.first_route("hero") == "hero/gear" and NavRegistry.first_route("bag") == "bag", "a section opens at its first chapter")
+	NavRegistry.register_section("lore", "Lore", func() -> Array: return [{"text": "x"}], {"order": 35})
+	ids = NavRegistry.sections().map(func(e: Dictionary) -> String: return String(e["route"]))
+	check(ids.find("lore") == 3, "register_section with order 35 sits between Bag and Scroll")
+	NavRegistry.register_section("late", "Late", func() -> Array: return [])
+	ids = NavRegistry.sections().map(func(e: Dictionary) -> String: return String(e["route"]))
+	check(ids.back() == "late", "default order 100 comes after the built-ins")
+	NavRegistry.register_chapter("scroll", "maps", "Maps", func() -> Array: return [], {"order": 25})
+	check(NavRegistry.chapters("scroll").map(func(e: Dictionary) -> String: return String(e["route"])).find("scroll/maps") == 2, "register_chapter slots into the Scroll in order")
+	var rev := NavRegistry.revision
+	NavRegistry.register_rows("scroll/journey", func() -> Array: return [{"text": "Hollows met", "sub": "Suiren, the east road"}])
+	NavRegistry.register_rows("scroll/journey", func() -> Array: return [{"text": "First"}], 10)
+	var extra := NavRegistry.extra_rows("scroll/journey")
+	check(extra.size() == 2 and extra[0]["text"] == "First" and extra[1]["text"] == "Hollows met" and NavRegistry.revision > rev, "register_rows appends in order and bumps the revision")
+	NavRegistry.unregister("lore")
+	check(NavRegistry.entry("lore").is_empty(), "unregister removes a section")
+	NavRegistry.unregister("harvest")
+	check(NavRegistry.entry("harvest").is_empty() and not NavRegistry.sections().any(func(e: Dictionary) -> bool: return e["route"] == "harvest"), "unregister hides a built-in")
+	var tmp := _NavOwner.new()
+	NavRegistry.register_section("ghost", "Ghost", tmp.rows)
+	NavRegistry.register_rows("system", tmp.rows)
+	check(not NavRegistry.entry("ghost").is_empty(), "a live owner's section is listed")
+	tmp.free()
+	check(NavRegistry.entry("ghost").is_empty() and NavRegistry.extra_rows("system").is_empty(), "a dead Callable is dropped")
+	NavRegistry.reset()
+	var legacy_ok := NavRegistry.legacy_route(0) == "hero/road" and NavRegistry.legacy_route(1) == "scroll/log" and NavRegistry.legacy_route(2) == "popples" \
+		and NavRegistry.legacy_route(3) == "scroll/skills" and NavRegistry.legacy_route(4) == "hero/resonance" and NavRegistry.legacy_route(5) == "scroll/dojos" \
+		and NavRegistry.legacy_route(6) == "scroll/journey" and NavRegistry.legacy_route(7) == "harvest"
+	check(legacy_ok, "the legacy tab map (0 Hero .. 7 Harvest)")
+	# shell layout: every hit rect at least the minimum, inside the frame, never overlapping
+	for cfg in [[Vector2(480, 270), false], [Vector2(270, 480), true], [Vector2(270, 585), true]]:
+		for nch in [0, 3, 4]:
+			var d := NavFrame.layout(cfg[0], cfg[1], nch)
+			var fr: Rect2 = d["frame"]
+			var hits: Array = []
+			for t in d["tabs"]:
+				hits.append(NavFrame.hit(t))
+			for c in d["chips"]:
+				hits.append(NavFrame.hit(c))
+			for k in ["close", "back", "confirm"]:
+				hits.append(NavFrame.hit(d[k]))
+			var min_ok := true
+			var in_ok := true
+			var lap_ok := true
+			for i in hits.size():
+				var h: Rect2 = hits[i]
+				if h.size.x < 34.0 or h.size.y < 34.0:
+					min_ok = false
+				if not fr.encloses(h):
+					in_ok = false
+				for j in range(i + 1, hits.size()):
+					if h.intersects(hits[j]):
+						lap_ok = false
+			var body: Rect2 = d["body"]
+			for h2 in hits:
+				if body.intersects(h2):
+					lap_ok = false  # the page owns its body; no shell hit rect reaches into it
+			check(min_ok and in_ok and lap_ok and fr.encloses(body), "layout %s %s, %d chapters: hits >= 34, inside the frame, no overlaps, clear of the body" % [cfg[0], "portrait" if cfg[1] else "landscape", nch])
+	var dp := NavFrame.layout(Vector2(270, 480), true, 0)
+	check((dp["confirm"] as Rect2).size.y >= 44.0, "portrait Confirm is 44 tall")
+
+
+class _NavOwner extends Object:
+	func rows() -> Array:
+		return [{"text": "ghost"}]
+## v0.6 nav (Worker 2): Bag filters and targets (BagView), item categories, the Popples row order, Popple Log
+## status and order, and the dojo rows (ScrollPaper.Model, the pure models behind the menu pages).
+class _FakeEquipment:
+	extends RefCounted
+	func owned_for(slot: String) -> Array:
+		return ["sw_weapon", "sw_weapon_b"] if slot == "weapon" else []
+	func equipped_id(slot: String) -> String:
+		return "sw_weapon" if slot == "weapon" else ""
+	func item(id: String) -> Dictionary:
+		return {"id": id, "name": "Spare Blade" if id == "sw_weapon_b" else "Blade", "slot": "weapon", "tier": 1, "ilvl": 36, "rarity": 2}
+
+
+func _v06_nav_pages_tests(db: SpeciesDB) -> void:
+	print("v0.6 nav pages: bag view, popples rows, log, dojos")
+	check(Bag.cat_of("tea") == "item" and Bag.cat_of("no_such_item") == "item", "items default to the 'item' category")
+	var bag := Bag.new()
+	var sets: Array = [GearSet.starter(RaceClassDB.cls("swordsman"), 2)]
+	var goods := {"copper_ore": [2, 1, 0], "jade": [0, 0, 0]}
+	var eq := _FakeEquipment.new()
+	var all := BagView.entries(bag, sets, eq, goods, "all")
+	var kinds: Array = all.map(func(e: Dictionary) -> String: return String(e["kind"]))
+	check(kinds == ["item", "gear_set", "piece", "good", "good"], "All: tea, the carried set, the unworn piece, two goods rarities (%s)" % [kinds])
+	check(BagView.entries(bag, sets, eq, goods, "items").size() == 1, "Items filter: the tea")
+	var gear := BagView.entries(bag, sets, eq, goods, "gear")
+	check(gear.size() == 2 and String(gear[1]["id"]) == "sw_weapon_b" and String(gear[1]["slot"]) == "weapon", "Gear filter: sets and unworn pieces only (the worn blade is left out)")
+	var gd := BagView.entries(bag, sets, eq, goods, "goods")
+	check(gd.size() == 2 and int(gd[0]["count"]) == 2 and int(gd[1]["good_rarity"]) == 1, "Goods filter: one entry per rarity held, empty goods skipped")
+	check(BagView.entries(bag, sets, eq, goods, "key").is_empty(), "Key filter is empty for now")
+	check(BagView.entries(bag, sets, null, goods, "gear").size() == 1, "no Equipment yet: gear sets only")
+	var empty := Bag.new({})
+	for f in BagView.FILTERS:
+		check(BagView.entries(empty, [], null, {}, f).is_empty(), "empty bag: '%s' shows nothing" % f)
+	check(BagView.count_line(3) == "3 / 40" and BagView.count_line(45) == "45 / 45", "counter under the grid")
+	# targets: the hero first; full HP and knocked-out targets are disabled
+	var full := Popple.create(db.get_species(&"froggle"), 5)
+	var ko := Popple.create(db.get_species(&"foxkit"), 5)
+	ko.hp = 0
+	var hurt := Popple.create(db.get_species(&"ripplet"), 8)
+	hurt.hp = 3
+	var t := BagView.targets(bag, "tea", "Zeke", 50, 100, [full, ko, hurt])
+	check(t.size() == 4 and bool(t[0]["hero"]) and bool(t[0]["ok"]) and int(t[0]["gain"]) == 50, "hero first, hurt: ok, +50")
+	check(not bool(t[1]["ok"]) and not bool(t[2]["ok"]), "full-HP and knocked-out targets are disabled")
+	check(bool(t[3]["ok"]) and int(t[3]["gain"]) == mini(hurt.max_hp() - 3, maxi(20, int(round(hurt.max_hp() * 0.5)))), "hurt Popple: ok with the tea's heal")
+	var none_left := BagView.targets(Bag.new({}), "tea", "Zeke", 50, 100, [hurt])
+	check(not bool(none_left[0]["ok"]) and not bool(none_left[1]["ok"]), "no tea left: every target disabled")
+	# Popples rows: ready evolutions first, members, the test row (only when nothing is ready), Harvest, mounts
+	var M := ScrollPaper.Model
+	var fr := Popple.create(db.get_species(&"froggle"), 5)
+	var fx := Popple.create(db.get_species(&"foxkit"), 5)
+	var hv := Popple.create(db.get_species(&"dipdot"), 5)
+	var mt := Popple.create(db.get_species(&"akarima"), 10)
+	var ks := func(a: Array) -> Array: return a.map(func(e: Dictionary) -> String: return String(e["kind"]))
+	check(ks.call(M.row_specs([fx, fr], [hv], [mt], db, true)) == ["member", "member", "test", "harvest", "mount"], "rows with nothing ready: members, test row, Harvest, mounts")
+	check(ks.call(M.row_specs([fx, fr], [], [], db, false)) == ["member", "member"], "no test row when the test option is off")
+	fr.meet_next_stage(db)
+	var rs := M.row_specs([fx, fr], [hv], [mt], db, true)
+	check(ks.call(rs) == ["evolve", "member", "member", "harvest", "mount"] and rs[0]["popple"] == fr and (rs[0]["to"] as PoppleSpecies).id == &"nimbuffle", "a ready evolution is row 0 and the test row goes away")
+	# Popple Log: order from data, status
+	var ids := M.species_ids(db)
+	check(ids.size() >= 7 and ids[0] == "foxkit" and ids.find("froggle") >= 0 and ids.find("froggle") < ids.find("ripplet"), "log order: Fox Kit, then the 25 in number order (%d)" % ids.size())
+	check(not ids.has("nimbuffle"), "log lists first stages only")
+	var owned := M.owned_ids([Popple.create(db.get_species(&"nimbuffle"), 20)])
+	check(owned.has("froggle"), "an evolved Popple makes its whole line owned")
+	var seen := PackedStringArray(["froggle", "ripplet", "koiloo"])
+	var con := PackedStringArray(["ripplet"])
+	check(M.status_of("froggle", owned, con, seen) == "Partner", "log status: Partner")
+	check(M.status_of("ripplet", owned, con, seen) == "Contracted", "log status: Contracted")
+	check(M.status_of("koiloo", owned, con, seen) == "Seen", "log status: Seen")
+	check(M.status_of("glimby", owned, con, seen) == "Unknown", "log status: Unknown")
+	# dojos: the four contract ids, in order, sealed when beaten
+	var dr := M.dojo_rows(PackedStringArray(["kiln_court"]))
+	check(dr.map(func(r: Dictionary) -> String: return String(r["id"])) == ["tide", "mist_temple", "kiln_court", "lantern_river"], "dojo rows: tide, mist_temple, kiln_court, lantern_river")
+	check(not bool(dr[0]["seal"]) and bool(dr[2]["seal"]) and String(dr[2]["text"]) == "Storm Kiln Court", "only the beaten dojo has its seal")
+
+
+## v0.6 nav integration: Hero > Class rows (ClassChangeView over ClassPaths) and BagView with a real Equipment.
+func _v06_nav_integration_tests() -> void:
+	print("v0.6 nav integration: class page rows, bag with real equipment")
+	var hun := RaceClassDB.race("hunfolk")
+	var ctx := {"race": hun, "class_id": "sword_master_sword", "hero_level": 12, "seals": 0, "popples": [], "skill_stages": {},
+		"mount_bond": 0.0, "crews_sent": 0}
+	var open := ClassPaths.available(ctx)
+	check(open.has("swordsman"), "a Lv 12 Sword Master (Sword) can open Swordsman (%s)" % [open])
+	var rs := ClassChangeView.rows("sword_master_sword", open, ClassPaths.next_steps(ctx), hun)
+	var kinds: Array = rs.map(func(r: Dictionary) -> String: return String(r["kind"]))
+	check(kinds[0] == "current" and String(rs[0]["id"]) == "sword_master_sword", "the current class is the first row")
+	var oi := kinds.find("open")
+	check(oi == 1 and String(rs[oi]["id"]) == String(open[0]), "open branches follow, in ClassPaths order")
+	check(kinds.rfind("open") < kinds.find("locked") or kinds.find("locked") < 0, "locked next steps come last")
+	var sw: Dictionary = rs[oi]
+	check(String(sw["name"]) == "Swordsman" and String(sw["path"]) != "" and String(sw["role"]) == "Vanguard" and String(sw["desc"]) == "Close-range melee.",
+		"an open row has name, path, role and the first line of its field text (%s / %s / %s)" % [sw["path"], sw["role"], sw["desc"]])
+	check(bool(sw["strong"]) == (ClassRules.affinity(hun, "swordsman") == "strong"), "the Strong mark follows ClassRules.affinity")
+	var dup := ClassChangeView.rows("swordsman", ["swordsman"], [{"id": "swordsman", "missing": PackedStringArray()}], hun)
+	check(dup.size() == 1 and String(dup[0]["kind"]) == "current", "the current class is never listed twice")
+	var lk := ClassChangeView.rows("swordsman", [], [{"id": "blade_master", "missing": PackedStringArray(["level: reach hero Lv 20", "seals: earn 1 dojo seal"])}], hun)
+	check(lk.size() == 2 and String(lk[1]["kind"]) == "locked" and String(lk[1]["missing"]) == "Reach hero Lv 20, earn 1 dojo seal", "a locked step says what it needs")
+	check(ClassChangeView.now_text("Archer") == "Now an Archer" and ClassChangeView.now_text("Swordsman") == "Now a Swordsman", "Now a / an <Class>")
+	# BagView reads Equipment.owned_for, which gives item dictionaries
+	var eq := Equipment.starter_state(RaceClassDB.cls("swordsman"), 40)
+	eq.equip("weapon", eq.equipped_id("weapon"))
+	var pieces := BagView.entries(Bag.new({}), [], eq, {}, "gear")
+	var worn_listed := false
+	for e in pieces:
+		if String(e["id"]) == eq.equipped_id(String(e["slot"])):
+			worn_listed = true
+	check(not pieces.is_empty() and not worn_listed and String(pieces[0]["id"]) != "", "Gear filter with a real Equipment: unworn pieces by id (%d)" % pieces.size())

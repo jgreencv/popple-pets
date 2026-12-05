@@ -461,7 +461,7 @@ func _lane_c_tick(delta: float) -> void:
 		Events.toast.emit(MountRules.launch_hint(Game.wants_touch()))
 	if Game.TEST_EVOLVE and InputMap.has_action(&"debug_evolve") and Input.is_action_just_pressed(&"debug_evolve") and not hero.input_locked:
 		var p := Game.test_ready_evolution()
-		Events.toast.emit("DEV: %s can evolve. Scroll > Bond" % p.display_name() if p else "DEV: no Popple here has a next form yet")
+		Events.toast.emit("DEV: %s can evolve. Menu > Popples" % p.display_name() if p else "DEV: no Popple here has a next form yet")  # v0.6 nav: was "Scroll > Bond"
 
 
 # ---------- v0.6 systems lane: the timed contract window prompt, evolution places ----------
