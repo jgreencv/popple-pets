@@ -1,0 +1,37 @@
+{
+  "_doc": [
+    "Schema: DOJO-COMBAT-v0.6 section 5. Cells are [x, y], x = column from the left, y = row from the back.",
+    "master.lines: 'win' plays when the player beats the master, 'lose' when the player loses, 'rematch' when the badge is already held.",
+    "stages[].tip (optional, new): one plain hint about the floor's key decision; safe to ignore or show under the floor name in the hall.",
+    "spawns.player: the first cell is the hero's; the rest fill in pick order.",
+    "units[].owner is the owning trainer's full 'name' (the 5.1 example used a short form).",
+    "Encounter for the Froggle Light Contract tutorial (spec 3.4), only used if the story farm calls Game.enter_dojo('encounter_froggle'). No hall, no badge, no master block.",
+    "team_max 0: the hero has no Popple yet. Stage kind 'trainer' is reused for a stage without a boss.",
+    "units[].hp_frac (new, optional): starting HP as a fraction of max (0.35 opens the contract window at once). 'hints' (new): the two tutorial hint lines, in order."
+  ],
+  "id": "encounter_froggle",
+  "kind": "encounter",
+  "name": "A Frightened Froggle",
+  "elements": ["water"],
+  "town": "suiren",
+  "level": 3,
+  "team_max": 0,
+  "tutorial": true,
+  "tint": "8fe3c8",
+  "hints": ["The Froggle is tired and scared. Do not attack it.", "Tap the gold CONTRACT button to offer your light."],
+  "reward": {},
+  "stages": [
+    {
+      "id": "f1",
+      "name": "Reed Pool",
+      "kind": "trainer",
+      "intro": "A small green Popple shivers by the water.",
+      "map": {"height": ["000000", "000110", "000110", "000000"], "terrain": ["....__", "......", "......", "....__"]},
+      "spawns": {"player": [[1, 1], [0, 1], [0, 2], [1, 2], [1, 0], [1, 3], [0, 0]]},
+      "units": [{"kind": "wild", "species": "froggle", "level": 3, "cell": [4, 2], "hp_frac": 0.35}],
+      "hazards": {},
+      "phases": [],
+      "reward": {}
+    }
+  ]
+}

@@ -1,0 +1,219 @@
+{
+  "_doc": [
+    "Schema: DOJO-COMBAT-v0.6 section 5. Cells are [x, y], x = column from the left, y = row from the back.",
+    "master.lines: 'win' plays when the player beats the master, 'lose' when the player loses, 'rematch' when the badge is already held.",
+    "stages[].tip (optional, new): one plain hint about the floor's key decision; safe to ignore or show under the floor name in the hall.",
+    "spawns.player: the first cell is the hero's; the rest fill in pick order.",
+    "units[].owner is the owning trainer's full 'name' (the 5.1 example used a short form).",
+    "hazards 'alternate' (new, optional): rods are split into a top group (rows in the back half) and a bottom group (front half). Charges happen on rounds first, first+every, ...; the 1st, 3rd, 5th charge fires the top group, the 2nd, 4th the bottom group. Without the flag every rod fires on each charge round.",
+    "Firing Line: the two plate strips are separate groups, each touched by one rod; with every 1 / alternate the top strip charges on round 2, the bottom on 3, the top on 4, and so on.",
+    "Boss phase 3 uses a new event {type: behavior, target: boss, behavior: rod_hop}: at the start of each of its turns the boss jumps to a free walkable cell next to the rod farthest from the hero (ignores tackle), then acts. move_effect 'chain_plates' makes Static Bump chain through plates."
+  ],
+  "id": "kiln_court",
+  "kind": "dojo",
+  "name": "Storm Kiln Court",
+  "elements": ["lightning"],
+  "town": "hanyao",
+  "level": 16,
+  "team_max": 4,
+  "backdrop": "res://assets/backdrops/sf10-cliff-480.png",
+  "tint": "ffe066",
+  "master": {
+    "name": "Kilnmaster Hibana",
+    "title": "Kilnmaster of the Storm Court",
+    "class": "wizard",
+    "sheet": "trainer",
+    "lines": {
+      "intro": [
+        "A stranger offered gold for my storm rods. I said they are not for binding.",
+        "Let us see if you understand them better."
+      ],
+      "win": ["The third seal. The harvest roads and the market are open to you.", "Carry word of the Hollows with you."],
+      "lose": ["Too much charge, not enough ground. Cool off and come back."],
+      "rematch": ["Back for another firing? The rods are warm."]
+    }
+  },
+  "story": {
+    "pre": "A stranger offered gold for my storm rods. I said they are not for binding. Let us see if you understand them better.",
+    "post": "The third seal. The harvest roads and the market are open to you; carry word of the Hollows with you."
+  },
+  "reward": {"badge": "kiln_court", "petals": 30, "xp_bonus": 60, "items": {"tea": 2}},
+  "stages": [
+    {
+      "id": "f1",
+      "name": "Clay Yard",
+      "kind": "trainer",
+      "intro": "Stoker Jun stokes the yard's storm rod.",
+      "tip": "Lightning on a plate jumps to everyone on the same plates, friend or foe. Clay mats are safe ground.",
+      "map": {
+        "height": [
+          "000001111",
+          "000000111",
+          "001100011",
+          "000000111",
+          "000001111"
+        ],
+        "terrain": [
+          "..u..cc..",
+          "...ccRc..",
+          ".u.c..c..",
+          "...cc.c.u",
+          "..u......"
+        ]
+      },
+      "spawns": {"player": [[1, 2], [0, 1], [0, 3], [1, 0], [1, 4], [0, 2], [0, 0]]},
+      "units": [
+        {"kind": "trainer", "name": "Stoker Jun", "class": "monk", "level": 14, "cell": [8, 2]},
+        {"kind": "popple", "species": "nukko", "level": 14, "cell": [6, 2], "owner": "Stoker Jun"},
+        {"kind": "popple", "species": "prickit", "level": 14, "cell": [7, 4], "owner": "Stoker Jun"}
+      ],
+      "hazards": {"R": {"every": 2, "first": 2}},
+      "phases": [],
+      "reward": {"petals": 5, "xp_bonus": 20, "items": {"tea": 1}}
+    },
+    {
+      "id": "f2",
+      "name": "Bellows Gallery",
+      "kind": "trainer",
+      "intro": "Stoker Ami calls down from the gallery: the floor below is all plates.",
+      "tip": "The galleries are high ground for both sides. Climb the end stairs to reach the shooters; Grubbo can toss you off the edge.",
+      "map": {
+        "height": [
+          "0012222221",
+          "0000000000",
+          "0000000001",
+          "0000000000",
+          "0012222221"
+        ],
+        "terrain": [
+          "......#...",
+          "..ccccccc.",
+          ".u.cc#cc..",
+          "..ccccccc.",
+          "......#..."
+        ]
+      },
+      "spawns": {"player": [[1, 2], [0, 1], [0, 3], [1, 0], [1, 4], [0, 2], [0, 0]]},
+      "units": [
+        {"kind": "trainer", "name": "Stoker Ami", "class": "wizard", "level": 15, "cell": [8, 0]},
+        {"kind": "popple", "species": "grubbo", "level": 15, "cell": [8, 4], "owner": "Stoker Ami"},
+        {"kind": "popple", "species": "nukko", "level": 15, "cell": [7, 2], "owner": "Stoker Ami"},
+        {"kind": "popple", "species": "prickit", "level": 15, "cell": [4, 4], "owner": "Stoker Ami"},
+        {"kind": "wild", "species": "prickit", "level": 15, "cell": [9, 2], "appears": {"round": 2}}
+      ],
+      "hazards": {},
+      "phases": [],
+      "reward": {"petals": 5, "xp_bonus": 20, "items": {"tea": 1}}
+    },
+    {
+      "id": "f3",
+      "name": "Firing Line",
+      "kind": "trainer",
+      "intro": "Foreman Daku: Two strips, two rods. Pick your moment.",
+      "tip": "Each strip is charged by its own rod, on alternate rounds. Cross a strip the round after it fires, or take the slow banks.",
+      "map": {
+        "height": [
+          "0011222211",
+          "0000000001",
+          "0000000001",
+          "0000000001",
+          "0000000001",
+          "0011222211"
+        ],
+        "terrain": [
+          "....R.....",
+          "..ccccccc.",
+          "..__..__..",
+          "..__..__..",
+          "..ccccccc.",
+          ".....R...."
+        ]
+      },
+      "spawns": {"player": [[1, 2], [0, 1], [0, 3], [1, 0], [1, 4], [0, 2], [0, 0]]},
+      "units": [
+        {"kind": "trainer", "name": "Foreman Daku", "class": "swordsman", "level": 16, "cell": [9, 2]},
+        {"kind": "popple", "species": "nukkle", "level": 16, "cell": [8, 3], "owner": "Foreman Daku"},
+        {"kind": "popple", "species": "grubbo", "level": 16, "cell": [7, 5], "owner": "Foreman Daku"},
+        {"kind": "popple", "species": "prickit", "level": 16, "cell": [6, 0], "owner": "Foreman Daku"}
+      ],
+      "hazards": {"R": {"every": 1, "first": 2, "alternate": true}},
+      "phases": [],
+      "reward": {"petals": 5, "xp_bonus": 20, "items": {"tea": 1}}
+    },
+    {
+      "id": "boss",
+      "name": "The Charging Floor",
+      "kind": "boss",
+      "intro": "Hibana raises her forked staff. Nukkle crackles on the kiln platform.",
+      "tip": "Two floor cells in the middle of the ring are never charged, and the clay mats at the edges ignore chains.",
+      "map": {
+        "height": [
+          "0001100122",
+          "0001000022",
+          "0000000011",
+          "0000000011",
+          "0001000022",
+          "0001100122"
+        ],
+        "terrain": [
+          "....R.....",
+          "..cccc.u..",
+          ".ucc.ccc..",
+          ".ucc.ccc..",
+          "..cccc.u..",
+          "....R....."
+        ]
+      },
+      "spawns": {"player": [[1, 2], [0, 1], [0, 3], [1, 0], [1, 4], [0, 2], [0, 0]]},
+      "units": [
+        {
+          "kind": "trainer",
+          "name": "Kilnmaster Hibana",
+          "class": "wizard",
+          "level": 17,
+          "cell": [9, 1],
+          "master": true,
+          "hp_mult": 1.3
+        },
+        {
+          "kind": "boss",
+          "species": "nukkle",
+          "level": 17,
+          "cell": [8, 2],
+          "hp_mult": 1.8,
+          "owner": "Kilnmaster Hibana"
+        },
+        {"kind": "popple", "species": "grubbo", "level": 16, "cell": [9, 4], "owner": "Kilnmaster Hibana"},
+        {"kind": "wild", "species": "grubbo", "level": 16, "cell": [6, 0], "appears": {"phase": 2}}
+      ],
+      "hazards": {"R": {"every": 2, "first": 2}},
+      "phases": [
+        {
+          "hp_below": 0.66,
+          "name": "Full charge",
+          "say": "Hibana: Full charge! Every rod, every round!",
+          "events": [
+            {"type": "hazard", "terrain": "R", "every": 1, "alternate": true},
+            {
+              "type": "summon",
+              "units": [
+                {"species": "prickit", "level": 15, "cell": [6, 2]},
+                {"species": "prickit", "level": 15, "cell": [6, 3]}
+              ]
+            },
+            {"type": "buff", "target": "boss", "leash": false}
+          ]
+        },
+        {
+          "hp_below": 0.33,
+          "name": "Rod hop",
+          "say": "Nukkle leaps from rod to rod!",
+          "events": [
+            {"type": "behavior", "target": "boss", "behavior": "rod_hop"},
+            {"type": "move_effect", "move": "static_bump", "chain_plates": true}
+          ]
+        }
+      ]
+    }
+  ]
+}
