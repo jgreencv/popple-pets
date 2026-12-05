@@ -1,0 +1,101 @@
+{
+ "id": "suiren",
+ "size": [
+  60,
+  36
+ ],
+ "palette": "suiren",
+ "scene": "res://scenes/world/suiren_docks.tscn",
+ "exits": [
+  {
+   "id": "north_gate",
+   "rect": [
+    26,
+    0,
+    3,
+    2
+   ],
+   "spawn": [
+    27,
+    4
+   ],
+   "face": "s",
+   "kit": "road_gate"
+  }
+ ],
+ "points": {
+  "docks": [
+   7.5,
+   10
+  ],
+  "keeper": [
+   9.5,
+   10
+  ]
+ },
+ "doors": [
+  {
+   "id": "dojo",
+   "dojo": "tide",
+   "at": [
+    15,
+    28
+   ]
+  }
+ ],
+ "harvest_nodes": [
+  {
+   "site": "suiren_weirs",
+   "at": [
+    17,
+    12
+   ]
+  },
+  {
+   "site": "suiren_reeds",
+   "at": [
+    41,
+    32
+   ]
+  }
+ ],
+ "launch": [
+  {
+   "at": [
+    26,
+    10
+   ]
+  }
+ ],
+ "docks": [
+  {
+   "at": [
+    50,
+    18
+   ]
+  }
+ ],
+ "vistas": [
+  {
+   "id": "lily_bay",
+   "rect": [
+    50,
+    15,
+    2,
+    3
+   ],
+   "zoom": 0.5,
+   "name": "THE LILY BAY",
+   "line": "The canal town sleeps on the water, lanterns doubled in the bay."
+  }
+ ],
+ "signs": [
+  {
+   "at": [
+    24,
+    4
+   ],
+   "text": "North: Reedmarsh Road"
+  }
+ ]
+}

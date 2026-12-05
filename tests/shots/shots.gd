@@ -492,6 +492,10 @@ func _run() -> void:
 		await _harvest(g)
 	if scenario in ["v06", "music", "mobile_music"]:
 		await _music(g, scenario == "mobile_music")
+	if scenario in ["v06", "env"]:  # v0.6 environment
+		await _env(g, false)
+	if scenario in ["env_touch"]:
+		await _env(g, true)
 	quit()
 
 
@@ -1768,3 +1772,257 @@ func _systems6(g: Node, mobile: bool) -> void:
 		await wait(4.0)
 	if mobile:
 		await set_window(Vector2i(540, 960))
+# --- v0.6 environment ---
+## Areas built from data (the real data/world/ when it exists, else the DEV fixture): every area at its spawn, Suiren >
+## road > town on foot and back, Akarima through an exit, Whalesy through a swim exit, the crane deck travel map (tap
+## only on touch), a harvest node locked then open, a sealed dojo door, a vista pull-back. touch: 540x960 single taps.
+func _env(g: Node, touch: bool) -> void:
+	var W := WorldDB
+	if OS.get_environment("ENV_WORLD_DIR") != "":  # smoke-test another world folder (read-only)
+		W.reset(OS.get_environment("ENV_WORLD_DIR"))
+		print("env: world from ", W.root)
+	elif not W.has_data(W.DEFAULT_ROOT):
+		W.reset(W.FIXTURE_ROOT)
+		print("env: using the DEV fixture world")
+	var db: WorldDB = W.shared()
+	var pre := "env-touch-" if touch else "env-"
+	if touch:
+		var L := layout()
+		L.force_touch = true
+		L.set_touch(true)
+		await set_window(Vector2i(540, 960))
+		L.set("_applied", "")
+		L.call("_on_size_changed")
+	else:
+		await set_window(Vector2i(960, 540))
+	g.reset_run()
+	g.choose_hero("boy")
+	g.flags.append("hint_mounts")
+	g.flags.append("hint_launch")
+	# 1. every area at its spawn
+	for id in db.area_ids():
+		g.travel(id, "")
+		await wait(1.0)
+		_hide_wilds()
+		await wait(0.3)
+		await shot(pre + "area-%s" % id)
+		print("env area %s scene %s zoom %s lights %s" % [id, current_scene.scene_file_path.get_file(), current_scene.get("_cam").zoom.x, current_scene.get("area_rt").call("active_lights")])
+		if not touch and not db.is_scene_backed(id):  # the far edge: void cells show the parallax backdrop
+			var lay: AreaLayout = db.layout(id)
+			for y in range(2, lay.h / 2):
+				var x := lay.w / 2 + 6
+				if lay.walkable(x, y):
+					hero_node().global_position = AreaLayout.to_px([x, y + 2])
+					break
+			await wait(0.8)
+			await shot(pre + "edge-%s" % id)
+		if touch and id != "suiren":
+			break
+	# 2. Suiren > road on foot (locked first, then a story flag opens it)
+	var t: Dictionary = {}
+	var gate := ""
+	for e in db.area("suiren").get("exits", []):
+		t = db.travel_target("suiren", String(e["id"]))
+		if not t.is_empty() and t.get("mode", "walk") == "walk":
+			gate = String(e["id"])
+			break
+	if gate != "":
+		g.travel("suiren", gate)
+		await wait(1.0)
+		var out: Vector2 = -_face_vec(String(db.find_exit("suiren", gate).get("face", "s")))
+		await _walk(out, 1.2, touch)
+		await shot(pre + "suiren-gate-locked")
+		print("env locked: still in ", g.area)
+		g.flags.append("act1_hollows_met")
+		await _walk(out, 1.5, touch)
+		await wait(1.0)
+		print("env walked to ", g.area, " at ", hero_node().global_position)
+		await shot(pre + "walk-arrive-%s" % g.area)
+		# on to the next area: the road's other walk exit
+		var road: String = g.area
+		var next := ""
+		for e in db.area(road).get("exits", []):
+			var tt := db.travel_target(road, String(e["id"]))
+			if not tt.is_empty() and tt["area"] != "suiren" and tt.get("mode", "walk") == "walk":
+				next = String(e["id"])
+				break
+		if next != "":
+			var ex := db.find_exit(road, next)
+			hero_node().global_position = AreaLayout.to_px(ex["spawn"])
+			await wait(0.2)
+			await _walk(-_face_vec(String(ex.get("face", "s"))), 3.0, touch)
+			await wait(1.0)
+			print("env walked on to ", g.area)
+			await shot(pre + "walk-arrive-%s" % g.area)
+			# and back the way we came
+			var back := db.travel_target(road, next)
+			var bex := db.find_exit(String(back["area"]), String(back["entry"]))
+			await _walk(-_face_vec(String(bex.get("face", "s"))), 3.0, touch)
+			await wait(1.0)
+			print("env walked back to ", g.area)
+			await shot(pre + "walk-back-%s" % g.area)
+	# 3. ride Akarima through an exit and arrive mounted
+	if gate != "" and not touch:
+		g.travel("suiren", gate)
+		await wait(1.0)
+		await press(&"mount")
+		await wait(0.8)
+		var out2: Vector2 = -_face_vec(String(db.find_exit("suiren", gate).get("face", "s")))
+		await _walk(out2, 1.0, touch)
+		await wait(1.0)
+		await press(&"move_right", 0.25)
+		await wait(0.1)
+		print("env mounted arrival in ", g.area, " mount=", hero_node().get("mount_id"))
+		await shot(pre + "akarima-through-exit")
+	# 4. Whalesy through a swim exit
+	var swim := _find_link_exit(db, "swim")
+	if not swim.is_empty() and not touch:
+		var ex2 := db.find_exit(swim["area"], swim["exit"])
+		g.travel(String(swim["area"]), String(swim["exit"]))
+		await wait(1.0)
+		var r := AreaLayout.rect_px(ex2["rect"])
+		hero_node().global_position = r.get_center() - (-_face_vec(String(ex2.get("face", "s")))) * 72.0
+		g.travel_mount = ""
+		current_scene.get("area_rt").call("_mount_now", "whalesy", false)
+		await wait(0.3)
+		await shot(pre + "whalesy-before-exit")
+		await _walk(-_face_vec(String(ex2.get("face", "s"))), 1.5, touch)
+		await wait(1.0)
+		print("env swam to ", g.area, " mount=", hero_node().get("mount_id"), " terrain=", current_scene.call("terrain_at", hero_node().global_position))
+		await shot(pre + "whalesy-through-exit")
+	# 5. a town with nodes, a door, a deck and a vista
+	var town := ""
+	for id in db.town_ids():
+		var a := db.area(id)
+		if not db.is_scene_backed(id) and not (a.get("harvest_nodes", []) as Array).is_empty() and not (a.get("launch", []) as Array).is_empty():
+			town = id
+			break
+	if town == "":
+		print("env: no built town with nodes and a deck")
+		quit()
+		return
+	var ta := db.area(town)
+	g.travel(town, "")
+	await wait(1.0)
+	_hide_wilds()
+	var rt: Node = current_scene.get("area_rt")
+	# harvest node: locked, then open (the site's crew picker)
+	var hn: Dictionary = ta["harvest_nodes"][0]
+	hero_node().global_position = AreaLayout.to_px(hn["at"]) + Vector2(0, 14)
+	await wait(0.4)
+	await shot(pre + "harvest-node-prompt")
+	await _act(touch)
+	await wait(0.3)
+	await shot(pre + "harvest-node-locked")
+	g.harvest_force_unlock(true)
+	await wait(0.2)
+	await _act(touch)
+	await wait(0.5)
+	await shot(pre + "harvest-node-open")
+	print("env harvest open=", rt.get("harvest_screen").call("is_open"), " view=", rt.get("harvest_screen").get("view"), " site=", rt.get("harvest_screen").get("site_id"))
+	rt.get("harvest_screen").call("close")
+	await wait(0.4)
+	# a sealed dojo door
+	for d in ta.get("doors", []):
+		if String(d.get("dojo", "")) != "":
+			hero_node().global_position = AreaLayout.to_px(d["at"]) + Vector2(0, 14)
+			await wait(0.4)
+			await _act(touch)
+			await wait(0.3)
+			await shot(pre + "dojo-door-sealed")
+			break
+	# a vista pull-back
+	for v in ta.get("vistas", []):
+		hero_node().global_position = AreaLayout.rect_px(v["rect"]).get_center()
+		await wait(1.6)
+		await shot(pre + "vista-pullback")
+		print("env vista zoom ", current_scene.get("_cam").zoom.x)
+		await _walk(Vector2.DOWN, 0.4, touch)
+		await wait(0.8)
+		print("env after vista zoom ", current_scene.get("_cam").zoom.x)
+		break
+	# the crane deck: the travel map (tap only on touch), fly to a seen town, arrive on Kazetsuru
+	hero_node().global_position = AreaLayout.to_px(ta["launch"][0]["at"])
+	await wait(0.4)
+	await _act(touch)
+	await wait(0.5)
+	await shot(pre + "travel-map")
+	var map: Node = rt.get("map")
+	var dest := ""
+	for k in (map.get("buttons") as Dictionary):
+		if k != "close" and k != town:
+			dest = k
+			break
+	print("env map open=", map.call("is_open"), " stops=", map.get("stops"), " dest=", dest)
+	if dest != "":
+		var b: Button = map.get("buttons")[dest]
+		if touch:
+			await tap(b.get_global_rect().get_center())
+		else:
+			b.grab_focus()
+			await wait(0.1)
+			await key(KEY_ENTER)
+		await wait(1.4)
+		print("env flew to ", g.area, " mount=", hero_node().get("mount_id"))
+		await shot(pre + "flew-to-%s" % g.area)
+	if touch:
+		var L2 := layout()
+		L2.force_touch = false
+		L2.set_touch(false)
+		await set_window(Vector2i(960, 540))
+	print("env done")
+
+
+func _face_vec(face: String) -> Vector2:
+	return {"n": Vector2.UP, "s": Vector2.DOWN, "e": Vector2.RIGHT, "w": Vector2.LEFT}.get(face, Vector2.DOWN)
+
+
+func _find_link_exit(db: WorldDB, mode: String) -> Dictionary:
+	for l in db.region.get("links", []):
+		if String(l.get("mode", "walk")) == mode:
+			var e := WorldDB.split_end(String(l["a"]))
+			return {"area": e[0], "exit": e[1]}
+	return {}
+
+
+## Walk (keys) or drag the touch stick (touch) in a direction for `sec` seconds.
+func _walk(dir: Vector2, sec: float, touch: bool) -> void:
+	var acts := []
+	if dir.x > 0.3: acts.append(&"move_right")
+	if dir.x < -0.3: acts.append(&"move_left")
+	if dir.y > 0.3: acts.append(&"move_down")
+	if dir.y < -0.3: acts.append(&"move_up")
+	if touch:
+		var tl := touch_layer()
+		var home: Vector2 = tl.call("stick_home") if tl else Vector2(60, 400)
+		var e := InputEventScreenTouch.new()
+		e.index = 0
+		e.position = ui_px(home)
+		e.pressed = true
+		Input.parse_input_event(e)
+		await wait(0.05)
+		var m := InputEventScreenDrag.new()
+		m.index = 0
+		m.position = ui_px(home + dir.normalized() * 30.0)
+		m.relative = dir.normalized() * 30.0
+		Input.parse_input_event(m)
+		await wait(sec)
+		e = e.duplicate()
+		e.pressed = false
+		Input.parse_input_event(e)
+		await process_frame
+		return
+	for a in acts:
+		Input.action_press(a)
+	await wait(sec)
+	for a in acts:
+		Input.action_release(a)
+	await process_frame
+
+
+func _act(touch: bool) -> void:
+	if touch:
+		var tl := touch_layer()
+		await tap(tl.call("button_pos", "interact"))
+	else:
+		await press(&"interact")

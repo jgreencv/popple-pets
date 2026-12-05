@@ -37,7 +37,7 @@ def suiren():
         "doors": [],
         "harvest_nodes": [
             {"site": "suiren_weirs", "at": [51, 17.5], "kit": "fish_weir"},
-            {"site": "suiren_reeds", "at": [39.5, 29.5], "kit": "harvest_marker"},
+            {"site": "suiren_reeds", "at": [39, 29.5], "kit": "harvest_marker"},
         ],
         "launch": [{"at": [26.5, 10.5], "_note": "same cell as world.gd LAUNCH_CELL (26, 10); reuse the existing deck"}],
         "docks": [{"at": [20.5, 12.5]}],

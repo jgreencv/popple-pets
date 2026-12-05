@@ -32,6 +32,7 @@ func _ready() -> void:
 	check(gs.hero_class == "sword_master_spear" and gs.race == "rillkin" and gs.path_id() == "sword_master" and gs.loadouts.current() == RaceClassDB.cls("sword_master_spear").skill_ids, "a v0.4b hero round-trips through a save")
 	_harvest_tests(gs)
 	_v06_systems_tests(gs)
+	_v06_env_tests(gs)  # v0.6 environment
 	Game.from_dict(keep)
 	print("failures: %d" % failures)
 	get_tree().quit(1 if failures > 0 else 0)
@@ -130,3 +131,43 @@ func _v06_systems_tests(gs: Node) -> void:
 	gs.evo_sync()
 	check(gs.evolve_ready().has(ott) and gs.evolve_popple(ott)["ok"] and gs.harvest_state.count("silver_eel") == 1, "the Silver eel readies Swirlwake and one is used up")
 	gs.evo_visit("suiren")
+# --- v0.6 environment ---
+## Areas in the save: an old v6 save (no area) loads in Suiren at its pos; a save in a built area returns there;
+## Suiren's exploration survives a round trip through another area; an area this build lacks wakes at the docks.
+func _v06_env_tests(gs: Node) -> void:
+	print("save tests (v0.6 environment)")
+	var used_fixture := not WorldDB.has_data(WorldDB.DEFAULT_ROOT)
+	if used_fixture:
+		WorldDB.reset(WorldDB.FIXTURE_ROOT)
+	var db := WorldDB.shared()
+	var town := ""
+	for id in db.area_ids():
+		if not db.is_scene_backed(id):
+			town = id
+			break
+	var suiren_cells := PackedByteArray([0, 1, 1, 0, 1, 0, 0, 1])
+	gs.from_dict({"version": 6, "hero": "boy", "pos": [700, 664], "has_pos": true, "explored": Marshalls.raw_to_base64(suiren_cells)})
+	check(gs.area == "suiren" and gs.world_pos == Vector2(700, 664) and gs.has_world_pos, "v6 save with no area: Suiren at its old pos")
+	check(gs.area_scene(gs.area) == gs.WORLD_SCENE and gs.exploration.visited == suiren_cells, "v6 save: the Suiren scene and its exploration")
+	check(town != "", "a built area to save in (%s)" % town)
+	gs.v06_enter_area(town)
+	var town_cells := PackedByteArray([1, 1, 0, 0, 0, 1])
+	gs.exploration.visited = town_cells
+	gs.world_pos = Vector2(1234, 567)
+	var d: Dictionary = JSON.parse_string(JSON.stringify(gs.to_dict()))
+	check(d["area"] == town and Marshalls.base64_to_raw(String(d["explored"])) == suiren_cells, "save in %s writes the area; explored stays Suiren's" % town)
+	check((d["areas_seen"] as Array).has("suiren") and (d["areas_seen"] as Array).has(town) and d["explored_areas"].has(town), "save writes areas_seen and explored_areas")
+	gs.from_dict({"version": 6, "hero": "girl"})
+	check(gs.area == "suiren" and gs.exploration.visited.is_empty(), "loading another save resets the area")
+	gs.from_dict(d)
+	check(gs.area == town and gs.world_pos == Vector2(1234, 567) and gs.exploration.visited == town_cells, "reload returns to %s at its pos with its exploration" % town)
+	check(gs.call("_v06_scene_for", gs.WORLD_SCENE) == gs.AREA_SCENE, "the world scene routes to area.tscn for %s" % town)
+	gs.v06_enter_area("suiren")
+	check(gs.exploration.visited == suiren_cells and gs.explored_areas.get(town) == town_cells, "Suiren's exploration survives a round trip through %s" % town)
+	var d2: Dictionary = gs.to_dict()
+	d2["area"] = "no_such_area"
+	gs.from_dict(d2)
+	check(gs.area == "suiren" and not gs.has_world_pos, "an unknown area loads at the Suiren docks")
+	check(not gs.travel("no_such_area", ""), "travel refuses an unknown area")
+	if used_fixture:
+		WorldDB.reset(WorldDB.DEFAULT_ROOT)
