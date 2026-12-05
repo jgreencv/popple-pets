@@ -85,6 +85,19 @@ func run(shots) -> void:
 		print("[lc] landed_hit step=%d heavy=%s launch=%s knock=%.0f stagger=%.2f dir=%s" % [int(info.get("step", 0)),
 			str(info.get("heavy")), str(info.get("launch")), float(info.get("knock", 0.0)), float(info.get("stagger", 0.0)), str(info.get("dir"))]))
 	ok(String(g.hero_class) == "sword_master_sword" and not (hero.get("kit") as Dictionary).is_empty(), "boy is a Sword Master (sword) with a kit")
+	# ---- run start lean and run stop skid (HeroAnim) ----
+	if not s.lc_mobile:
+		await reset_spot(Vector2(1100, 650))
+		Input.action_press(&"run")
+		Input.action_press(&"move_right")
+		await s.wait(0.06)
+		await s.shot(pre + "run-start-lean")
+		await s.wait(0.5)
+		Input.action_release(&"move_right")
+		Input.action_release(&"run")
+		await s.wait(0.05)
+		await s.shot(pre + "run-stop-skid")
+		await s.wait(0.4)
 	# ---- J-J-J mashed, facing E, N, S: three forward steps, a shot mid-lunge of each ----
 	for dname in ["e", "n", "s"]:
 		var d: Vector2 = {"e": Vector2.RIGHT, "n": Vector2.UP, "s": Vector2.DOWN}[dname]
