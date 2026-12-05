@@ -87,7 +87,7 @@ func _ready() -> void:
 	var white := Image.create(8, 8, false, Image.FORMAT_RGBA8)
 	white.fill(Color.WHITE)
 	_actor_tex = ImageTexture.create_from_image(white)
-	for k in ["pool", "spark", "window", "halo"]:
+	for k in ["pool", "soft", "spark", "window", "halo"]:
 		var p: String = TEX_DIR + String(k) + ".png"
 		_tex[k] = load(p) if ResourceLoader.exists(p) else null
 	_tex["legacy"] = load(LEGACY_TEX)
@@ -252,6 +252,10 @@ func _light_actor(actor: Node, opts: Dictionary = {}) -> void:
 	if not is_instance_valid(actor) or not (actor is Node2D) or actor.has_meta(&"lit_actor"):
 		return
 	var sprite: CanvasItem = null
+	if actor is AnimatedSprite2D:  # a bare sprite added straight to the container (story side-view scenes)
+		actor.set_meta(&"lit_actor", true)
+		make_lit(actor as CanvasItem, null, opts)
+		return
 	for c in actor.get_children():
 		if (c is AnimatedSprite2D or c is Sprite2D) and _is_lit_material(c.material):
 			sprite = c
@@ -431,6 +435,8 @@ func add_light(parent: Node2D, kind: StringName, opts: Dictionary = {}) -> Point
 		p["halo"] = bool(opts["halo"])
 	if opts.has("tex"):
 		p["tex"] = String(opts["tex"])
+	if String(p["tex"]) == "pool" and p.has("pool_tex"):  # kinds on flat painted walls ask for the smooth pool
+		p["tex"] = String(p["pool_tex"])
 	var l := PointLight2D.new()
 	l.name = "Light_" + String(kind)
 	l.position = LightingRules.vec2(opts.get("offset"), Vector2.ZERO)
@@ -1042,7 +1048,7 @@ func _budget() -> void:
 		var pos := (l as Node2D).global_position
 		var r := float(e["radius"])
 		if rect.grow(VIEW_MARGIN + r).has_point(pos):
-			cands.append({"priority": int(e["priority"]), "dist": pos.distance_to(center)})
+			cands.append({"priority": int(e["priority"]), "dist": pos.distance_to(center), "kind": e["kind"]})
 			idx.append(i)
 	var picks := LightingRules.pick_budget(cands, max_lights() - FLASH_RESERVED)
 	var shadows_left := int(_tier()["occluders"]) if _enabled else 0

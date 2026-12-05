@@ -211,7 +211,8 @@
    "z": 26,
    "flicker": 0.0,
    "priority": 1,
-   "tex": "window"
+   "tex": "window",
+   "pool_tex": "soft"
   },
   "carry": {
    "color": "#ffd9a8",
@@ -337,7 +338,8 @@
    "z": 16,
    "flicker": 0.05,
    "priority": 2,
-   "tex": "pool"
+   "tex": "soft",
+   "pool_tex": "soft"
   },
   "street_lamp": {
    "color": "#ffd9a0",
@@ -346,7 +348,8 @@
    "z": 40,
    "flicker": 0.02,
    "priority": 2,
-   "tex": "pool"
+   "tex": "soft",
+   "pool_tex": "soft"
   }
  },
  "tiers": {
