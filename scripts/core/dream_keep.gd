@@ -29,7 +29,8 @@ static func visit(id: String) -> Dictionary:
 
 
 ## The next unseen visit for this trigger, or "" when the Keep has nothing new.
-static func next_visit(trigger: String, seen: PackedStringArray, dojos: PackedStringArray) -> String:
+## v0.6: "requires_flag" (a Game.flags string, e.g. act1_hollows_met); callers without flags never get those visits.
+static func next_visit(trigger: String, seen: PackedStringArray, dojos: PackedStringArray, flags: PackedStringArray = PackedStringArray()) -> String:
 	for v in visits():
 		var id := String(v.get("id", ""))
 		if id == "" or seen.has(id):
@@ -41,6 +42,9 @@ static func next_visit(trigger: String, seen: PackedStringArray, dojos: PackedSt
 			continue
 		var dojo := String(v.get("requires_dojo", ""))
 		if dojo != "" and not dojos.has(dojo):
+			continue
+		var flag := String(v.get("requires_flag", ""))
+		if flag != "" and not flags.has(flag):
 			continue
 		return id
 	return ""

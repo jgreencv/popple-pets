@@ -21,7 +21,7 @@ const SHEETS := {
 	"crane": ["res://assets/sprites/phaser-lane/crane.png"],
 }
 const HERO_HEIGHT := 44
-const HERO_NAMES := {"boy": "Ren", "girl": "Mika"}  ## placeholder names [TBD: Jerome]
+const HERO_NAMES := {"boy": "Zeke", "girl": "Mika"}  ## default names (Jerome, Dec 5); the player can type their own (hero_name())
 
 var hero: String = "boy"
 var race: String = "hunfolk"
@@ -151,7 +151,8 @@ func reset_run() -> void:
 	hero_xp = 0
 	hero_hp = -1
 	party = Party.new()
-	for id in [&"foxkit", &"froggle"]:
+	hero_name_custom = ""  # v0.6 story lane
+	for id in [&"foxkit"]:  # v0.6 story lane: Froggle now joins through the Light Contract tutorial (or apply_tutorial_skip)
 		if db.has(id):
 			var p := Popple.create(db.get_species(id), 5)
 			p.bond = Contract.BOND["starter"]
@@ -165,7 +166,7 @@ func reset_run() -> void:
 	dream_seen = PackedStringArray()
 	dream_pending = ""
 	contracted = PackedStringArray()
-	seen_species = PackedStringArray(["foxkit", "froggle"])
+	seen_species = PackedStringArray(["foxkit"])
 	calmed = 0
 	play_time = 0.0
 	region_time = 0.0
@@ -202,6 +203,7 @@ func default_class(h: String, r: String) -> String:
 ## Quick start (test hooks, v0.2 callers): Hunfolk with the hero's v0.2 class.
 func choose_hero(h: String) -> void:
 	create_character(h, "hunfolk", HeroClass.for_hero(h))
+	apply_tutorial_skip()  # v0.6 story lane: quick starts begin after the tutorial, Froggle in the party
 
 
 ## Character creation (after the intro): boy or girl, race, starting class. Starts a fresh run.
@@ -670,7 +672,43 @@ func popple_attack_mult(p: Popple) -> float:
 
 
 func hero_name() -> String:
+	if hero_name_custom != "":
+		return hero_name_custom
 	return String(HERO_NAMES.get(hero, hero.capitalize()))
+
+
+# ---------- v0.6 story lane: the hero's own name, the tutorial skip ----------
+
+## The name the player typed ("" = the hero's default, Zeke or Mika). Saved additively as "hero_name".
+## Read it with hero_name(); dialogue fills {hero} from it.
+var hero_name_custom := ""
+## New Game > "Skip the tutorial": the intro goes straight to creation, then the docks (not saved).
+var tutorial_skip := false
+
+
+func set_hero_name(n: String) -> void:
+	var clean := StoryScript.clean_name(n, hero)
+	hero_name_custom = "" if clean == String(HERO_NAMES.get(hero, "")) else clean
+
+
+## A run that starts after the tutorial: Froggle already contracted and in the party, the opening flags set.
+func apply_tutorial_skip() -> void:
+	for f in StoryAct1.skip_flags():
+		if not flags.has(f):
+			flags.append(f)
+	if not dream_seen.has(StoryAct1.CROSSING_VISIT):
+		dream_seen.append(StoryAct1.CROSSING_VISIT)
+	var has := false
+	for p in party.members:
+		if String(p.species.id) == StoryAct1.TUTORIAL_SPECIES:
+			has = true
+	if not has and db.has(StringName(StoryAct1.TUTORIAL_SPECIES)):
+		var fr := Popple.create(db.get_species(StringName(StoryAct1.TUTORIAL_SPECIES)), 5)
+		fr.bond = Contract.BOND["starter"]
+		party.add(fr)
+	if not contracted.has(StoryAct1.TUTORIAL_SPECIES):
+		contracted.append(StoryAct1.TUTORIAL_SPECIES)
+	mark_seen(StoryAct1.TUTORIAL_SPECIES)
 
 
 func other_hero() -> String:
@@ -770,7 +808,8 @@ func goto_scene(path: String, autosave := true) -> void:
 	tw2.tween_property(_fade, "color:a", 0.0, 0.3)
 
 
-func new_game() -> void:
+func new_game(skip_tutorial := false) -> void:
+	tutorial_skip = skip_tutorial  # v0.6 story lane
 	reset_run()
 	goto_scene(INTRO_SCENE, false)
 
@@ -801,7 +840,7 @@ func leave_dojo() -> void:
 func request_dream(trigger: String) -> bool:
 	if dream_pending != "":
 		return true
-	dream_pending = DreamKeep.next_visit(trigger, dream_seen, dojos_beaten)
+	dream_pending = DreamKeep.next_visit(trigger, dream_seen, dojos_beaten, flags)
 	return dream_pending != ""
 
 
@@ -854,6 +893,7 @@ func to_dict() -> Dictionary:
 		"explored": Marshalls.raw_to_base64(exploration.visited) if not exploration.visited.is_empty() else "", "essence": essence,
 		"dojos": Array(dojos_beaten), "dream_seen": Array(dream_seen), "contracted": Array(contracted), "seen": Array(seen_species),
 		"calmed": calmed, "play_time": play_time, "region_time": region_time,
+		"hero_name": hero_name_custom,  # v0.6 story lane (additive; "" = the default name)
 	}
 
 
@@ -912,6 +952,9 @@ func from_dict(d: Dictionary) -> void:
 	world_pos = Vector2(float(pos[0]), float(pos[1]))
 	has_world_pos = bool(d.get("has_pos", false))
 	current_scene = WORLD_SCENE
+	hero_name_custom = ""  # v0.6 story lane: older saves have no name and use the default (Zeke / Mika)
+	if String(d.get("hero_name", "")) != "":
+		set_hero_name(String(d["hero_name"]))
 
 
 ## Writes the save. `pos` comes from the world (the hero's feet) when called there.

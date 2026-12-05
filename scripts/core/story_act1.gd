@@ -1,108 +1,155 @@
 class_name StoryAct1
 extends RefCounted
-## v0.5 story play: Act 1, scenes 1-3 (Story Guide v0.1 beats 1, 4-5 and 10-12, cut down) and the Act 1 scene 1
-## exit test in Suiren. Pure data and decisions, no nodes (tested in tests/core).
+## v0.6 story play: the opening of Act 1 and the first Suiren chain, up to the first run-in with the Hollows.
+## Pure data and decisions, no nodes (tested in tests/core). The words live in data/story/act1.json (StoryScript);
+## this file holds the flags, the step rules and the lookups the scenes use.
 ##
-## Flow: New Game > intro (3 short scenes) > the Pale Keep, where Lyra guides "choose yourself" (hero, race,
-## path, weapon) > the crossing > you wake on the Suiren docks > the scene 1 quest chain. Finishing it sets
-## SCENE2_FLAG and shows the "Act 1, scene 2 unlocked" beat.
-## Locked names (Jerome, Dec 4): Dora, Morae, Vax, Lyra, the Hollow Accord, the Pale Keep. Everything else here
-## is original working text, inspiration only.
+## Flow (Jerome, Dec 5): New Game > "Play the tutorial" / "Skip the tutorial" > the light cutscene > choose
+## yourself (hero, name, race, path, weapon) > the home town (two friends show you the game "Popple") > log in
+## > that night > the Pale Keep with Lyra > you wake on the Suiren docks > the Froggle Light Contract tutorial
+## > talk to the Lantern Keeper, ride a mount, look around Suiren > the Hollows > "The road north is open".
+## Names (Jerome): the hero is Zeke or Mika by default; Ren leads the Hollow Accord; its foot soldiers are Hollows.
 
-const CROSSED_FLAG := "act1_crossed"  ## made your self in the Pale Keep and crossed over
+const CROSSED_FLAG := "act1_crossed"  ## came through the Pale Keep into Hunto
 const WOKE_FLAG := "act1_woke"  ## saw the wake-up on the docks
+const FROGGLE_FLAG := "act1_froggle"  ## the Froggle Light Contract tutorial is done
 const TALKED_FLAG := "act1_talked"  ## spoke with the Lantern Keeper
 const MOUNTED_FLAG := "act1_mounted"  ## called a mount once
-const SCENE2_FLAG := "act1_scene2_open"  ## the exit test: Act 1 scene 2 is unlocked
-const CROSSING_VISIT := "crossing"  ## the Pale Keep visit that hosts character creation (data/dream_keep.json)
+const EXPLORED_FLAG := "act1_explored"  ## visited the three marked spots in Suiren
+const HOLLOWS_FLAG := "act1_hollows_met"  ## fought the Hollow Binders, heard Ren's name: the road north is open
+const SCENE2_FLAG := "act1_scene2_open"  ## kept from v0.5: set together with HOLLOWS_FLAG
+const SKIPPED_FLAG := "act1_tutorial_skipped"  ## New Game > Skip the tutorial
+const HOME_FLAG := "act1_home_done"  ## played the home town
+const SPOT_PREFIX := "act1_spot_"
+const CROSSING_VISIT := "crossing"  ## the Pale Keep visit after the night scene (data/dream_keep.json)
+const SPOT_IDS := ["bridge", "house", "dojo"]
+const TUTORIAL_SPECIES := "froggle"
+const HOME_SCENE := "res://scenes/story/home_town.tscn"
+const LOGIN_SCENE := "res://scenes/story/login_night.tscn"
 
-## The three opening scenes. Each line types out, holds, then moves on; a tap or key hurries it.
-const INTRO := [
-	{"id": "spark", "title": "I. THE SPARK", "lines": [
-		"Before anything had a name, there was still water, and one small blue star.",
-		"Every Popple begins like this: a spark of Essence, waiting to become something.",
-		"Threads of light ran out from it, toward creatures not yet born and a town built on water.",
-		"One of those sparks was you.",
-	]},
-	{"id": "everyday", "title": "II. THE EVERYDAY WORLD", "lines": [
-		"You grew up somewhere ordinary: a harbour town of buses, phones and trade-wind rain.",
-		"Five peoples share its streets. Hunfolk, Sagiri, Rillkin, Iwabe, Yomayu. Nobody here has any magic.",
-		"And everyone, on the bus, at lunch, under the big tree, plays the same game: Popple Pets.",
-	]},
-	{"id": "night", "title": "III. THE NIGHT THE GAME PULLS YOU IN", "lines": [
-		"Near midnight. Headset on. Your friends pop up in little windows on the title screen.",
-		"\"Log in together.\" A blue star turns slowly on the screen.",
-		"You never sign out. Somewhere past one, you fall asleep at the desk.",
-		"The little blue star drifts out of the screen, and pulls you in after it.",
-	]},
-]
-
-## Lyra's line over each step of "choose yourself" in the Pale Keep.
-const GUIDE := {
-	"pick": "LYRA: WHO LOOKS BACK FROM THE WATER?",
-	"race": "LYRA: FIVE PEOPLES SHARE HUNTO. WHICH ARE YOU?",
-	"path": "LYRA: THREE PATHS. YOU CAN GROW ALONG ANY OF THEM.",
-	"weapon": "LYRA: PICK WHAT FEELS RIGHT IN YOUR HAND.",
-	"class": "LYRA: THESE OPEN LATER. LOOK ALL YOU LIKE.",
-}
-
-## Act 1 scene 1, "Waking in Suiren": the exit test, in the order the goal line shows them.
+## The Suiren chain, in the order the goal line shows it (mirrors data/story/act1.json "suiren_chain").
 const STEPS := [
+	{"id": "froggle", "goal": "Make a Light Contract with the Froggle on the docks", "short": "Contract the Froggle"},
 	{"id": "talk", "goal": "Talk to the Lantern Keeper on the docks", "short": "Talk to the Lantern Keeper"},
-	{"id": "contract", "goal": "Weaken a wild Popple, then offer a Light Contract", "short": "Make a Light Contract"},
 	{"id": "mount", "goal": "Call a mount: hold M (or tap M)", "short": "Call a mount (M)"},
-	{"id": "tide", "goal": "Clear the Tide Dojo, south across the bridge", "short": "Clear the Tide Dojo"},
+	{"id": "explore", "goal": "Look around Suiren: visit the three lantern marks", "short": "Look around Suiren"},
+	{"id": "hollows", "goal": "Something is wrong at the edge of town. Go and see", "short": "Go to the edge of town"},
 ]
 
-## Waking on the Suiren docks after the crossing (board 13), once.
-const WAKE := [
-	["", "Mist on a canal dock. Lanterns, a red bridge, water lilies, and the smell of rain."],
-	["", "Your friends are nowhere. But two small Popples are staring at you as if they already know you."],
-	["", "A paper lantern bobs further along the dock. Someone is waiting there."],
-]
-
-## The Lantern Keeper (a Yomayu dock-keeper; a title, not a name, until Jerome names her).
 const KEEPER_NAME := "LANTERN KEEPER"
-const KEEPER_FIRST := [
-	["LANTERN KEEPER", "You came down with the mist. I saw a light fall into the canal and thought: another one."],
-	["LANTERN KEEPER", "I light the lanterns, and I help whoever washes up. So: welcome to Suiren, {hero}."],
-	["LANTERN KEEPER", "The Popples are skittish lately. Weaken a wild one, then offer it a Light Contract. A promise, not a leash."],
-	["LANTERN KEEPER", "Your stable Popples will carry you, too. Hold M to call one."],
-	["LANTERN KEEPER", "And when you feel ready, the Tide Dojo is south across the bridge. Kaito will want to see you fight."],
-]
-const KEEPER_HINT := {
-	"contract": "Wear a wild Popple down, then stand close and press Space (ACT) to offer the contract.",
-	"mount": "Hold M and pick a mount. Akarima runs, Whalesy swims.",
-	"tide": "The dojo gate glows south of here, across the bridge. Bring your best Popples.",
-	"": "You've found your feet. The rest of Hunto is waiting, and so are your friends.",
-}
-
-const UNLOCK_TITLE := "ACT 1, SCENE 2 UNLOCKED"
-const UNLOCK_BODY := "Waking in Suiren is done. Next: your first sleep in Suiren, and the Pale Keep. Coming in the next build."
+const UNLOCK_TITLE := "THE ROAD NORTH IS OPEN"
 
 
-static func step_done(id: String, flags: PackedStringArray, contracts: int, dojos: PackedStringArray) -> bool:
+# ---------- the opening (text from data/story/act1.json) ----------
+
+## The light cutscene's lines (plain strings).
+static func light_lines() -> Array:
+	return StoryScript.opening("light").get("lines", [])
+
+
+static func light_title() -> String:
+	return String(StoryScript.opening("light").get("title", "THE SPARK"))
+
+
+## The heading over each "choose yourself" step: pick | name | race | path | weapon | class.
+static func choose_prompt(step: String) -> String:
+	var p: Variant = StoryScript.opening("choose").get("prompt", {})
+	return String((p as Dictionary).get(step, "")) if p is Dictionary else ""
+
+
+static func choose_prompts() -> Dictionary:
+	var p: Variant = StoryScript.opening("choose").get("prompt", {})
+	return p if p is Dictionary else {}
+
+
+static func wake_lines(hero_name: String) -> Array:
+	return StoryScript.fill_lines(StoryScript.opening("wake").get("lines", []), hero_name)
+
+
+## Seconds the light cutscene takes if you only watch (typewriter + hold per line).
+static func light_seconds(char_time: float, hold: float) -> float:
+	var chars := 0
+	for l in light_lines():
+		chars += String(l).length()
+	return chars * char_time + light_lines().size() * hold
+
+
+# ---------- the Froggle tutorial ----------
+
+static func tutorial() -> Dictionary:
+	return StoryScript.section("tutorial")
+
+
+## The tutorial step for what is true right now: approach > weaken > offer > confirm > done.
+static func tutorial_step(has_froggle: bool, near: bool, downed: bool, panel_open: bool) -> String:
+	if has_froggle:
+		return "done"
+	if panel_open:
+		return "confirm"
+	if downed:
+		return "offer"
+	return "weaken" if near else "approach"
+
+
+## The prompt for a tutorial step, worded for the touch buttons or for keys and pad.
+static func tutorial_prompt(step: String, touch: bool) -> String:
+	for s in tutorial().get("steps", []):
+		if s is Dictionary and String(s.get("id", "")) == step:
+			return String(s.get("touch" if touch else "keys", ""))
+	return ""
+
+
+static func tutorial_step_index(step: String) -> int:
+	var steps: Array = tutorial().get("steps", [])
+	for i in steps.size():
+		if String((steps[i] as Dictionary).get("id", "")) == step:
+			return i
+	return -1
+
+
+# ---------- the Suiren chain ----------
+
+static func spot_flag(id: String) -> String:
+	return SPOT_PREFIX + id
+
+
+static func spots() -> Array:
+	return StoryScript.section("suiren_chain").get("spots", [])
+
+
+static func spots_seen(flags: PackedStringArray) -> int:
+	var n := 0
+	for id in SPOT_IDS:
+		if flags.has(spot_flag(id)):
+			n += 1
+	return n
+
+
+## `_contracts` and `_dojos` are kept for v0.5 callers; the v0.6 chain reads flags only.
+static func step_done(id: String, flags: PackedStringArray, _contracts: int = 0, _dojos: PackedStringArray = PackedStringArray()) -> bool:
 	match id:
+		"froggle":
+			return flags.has(FROGGLE_FLAG)
 		"talk":
 			return flags.has(TALKED_FLAG)
-		"contract":
-			return contracts > 0
 		"mount":
 			return flags.has(MOUNTED_FLAG)
-		"tide":
-			return dojos.has("tide")
+		"explore":
+			return flags.has(EXPLORED_FLAG) or spots_seen(flags) >= SPOT_IDS.size()
+		"hollows":
+			return flags.has(HOLLOWS_FLAG)
 	return false
 
 
-## The first unfinished step id, or "" when the whole chain is done. Steps can be finished in any order.
-static func current(flags: PackedStringArray, contracts: int, dojos: PackedStringArray) -> String:
+## The first unfinished step id, or "" when the whole chain is done. The Hollows only come after the rest.
+static func current(flags: PackedStringArray, contracts: int = 0, dojos: PackedStringArray = PackedStringArray()) -> String:
 	for s in STEPS:
 		if not step_done(String(s["id"]), flags, contracts, dojos):
 			return String(s["id"])
 	return ""
 
 
-static func done_count(flags: PackedStringArray, contracts: int, dojos: PackedStringArray) -> int:
+static func done_count(flags: PackedStringArray, contracts: int = 0, dojos: PackedStringArray = PackedStringArray()) -> int:
 	var n := 0
 	for s in STEPS:
 		if step_done(String(s["id"]), flags, contracts, dojos):
@@ -117,35 +164,44 @@ static func step(id: String) -> Dictionary:
 	return {}
 
 
-## The HUD goal line: "GOAL 2/4  Make a Light Contract", or "" once scene 2 is open.
-static func goal_line(flags: PackedStringArray, contracts: int, dojos: PackedStringArray) -> String:
-	if flags.has(SCENE2_FLAG):
+## The HUD goal line: "GOAL 4/5  Look around Suiren 2/3", or "" once the road north is open.
+static func goal_line(flags: PackedStringArray, contracts: int = 0, dojos: PackedStringArray = PackedStringArray()) -> String:
+	if flags.has(HOLLOWS_FLAG):
 		return ""
 	var cur := current(flags, contracts, dojos)
 	if cur == "":
 		return ""
-	return "GOAL %d/%d  %s" % [done_count(flags, contracts, dojos) + 1, STEPS.size(), step(cur)["short"]]
+	var txt := String(step(cur)["short"])
+	if cur == "explore":
+		txt += " %d/%d" % [spots_seen(flags), SPOT_IDS.size()]
+	return "GOAL %d/%d  %s" % [done_count(flags, contracts, dojos) + 1, STEPS.size(), txt]
 
 
-## True once every step is done and the unlock beat has not been shown yet.
-static func should_unlock(flags: PackedStringArray, contracts: int, dojos: PackedStringArray) -> bool:
-	return not flags.has(SCENE2_FLAG) and current(flags, contracts, dojos) == ""
+## True once every step before the Hollows is done: the Binders appear at the edge of town.
+static func hollows_ready(flags: PackedStringArray) -> bool:
+	return current(flags) == "hollows"
 
 
 ## What the Lantern Keeper says now: the full welcome the first time, then a hint for the current goal.
 static func keeper_lines(flags: PackedStringArray, contracts: int, dojos: PackedStringArray, hero_name: String) -> Array:
-	var out: Array = []
+	var chain := StoryScript.section("suiren_chain")
 	if not flags.has(TALKED_FLAG):
-		for l in KEEPER_FIRST:
-			out.append([l[0], String(l[1]).replace("{hero}", hero_name)])
-		return out
-	var cur := current(flags, contracts, dojos)
-	out.append([KEEPER_NAME, String(KEEPER_HINT.get(cur, KEEPER_HINT[""]))])
-	return out
+		return StoryScript.fill_lines(chain.get("keeper_first", []), hero_name)
+	var tmp := flags.duplicate()
+	var cur := current(tmp, contracts, dojos)
+	var hints: Dictionary = chain.get("keeper_hint", {})
+	return [[KEEPER_NAME, StoryScript.fill(String(hints.get(cur, hints.get("", ""))), hero_name)]]
 
 
-static func intro_line_count() -> int:
-	var n := 0
-	for s in INTRO:
-		n += (s["lines"] as Array).size()
-	return n
+static func hollows() -> Dictionary:
+	return StoryScript.section("hollows")
+
+
+static func unlock_body() -> String:
+	return String(hollows().get("road_open_body", ""))
+
+
+## Flags a run starts with when the tutorial is skipped (New Game > Skip the tutorial, and the quick-start hooks):
+## you are already on the docks with Froggle contracted.
+static func skip_flags() -> PackedStringArray:
+	return PackedStringArray([SKIPPED_FLAG, HOME_FLAG, CROSSED_FLAG, WOKE_FLAG, FROGGLE_FLAG])
