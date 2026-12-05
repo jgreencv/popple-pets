@@ -170,6 +170,11 @@ func _arrive() -> void:
 func _setup_lighting() -> void:
 	var cam: Camera2D = world.get(&"_cam")
 	var opts := {"camera": cam} if cam else {}
+	if has_data:  # per-town light colour (Lighting farm API): the palette tint gives the hue, the mood keeps its brightness
+		var tint := String(db.palette_for_area(id).get("tint", ""))
+		if tint != "":
+			opts["ambient_tint"] = Color(tint)
+			opts["tint_mix"] = float(area.get("tint_mix", 0.5))
 	var t: Variant = area.get("time", "dusk") if has_data else "dusk"
 	var mood := AreaRules.mood_of(area) if has_data else "dusk"
 	Lighting.attach(world, StringName(mood if mood != "" else "dusk"), opts)

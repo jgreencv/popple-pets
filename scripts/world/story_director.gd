@@ -260,6 +260,9 @@ func _spawn_keeper(at: Vector2, actors: Node) -> void:
 	var glow := FX.carry_light(staff, 0.8, 0.8, -28)
 	glow.color = Color("ffd9a8")
 	glow.position.x = -5
+	var lt: Node = get_node_or_null("/root/Lighting")  # v0.6: lights go through the Lighting autoload
+	if lt and lt.has_method(&"adopt_light"):
+		lt.call(&"adopt_light", glow, &"lantern")
 	var mark := Node2D.new()
 	mark.name = "Mark"
 	mark.z_index = 20
@@ -306,6 +309,9 @@ func say(lines: Array, done: Callable = Callable()) -> void:
 
 func _open() -> void:
 	_open_t = 0.0
+	var hd: Object = world.get(&"hud") if world else null  # v06-story: hide a level-up card under the talk
+	if hd and hd.has_method(&"story_hold"):
+		hd.call(&"story_hold")
 	_catch.visible = true
 	_catch.queue_redraw()
 	_prompt.text = ""

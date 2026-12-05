@@ -992,6 +992,8 @@ func leave_dojo() -> void:
 func request_dream(trigger: String) -> bool:
 	if dream_pending != "":
 		return true
+	if StoryAct1.in_tutorial(flags):  # v06-story: no Pale Keep visit from a save or dojo during the Froggle tutorial
+		return false
 	dream_pending = DreamKeep.next_visit(trigger, dream_seen, dojos_beaten, flags)
 	return dream_pending != ""
 

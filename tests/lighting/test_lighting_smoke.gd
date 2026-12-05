@@ -103,6 +103,9 @@ func _run() -> void:
 		for h in [0.0, 6.0, 12.0, 18.0, 24.0]:
 			L.set_time_of_day(h, 0.0)
 		L.set_time_of_day(19.0, 0.1)
+		L.set_ambient_tint(Color("e0a070"), 0.6, 0.0)
+		check(float(L.ambient_tint()["mix"]) == 0.6, "set_ambient_tint stores the mix")
+		L.set_ambient_tint(Color.WHITE, 0.0, 0.1)
 		var kinds := ["lantern", "torch", "window", "carry", "hit", "spell_fire", "nope"]
 		var made: Array = []
 		for k in kinds:

@@ -5,6 +5,11 @@ extends Node2D
 ## big tree show you the game "Popple" on their handhelds (HandheldCard). Then the lit door on the right ends the
 ## scene and the login night starts. Buttons (one tap each): SKIP > (ends a talk, or the whole scene) and
 ## SKIP TUTORIAL (straight to the Suiren docks with Froggle contracted, Game.apply_tutorial_skip).
+## Lighting (v0.6): the street is a Node2D "Stage" in world space (lit by the Lighting autoload: dusk mood, a
+## street_lamp light per lamp, a window light per lit window); only the UI sits on the layer-10 CanvasLayer.
+## Stage layers: Sky (unlit, screen-fixed) > Back (ridge) > Houses (parallax 0.6) + HouseGlow (unlit windows) >
+## Street (scrolls with the camera) > StreetGlow (unlit door / window / talk marks) > Actors > Front (lamp posts)
+## > FrontGlow (unlit lamp heads).
 
 const SPEED := 70.0
 const TALK_RANGE := 34.0
@@ -24,7 +29,18 @@ var _friends_x: Array[float] = []
 var _home: Dictionary
 var _friends: Array = []
 var _root: Control
-var _stage: Control
+var _stage: Node2D  ## "Stage": every world drawing, under the scene root so 2D lights reach it
+var _sky: Node2D
+var _back: Node2D
+var _houses: Node2D
+var _house_glow: Node2D
+var _street: Node2D
+var _street_glow: Node2D
+var _front: Node2D
+var _front_glow: Node2D
+var _lights: Array[PointLight2D] = []  ## street lamps and house windows (rebuilt on a layout change)
+var _door_light: PointLight2D
+var _lit := false  ## Lighting attached (lights are built after attach, then on every layout change)
 var _actors: Node2D
 var _hero: AnimatedSprite2D
 var _fr_sprites: Array[AnimatedSprite2D] = []
@@ -41,22 +57,20 @@ func _ready() -> void:
 	Game.current_scene = StoryAct1.HOME_SCENE
 	_home = StoryScript.opening("home")
 	_friends = _home.get("friends", [])
-	var ui := CanvasLayer.new()
-	ui.layer = 10
-	add_child(ui)
-	_root = Control.new()
-	_root.theme = UITheme.get_theme()
-	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_root.mouse_filter = Control.MOUSE_FILTER_STOP
-	_root.gui_input.connect(_on_tap)
-	ui.add_child(_root)
-	_stage = Control.new()
-	_stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_stage.draw.connect(_draw_street)
-	_root.add_child(_stage)
+	_stage = Node2D.new()
+	_stage.name = "Stage"
+	add_child(_stage)
+	_sky = _layer(_stage, "Sky", _draw_sky)
+	_back = _layer(_stage, "Back", _draw_back)
+	_houses = _layer(_stage, "Houses", _draw_houses)
+	_house_glow = _layer(_houses, "HouseGlow", _draw_house_glow)
+	_street = _layer(_stage, "Street", _draw_street)
+	_street_glow = _layer(_street, "StreetGlow", _draw_street_glow)
 	_actors = Node2D.new()
-	_root.add_child(_actors)
+	_actors.name = "Actors"
+	_street.add_child(_actors)
+	_front = _layer(_street, "Front", _draw_front)  # street lamps, in front of the actors
+	_front_glow = _layer(_street, "FrontGlow", _draw_front_glow)
 	for i in _friends.size():
 		var spr := AnimatedSprite2D.new()
 		var fid := String((_friends[i] as Dictionary).get("id", "ollo"))
@@ -69,11 +83,16 @@ func _ready() -> void:
 	HeroVisual.apply_to(_hero, HeroVisual.resolve(Game.hero, Game.race, Game.hero_class))
 	SheetLoader.play_dir(_hero, ["idle"], "e")
 	_actors.add_child(_hero)
-	var fg := Control.new()  # street lamps and the near fence, in front of the actors
-	fg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	fg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fg.draw.connect(func() -> void: _draw_front(fg))
-	_root.add_child(fg)
+	var ui := CanvasLayer.new()  # UI only: never tinted by the lights
+	ui.name = "UI"
+	ui.layer = 10
+	add_child(ui)
+	_root = Control.new()
+	_root.theme = UITheme.get_theme()
+	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	_root.gui_input.connect(_on_tap)
+	ui.add_child(_root)
 	_goal = UITheme.label("", UITheme.GOLD)
 	_goal.add_theme_stylebox_override("normal", UITheme.box(Color(UITheme.INK, 0.8), UITheme.GOLD, 0, 3))
 	_root.add_child(_goal)
@@ -90,6 +109,14 @@ func _ready() -> void:
 	_layout()
 	Layout.changed.connect(func(_m: String) -> void: _layout())
 	Layout.touch_changed.connect(func(_on: bool) -> void: _layout())
+	var lt := _lighting()
+	if lt:
+		lt.attach(self, &"dusk")
+		for n: CanvasItem in [_sky, _house_glow, _street_glow, _front_glow]:
+			lt.make_unlit(n)  # the sky, lit windows and lamp heads are light sources themselves
+		lt.light_actors(_actors)
+	_lit = true
+	_rebuild_lights()
 	_music("home_town")
 	print("[popple] home town friends=%d" % _friends.size())
 	talk.say(StoryScript.fill_lines(_home.get("arrive", []), Game.hero_name()))
@@ -103,6 +130,77 @@ func _button(text: String, cb: Callable) -> Button:
 	b.pressed.connect(cb)
 	_root.add_child(b)
 	return b
+
+
+func _layer(parent: Node, n: String, cb: Callable) -> Node2D:
+	var d := Node2D.new()
+	d.name = n
+	d.draw.connect(cb)
+	parent.add_child(d)
+	return d
+
+
+## The Lighting autoload, or null (the scene still runs without it).
+func _lighting() -> Node:
+	return get_node_or_null(^"/root/Lighting")
+
+
+## One street_lamp light per lamp and one window light per lit house window (and the home's upper window).
+## Positions depend on the layout (street width, ground line), so a layout change rebuilds them.
+func _rebuild_lights() -> void:
+	var lt := _lighting()
+	if lt == null or not _lit:
+		return
+	for l in _lights:
+		if is_instance_valid(l):
+			lt.remove_light(l, 0.0)
+	_lights.clear()
+	if is_instance_valid(_door_light):
+		lt.remove_light(_door_light, 0.0)
+	_door_light = null
+	var g := _ground
+	for x in lamp_xs():
+		_lights.append(lt.add_light(_street, &"street_lamp", {"offset": Vector2(x, g), "radius": 84.0}))
+	for h in _house_list():
+		_lights.append(lt.add_light(_houses, &"window", {"offset": Vector2(h["x"] + 41.0, h["win_y"] + 6.0),
+			"radius": 36.0, "tex": "pool", "z": 12.0}))
+	var dx := door_x()
+	_lights.append(lt.add_light(_street, &"window", {"offset": Vector2(dx + 25.0, g - 46.0),
+		"radius": 30.0, "tex": "pool", "z": 12.0}))
+	if talked[0] and talked[1]:
+		_light_door()
+
+
+## The home door lights up once both friends are talked to.
+func _light_door() -> void:
+	var lt := _lighting()
+	if lt == null or is_instance_valid(_door_light) or not is_instance_valid(_street):
+		return
+	_door_light = lt.add_light(_street, &"window", {"offset": Vector2(door_x() + 1.0, _ground), "z": 14.0,
+		"radius": 56.0, "energy": 1.25, "flicker": 0.04, "tex": "pool"})
+
+
+## World x of every street lamp.
+func lamp_xs() -> Array[float]:
+	var out: Array[float] = []
+	var x := 60.0
+	while x < _width + 20.0:
+		out.append(x)
+		x += 160.0
+	return out
+
+
+## The houses of the far row in the Houses layer's own coordinates (it scrolls at 0.6 of the street).
+func _house_list() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var vsx := Layout.size().x
+	var span := (_width - vsx) * 0.6 + vsx + 90.0
+	var idx := -1
+	while idx * 90.0 < span:
+		var hh := 38.0 + float((idx * 37) % 3) * 9.0
+		out.append({"x": idx * 90.0, "idx": idx, "hh": hh, "win_y": _ground - 8.0 - hh})
+		idx += 1
+	return out
 
 
 static func _music(id: String) -> void:
@@ -125,6 +223,7 @@ func _layout() -> void:
 	_goal.position = Vector2(safe.position.x + 6, safe.position.y + 34)
 	_card.place(vs, safe, port)
 	_update_goal()
+	_rebuild_lights()
 
 
 func _update_goal() -> void:
@@ -173,7 +272,8 @@ func _process(delta: float) -> void:
 	else:
 		SheetLoader.play_dir(_hero, ["idle"], _dir)
 	_cam = clampf(hero_x - vs.x * 0.45, 0.0, _width - vs.x)
-	_actors.position = Vector2(-roundf(_cam), 0)
+	_street.position = Vector2(-roundf(_cam), 0)
+	_houses.position = Vector2(roundf(-_cam * 0.6), 0)
 	_hero.position = Vector2(roundf(hero_x), _ground)
 	for i in _fr_sprites.size():
 		_fr_sprites[i].position = Vector2(_friends_x[i], _ground - 2)
@@ -188,7 +288,10 @@ func _process(delta: float) -> void:
 	_goal.size = Vector2.ZERO  # shrink to the text
 	_hint.size = Vector2.ZERO
 	_hint.position = Vector2(roundf((vs.x - _hint.get_minimum_size().x) / 2.0), _ground + 26)
-	_stage.queue_redraw()
+	if talked[0] and talked[1] and not is_instance_valid(_door_light):
+		_light_door()
+	for n: CanvasItem in [_sky, _back, _houses, _house_glow, _street, _street_glow, _front, _front_glow]:
+		n.queue_redraw()
 
 
 func nearest_friend() -> int:
@@ -297,48 +400,64 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-# ---------- drawing (scrolls with _cam) ----------
+# ---------- drawing (Stage layers) ----------
 
-func _draw_street() -> void:
-	var c := _stage
-	var vs := c.size
+## Screen-fixed, unlit: the dusk sky, the far sea and the low sun.
+func _draw_sky() -> void:
+	var c := _sky
+	var vs := Layout.size()
 	var g := _ground
-	var off := -roundf(_cam)
-	# dusk sky: lavender zenith to peach horizon
 	var bands := 20
-	for i in bands:
+	for i in bands:  # dusk sky: lavender zenith to peach horizon
 		var t := float(i) / bands
 		c.draw_rect(Rect2(0, g * 0.8 * t, vs.x, g * 0.8 / bands + 1), Color("4b3a78").lerp(Color("f2a98a"), t))
 	var sea_y := roundf(g * 0.62)
 	c.draw_rect(Rect2(0, sea_y, vs.x, g - sea_y), Color("e59b84"))
-	# far sea and a low sun (slow parallax)
 	var sun := Vector2(vs.x * 0.7 - _cam * 0.08, sea_y - 6)
 	c.draw_circle(sun, 14, Color("ffe1a0"))
 	c.draw_rect(Rect2(0, sea_y, vs.x, g - sea_y), Color("7a6fa8", 0.85))
 	for k in 6:
 		c.draw_rect(Rect2(sun.x - 12 + k * 2, sea_y + 3 + k * 4, 24 - k * 4, 1), Color("ffd59a", 0.7 - k * 0.1))
-	# far ridge
+
+
+## Screen-fixed, lit: the far ridge.
+func _draw_back() -> void:
+	var vs := Layout.size()
+	var sea_y := roundf(_ground * 0.62)
 	var pts := PackedVector2Array([Vector2(0, sea_y)])
 	for k in 13:
 		var x := k * vs.x / 12.0
 		pts.append(Vector2(x, sea_y - 10 - 12 * absf(sin(k * 1.3 + _cam * 0.002))))
 	pts.append(Vector2(vs.x, sea_y))
-	c.draw_colored_polygon(pts, Color("6a5a90"))
-	# houses along the street (parallax 0.6), lit windows
-	var hp := -_cam * 0.6
-	var hx := fmod(hp, 90.0) - 90.0
-	var idx := int(floor(-hp / 90.0)) - 1
-	while hx < vs.x + 90.0:
-		var hh := 38.0 + float((idx * 37) % 3) * 9.0
-		var col: Color = [Color("8a6f9e"), Color("a77f8f"), Color("7f7aa6")][absi(idx) % 3]
+	_back.draw_colored_polygon(pts, Color("6a5a90"))
+
+
+## Houses along the street (parallax 0.6, the layer moves); their windows glow in HouseGlow.
+func _draw_houses() -> void:
+	var c := _houses
+	var g := _ground
+	for h in _house_list():
+		var hx: float = h["x"]
+		var hh: float = h["hh"]
+		var col: Color = [Color("8a6f9e"), Color("a77f8f"), Color("7f7aa6")][absi(int(h["idx"])) % 3]
 		c.draw_rect(Rect2(hx + 6, g - 26 - hh, 70, hh), col)
 		c.draw_colored_polygon(PackedVector2Array([Vector2(hx, g - 26 - hh), Vector2(hx + 41, g - 44 - hh), Vector2(hx + 82, g - 26 - hh)]), Color("5a4572"))
+
+
+func _draw_house_glow() -> void:
+	for h in _house_list():
 		for wv in 2:
-			c.draw_rect(Rect2(hx + 16 + wv * 30, g - 18 - hh + 10, 10, 8), Color("ffd27a", 0.85))
-		hx += 90.0
-		idx += 1
-	# school yard: fence and the big tree
-	var tree_x := _width * 0.46 + 17.0 + off  # between the two friends
+			_house_glow.draw_rect(Rect2(h["x"] + 16 + wv * 30, h["win_y"], 10, 8), Color("ffd27a"))
+
+
+## The street in world space (the layer scrolls with the camera): school yard tree, sidewalk, road, home.
+func _draw_street() -> void:
+	var c := _street
+	var vs := Layout.size()
+	var g := _ground
+	var x0 := -vs.x
+	var w := _width + vs.x * 2.0
+	var tree_x := _width * 0.46 + 17.0  # between the two friends
 	c.draw_rect(Rect2(tree_x - 5, g - 62, 10, 62), Color("5a3a3a"))
 	for k in 7:
 		var a := float(k) / 7.0 * TAU
@@ -346,41 +465,48 @@ func _draw_street() -> void:
 	c.draw_circle(Vector2(tree_x, g - 86), 26, Color("4f7d62"))
 	for k in 18:
 		c.draw_rect(Rect2(tree_x - 40 + fmod(k * 23.0, 80.0), g - 100 + fmod(k * 13.0, 36.0), 2, 2), Color("ffb7c8", 0.9))
-	# sidewalk and road
-	c.draw_rect(Rect2(0, g, vs.x, vs.y - g), Color("5d5470"))
-	c.draw_rect(Rect2(0, g, vs.x, 3), Color("8a80a0"))
-	c.draw_rect(Rect2(0, g + 22, vs.x, vs.y - g - 22), Color("3e3852"))
-	var dash := fmod(off, 40.0)
-	while dash < vs.x:
+	var bottom := maxf(vs.y, g + 80.0)
+	c.draw_rect(Rect2(x0, g, w, bottom - g), Color("5d5470"))
+	c.draw_rect(Rect2(x0, g, w, 3), Color("8a80a0"))
+	c.draw_rect(Rect2(x0, g + 22, w, bottom - g - 22), Color("3e3852"))
+	var dash := 0.0
+	while dash < _width + vs.x:
 		c.draw_rect(Rect2(dash, g + 40, 18, 2), Color("d8d0e8", 0.6))
 		dash += 40.0
-	# home: the lit door at the right end
-	var dx := door_x() + off
+	var dx := door_x()  # home: the door at the right end
 	c.draw_rect(Rect2(dx - 34, g - 70, 76, 70), Color("8f6f86"))
 	c.draw_colored_polygon(PackedVector2Array([Vector2(dx - 40, g - 70), Vector2(dx + 4, g - 92), Vector2(dx + 48, g - 70)]), Color("54406a"))
-	var lit := talked[0] and talked[1]
-	c.draw_rect(Rect2(dx - 8, g - 30, 18, 30), Color("ffcf7a") if lit else Color("4a3a50"))
-	c.draw_rect(Rect2(dx + 18, g - 54, 14, 12), Color("ffd27a", 0.9))
-	if lit:
-		c.draw_circle(Vector2(dx + 1, g - 16), 22.0 + sin(_t * 3.0) * 2.0, Color("ffd27a", 0.12))
+	if not (talked[0] and talked[1]):
+		c.draw_rect(Rect2(dx - 8, g - 30, 18, 30), Color("4a3a50"))
+
+
+## Unlit: the home window, the lit door and its marker, talk marks over friends not yet talked to.
+func _draw_street_glow() -> void:
+	var c := _street_glow
+	var g := _ground
+	var dx := door_x()
+	c.draw_rect(Rect2(dx + 18, g - 54, 14, 12), Color("ffd27a"))
+	if talked[0] and talked[1]:
+		c.draw_rect(Rect2(dx - 8, g - 30, 18, 30), Color("ffcf7a"))
 		c.draw_rect(Rect2(dx - 1, g - 46 + sin(_t * 4.0) * 2.0, 4, 8), UITheme.GOLD)
-	# talk marks over friends not yet talked to
 	for i in _friends_x.size():
 		if i < talked.size() and not talked[i]:
-			var mx := _friends_x[i] + off
+			var mx := _friends_x[i]
 			var my := g - 58 + roundf(sin(_t * 4.0 + i) * 2.0)
 			c.draw_rect(Rect2(mx - 3, my - 9, 6, 11), UITheme.INK)
 			c.draw_rect(Rect2(mx - 2, my - 8, 4, 6), UITheme.GOLD)
 			c.draw_rect(Rect2(mx - 2, my - 1, 4, 2), UITheme.GOLD)
 
 
-func _draw_front(c: Control) -> void:
-	var off := -roundf(_cam)
+## Lamp posts (lit) in front of the actors.
+func _draw_front() -> void:
 	var g := _ground
-	var x := fmod(off, 160.0) + 60.0
-	while x < c.size.x + 20:
-		c.draw_rect(Rect2(x, g - 84, 3, 104), Color("2e2840"))
-		c.draw_rect(Rect2(x - 6, g - 86, 12, 3), Color("2e2840"))
-		c.draw_circle(Vector2(x + 1, g - 80), 10, Color("ffd27a", 0.18))
-		c.draw_rect(Rect2(x - 3, g - 83, 8, 4), Color("ffe6a8"))
-		x += 160.0
+	for x in lamp_xs():
+		_front.draw_rect(Rect2(x, g - 84, 3, 104), Color("2e2840"))
+		_front.draw_rect(Rect2(x - 6, g - 86, 12, 3), Color("2e2840"))
+
+
+## Unlit lamp heads (the real light pools come from the street_lamp lights).
+func _draw_front_glow() -> void:
+	for x in lamp_xs():
+		_front_glow.draw_rect(Rect2(x - 3, _ground - 83, 8, 4), Color("ffe6a8"))
