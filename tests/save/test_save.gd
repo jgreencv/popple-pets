@@ -32,6 +32,7 @@ func _ready() -> void:
 	check(gs.hero_class == "sword_master_spear" and gs.race == "rillkin" and gs.path_id() == "sword_master" and gs.loadouts.current() == RaceClassDB.cls("sword_master_spear").skill_ids, "a v0.4b hero round-trips through a save")
 	_harvest_tests(gs)
 	_v06_story_save_tests(gs)
+	_v06_systems_tests(gs)
 	Game.from_dict(keep)
 	print("failures: %d" % failures)
 	get_tree().quit(1 if failures > 0 else 0)
@@ -66,8 +67,16 @@ func _harvest_tests(gs: Node) -> void:
 	check(gs.harvest_state.count("tea_leaf") == 3 and gs.harvest_unlocked(), "the storehouse and the debug unlock survive")
 	check(gs.harvest_collect(0).is_empty(), "not back yet")
 	gs.play_time += rem + 1.0
+	var w900: Popple = gs.harvest_state.expeditions[0]["workers"][0]
+	var xp_before: int = Progression.xp_between(1, w900.level) + w900.xp
+	var hero_before: int = Progression.xp_between(1, gs.hero_level) + gs.hero_xp
 	var r: Dictionary = gs.harvest_collect(0)
 	check(not r.is_empty() and gs.party.get_uid(900) != null and gs.party.get_uid(901) != null, "collect brings the crew back")
+	# v0.6 systems: workers gain XP on return (paid by time away), the hero a share, and the trip counts
+	var back: Popple = gs.party.get_uid(900)
+	check(int(r.get("xp", 0)) > 0 and Progression.xp_between(1, back.level) + back.xp > xp_before, "v0.6: workers gain XP on return (+%d to the crew)" % int(r.get("xp", 0)))
+	check(Progression.xp_between(1, gs.hero_level) + gs.hero_xp > hero_before, "v0.6: the hero gets a share of the Harvest XP")
+	check(int(back.counters.get("harvest", 0)) == 1, "v0.6: the trip counts toward Harvest evolution triggers")
 	var p0: int = gs.bag.petals
 	var got: int = gs.harvest_sell("tea_leaf", 1, 1)
 	check(got == HarvestRules.price("tea_leaf", 1, "hunto") and gs.bag.petals == p0 + got, "selling at the stall adds petals")
@@ -103,3 +112,52 @@ func _v06_story_save_tests(gs: Node) -> void:
 	for p in gs.party.members:
 		fr = fr or String(p.species.id) == "froggle"
 	check(fr and not StoryAct1.in_tutorial(gs.flags) and StoryAct1.current(gs.flags) == "talk", "skip the tutorial: Froggle in the party, next goal the Lantern Keeper")
+## v0.6 systems lane: new-run levels, evolution triggers through Game, the level-up card entries, old saves.
+func _v06_systems_tests(gs: Node) -> void:
+	print("save tests (v0.6 systems)")
+	gs.choose_hero("boy")
+	check(gs.hero_level == Progression.start_level() and gs.party.members[0].level == Progression.start_level(), "a new run starts at Lv %d" % Progression.start_level())
+	gs.from_dict({"version": 6, "hero": "boy"})
+	check(gs.hero_level == 5, "an old save without a level keeps the old default (Lv 5)")
+	gs.choose_hero("boy")
+	gs.pending_levelups.clear()
+	var got: int = gs.award_contract_xp(3, true)
+	check(got == Progression.xp_for_contract(3, true) and gs.hero_level > 1 and not gs.pending_levelups.is_empty(), "a contract pays XP and queues the level-up card")
+	var hero_card: Dictionary = gs.pending_levelups[0]
+	check(hero_card.has("gains") and hero_card.has("next_skill") and String(hero_card["next_skill"]).begins_with("Next skill"), "the hero's card names the next skill (%s)" % hero_card.get("next_skill", ""))
+	gs.pending_levelups.clear()
+	var fr: Popple = null
+	for p in gs.party.members:
+		if p.species.id == &"froggle":
+			fr = p
+	fr.level = 5
+	fr.xp = 0
+	gs.award_popple_xp(fr, Stats.xp_to_next(5))
+	check(fr.level == 6 and String(gs.pending_levelups[-1].get("evo", "")).contains("Nimbuffle"), "a Popple's card says what its next form still needs (%s)" % gs.pending_levelups[-1].get("evo", ""))
+	check(gs.award_story_xp(1, "test_beat") > 0 and gs.award_story_xp(1, "test_beat") == 0, "a story beat pays once")
+	# the rain skill through the game: field skill uses, then the evolution
+	fr.bond = 45.0
+	for i in int(EvoRules.flag_def("learned_rain_skill")["n"]):
+		gs.evo_skill_used(fr)
+	gs.evo_sync()
+	check(gs.evolve_ready().has(fr), "using the skill in the field readies Froggle (learned_rain_skill now has a trigger)")
+	var d: Dictionary = gs.to_dict()
+	gs.from_dict(JSON.parse_string(JSON.stringify(d)))
+	var fr2: Popple = null
+	for p in gs.party.members:
+		if p.species.id == &"froggle":
+			fr2 = p
+	check(fr2 != null and int(fr2.counters.get("skill", 0)) > 0 and fr2.flags.has("learned_rain_skill"), "evolution progress survives save and load")
+	check(gs.evolve_popple(fr2)["ok"] and fr2.species.id == &"nimbuffle", "Froggle evolves into Nimbuffle")
+	# a place and a Harvest good
+	gs.evo_visit("kirimori")
+	check(gs.town_index == 3 and int(fr2.counters.get("town:kirimori", 0)) == 1, "arriving in a town is remembered by the Popples out with you")
+	var ott := Popple.create(gs.db.get_species(&"eddywhisk"), 18)
+	ott.bond = 85.0
+	gs.party.add(ott)
+	gs.evo_sync()
+	check(not gs.evolve_ready().has(ott), "Eddywhisk waits for a Silver eel")
+	gs.harvest_state.add_goods({"silver_eel": [2, 0, 0]})
+	gs.evo_sync()
+	check(gs.evolve_ready().has(ott) and gs.evolve_popple(ott)["ok"] and gs.harvest_state.count("silver_eel") == 1, "the Silver eel readies Swirlwake and one is used up")
+	gs.evo_visit("suiren")

@@ -24,16 +24,16 @@ tags = PackedStringArray()
 
 [sub_resource type="Resource" id="Resource_bi3ec"]
 script = ExtResource("2_6hb2l")
-id = &"frost_breath"
-display_name = "Frost Breath"
+id = &"snow_sage_breath"
+display_name = "Snow Sage Breath"
 element = 7
 kind = 1
-power = 70
-range_cells = 2
-cooldown = 2
-field_range_px = 88.0
+power = 76
+range_cells = 3
+cooldown = 3
+field_range_px = 112.0
 tags = PackedStringArray()
-description = "a cone breath that freezes a target in place for a turn"
+description = "A long cold breath over three tiles; frozen foes skip a move."
 
 [sub_resource type="Resource" id="Resource_r6flv"]
 script = ExtResource("3_i74f0")
@@ -47,9 +47,9 @@ script = ExtResource("3_i74f0")
 stage = 2
 species_id = &"rimetuft"
 display_name = "Rimetuft"
-min_level = 16
+min_level = 12
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("calmed_5")
 note = "Rounder, fluffier young monkey; a short frost mist"
 
 [sub_resource type="Resource" id="Resource_k7g0m"]
@@ -57,12 +57,37 @@ script = ExtResource("3_i74f0")
 stage = 3
 species_id = &"frostsage"
 display_name = "Frostsage"
-min_level = 32
+min_level = 21
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("mastered_skill")
 note = "Big-furred adult; a cold breath with tiny ice sparkles"
 
 [sub_resource type="Resource" id="Resource_bnida"]
+script = ExtResource("2_6hb2l")
+id = &"frost_breath"
+display_name = "Frost Breath"
+element = 7
+kind = 1
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "a cone breath that freezes a target in place for a turn"
+
+[sub_resource type="Resource" id="Resource_h2fqt"]
+script = ExtResource("2_6hb2l")
+id = &"frost_puff"
+display_name = "Frost Puff"
+element = 7
+kind = 1
+power = 58
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "A puff of cold breath that slows the target."
+
+[sub_resource type="Resource" id="Resource_s2bdl"]
 script = ExtResource("4_1cnny")
 id = &"chilling"
 display_name = "Chilling"
@@ -78,8 +103,9 @@ role = 3
 base_stats = SubResource("Resource_cu1rk")
 basic_move = SubResource("Resource_t62va")
 combat_skill = SubResource("Resource_bi3ec")
-field_skill = SubResource("Resource_bnida")
+extra_moves = Array[ExtResource("2_6hb2l")]([SubResource("Resource_bnida"), SubResource("Resource_h2fqt")])
+field_skill = SubResource("Resource_s2bdl")
 evolution = Array[ExtResource("3_i74f0")]([SubResource("Resource_r6flv"), SubResource("Resource_7c1kj"), SubResource("Resource_k7g0m")])
-height_px = 30
+height_px = 36
 habitat = "Mountain hot springs and snowy villages"
 description = "Japanese macaque (snow monkey) · Frost. Trait: Frost breath. Big-furred adult; a cold breath with tiny ice sparkles Habitat: Mountain hot springs and snowy villages"

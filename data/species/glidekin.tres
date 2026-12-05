@@ -46,9 +46,9 @@ script = ExtResource("3_056sd")
 stage = 2
 species_id = &"driftmo"
 display_name = "Driftmo"
-min_level = 16
+min_level = 11
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("calmed_5")
 note = "Wider gliding membrane; a small wind swirl beneath it"
 
 [sub_resource type="Resource" id="Resource_lpi75"]
@@ -56,9 +56,9 @@ script = ExtResource("3_056sd")
 stage = 3
 species_id = &"kazamomo"
 display_name = "Kazamomo"
-min_level = 32
+min_level = 20
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("gift_berries")
 note = "Broad gliding membrane; a gentle wind current swirls under it"
 
 [sub_resource type="Resource" id="Resource_333i3"]
@@ -79,6 +79,6 @@ basic_move = SubResource("Resource_jpo3s")
 combat_skill = SubResource("Resource_ee6aj")
 field_skill = SubResource("Resource_333i3")
 evolution = Array[ExtResource("3_056sd")]([SubResource("Resource_flg3w"), SubResource("Resource_ub012"), SubResource("Resource_lpi75")])
-height_px = 15
+height_px = 18
 habitat = "Tall cedar and beech forests"
 description = "Japanese dwarf flying squirrel · Wind. Trait: A small wind current under the gliding membrane (proportion shift: the membrane gets wider). Tiny squirrel; a small air swirl under its tail Habitat: Tall cedar and beech forests"

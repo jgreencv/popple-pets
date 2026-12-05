@@ -1,8 +1,10 @@
 class_name WildPopple
 extends CharacterBody2D
 ## A roaming wild Popple: wander -> notice -> chase -> lunge. HP, hit flash, knockback.
-## v0.2 (port of the Phaser v4.1 field rules, app/docs/SYSTEMS.md 3 and 7): at 15% HP or less it goes DOWN for 6 s,
-## glowing, and can be offered a Light Contract (Space); otherwise it slips away and respawns later.
+## v0.6 systems lane (ContractWindow, data/contract.json): weakened to 30% HP or less it calms down and a timed
+## contract WINDOW opens (8-12 s): a ring over it drains with the time and shows the chance. One prompt offers the
+## Light Contract. If the window runs out (or the offer fails) it shakes it off and runs or fights on; weaken it
+## again to reopen the window.
 ## Ink Bind roots it in place.
 ## TODO(art): placeholder look = a tinted fox kit / Froggle sheet. Swap `sheet_override` for the
 ## Phaser lane's enemy sheets (assets/sprites/enemies/*.png) when they land; nothing else changes.
@@ -55,6 +57,15 @@ var pack_index := 0
 var pack_size := 1
 var _orbit := 0.0
 var _has_token := false
+## v0.6 contract window
+var window_total := 0.0
+var window_left := 0.0
+var tries := 0  ## earlier offers / run-out windows on this Popple (each adds to the chance)
+var _xp_given := false
+var _flee_t := 0.0
+var _ring: Node2D
+var _info: Dictionary = {}
+var _info_t := 0.0
 
 
 func _ready() -> void:
@@ -81,16 +92,14 @@ func _ready() -> void:
 	add_child(_sprite)
 	if Game.db.has(species_id):
 		popple = Popple.create(Game.db.get_species(species_id), level)
-	var sheet := sheet_override
-	if sheet == "" and popple != null:
-		sheet = popple.species.sprite_sheet
-	var placeholder := sheet == ""
-	if placeholder:
-		sheet = "res://assets/sprites/v6/foxkit.png"  # TODO(art): species without a sheet -> recoloured fox kit
-	SheetLoader.apply_to(_sprite, sheet)
 	_mat = ShaderMaterial.new()
 	_mat.shader = preload("res://assets/shaders/flash.gdshader")
-	if placeholder:
+	if sheet_override != "":
+		SheetLoader.apply_to(_sprite, sheet_override)
+	elif popple != null:
+		PoppleLook.dress(_sprite, popple.species, _mat)  # v0.6 systems: own sheet, or the stand-in (scale, tint, one trait)
+	else:
+		SheetLoader.apply_to(_sprite, "res://assets/sprites/v6/foxkit.png")
 		_mat.set_shader_parameter(&"recolor", 0.85)
 		_mat.set_shader_parameter(&"recolor_color", tint)
 	_sprite.material = _mat
@@ -106,6 +115,11 @@ func _ready() -> void:
 	_hp_bar.z_index = 30
 	_hp_bar.draw.connect(_draw_bar)
 	add_child(_hp_bar)
+	_ring = Node2D.new()
+	_ring.position = Vector2(0, -(popple.species.height_px if popple != null else 16) - 16)
+	_ring.z_index = 31
+	_ring.draw.connect(_draw_ring)
+	add_child(_ring)
 
 
 func _draw_bar() -> void:
@@ -164,6 +178,14 @@ func _physics_process(delta: float) -> void:
 	_sprite.speed_scale = 1.0
 	var to_player := (player.global_position - global_position) if player else Vector2(9999, 0)
 	var dist := to_player.length()
+	if _flee_t > 0.0:
+		# v0.6: shook the contract off and runs: away from the hero, no attacks, then back to normal
+		_flee_t -= delta
+		v = (-to_player.normalized() if dist < 400.0 else Vector2.ZERO) * ContractWindow.num("close", "run_speed", 78.0)
+		velocity = Vector2(v.x, v.y * 0.85)
+		move_and_slide()
+		_animate(velocity)
+		return
 	if pack_tokens != null and player != null and dist < 260.0:
 		v = _pack_move(player, to_player, dist, delta)
 		if _lunge_t >= 0.0:
@@ -268,7 +290,8 @@ func receive_attack(move: MoveData, attacker: Stats, attacker_level: int, from: 
 	if res.type_mult > 1.01:
 		col = Color("ffe36a")
 	FX.damage_number(get_parent(), top + Vector2(0, -6), amount, col, res.crit)
-	if hp <= int(max_hp * Contract.CAPTURE["downed_at"]):
+	Music.combat_ping()  # v0.6 music: field battle theme while the fight lasts
+	if hp <= int(max_hp * ContractWindow.weaken_at()):
 		_go_down()
 
 
@@ -313,15 +336,65 @@ func _go_down() -> void:
 	_knock = Vector2.ZERO
 	SheetLoader.play_dir(_sprite, ["hurt"], _dir, true)
 	var nm := popple.display_name() if popple != null else "Popple"
-	Events.toast.emit("The wild %s is down. Space: Light Contract" % nm)
+	# v0.6: the contract window opens (longer with knowledge, race / gear affinity and the team's bond)
+	window_total = ContractWindow.duration(Game.knowledge.get_k(String(species_id)),
+		Game.compat_mult(popple.species) if popple != null else 1.0, ClassRules.avg_bond(Game.party.team))
+	window_left = window_total
+	_info_t = 0.0
+	SkillFX.spawn(get_parent(), "ring", global_position, {"life": 0.45, "r0": 4.0, "r1": 26.0, "color": Color("fff3c8")})
+	Events.toast.emit("The wild %s is calm! Offer a Light Contract (%d s)" % [nm, int(round(window_total))])
+	print("[popple] contract window open %s %.1fs" % [species_id, window_total])
+	if _xp_given:
+		return  # weakened again after shaking a contract off: the window reopens, the XP was already paid
+	_xp_given = true
 	Events.enemy_defeated.emit(species_id, global_position)
 	Game.calmed += 1
 	Game.on_calm()
-	var xp := Stats.xp_for_ko(level, false)
+	var xp := Progression.xp_for_fight(level)  # v0.6 systems (data/progression.json)
 	Game.award_hero_xp(int(xp * Progression.HERO_SHARE))
 	for p in Game.party.team:
 		Game.award_popple_xp(p, xp)
 	Events.levelups_ready.emit()
+
+
+## v0.6: the offer's chance right now, with the lines that explain it (ContractWindow.chance). Cached 5x a second.
+func contract_info() -> Dictionary:
+	if _info.is_empty() or _info_t <= 0.0:
+		_info_t = 0.2
+		var sp: PoppleSpecies = popple.species if popple != null else null
+		var chk := Contract.check(popple.display_name() if popple else "Popple", Game.knowledge.get_k(String(species_id)),
+			Game.exploration.frac(), Game.essence, "Suiren", Game.compat_mult(sp) if sp else 1.0)
+		_info = ContractWindow.chance(int(chk["compat"]), window_left, window_total, Game.contracted.size(), tries,
+			Game.essence, Contract.ESSENCE["contract_cost"])
+		_info["compat"] = int(chk["compat"])
+	return _info
+
+
+## The ring over a calm Popple: 16 pixel studs that go out clockwise as the window drains (gold, then red and
+## blinking for the last seconds), with the chance printed inside.
+func _draw_ring() -> void:
+	if not downed or defeated or window_total <= 0.0:
+		return
+	var left := clampf(window_left / window_total, 0.0, 1.0)
+	var closing := ContractWindow.phase(window_left) == "closing"
+	var blink := closing and int(_down_t * 6.0) % 2 == 0
+	var on := Color("ff6a5a") if closing else Color("ffe2a8")
+	if blink:
+		on = Color("fff3c8")
+	var n := 16
+	for i in n:
+		var a := -PI / 2.0 + TAU * (i + 0.5) / n
+		var p := (Vector2(cos(a), sin(a)) * 9.0).round()
+		var lit := float(i) / n < left
+		_ring.draw_rect(Rect2(p - Vector2(1.5, 1.5), Vector2(3, 3)), Color("1a1220"))
+		_ring.draw_rect(Rect2(p - Vector2(1, 1), Vector2(2, 2)), on if lit else Color("4a4258"))
+	if in_contract:
+		return
+	var txt := "%d%%" % int(round(float(contract_info()["chance"]) * 100.0))
+	var f := UITheme.font()
+	var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+	_ring.draw_string_outline(f, Vector2(-roundf(w / 2.0), 3), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 3, Color("1a1220"))
+	_ring.draw_string(f, Vector2(-roundf(w / 2.0), 3), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, on)
 
 
 func _update_downed(delta: float) -> void:
@@ -330,10 +403,40 @@ func _update_downed(delta: float) -> void:
 	_sprite.modulate = Color(1.0 + 0.25 * pulse, 1.0 + 0.2 * pulse, 1.0 + 0.1 * pulse)
 	if _glow:
 		_glow.energy = 0.6 + 0.5 * pulse
+	_ring.queue_redraw()
+	_info_t -= delta
 	if in_contract:
 		return
-	if _down_t > Contract.CAPTURE["downed_time"]:
-		_slip_away()
+	window_left -= delta
+	if window_left <= 0.0:
+		_window_closed()
+
+
+## v0.6: the window ran out. The Popple shakes it off and runs or fights on; it can be weakened again.
+func _window_closed() -> void:
+	tries += 1
+	var nm := popple.display_name() if popple != null else "Popple"
+	var run := ContractWindow.runs_after_close(Game.hero_level, level, Game.rng.randf())
+	_recover(ContractWindow.recover_frac(false), run)
+	Events.toast.emit(("%s shook it off and ran. Weaken it again to retry" if run else "%s shook it off! Weaken it again to retry") % nm)
+	print("[popple] contract window closed %s (%s)" % [species_id, "runs" if run else "fights on"])
+
+
+func _recover(hp_frac: float, run: bool) -> void:
+	downed = false
+	in_contract = false
+	window_left = 0.0
+	_sprite.modulate = Color.WHITE
+	if _glow:
+		_glow.energy = 0.6
+	hp = maxi(1, int(round(max_hp * hp_frac)))
+	add_to_group(&"enemies")
+	collision_layer = 8
+	_lunge_cd = 1.2
+	_bar_show = 2.5
+	_flee_t = ContractWindow.num("close", "run_sec", 3.5) if run else 0.0
+	_ring.queue_redraw()
+	FX.poof(get_parent(), global_position + Vector2(0, -8))
 
 
 func _slip_away() -> void:
@@ -358,11 +461,5 @@ func contract_result(ok: bool) -> void:
 		tw.tween_property(_sprite, "modulate", Color(3, 2.6, 1.8, 0.0), 0.5)
 		tw.tween_callback(queue_free)
 		return
-	downed = false
-	_sprite.modulate = Color.WHITE
-	hp = maxi(1, int(round(max_hp * Contract.CAPTURE["break_free_hp"])))
-	add_to_group(&"enemies")
-	collision_layer = 8
-	_lunge_cd = 0.6
-	_bar_show = 2.0
-	FX.poof(get_parent(), global_position + Vector2(0, -8))
+	tries += 1  # v0.6: it remembers you; the next window's chance is higher
+	_recover(ContractWindow.recover_frac(true), ContractWindow.runs_after_close(Game.hero_level, level, Game.rng.randf()))

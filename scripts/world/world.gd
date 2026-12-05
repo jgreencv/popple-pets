@@ -119,6 +119,7 @@ func _ready() -> void:
 		Events.toast.emit("Suiren docks at dusk")
 	Events.levelups_ready.emit.call_deferred()
 	_lane_c_ready()
+	_systems6_ready()
 
 
 ## v0.5: in portrait the touch controls fill the lower third, so the view sits lower and the hero rides at
@@ -159,7 +160,7 @@ func respawn_companions() -> void:
 func _spawn_wild(species: StringName, pos: Vector2) -> void:
 	var w := WildPopple.new()
 	w.species_id = species
-	w.level = 3
+	w.level = Progression.wild_level(Game.town_index, randf())  # v0.6 systems: wild levels scale by area
 	w.tint = Color(0.62, 0.84, 1.0)  # used only if the species has no sheet (placeholder recolour)
 	w.position = pos
 	w.set_meta(&"home", pos)
@@ -269,7 +270,7 @@ func pets_attack() -> void:
 
 func downed_near() -> WildPopple:
 	var best: WildPopple = null
-	var bd: float = Contract.CAPTURE["interact_range"] + 8.0
+	var bd: float = ContractWindow.offer_range()  # v0.6 systems: a generous reach (data/contract.json)
 	for w in get_tree().get_nodes_in_group(&"wilds"):
 		var wp := w as WildPopple
 		if wp.downed and not wp.in_contract:
@@ -286,7 +287,7 @@ func _interact() -> void:
 		return
 	hero.input_locked = true
 	w.in_contract = true
-	contract.open(w)
+	contract.offer_now(w)  # v0.6 systems: one prompt, one step (the chance is on the ring and the prompt card)
 
 
 func _on_contract_finished(w: WildPopple, ok: bool, attempted: bool) -> void:
@@ -454,3 +455,47 @@ func _lane_c_tick(delta: float) -> void:
 	if Game.TEST_EVOLVE and InputMap.has_action(&"debug_evolve") and Input.is_action_just_pressed(&"debug_evolve") and not hero.input_locked:
 		var p := Game.test_ready_evolution()
 		Events.toast.emit("DEV: %s can evolve. Scroll > Bond" % p.display_name() if p else "DEV: no Popple here has a next form yet")
+
+
+# ---------- v0.6 systems lane: the timed contract window prompt, evolution places ----------
+
+var contract_prompt: ContractPrompt
+
+
+func _systems6_ready() -> void:
+	contract_prompt = ContractPrompt.new()
+	contract_prompt.world = self
+	contract_prompt.hero = hero
+	add_child(contract_prompt)
+	# this scene's town (data/regions.json id): Popples out with you remember the place, wild levels follow it.
+	# WORLD LANE: set the scene's "town_id" meta (or call Game.evo_visit(id) on arrival) for the other nine towns.
+	Game.evo_visit(String(get_meta(&"town_id", "suiren")))
+
+
+## The nearest calm wild Popple on screen, in or out of offer range (the prompt card says "go closer").
+func calm_any() -> WildPopple:
+	var best: WildPopple = null
+	var bd := 300.0
+	for w in get_tree().get_nodes_in_group(&"wilds"):
+		var wp := w as WildPopple
+		if wp.downed and not wp.in_contract:
+			var d := wp.global_position.distance_to(hero.global_position)
+			if d <= bd:
+				bd = d
+				best = wp
+	return best
+
+
+## One tap (or click) on a calm Popple offers the contract, the same as the prompt button or Space.
+func _unhandled_input(event: InputEvent) -> void:
+	var mb := event as InputEventMouseButton
+	if mb == null or not mb.pressed or mb.button_index != MOUSE_BUTTON_LEFT or hero == null or hero.input_locked:
+		return
+	var w := downed_near()
+	if w == null:
+		return
+	var at: Vector2 = get_viewport().get_canvas_transform().affine_inverse() * mb.position
+	var body := w.global_position + Vector2(0, -(w.popple.species.height_px if w.popple else 16) * 0.5)
+	if at.distance_to(body) <= ContractWindow.num("window", "tap_radius", 22.0):
+		get_viewport().set_input_as_handled()
+		_interact()

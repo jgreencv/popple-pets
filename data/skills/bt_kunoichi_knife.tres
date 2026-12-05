@@ -4,8 +4,6 @@
 
 [resource]
 script = ExtResource("1_pume1")
-kind = "bolt"
-reuses = "Spark Bolt"
 range_min = 2
 range_max = 5
 battle_cd = 1
@@ -16,9 +14,14 @@ slot = "F"
 element = 9
 move_kind = 0
 icon_color = Color(0.62, 0.56, 0.78, 1)
-description = "Throw the curved knife: fast, light, it pierces."
 cooldown = 2.5
 power = 44
 range_px = 120.0
 battle_power = 40
 id = &"bt_kunoichi_knife"
+kind = "knife"
+reuses = ""
+duration = 4.0
+amount = 1.15
+battle_fx = "bolt"
+description = "Throw the curved knife: fast and light. The foe it hits is marked for 4 s and your Popples go for it."

@@ -62,13 +62,15 @@ func play(w: Node2D, hero: Node2D, ok: bool, info: Dictionary = {}) -> void:
 	_portrait = null
 	var sp: PoppleSpecies = info.get("species")
 	if ok and sp:
-		_portrait = SheetLoader.portrait(sp.sprite_sheet if sp.sprite_sheet != "" else "res://assets/sprites/v6/foxkit.png", sp.height_px)
+		_portrait = SheetLoader.portrait(PoppleLook.sheet_for(sp), sp.height_px)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	_sparks.clear()
 	for i in 7:
 		_sparks.append({"p": Vector2(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.6, 0.6)), "at": rng.randf_range(0.0, 0.35), "k": i})
 	_running = true
+	if ok:
+		Music.play_event("contract_success")  # v0.6 music: the Light Contract jingle
 	print("[popple] contract ceremony %s" % ("success" if ok else "fizzle"))
 	await done
 

@@ -45,9 +45,9 @@ script = ExtResource("3_hrn18")
 stage = 2
 species_id = &"flickwing"
 display_name = "Flickwing"
-min_level = 16
+min_level = 13
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("practised")
 note = "Young firefly with soft wings and a warm glowing abdomen"
 
 [sub_resource type="Resource" id="Resource_842xy"]
@@ -55,9 +55,9 @@ script = ExtResource("3_hrn18")
 stage = 3
 species_id = &"lumawick"
 display_name = "Lumawick"
-min_level = 32
+min_level = 22
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("walked_town_10")
 note = "Adult; a warm amber lantern abdomen that leaves a short light trail"
 
 [sub_resource type="Resource" id="Resource_ac8cj"]
@@ -78,6 +78,6 @@ basic_move = SubResource("Resource_4vm1u")
 combat_skill = SubResource("Resource_ar4ck")
 field_skill = SubResource("Resource_ac8cj")
 evolution = Array[ExtResource("3_hrn18")]([SubResource("Resource_gvwlm"), SubResource("Resource_qv2by"), SubResource("Resource_842xy")])
-height_px = 15
+height_px = 18
 habitat = "Canal banks and paddies at dusk"
 description = "Genji firefly · Light. Trait: A warm amber light that leaves a short trail. Small aquatic larva with a tiny amber glow spot Habitat: Canal banks and paddies at dusk"

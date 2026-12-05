@@ -32,10 +32,13 @@ func _ready() -> void:
 	add_child(shadow)
 	_sprite = AnimatedSprite2D.new()
 	add_child(_sprite)
-	var sheet := popple.species.sprite_sheet if popple != null else ""
-	if sheet == "":
-		sheet = "res://assets/sprites/v6/foxkit.png"  # TODO(art): species without a sheet yet
-	SheetLoader.apply_to(_sprite, sheet)
+	if popple != null:  # v0.6 systems: own sheet, or the stand-in (scale, tint, one trait)
+		var look_mat := ShaderMaterial.new()
+		look_mat.shader = preload("res://assets/shaders/flash.gdshader")
+		_sprite.material = look_mat
+		PoppleLook.dress(_sprite, popple.species, look_mat)
+	else:
+		SheetLoader.apply_to(_sprite, "res://assets/sprites/v6/foxkit.png")
 	_move_base = SheetLoader.move_base(_sprite.sprite_frames)
 	FX.carry_light(self, 0.4, 0.45, -6)
 	SheetLoader.play_dir(_sprite, ["idle"], "s")
@@ -142,6 +145,7 @@ func _attack(delta: float) -> void:
 				12.0 if is_fox() else 8.0, target, mv, st, lvl)
 			pr.mult = Game.popple_attack_mult(popple)  # Banner Shout / Rally Cry, Rain Dance (1.0 when none)
 			pr.popple = popple
+			Game.evo_skill_used(popple)  # v0.6 systems: evolution trigger (skill uses)
 			(FX.overlay if is_instance_valid(FX.overlay) else get_parent()).add_child(pr)
 	if _t >= _attack_len / _work_speed() + 0.15:
 		state = State.FOLLOW

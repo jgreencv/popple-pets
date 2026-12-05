@@ -46,9 +46,9 @@ script = ExtResource("3_dev1l")
 stage = 2
 species_id = &"zipine"
 display_name = "Zipine"
-min_level = 16
+min_level = 13
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("walked_town_6")
 note = "Rounder, chubbier body; a few lightning-tipped spines"
 
 [sub_resource type="Resource" id="Resource_leouj"]
@@ -56,9 +56,9 @@ script = ExtResource("3_dev1l")
 stage = 3
 species_id = &"stormburr"
 display_name = "Stormburr"
-min_level = 32
+min_level = 21
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("gift_copper_ore")
 note = "Adult; many spine tips crackle with small yellow lightning"
 
 [sub_resource type="Resource" id="Resource_43c2v"]
@@ -79,6 +79,6 @@ basic_move = SubResource("Resource_8k8lh")
 combat_skill = SubResource("Resource_qbldf")
 field_skill = SubResource("Resource_43c2v")
 evolution = Array[ExtResource("3_dev1l")]([SubResource("Resource_srsmf"), SubResource("Resource_f2gd1"), SubResource("Resource_leouj")])
-height_px = 15
+height_px = 18
 habitat = "Hedgerows, gardens and the old mine road"
 description = "Amur hedgehog · Lightning. Trait: Lightning-tipped spines. Hoglet with soft pale spines and one tiny spark Habitat: Hedgerows, gardens and the old mine road"

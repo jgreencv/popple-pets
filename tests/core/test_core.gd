@@ -50,7 +50,7 @@ func _init() -> void:
 	var db := SpeciesDB.new()
 	var n := db.load_all()
 	check(n >= 2 and db.has(&"froggle") and db.has(&"foxkit"), "species db loads froggle + foxkit (%d)" % n)
-	var fr := Popple.create(db.get_species(&"froggle"), 5)
+	var fr := Popple.create(db.get_species(&"froggle"), 6)  # v0.6: Nimbuffle also needs Lv 6 (data/evolutions.json)
 	check(not fr.can_evolve(), "froggle cannot evolve at start")
 	fr.bond = 60
 	fr.flags.append("learned_rain_skill")
@@ -70,6 +70,7 @@ func _init() -> void:
 	_v03_tests(db)
 	_v04_tests(db)
 	_v04b_tests(db)
+	_v06_lane_tests(db)
 	_v05_tests()
 	_v05_regions_tests()
 	_v05_dream_tests()
@@ -78,6 +79,9 @@ func _init() -> void:
 	_v05_lane_c_tests(db)
 	_v06_story_tests()  # v06-story
 	_v06_story_data_tests()  # v06-story
+	_v06_systems_tests(db)
+
+	_v06_music_tests()
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
 
@@ -497,6 +501,11 @@ func _v04b_tests(db: SpeciesDB) -> void:
 	check(td.win_challenge({"id": "me"}, 1, 100) == 1 and td.rank_of("me") == 1 and td.at(3)["id"] == "p2" and td.ladder.size() == 100, "climbing again closes your old slot")
 	check(td.win_challenge({"id": "me"}, 50, 100) == 1, "challenging a lower slot never moves you down")
 	# save migration + round trip need the Game autoload: tests/save/test_save.tscn
+
+
+## v0.6 lane (races, action sets, class paths): the checks live in tests/core/v06_lane_checks.gd.
+func _v06_lane_tests(db: SpeciesDB) -> void:
+	preload("res://tests/core/v06_lane_checks.gd").run(check, db)
 
 
 func _ids(a: Array) -> Array:
@@ -941,3 +950,218 @@ func _v05_lane_c_tests(db: SpeciesDB) -> void:
 	for line in hk + ht:
 		check(line.length() <= 52, "hint line fits the card: '%s'" % line)
 	check("tap" in MountRules.wheel_hint(true).to_lower() and not ("double" in MountRules.wheel_hint(true).to_lower()), "touch wheel: single taps")
+
+
+## v0.6 systems lane: the timed contract window, evolutions for the first 25 lines, levels across Act 1.
+func _v06_systems_tests(db: SpeciesDB) -> void:
+	print("v0.6 systems: timed contract window, evolutions for the 25, levels")
+	# --- the contract window (ContractWindow, data/contract.json)
+	var base := ContractWindow.duration(0, 1.0, 0)
+	var best := ContractWindow.duration(100, 1.25, 100)
+	check(base >= 8.0 and base <= 12.0 and best <= 12.0 and best > base, "the window lasts 8-12 s and is longer with knowledge, affinity and bond (%.1f -> %.1f)" % [base, best])
+	check(ContractWindow.duration(100, 1.0, 0) > base and ContractWindow.duration(0, 1.2, 0) > base and ContractWindow.duration(0, 1.0, 80) > base, "knowledge, affinity and team bond each add time")
+	check(ContractWindow.weaken_at() > Contract.CAPTURE["downed_at"], "the window opens earlier than the old 15%% HP (%.0f%%)" % (ContractWindow.weaken_at() * 100.0))
+	check(ContractWindow.phase(base) == "open" and ContractWindow.phase(2.0) == "closing" and ContractWindow.phase(0.0) == "closed", "the ring turns red for the last seconds, then the window closes")
+	var cost: float = Contract.ESSENCE["contract_cost"]
+	var c0 := ContractWindow.chance(10, 9.0, 9.0, 0, 0, 50.0, cost)
+	var c1 := ContractWindow.chance(10, 9.0, 9.0, 1, 0, 50.0, cost)
+	var c2 := ContractWindow.chance(10, 9.0, 9.0, 2, 0, 50.0, cost)
+	check(is_equal_approx(float(c0["chance"]), 1.0) and float(c1["chance"]) >= 0.95 and float(c2["chance"]) >= 0.9, "the first three contracts are near-certain (100 / 95 / 90%)")
+	check(is_equal_approx(float(ContractWindow.chance(10, 9.0, 9.0, 0, 0, 0.0, cost)["chance"]), 1.0), "low Essence never spoils a first contract")
+	var late := ContractWindow.chance(10, 1.0, 9.0, 9, 0, 50.0, cost)
+	var quick := ContractWindow.chance(10, 9.0, 9.0, 9, 0, 50.0, cost)
+	var retry := ContractWindow.chance(10, 1.0, 9.0, 9, 2, 50.0, cost)
+	check(float(late["chance"]) >= 0.6, "inside the window the chance is never under 60%% (%.0f%% at compatibility 10)" % (float(late["chance"]) * 100.0))
+	check(float(quick["chance"]) > float(late["chance"]) and bool(quick["quick"]) and not bool(late["quick"]), "a quick offer is better than a late one")
+	check(float(retry["chance"]) > float(late["chance"]), "each retry on the same Popple raises the chance")
+	check(float(ContractWindow.chance(100, 9.0, 9.0, 9, 3, 50.0, cost)["chance"]) <= 0.97, "the chance is capped at 97% after the first contracts")
+	var poor := ContractWindow.chance(80, 1.0, 9.0, 9, 0, 5.0, cost)
+	check(float(poor["chance"]) < 0.8 and float(poor["chance"]) >= 0.8 * 0.6 - 0.001, "low Essence scales the chance, never under 60% of it")
+	for r in [c0, late, quick, retry, poor]:
+		check(not (r["lines"] as PackedStringArray).is_empty(), "every chance comes with the lines that explain it")
+	check(ContractWindow.runs_after_close(10, 5, 0.99) and not ContractWindow.runs_after_close(5, 5, 0.99) and ContractWindow.runs_after_close(5, 5, 0.0), "when the window closes a much weaker Popple runs; an even one mostly fights on")
+	check(ContractWindow.recover_frac(false) > ContractWindow.weaken_at() and ContractWindow.recover_frac(true) > ContractWindow.weaken_at(), "after the window it recovers above the weaken line, so it must be weakened again")
+	# --- evolutions: every one of the first 25 lines is complete and reachable
+	var lines := EvoRules.lines()
+	check(lines.size() == 25, "data/evolutions.json has the 25 lines (%d)" % lines.size())
+	var dojo_ids: Array = Array(Regions.dojo_ids("hunto"))
+	var town_ids: Array = Regions.get_region("hunto").get("towns", [])
+	var good_ids: Array = []
+	for st in HarvestRules.sites("hunto"):
+		for y in st.get("yields", []):
+			good_ids.append(String(y["good"]))
+	var act1_top := int(Regions.get_region("hunto").get("levels", [1, 22])[1])
+	var forms := 0
+	var bad := PackedStringArray()
+	var kinds_used: Dictionary = {}
+	var skills_seen: Dictionary = {}
+	for id in lines:
+		var ln: Dictionary = lines[id]
+		var ids: Array = ln.get("forms", [])
+		if ids.size() != 3:
+			bad.append("%s: %d forms" % [id, ids.size()])
+			continue
+		var prev: PoppleSpecies = null
+		for i in 3:
+			var sp := db.get_species(StringName(String(ids[i])))
+			if sp == null:
+				bad.append("%s: species %s does not load" % [id, ids[i]])
+				continue
+			forms += 1
+			if sp.evolution.size() != 3 or sp.stage_index() != i:
+				bad.append("%s: evolution list / stage index" % sp.id)
+			if sp.base_stats == null or sp.combat_skill == null or sp.basic_move == null:
+				bad.append("%s: stats or moves missing" % sp.id)
+			if i < 2:
+				var nxt := sp.next_stage()
+				if nxt == null or not db.has(nxt.species_id):
+					bad.append("%s: evolution target missing" % sp.id)
+					continue
+				if nxt.min_level <= 0 or nxt.min_level > act1_top or nxt.min_bond_tier < 1 or nxt.min_bond_tier > 6:
+					bad.append("%s: level %d / bond tier %d out of Act 1 range" % [nxt.species_id, nxt.min_level, nxt.min_bond_tier])
+				if nxt.required_flags.is_empty():
+					bad.append("%s: no trigger" % nxt.species_id)
+				for f in nxt.required_flags:
+					var why := EvoRules.unreachable_reason(f, dojo_ids, town_ids, good_ids)
+					if why != "":
+						bad.append("%s: flag %s unreachable (%s)" % [nxt.species_id, f, why])
+					kinds_used[String(EvoRules.flag_def(f).get("kind", ""))] = true
+			if prev != null:
+				if sp.combat_skill.id == prev.combat_skill.id:
+					bad.append("%s: no new skill" % sp.id)
+				if sp.base_stats.hp <= prev.base_stats.hp or sp.combat_skill.power <= prev.combat_skill.power:
+					bad.append("%s: stats or skill power do not grow" % sp.id)
+				if not sp.extra_moves.any(func(m: MoveData) -> bool: return m.id == prev.combat_skill.id):
+					bad.append("%s: does not keep the earlier skill" % sp.id)
+				if skills_seen.has(sp.combat_skill.id):
+					bad.append("%s: skill name used twice (%s)" % [sp.id, sp.combat_skill.id])
+				skills_seen[sp.combat_skill.id] = true
+			prev = sp
+	for b in bad:
+		check(false, b)
+	check(forms == 75 and bad.is_empty(), "all 75 forms load, every target exists, every requirement is reachable in Act 1")
+	check(skills_seen.size() == 50, "every stage 2 and stage 3 form has its own new skill (%d)" % skills_seen.size())
+	check(kinds_used.size() >= 6, "requirements use field actions, dojos, places and Harvest goods (%d kinds)" % kinds_used.size())
+	for f in (EvoRules.data().get("flags", {}) as Dictionary):
+		check(EvoRules.unreachable_reason(String(f), dojo_ids, town_ids, good_ids) == "", "flag %s has a natural trigger" % f)
+	check(EvoRules.unreachable_reason("no_such_flag", dojo_ids, town_ids, good_ids) != "", "a flag without a trigger is reported")
+	# the rain skill flag (it had no trigger before): earned by using the skill in the field
+	var fr := Popple.create(db.get_species(&"froggle"), 6)
+	fr.bond = 45.0
+	var ctx := {"dojos": PackedStringArray(), "contracts": 0, "goods": {}}
+	var need := int(EvoRules.flag_def("learned_rain_skill").get("n", 0))
+	for i in need - 1:
+		EvoRules.bump(fr, "skill")
+	EvoRules.sync(fr, ctx)
+	check(need > 0 and not fr.can_evolve() and int(EvoRules.requirements(fr, ctx)[2]["have"]) == need - 1, "Froggle's rain skill: %d of %d uses is not enough" % [need - 1, need])
+	EvoRules.bump(fr, "skill")
+	check(EvoRules.sync(fr, ctx).has("learned_rain_skill") and fr.can_evolve() and fr.evolve_target(db).id == &"nimbuffle", "the %dth use in the field sets learned_rain_skill: Froggle can evolve" % need)
+	check(EvoRules.summary(EvoRules.requirements(fr, ctx)) == "Ready to evolve!", "the checklist reads ready")
+	check(fr.evolve(db) and not fr.counters.has("skill") and fr.species.combat_skill.id == &"cloudburst", "Nimbuffle learns Cloudburst and starts its own field count")
+	fr.level = 18
+	fr.bond = 85.0
+	check(not fr.can_evolve() and EvoRules.sync(fr, {"dojos": PackedStringArray(["tide"]), "contracts": 0, "goods": {}}).has("beat_water_dojo") and fr.can_evolve(), "the first dojo's seal readies Kumoroak")
+	# a place trigger and a Harvest good trigger
+	var koi := Popple.create(db.get_species(&"koiloo"), 9)
+	koi.bond = 45.0
+	EvoRules.sync(koi, ctx)
+	check(not koi.can_evolve(), "Koiloo needs a walk in town 2")
+	koi.counters["town:town_2"] = 1
+	EvoRules.sync(koi, ctx)
+	check(koi.can_evolve(), "walking with it in town 2 readies Lanternfin")
+	var ott := Popple.create(db.get_species(&"eddywhisk"), 18)
+	ott.bond = 85.0
+	EvoRules.sync(ott, ctx)
+	check(not ott.can_evolve() and EvoRules.item_cost(ott.species).get("silver_eel", 0) == 1, "Eddywhisk needs a Silver eel")
+	EvoRules.sync(ott, {"dojos": PackedStringArray(), "contracts": 0, "goods": {"silver_eel": 1}})
+	check(ott.can_evolve(), "holding the good readies Swirlwake")
+	EvoRules.sync(ott, ctx)
+	check(not ott.can_evolve(), "selling the good un-readies it (item flags are not sticky)")
+	var rt := Popple.from_dict(koi.to_dict(), db)
+	check(rt.counters.get("town:town_2", 0) == 1 and Popple.from_dict({"species": "froggle"}, db).counters.is_empty(), "counters save and load; an old save has none")
+	check(EvoRules.look("kumoroak")["stage"] == 2 and float(EvoRules.look("kumoroak")["scale"]) > float(EvoRules.look("froggle")["scale"]) and EvoRules.look("foxkit").is_empty(), "stand-in looks grow per stage; species outside the 25 have none")
+	check(EvoRules.sheet_path("nimbuffle") == "res://assets/sprites/v6/p01-nimbuffle.png", "a real sheet is picked up by its path")
+	# --- levels across Act 1 (Progression, data/progression.json)
+	check(Progression.start_level() == 1, "a new run starts at Lv 1")
+	check(Progression.area_level(1) == 1 and Progression.area_level(10) >= 20 and Progression.area_level(10) <= 22, "wild levels run from 1 in Suiren to about 21 in the tenth town")
+	var rising := true
+	for t in range(2, 12):
+		rising = rising and Progression.area_level(t) > Progression.area_level(t - 1)
+	check(rising and Progression.area_level(0) == 1, "area levels rise with every town (and past the tenth)")
+	check(Progression.area_level_of("kirimori") == Progression.area_level(3) and Progression.town_index("hanyao") == 7 and Progression.area_level_of("nowhere") == 1, "area level by town id")
+	check(Progression.wild_level(1, 0.0) == 1 and Progression.wild_level(5, 0.0) == Progression.area_level(5) - 1 and Progression.wild_level(5, 0.99) == Progression.area_level(5) + 1, "wild levels spread one around the area level, never under 1")
+	check(Progression.dojo_level(3) > Progression.area_level(3) and Progression.dojo_level(3, true) > Progression.dojo_level(3), "dojo floors sit above their town, the boss a little more")
+	check(Progression.xp_for_fight(4) == Stats.xp_for_ko(4, false) and Progression.xp_for_contract(4, true) > Progression.xp_for_contract(4, false) and Progression.xp_for_contract(4, false) >= Progression.xp_for_fight(4), "contracts pay at least a fight, more for a new species")
+	check(Progression.xp_for_dojo_clear(6) > Progression.xp_for_dojo_floor(6) and Progression.xp_for_dojo_floor(6) > Progression.xp_for_fight(6) and Progression.xp_for_story(3) > Progression.xp_for_fight(Progression.area_level(3)), "dojo floors, the seal and story beats pay more than a fight")
+	check(Progression.xp_for_harvest(180.0, 10) > Progression.xp_for_harvest(60.0, 10) and Progression.xp_for_harvest(5.0, 10) >= 1 and Progression.xp_for_harvest(180.0, 20) > Progression.xp_for_harvest(180.0, 10), "Harvest XP grows with time away and the worker's level")
+	var curve_ok := true
+	for l in range(1, 30):
+		curve_ok = curve_ok and Stats.xp_to_next(l + 1) > Stats.xp_to_next(l)
+	check(curve_ok and Progression.xp_between(1, 22) > 8000 and Progression.xp_between(1, 22) < 14000, "the XP curve rises every level; Lv 1 to 22 is %d XP" % Progression.xp_between(1, 22))
+	var run := Progression.simulate_act1()
+	var band: Array = Progression.data().get("pacing", {}).get("level_band_at_end", [20, 24])
+	var gap := int(Progression.data().get("pacing", {}).get("max_gap_to_area", 3))
+	check(run.size() == 10, "the simulated playthrough covers 10 towns")
+	var end_level := int(run[-1]["level"])
+	check(end_level >= int(band[0]) and end_level <= int(band[1]), "a simulated playthrough ends Act 1 at Lv %d (band %d-%d)" % [end_level, int(band[0]), int(band[1])])
+	var paced := true
+	var levels_txt := PackedStringArray()
+	for i in run.size():
+		levels_txt.append(str(int(run[i]["level"])))
+		if i + 1 < run.size():
+			var nxt_area := int(run[i + 1]["area"])
+			paced = paced and int(run[i]["level"]) >= nxt_area - 1 and int(run[i]["level"]) <= nxt_area + gap
+		if i > 0:
+			paced = paced and int(run[i]["level"]) > int(run[i - 1]["level"])
+	check(paced, "the hero arrives in each town within a few levels of its wild Popples and levels in every town (%s)" % ", ".join(levels_txt))
+	var need_lv := 0
+	for id in lines:
+		for sd in (lines[id] as Dictionary).get("stages", []):
+			need_lv = maxi(need_lv, int((sd as Dictionary).get("min_level", 0)))
+	check(need_lv <= end_level, "the highest evolution level (%d) is reached in that playthrough" % need_lv)
+
+## v0.6 music lane: data/audio/music.json resolves every scene, area, battle and event to a file that exists.
+func _v06_music_tests() -> void:
+	print("v0.6 music map")
+	var m := MusicMap.load_map()
+	check(m.track_ids().size() >= 15 and m.jingle_ids().size() == 3, "15+ tracks and 3 jingles (got %d / %d)" % [m.track_ids().size(), m.jingle_ids().size()])
+	var towns: Array = []
+	var reg: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/regions.json"))
+	for r: Dictionary in (reg as Dictionary).get("regions", []):
+		towns.append_array(r.get("towns", []))
+	check(towns.size() >= 10, "regions.json lists the Hunto towns")
+	var exists := func(p: String) -> bool: return p.ends_with(".ogg") and FileAccess.file_exists(p)
+	var probs := m.problems(exists, towns)
+	check(probs.is_empty(), "every track, theme, area, battle, event and scene resolves to an existing file %s" % [probs])
+	var town_tracks := {}
+	for t: String in towns:
+		town_tracks[m.area_track(t)] = true
+		check(m.has_track(m.area_track(t)) and m.area_track(t).begins_with("town_"), "town %s has a town theme (%s)" % [t, m.area_track(t)])
+	check(town_tracks.size() >= 6, "the 10 towns use 6+ different themes (got %d)" % town_tracks.size())
+	check(m.area_track("suiren") == "town_suiren" and m.area_track("hanyao") == "town_kiln" and m.area_track("town_10") == "town_capital", "Suiren, Hanyao (kiln) and town 10 (capital) by id")
+	check(m.area_track("road_3") == "road" and m.area_track("roads") == "road" and m.area_track("route_suiren_town_2") == "road", "roads resolve by prefix")
+	check(m.area_track("somewhere_new", "kiln") == "town_kiln" and m.area_track("somewhere_new", "tea_mist") == "town_tea_mist", "an unknown area uses the theme the caller passes")
+	check(m.area_track("suiren", "kiln") == "town_suiren", "an area's own entry beats the passed theme")
+	check(m.has_track(m.area_track("somewhere_new")) and m.has_track(m.area_track("somewhere_new", "no_such_theme")), "an unknown area still gets music")
+	var battles := {}
+	for b in ["field", "dojo_floor", "dojo_master", "hollows"]:
+		battles[m.battle_track(b)] = true
+	check(battles.size() == 4 and m.battle_track("???") == m.battle_track("field"), "four distinct battle tracks; unknown types use the field theme")
+	check(m.event("contract_success").get("jingle") == "contract" and m.event("evolution").get("jingle") == "evolution" and m.event("level_up").get("jingle") == "level_up", "contract, evolution and level-up jingles")
+	check(m.event("hollows").get("track") == "hollows" and m.event("nope").is_empty(), "the Hollows event is a track; unknown events are empty")
+	for sc in ["res://scenes/ui/title.tscn", "res://scenes/ui/intro.tscn", "res://scenes/world/suiren_docks.tscn", "res://scenes/battle/dojo_entrance.tscn", "res://scenes/battle/tactics_battle.tscn", "res://scenes/dream/pale_keep.tscn"]:
+		check(not m.scene(sc).is_empty(), "scene %s has music" % sc.get_file())
+	check(m.scene("res://scenes/ui/title.tscn").get("track") == "title" and m.scene("res://scenes/dream/pale_keep.tscn").get("track") == "pale_keep", "title and Pale Keep scene tracks")
+	check(bool(m.scene("res://scenes/world/suiren_docks.tscn").get("field_combat", false)) and m.scene("res://scenes/battle/tactics_battle.tscn").get("battle") == "dojo_master", "the world allows field battle music; the tactics battle is the dojo master")
+	check(m.scene("res://scenes/unknown.tscn").is_empty(), "a scene without an entry leaves the music alone")
+	var v := 1.0
+	var seen: Array = []
+	for i in 6:
+		seen.append(v)
+		v = MusicMap.next_volume(v)
+	check(seen == [1.0, 0.8, 0.6, 0.4, 0.2, 1.0], "volume option cycles 100 > 80 > 60 > 40 > 20 > 100 (got %s)" % [seen])
+	check(is_equal_approx(MusicMap.volume_gain(1.0), 1.0) and MusicMap.volume_gain(0.0) == 0.0 and MusicMap.volume_gain(0.5) < 0.5, "volume curve")
+	var bytes := 0
+	for id: String in m.track_ids() + m.jingle_ids():
+		bytes += FileAccess.get_file_as_bytes(m.file_of(id)).size()
+	check(bytes < 12 * 1024 * 1024, "all music is under 12 MB for the web build (%.1f MB)" % (bytes / 1048576.0))

@@ -24,15 +24,15 @@ tags = PackedStringArray()
 
 [sub_resource type="Resource" id="Resource_i5pgc"]
 script = ExtResource("2_cchh4")
-id = &"stone_roll"
-display_name = "Stone Roll"
+id = &"ridgeback_slam"
+display_name = "Ridgeback Slam"
 element = 4
-power = 70
-range_cells = 2
-cooldown = 2
-field_range_px = 88.0
+power = 76
+range_cells = 3
+cooldown = 3
+field_range_px = 112.0
 tags = PackedStringArray()
-description = "a slow body slam that cannot be pushed back"
+description = "A heavy roll with the stone ridge that pushes the target two tiles."
 
 [sub_resource type="Resource" id="Resource_wxg18"]
 script = ExtResource("3_b58oe")
@@ -46,9 +46,9 @@ script = ExtResource("3_b58oe")
 stage = 2
 species_id = &"pebblub"
 display_name = "Pebblub"
-min_level = 16
+min_level = 9
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("calmed_5")
 note = "Longer body; a short line of pebbles along the spine"
 
 [sub_resource type="Resource" id="Resource_mn4pq"]
@@ -56,12 +56,35 @@ script = ExtResource("3_b58oe")
 stage = 3
 species_id = &"hanzamaru"
 display_name = "Hanzamaru"
-min_level = 32
+min_level = 19
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("gift_jade")
 note = "Big elder salamander; a low ridge of smooth river stones along its spine"
 
 [sub_resource type="Resource" id="Resource_t0xrf"]
+script = ExtResource("2_cchh4")
+id = &"stone_roll"
+display_name = "Stone Roll"
+element = 4
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "a slow body slam that cannot be pushed back"
+
+[sub_resource type="Resource" id="Resource_in8g7"]
+script = ExtResource("2_cchh4")
+id = &"pebble_drum"
+display_name = "Pebble Drum"
+element = 4
+power = 58
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "Drums the ground; small stones hit every adjacent foe."
+
+[sub_resource type="Resource" id="Resource_fu3t1"]
 script = ExtResource("4_fu6lm")
 id = &"river_prospecting"
 display_name = "River prospecting"
@@ -76,8 +99,9 @@ elements = PackedInt32Array(4)
 base_stats = SubResource("Resource_v25h3")
 basic_move = SubResource("Resource_1ltt1")
 combat_skill = SubResource("Resource_i5pgc")
-field_skill = SubResource("Resource_t0xrf")
+extra_moves = Array[ExtResource("2_cchh4")]([SubResource("Resource_t0xrf"), SubResource("Resource_in8g7")])
+field_skill = SubResource("Resource_fu3t1")
 evolution = Array[ExtResource("3_b58oe")]([SubResource("Resource_wxg18"), SubResource("Resource_wgrak"), SubResource("Resource_mn4pq")])
-height_px = 30
+height_px = 20
 habitat = "Cold mountain rivers above the falls"
 description = "Japanese giant salamander · Earth. Trait: River pebbles set along the back that grow into a low stone ridge. Big elder salamander; a low ridge of smooth river stones along its spine Habitat: Cold mountain rivers above the falls"

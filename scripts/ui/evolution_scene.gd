@@ -77,27 +77,24 @@ func play(old_sp: PoppleSpecies, new_sp: PoppleSpecies, nickname: String = "") -
 	_was_paused = get_tree().paused
 	get_tree().paused = true
 	_running = true
+	Music.play_event("evolution")  # v0.6 music: the jingle's arrival lands on the reveal
 	print("[popple] evolution %s -> %s" % [old_sp.id, new_sp.id])
 	await done
 
 
 func _make_sprite(sp: PoppleSpecies) -> AnimatedSprite2D:
 	var s := AnimatedSprite2D.new()
-	var sheet := sp.sprite_sheet
-	var placeholder := sheet == ""
-	if placeholder:
-		sheet = "res://assets/sprites/v6/foxkit.png"  # TODO(art): forms without a sheet use the recoloured fox kit
-	SheetLoader.apply_to(s, sheet)
+	# v0.6 systems: the form's own sheet, or its stand-in (the line's drawn form scaled per stage, a light element
+	# tint and the line's one trait: PoppleLook)
+	var look := PoppleLook.resolve(sp)
+	PoppleLook.dress(s, sp)
 	s.scale *= SPRITE_ZOOM
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://assets/shaders/evo_silhouette.gdshader")
-	if placeholder:
-		# a saturated take on the element colour (pale pastel tints did not show in the xvfb renders)
-		var el: int = sp.elements[0] if not sp.elements.is_empty() else Elements.Type.NEUTRAL
-		var ec: Color = Elements.COLORS.get(el, Color(0.62, 0.84, 1.0))
-		var tc := Color.from_hsv(ec.h, maxf(ec.s, 0.7), 0.95)
-		m.set_shader_parameter(&"tint_amount", 0.85)
+	if float(look["tint"]) > 0.0:
+		var tc: Color = look["tint_color"]
+		m.set_shader_parameter(&"tint_amount", float(look["tint"]))
 		m.set_shader_parameter(&"tint", Vector3(tc.r, tc.g, tc.b))
 	s.material = m
 	SheetLoader.play_dir(s, ["idle"], "s")

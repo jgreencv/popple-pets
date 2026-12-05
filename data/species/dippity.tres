@@ -24,16 +24,16 @@ tags = PackedStringArray()
 
 [sub_resource type="Resource" id="Resource_elg8g"]
 script = ExtResource("2_vvvgn")
-id = &"dive_lance"
-display_name = "Dive Lance"
+id = &"stream_pierce"
+display_name = "Stream Pierce"
 element = 1
 kind = 1
-power = 55
+power = 58
 range_cells = 2
 cooldown = 2
 field_range_px = 88.0
 tags = PackedStringArray()
-description = "a diving beak strike that ignores one tile of cover"
+description = "A short water stream from the beak that passes through the first target."
 
 [sub_resource type="Resource" id="Resource_jyh0j"]
 script = ExtResource("3_3f7dj")
@@ -47,9 +47,9 @@ script = ExtResource("3_3f7dj")
 stage = 2
 species_id = &"dippity"
 display_name = "Dippity"
-min_level = 16
+min_level = 8
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("practised")
 note = "Slimmer, longer-billed young bird; a short water stream trails from the beak"
 
 [sub_resource type="Resource" id="Resource_xxel5"]
@@ -57,12 +57,24 @@ script = ExtResource("3_3f7dj")
 stage = 3
 species_id = &"riverdart"
 display_name = "Riverdart"
-min_level = 32
+min_level = 19
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("seal_mist")
 note = "Adult kingfisher; a slender water spear shimmers along the bill"
 
 [sub_resource type="Resource" id="Resource_chqnc"]
+script = ExtResource("2_vvvgn")
+id = &"dive_lance"
+display_name = "Dive Lance"
+element = 1
+kind = 1
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "a diving beak strike that ignores one tile of cover"
+
+[sub_resource type="Resource" id="Resource_3e7gg"]
 script = ExtResource("4_ppewu")
 id = &"fish_spotting"
 display_name = "Fish spotting"
@@ -78,8 +90,9 @@ role = 1
 base_stats = SubResource("Resource_fywy8")
 basic_move = SubResource("Resource_foumw")
 combat_skill = SubResource("Resource_elg8g")
-field_skill = SubResource("Resource_chqnc")
+extra_moves = Array[ExtResource("2_vvvgn")]([SubResource("Resource_chqnc")])
+field_skill = SubResource("Resource_3e7gg")
 evolution = Array[ExtResource("3_3f7dj")]([SubResource("Resource_jyh0j"), SubResource("Resource_p8gr4"), SubResource("Resource_xxel5")])
-height_px = 22
+height_px = 17
 habitat = "Riverbanks, mill races and willow-lined streams"
 description = "Common kingfisher · Water. Trait: A bead of water at the beak tip that grows into a short water lance. Slimmer, longer-billed young bird; a short water stream trails from the beak Habitat: Riverbanks, mill races and willow-lined streams"

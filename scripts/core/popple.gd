@@ -14,6 +14,8 @@ var xp: int = 0
 var bond: float = 20.0
 var hp: int = 1
 var flags: PackedStringArray = PackedStringArray()
+## v0.6: progress toward evolution triggers (EvoRules): "skill", "calm", "harvest", "town:<id>" -> count.
+var counters: Dictionary = {}
 
 
 static func create(p_species: PoppleSpecies, p_level: int = 5) -> Popple:
@@ -103,12 +105,14 @@ func evolve(db: SpeciesDB) -> bool:
 	var ratio := float(hp) / float(max_hp())
 	species = db.get_species(nxt.species_id)
 	hp = maxi(1, int(round(ratio * max_hp())))
+	for k in ["skill", "calm", "harvest"]:  # v0.6: each form earns its own field triggers
+		counters.erase(k)
 	return true
 
 
 func to_dict() -> Dictionary:
 	return {"uid": uid, "species": String(species.id), "nickname": nickname, "level": level, "xp": xp, "bond": bond,
-		"hp": hp, "flags": Array(flags)}
+		"hp": hp, "flags": Array(flags), "counters": counters.duplicate()}
 
 
 static func from_dict(d: Dictionary, db: SpeciesDB) -> Popple:
@@ -123,4 +127,8 @@ static func from_dict(d: Dictionary, db: SpeciesDB) -> Popple:
 	p.bond = float(d.get("bond", 20.0))
 	p.hp = clampi(int(d.get("hp", p.max_hp())), 0, p.max_hp())
 	p.flags = PackedStringArray(d.get("flags", []))
+	var cd: Variant = d.get("counters", {})  # v0.6, absent in older saves
+	if cd is Dictionary:
+		for k in cd:
+			p.counters[String(k)] = int(cd[k])
 	return p

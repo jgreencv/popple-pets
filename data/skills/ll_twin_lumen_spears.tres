@@ -4,10 +4,8 @@
 
 [resource]
 script = ExtResource("1_skill")
-kind = "spin_slash"
 move_kind = 0
 cooldown = 6.0
-duration = 0.3
 amount = 0.0
 battle_power = 44
 range_min = 1
@@ -20,7 +18,11 @@ hero_class = "lumen_lancer"
 slot = "Q"
 element = 8
 icon_color = Color(1, 0.94, 0.7, 1)
-description = "Spin both light spears: a full circle of cuts."
 power = 56
-range_px = 40.0
 id = &"ll_twin_lumen_spears"
+kind = "twin_spears"
+reuses = ""
+range_px = 52.0
+duration = 0.0
+battle_fx = "spin_slash"
+description = "Thrust with the left light spear, then the right, then spin both in a small circle."

@@ -24,15 +24,15 @@ tags = PackedStringArray()
 
 [sub_resource type="Resource" id="Resource_islrk"]
 script = ExtResource("2_nigah")
-id = &"stone_horn"
-display_name = "Stone Horn"
+id = &"clay_shove"
+display_name = "Clay Shove"
 element = 4
-power = 55
+power = 58
 range_cells = 2
 cooldown = 2
 field_range_px = 88.0
 tags = PackedStringArray()
-description = "a horn ram that breaks enemy guard"
+description = "A shoulder shove that moves the target one tile."
 
 [sub_resource type="Resource" id="Resource_3eimq"]
 script = ExtResource("3_shug4")
@@ -46,9 +46,9 @@ script = ExtResource("3_shug4")
 stage = 2
 species_id = &"clayhorn"
 display_name = "Clayhorn"
-min_level = 16
+min_level = 12
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("practised")
 note = "Bigger, heavier body; short horns ringed with stone bands"
 
 [sub_resource type="Resource" id="Resource_nd7ws"]
@@ -56,12 +56,23 @@ script = ExtResource("3_shug4")
 stage = 3
 species_id = &"paddyhorn"
 display_name = "Paddyhorn"
-min_level = 32
+min_level = 21
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("seal_lantern")
 note = "Large adult; wide swept horns ringed with smooth grey stone"
 
 [sub_resource type="Resource" id="Resource_y1ewv"]
+script = ExtResource("2_nigah")
+id = &"stone_horn"
+display_name = "Stone Horn"
+element = 4
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "a horn ram that breaks enemy guard"
+
+[sub_resource type="Resource" id="Resource_dhsx4"]
 script = ExtResource("4_c04i8")
 id = &"mount"
 display_name = "Mount"
@@ -76,8 +87,9 @@ elements = PackedInt32Array(4)
 base_stats = SubResource("Resource_2p5fq")
 basic_move = SubResource("Resource_4p0q6")
 combat_skill = SubResource("Resource_islrk")
-field_skill = SubResource("Resource_y1ewv")
+extra_moves = Array[ExtResource("2_nigah")]([SubResource("Resource_y1ewv")])
+field_skill = SubResource("Resource_dhsx4")
 evolution = Array[ExtResource("3_shug4")]([SubResource("Resource_3eimq"), SubResource("Resource_r8gq4"), SubResource("Resource_nd7ws")])
-height_px = 22
+height_px = 27
 habitat = "Rice paddies and river flats around the water town"
 description = "Asian water buffalo · Earth. Trait: Stone bands that ring the horns. Bigger, heavier body; short horns ringed with stone bands Habitat: Rice paddies and river flats around the water town"

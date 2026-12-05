@@ -168,6 +168,9 @@ func _add_popple_unit(p: Popple, team: int, c: Vector2i) -> BattleUnit:
 	var u := _add_unit(p.display_name() if team == 0 else "Kaito's " + p.display_name(), team, sheet, p.stats(), p.level,
 		Array(p.species.elements), basic, p.species.combat_skill, c, p.species.height_px, tint)
 	u.popple = p
+	PoppleLook.dress(u.sprite, p.species, u.sprite.material as ShaderMaterial)  # v0.6 systems: evolved forms' stand-in look
+	u.move_base = SheetLoader.move_base(u.sprite.sprite_frames)
+	u.play_idle()
 	u.base_spd = p.species.base_stats.spd
 	u.hp = clampi(p.hp, 1, u.max_hp) if team == 0 else u.max_hp
 	return u

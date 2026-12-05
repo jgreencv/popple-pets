@@ -1,0 +1,72 @@
+{
+  "_doc": "v06 class looks. HeroVisual reads this. 'sets' = which exact sheet colours make up each recolourable part of a sprite set (and its skin, for the race tint). 'classes' = per class id: kit (data/visuals/class_kits.json), parts (part -> ramp name), effect (motes | glint | sash_glow | none), swing (the SkillFX kind that replaces the drawn swing for weapons the sheet does not draw: a stopgap), aura (tier 3 colour). 'like' copies another class first. 'tier_defaults' and a class's own 'tiers' add parts on top from that look tier up (tier levels live in HeroVisual.LOOK_TIER_LEVELS). At most 16 colours per set are swapped.",
+  "carry_anims": ["idle", "walk", "run"],
+  "ramps": {
+    "red": ["#64272e", "#953c39", "#bd513f", "#d86a4a"],
+    "lacq": ["#5a1220", "#a01c2c", "#d83a3a", "#f07a5a"],
+    "white": ["#8a8fa6", "#c4c9d8", "#e9ecf4", "#ffffff"],
+    "slate": ["#2b3a55", "#5a6f9c", "#8fa8e0", "#c8d6f4"],
+    "blue": ["#1f2f6a", "#2f55b0", "#4f86e0", "#9cc4f4"],
+    "olive": ["#39401f", "#5a6a2c", "#84963e", "#b6c060"],
+    "green": ["#24452c", "#3a7040", "#5c9c4e", "#98c870"],
+    "teal": ["#1f4f4a", "#2f8478", "#56b8a6", "#a4e4d4"],
+    "pale_gold": ["#a87c34", "#dcb458", "#f4dc92", "#fff4cc"],
+    "light": ["#c08a2c", "#f0c850", "#fbe89a", "#fffbe6"],
+    "cream": ["#a69391", "#c6a49b", "#e7c6ac", "#ebe4d9"],
+    "straw": ["#a9835b", "#c97f50", "#e9a35e", "#f6dd9f"],
+    "cord": ["#6a1420", "#b82832", "#e8503c", "#f8a070"],
+    "plum": ["#2b1929", "#4e2e48", "#7c3f59", "#a8495f"],
+    "ink": ["#1c1a2e", "#34324e", "#56567c", "#8c8cb0"],
+    "gold_hi": ["#b8741c", "#f0a820", "#ffd84a", "#fff2a8"],
+    "steel": ["#4a5568", "#8792a8", "#c3ccdc", "#f2f5fa"]
+  },
+  "sets": {
+    "v5_boy": {
+      "parts": {
+        "cape": ["#64272e", "#953c39", "#bd513f"],
+        "sash": ["#33283a", "#554866"],
+        "legs": ["#a46239", "#d08047", "#df9340", "#e6a960"],
+        "trim": ["#f3c258", "#f2d089"],
+        "metal": ["#3d484d", "#5b7673", "#93aca0"]
+      },
+      "skin": ["#cd8366", "#ebb892"]
+    },
+    "v5_girl": {
+      "parts": {
+        "cape": ["#2b1929", "#4e2e48", "#7c3f59", "#a8495f"],
+        "sash": ["#e36862", "#e67a8d", "#eea7b0"],
+        "legs": ["#565158", "#7c5962", "#a6726e"],
+        "trim": ["#c97f50", "#e9a35e", "#ecb57e"]
+      },
+      "skin": ["#db947d", "#edc2a5", "#f5e3ce"]
+    }
+  },
+  "tier_defaults": {
+    "2": {"parts": {"trim": "gold_hi"}},
+    "3": {"parts": {"trim": "gold_hi", "metal": "gold_hi"}, "aura_on": true}
+  },
+  "classes": {
+    "sword_master_sword": {"kit": "sm_sword", "parts": {"cape": "red"}, "effect": "none", "swing": "", "aura": "#ffb060"},
+    "sword_master_spear": {"kit": "sm_spear", "parts": {"cape": "white", "sash": "slate"}, "effect": "none", "swing": "spear_thrust", "aura": "#c8d6f4"},
+    "sword_master_bow": {"kit": "sm_bow", "parts": {"cape": "olive", "sash": "green"}, "effect": "none", "swing": "bow_release", "aura": "#b6c060"},
+    "light_bearer": {"kit": "light_bearer", "parts": {"cape": "pale_gold", "sash": "white", "legs": "cream"}, "effect": "motes", "swing": "", "aura": "#ffe9a0"},
+    "lumen_lancer": {"kit": "lumen_lancer", "parts": {"cape": "white", "sash": "light", "legs": "white", "metal": "light"}, "effect": "glint", "swing": "light_spear", "aura": "#fff2b0"},
+    "beast_tamer": {"kit": "beast_tamer", "parts": {"cape": "green", "sash": "cord"}, "effect": "sash_glow", "swing": "knife", "aura": "#98e070"},
+    "blade_master": {"kit": "blade_master", "parts": {"cape": "lacq", "sash": "blue", "legs": "white"}, "effect": "none", "swing": "", "aura": "#ff7060"},
+    "swordsman": {"like": "sword_master_sword"},
+    "brawler": {"like": "sword_master_sword", "parts": {"cape": "straw", "sash": "cord"}},
+    "tinker": {"like": "sword_master_sword", "parts": {"cape": "teal"}},
+    "archer": {"like": "sword_master_bow"},
+    "wizard": {"kit": "light_bearer", "parts": {}, "effect": "motes", "swing": "", "aura": "#ffb8d0"},
+    "tender": {"like": "beast_tamer", "parts": {"cape": "olive"}},
+    "banner_knight": {"like": "sword_master_spear", "parts": {"cape": "lacq", "sash": "ink"}},
+    "reedlancer": {"like": "sword_master_spear", "parts": {"cape": "olive", "sash": "ink"}},
+    "wave_duelist": {"like": "sword_master_sword", "parts": {"cape": "blue"}},
+    "spring_monk": {"like": "sword_master_sword", "parts": {"cape": "straw", "sash": "teal"}},
+    "ferrywright": {"like": "sword_master_sword", "parts": {"cape": "teal", "sash": "ink"}},
+    "ink_sage": {"like": "wizard", "parts": {"cape": "ink"}},
+    "storm_caller": {"like": "wizard", "parts": {"cape": "blue"}},
+    "lantern_warden": {"like": "wizard", "parts": {"cape": "pale_gold"}},
+    "saddle_knight": {"like": "beast_tamer", "parts": {"cape": "straw"}}
+  }
+}

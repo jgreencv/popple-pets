@@ -144,6 +144,7 @@ func setup(id: String) -> void:
 		add_child(_accent)
 	_setup_tag()
 	_idle()
+	HeroLook.attach(self)
 
 
 ## Placeholder race look: a small name tag over non-Hunfolk heroes until their sprites exist.
@@ -151,7 +152,7 @@ func _setup_tag() -> void:
 	if _tag:
 		_tag.queue_free()
 		_tag = null
-	if Game.race == "hunfolk":
+	if Game.race == "hunfolk" or HeroLook.has_trait(self):  # v06: trait art (plumes, tail, moss ...) replaces the tag
 		return
 	_tag = UITheme.label(Game.race_name(), Game.race_data().tint.lightened(0.35))
 	_tag.position = Vector2(-UITheme.text_width(_tag.text) / 2.0, -(visual.height_px if visual else 44) - 10)
@@ -548,6 +549,8 @@ func cast_skill(slot: int) -> void:
 			_weather(sd)
 		"covenant_bloom":
 			ok = _covenant_bloom(sd)
+		_:  # v0.6: the new path / branch kinds and the race actives (scripts/actors/skill_kinds_v06.gd)
+			ok = SkillKindsV06.cast(self, sd)
 	if ok:
 		var cdn := Game.skill_cooldown(sd)
 		skill_cd[slot] = cdn

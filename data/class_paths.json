@@ -1,0 +1,343 @@
+{
+ "title": "Popple Pets: class path branch rules (v0.6 lane, proposal; numbers to tune)",
+ "note": "Rule source for opening a branch class in play (scripts/core/class_paths.gd). Tier 1 = the six v0.3 base classes, reached from a path start class at hero Lv 10 (proposal). Tier 2 = the advanced classes, transcribed from each ClassData.unlock line: 'rank N' reads rank_levels (hero level stand-in), 'bond 2' / 'bond 3' read bond_levels, 'mastered' = every class skill of the current class at the stage below, 'workers hired' = Harvest crews sent, 'dojo seal' = dojos beaten. The race lock (ClassRules.can_take) always applies. open_for_testing marks branches whose unlock line says [not built yet]: a ctx with testing = true skips their requires block.",
+ "rank_levels": {
+  "2": 10,
+  "3": 15,
+  "4": 20
+ },
+ "bond_levels": {
+  "2": 50,
+  "3": 75
+ },
+ "mastered": {
+  "skills_at_stage": 3,
+  "stage": 3
+ },
+ "branches": {
+  "swordsman": {
+   "path": "sword_master",
+   "tier": 1,
+   "from": [
+    "sword_master_sword"
+   ],
+   "weapon": [
+    "sword"
+   ],
+   "requires": {
+    "hero_level": 10,
+    "mastered": false,
+    "seals": 0,
+    "popple": {},
+    "mount_bond": 0,
+    "crews_sent": 0
+   },
+   "open_for_testing": false
+  },
+  "archer": {
+   "path": "sword_master",
+   "tier": 1,
+   "from": [
+    "sword_master_bow"
+   ],
+   "weapon": [
+    "bow"
+   ],
+   "requires": {
+    "hero_level": 10,
+    "mastered": false,
+    "seals": 0,
+    "popple": {},
+    "mount_bond": 0,
+    "crews_sent": 0
+   },
+   "open_for_testing": false
+  },
+  "brawler": {
+   "path": "sword_master",
+   "tier": 1,
+   "from": [
+    "sword_master_sword",
+    "sword_master_spear",
+    "sword_master_bow"
+   ],
+   "weapon": [],
+   "requires": {
+    "hero_level": 10,
+    "mastered": false,
+    "seals": 0,
+    "popple": {},
+    "mount_bond": 0,
+    "crews_sent": 0
+   },
+   "open_for_testing": false
+  },
+  "tinker": {
+   "path": "sword_master",
+   "tier": 1,
+   "from": [
+    "sword_master_sword",
+    "sword_master_spear",
+    "sword_master_bow"
+   ],
+   "weapon": [],
+   "requires": {
+    "hero_level": 10,
+    "mastered": false,
+    "seals": 0,
+    "popple": {},
+    "mount_bond": 0,
+    "crews_sent": 0
+   },
+   "open_for_testing": false
+  },
+  "wizard": {
+   "path": "light_bearer",
+   "tier": 1,
+   "from": [
+    "light_bearer"
+   ],
+   "weapon": [],
+   "requires": {
+    "hero_level": 10,
+    "mastered": false,
+    "seals": 0,
+    "popple": {},
+    "mount_bond": 0,
+    "crews_sent": 0
+   },
+   "open_for_testing": false
+  },
+  "tender": {
+   "path": "beast_tamer",
+   "tier": 1,
+   "from": [
+    "beast_tamer"
+   ],
+   "weapon": [],
+   "requires": {
+    "hero_level": 10,
+    "mastered": false,
+    "seals": 0,
+    "popple": {},
+    "mount_bond": 0,
+    "crews_sent": 0
+   },
+   "open_for_testing": false
+  },
+  "banner_knight": {
+   "path": "sword_master",
+   "tier": 2,
+   "from": [
+    "swordsman",
+    "brawler"
+   ],
+   "weapon": [],
+   "requires": {
+    "hero_level": 0,
+    "mastered": true,
+    "seals": 1,
+    "popple": {
+     "element": "any",
+     "bond": 50
+    },
+    "mount_bond": 0,
+    "crews_sent": 0
+   },
+   "open_for_testing": false
+  },
+  "wave_duelist": {
+   "path": "sword_master",
+   "tier": 2,
+   "from": [
+    "swordsman",
+    "brawler"
+   ],
+   "weapon": [],
+   "requires": {
+    "hero_level": 20,
+    "mastered": false,
+    "seals": 0,
+    "popple": {
+     "element": "water",
+     "bond": 50
+    },
+    "mount_bond": 0,
+    "crews_sent": 0
+   },
+   "open_for_testing": false
+  },
+  "saddle_knight": {
+   "path": "beast_tamer",
+   "tier": 2,
+   "from": [
+    "swordsman",
+    "tender"
+   ],
+   "weapon": [],
+   "requires": {
+    "hero_level": 15,
+    "mastered": false,
+    "seals": 0,
+    "popple": {},
+    "mount_bond": 75,
+    "crews_sent": 0
+   },
+   "open_for_testing": false
+  },
+  "ink_sage": {
+   "path": "light_bearer",
+   "tier": 2,
+   "from": [
+    "wizard"
+   ],
+   "weapon": [],
+   "requires": {
+    "hero_level": 0,
+    "mastered": true,
+    "seals": 1,
+    "popple": {
+     "element": "any",
+     "bond": 50
+    },
+    "mount_bond": 0,
+    "crews_sent": 0
+   },
+   "open_for_testing": false
+  },
+  "storm_caller": {
+   "path": "light_bearer",
+   "tier": 2,
+   "from": [
+    "wizard"
+   ],
+   "weapon": [],
+   "requires": {
+    "hero_level": 20,
+    "mastered": false,
+    "seals": 2,
+    "popple": {
+     "element": "wind",
+     "bond": 0
+    },
+    "mount_bond": 0,
+    "crews_sent": 0
+   },
+   "open_for_testing": false
+  },
+  "reedlancer": {
+   "path": "sword_master",
+   "tier": 2,
+   "from": [
+    "archer"
+   ],
+   "weapon": [],
+   "requires": {
+    "hero_level": 15,
+    "mastered": false,
+    "seals": 1,
+    "popple": {},
+    "mount_bond": 0,
+    "crews_sent": 0
+   },
+   "open_for_testing": false
+  },
+  "lantern_warden": {
+   "path": "beast_tamer",
+   "tier": 2,
+   "from": [
+    "tender"
+   ],
+   "weapon": [],
+   "requires": {
+    "hero_level": 15,
+    "mastered": false,
+    "seals": 0,
+    "popple": {
+     "element": "light",
+     "bond": 50
+    },
+    "mount_bond": 0,
+    "crews_sent": 0
+   },
+   "open_for_testing": false
+  },
+  "spring_monk": {
+   "path": "sword_master",
+   "tier": 2,
+   "from": [
+    "brawler"
+   ],
+   "weapon": [],
+   "requires": {
+    "hero_level": 0,
+    "mastered": true,
+    "seals": 1,
+    "popple": {},
+    "mount_bond": 0,
+    "crews_sent": 0
+   },
+   "open_for_testing": false
+  },
+  "ferrywright": {
+   "path": "sword_master",
+   "tier": 2,
+   "from": [
+    "tinker"
+   ],
+   "weapon": [],
+   "requires": {
+    "hero_level": 15,
+    "mastered": false,
+    "seals": 0,
+    "popple": {},
+    "mount_bond": 0,
+    "crews_sent": 2
+   },
+   "open_for_testing": false
+  },
+  "blade_master": {
+   "path": "sword_master",
+   "tier": 2,
+   "from": [
+    "sword_master_sword",
+    "sword_master_spear"
+   ],
+   "weapon": [
+    "sword",
+    "spear"
+   ],
+   "requires": {
+    "hero_level": 0,
+    "mastered": true,
+    "seals": 1,
+    "popple": {},
+    "mount_bond": 0,
+    "crews_sent": 0
+   },
+   "open_for_testing": true
+  },
+  "lumen_lancer": {
+   "path": "light_bearer",
+   "tier": 2,
+   "from": [
+    "light_bearer"
+   ],
+   "weapon": [
+    "light_spears"
+   ],
+   "requires": {
+    "hero_level": 0,
+    "mastered": true,
+    "seals": 0,
+    "popple": {
+     "element": "light",
+     "bond": 50
+    },
+    "mount_bond": 0,
+    "crews_sent": 0
+   },
+   "open_for_testing": true
+  }
+ }
+}
