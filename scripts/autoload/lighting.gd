@@ -1029,6 +1029,10 @@ func _process(delta: float) -> void:
 			_entries.remove_at(i)
 			pl.queue_free()
 			continue
+		if target == 0.0 and float(e["fade"]) <= 0.0 and float(e["pulse_t"]) <= 0.0:
+			if pl.visible:  # budgeted out: hide once, then skip it (big towns register 100+ lights)
+				pl.visible = false
+			continue
 		var p := 1.0
 		if float(e["pulse_t"]) > 0.0:
 			e["pulse_t"] = maxf(0.0, float(e["pulse_t"]) - delta)

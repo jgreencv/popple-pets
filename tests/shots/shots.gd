@@ -536,6 +536,8 @@ func _run() -> void:
 		await _lighting(g)
 	if scenario == "lighting_touch":
 		await _lighting_touch(g)
+	if scenario == "lighting_audit":  # v0.6 lighting: per-area light counts per tier, raw lights, one LOW shot each
+		await _lighting_audit(g)
 	quit()
 
 
@@ -2995,3 +2997,41 @@ func _lighting_touch(g: Node) -> void:
 	await set_window(Vector2i(540, 960))
 	L.force_touch = false
 	L.set_touch(false)
+
+
+# v0.6 lighting: audit every area (ENV_AREAS=a,b limits it). Prints one line per area and tier:
+#   registered lights, lights in budget, raw PointLight2Ds the Lighting autoload does not own, plus a LOW shot.
+func _lighting_audit(g: Node) -> void:
+	var lt := lighting_node()
+	var db: WorldDB = WorldDB.shared()
+	g.reset_run()
+	g.choose_hero("boy")
+	for f in ["hint_mounts", "hint_launch", StoryAct1.FROGGLE_FLAG]:
+		g.flags.append(f)
+	for tid in db.town_ids():
+		g.flags.append(StoryScript.arrival_flag(tid))
+	var only := OS.get_environment("ENV_AREAS")
+	for id in db.area_ids():
+		if only != "" and not only.split(",").has(id):
+			continue
+		g.travel(id, "")
+		await wait(1.2)
+		_hide_wilds()
+		var raw := 0
+		var total := 0
+		for n in current_scene.find_children("*", "PointLight2D", true, false):
+			total += 1
+			if n.name == "ActorLight" or String(n.name).begins_with("LightingFlash"):
+				continue
+			if int(lt.call("_find", n)) < 0:
+				raw += 1
+				print("  raw light in %s: %s" % [id, current_scene.get_path_to(n)])
+		for tier in [0, 1, 2]:
+			lt.call("set_quality", tier)
+			await wait(0.3)
+			var st: Dictionary = lt.call("stats")
+			print("AUDIT %-14s tier %d  registered %3d  active %2d / max %2d  raw %d  nodes %d" % [id, tier, int(st["lights"]), int(st["active"]), int(lt.call("max_lights")), raw, total])
+			if tier == 0:
+				await shot("audit-%s-low" % id)
+	lt.call("set_quality", 1)
+
