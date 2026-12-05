@@ -35,6 +35,7 @@ func _ready() -> void:
 	_v06_systems_tests(gs)
 	_v06_dojo_save_tests(gs)  # v0.6 dojo
 	_v06_env_tests(gs)  # v0.6 environment
+	_nav_equipment_tests(gs)  # v0.6 nav
 	Game.from_dict(keep)
 	print("failures: %d" % failures)
 	get_tree().quit(1 if failures > 0 else 0)
@@ -223,3 +224,26 @@ func _v06_env_tests(gs: Node) -> void:
 	check(not gs.travel("no_such_area", ""), "travel refuses an unknown area")
 	if used_fixture:
 		WorldDB.reset(WorldDB.DEFAULT_ROOT)
+
+
+## v0.6 nav: the additive "equipment" save key (no SAVE_VERSION bump).
+func _nav_equipment_tests(gs: Node) -> void:
+	print("save tests (v0.6 nav equipment)")
+	gs.from_dict({"version": 6, "hero": "boy", "race": "hunfolk", "class": "swordsman", "hero_level": 12})
+	check(gs.equipment != null and gs.equipment.items.size() == 7 and gs.equipment.equipped_id("weapon") == "swordsman_weapon", "a save with no equipment key loads with the starter kit")
+	var base: Stats = ClassRules.hero_stats(gs.race_data(), gs.class_data(), 12)
+	check(gs.hero_stats().pwr == base.pwr and gs.hero_stats().hp == base.hp, "the starter kit does not move hero stats")
+	gs.from_dict({"version": 6, "hero": "girl", "race": "hunfolk", "class": "light_bearer", "hero_level": 40})
+	check(gs.equipment.items.has("light_bearer_b_weapon") and gs.equipment.equipped_id("weapon") == "light_bearer_b_weapon", "a Lv 40 old save also owns (and wears) the tier B pieces")
+	check(gs.hero_stats().pwr > ClassRules.hero_stats(gs.race_data(), gs.class_data(), 40).pwr, "tier B adds to hero_stats()")
+	check(gs.equipment.equip("weapon", "light_bearer_weapon"), "wear the starter weapon again")
+	var d: Dictionary = JSON.parse_string(JSON.stringify(gs.to_dict()))
+	check(d.has("equipment") and int(d["version"]) == 6, "the save writes an equipment block, SAVE_VERSION unchanged")
+	gs.from_dict(d)
+	check(gs.equipment.equipped_id("weapon") == "light_bearer_weapon" and gs.equipment.equipped_id("body") == "light_bearer_b_body", "equipped pieces round-trip")
+	var n0: int = gs.equipment.items.size()
+	gs.hero_level = 59
+	gs.hero_xp = 0
+	gs.award_hero_xp(gs.hero_xp_to_next() + 1)
+	check(gs.hero_level == 60 and gs.equipment.items.size() == n0 + 7 and gs.equipment.equipped_id("body") == "light_bearer_c_body", "reaching Lv 60 grants and wears tier C")
+	gs.pending_levelups.clear()

@@ -78,6 +78,8 @@ var pending_levelups: Array = []
 var pet_buff := 1.0
 var tamer := TamerStacks.new()  ## v0.4b Beast Tamer Bond Stack on the Popples
 var race_state := RaceActionState.new()  ## v0.6 race action timers (Still Watch mark, Stone Root brace, Lamplight)
+# v0.6 nav: the hero's worn equipment (Equipment, data/equipment.json); tier A adds no stats.
+var equipment: Equipment
 var pet_buff_t := 0.0
 
 var _fade: ColorRect
@@ -187,6 +189,7 @@ func reset_run() -> void:
 	reset_mounts()
 	harvest_state = HarvestRules.State.new()
 	_v06_reset()  # v0.6 environment
+	equipment = Equipment.starter_state(class_data(), hero_level)  # v0.6 nav
 
 
 func default_loadout() -> Array[StringName]:
@@ -317,7 +320,7 @@ func mounts_from_save(d: Dictionary) -> void:
 
 # ---------- v0.5 lane C: Popple evolution ----------
 
-## Test build: Scroll > Bond offers "Test: ready an evolution" and F8 does the same (no art needed for the line).
+## Test build: Menu > Popples offers "Test: ready an evolution" and F8 does the same (no art needed for the line).
 const TEST_EVOLVE := true
 var _evo_told: Dictionary = {}  ## uid -> true once "can evolve" was toasted (not saved)
 
@@ -355,7 +358,7 @@ func announce_evolutions() -> void:
 	for p in evolve_ready():
 		if not _evo_told.has(p.uid):
 			_evo_told[p.uid] = true
-			Events.toast.emit("%s can evolve! Scroll > Bond" % p.display_name())
+			Events.toast.emit("%s can evolve! Menu > Popples" % p.display_name())  # v0.6 nav: was "Scroll > Bond"
 
 
 ## Test option: the first party Popple with a next form gets the level, bond and flags it needs. Returns it or null.
@@ -620,7 +623,7 @@ func _harvest_notify() -> void:
 		var e: Dictionary = harvest_state.expeditions[i]
 		if not e.get("told", false) and harvest_state.is_done(i, play_time):
 			e["told"] = true
-			Events.toast.emit("Your crew is back from %s. Scroll > Harvest" % String(HarvestRules.site(String(e["site"])).get("name", "")))
+			Events.toast.emit("Your crew is back from %s. Menu > Harvest" % String(HarvestRules.site(String(e["site"])).get("name", "")))  # v0.6 nav
 
 
 ## Debug keys: F6 toggles the Harvest force-unlock, F7 finishes every expedition now.
@@ -865,7 +868,22 @@ func other_hero() -> String:
 
 
 func hero_stats() -> Stats:
-	return ClassRules.hero_stats(race_data(), class_data(), hero_level)
+	var s := ClassRules.hero_stats(race_data(), class_data(), hero_level)
+	if equipment != null:  # v0.6 nav: worn equipment (tier A = +0)
+		Equipment.add_stats(s, equipment.bonus())
+	return s
+
+
+# v0.6 nav: grants the Lv 36 / Lv 60 equipment the hero has reached (idempotent) and tells the player.
+func sync_equipment() -> Array:
+	if equipment == null:
+		equipment = Equipment.starter_state(class_data(), hero_level)
+	var got := equipment.grant_for_level(class_data(), hero_level)
+	if not got.is_empty():
+		var tier := HeroTier.look_tier(hero_level)
+		Events.toast.emit("New gear: %s look. Menu > Hero" % HeroTier.tier_name(tier))
+		Events.equipment_changed.emit()
+	return got
 
 
 func hero_max_hp() -> int:
@@ -905,6 +923,7 @@ func award_hero_xp(amount: int) -> int:
 			"gains": _hero_gains(from, hero_level), "hero": true, "unlocks": unlocks, "evo_ready": evo, "milestones": miles,
 			"next_skill": _next_skill_note()})
 		Events.toast.emit("%s grew to Lv %d!" % [hero_name(), hero_level])
+		sync_equipment()  # v0.6 nav: Lv 36 / Lv 60 gear
 	return r["gained"]
 
 
@@ -1080,6 +1099,7 @@ func to_dict() -> Dictionary:
 		"dojos": Array(dojos_beaten), "dream_seen": Array(dream_seen), "contracted": Array(contracted), "seen": Array(seen_species),
 		"calmed": calmed, "play_time": play_time, "region_time": region_time,
 		"hero_name": hero_name_custom,  # v0.6 story lane (additive; "" = the default name)
+		"equipment": equipment.to_dict() if equipment else {},  # v0.6 nav (additive key, no SAVE_VERSION bump)
 	})
 
 
@@ -1153,6 +1173,8 @@ func from_dict(d: Dictionary) -> void:
 		dream_seen.append(StoryAct1.CROSSING_VISIT)
 	# end v0.6 story
 	_v06_load_keys(d)  # v0.6 environment
+	# v0.6 nav: no "equipment" key (older saves) = the class's starter kit, plus the Lv 36 / 60 pieces earned
+	equipment = Equipment.from_dict(d.get("equipment", {}) if d.get("equipment") is Dictionary else {}, class_data(), hero_level)
 
 
 ## Writes the save. `pos` comes from the world (the hero's feet) when called there.

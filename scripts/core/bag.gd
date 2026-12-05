@@ -5,8 +5,10 @@ extends RefCounted
 ## and only targets a unit that is hurt but not knocked out.
 
 const ITEMS := {
-	"tea": {"name": "Healing Tea", "desc": "Warm blossom tea. Restores half of max HP.", "heal_frac": 0.5, "heal_min": 20},
+	"tea": {"name": "Healing Tea", "desc": "Warm blossom tea. Restores half of max HP.", "heal_frac": 0.5, "heal_min": 20, "cat": "item"},
 }
+## v0.6 nav: an item's Bag filter category ("item" or "key"); items without a "cat" key are "item".
+const CATS := ["item", "key"]
 const START_ITEMS := {"tea": 3}
 
 var items: Dictionary = {}
@@ -29,6 +31,12 @@ func list() -> Array:
 		if count(id) > 0:
 			out.append({"id": id, "def": ITEMS[id], "count": count(id)})
 	return out
+
+
+## v0.6 nav: the Bag filter category of an item id ("item" when the def has no "cat" key or the id is unknown).
+static func cat_of(id: String) -> String:
+	var d: Dictionary = ITEMS.get(id, {})
+	return String(d.get("cat", "item"))
 
 
 static func heal_amount(id: String, hp: int, max_hp: int) -> int:
