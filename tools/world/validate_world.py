@@ -226,8 +226,8 @@ def check_area(a, ar, kit, colossal, lit, species, pals, site_town, node_count, 
                 n_lit += 1
     if n_props + n_scatter > 900:
         err(pre + " %d props incl. scatter (max 900)" % (n_props + n_scatter))
-    if n_lit > 24:
-        err(pre + " %d lit props (max 24)" % n_lit)
+    if n_lit > 48:  # the Lighting autoload owns the on-screen budget (halo fallback), so this only caps data size
+        err(pre + " %d lit props (max 48)" % n_lit)
 
     def walk(p):
         c = W.cell(p)
