@@ -6,14 +6,14 @@
 [ext_resource type="Script" path="res://scripts/core/field_skill.gd" id="4_s7dsg"]
 [ext_resource type="Script" path="res://scripts/core/popple_species.gd" id="5_2x4el"]
 
-[sub_resource type="Resource" id="Resource_0moq7"]
+[sub_resource type="Resource" id="Resource_exe3w"]
 script = ExtResource("1_0moq7")
 hp = 50
 grd = 38
 spr = 55
 spd = 62
 
-[sub_resource type="Resource" id="Resource_rmm7s"]
+[sub_resource type="Resource" id="Resource_mki3e"]
 script = ExtResource("2_rmm7s")
 id = &"tongue_snap"
 display_name = "Tongue Snap"
@@ -22,7 +22,7 @@ range_cells = 2
 field_range_px = 88.0
 tags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_0dpep"]
+[sub_resource type="Resource" id="Resource_jtbdu"]
 script = ExtResource("2_rmm7s")
 id = &"drizzle_bop"
 display_name = "Drizzle Bop"
@@ -35,31 +35,33 @@ field_range_px = 90.0
 tags = PackedStringArray("splash")
 description = "The cloud bonks a target and leaves a rain tile that heals allies standing on it (popples-25)."
 
-[sub_resource type="Resource" id="Resource_s7dsg"]
+[sub_resource type="Resource" id="Resource_wwngm"]
 script = ExtResource("3_0dpep")
 species_id = &"froggle"
 display_name = "Froggle"
 required_flags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_2x4el"]
+[sub_resource type="Resource" id="Resource_uiv0k"]
 script = ExtResource("3_0dpep")
 stage = 2
 species_id = &"nimbuffle"
 display_name = "Nimbuffle"
+min_level = 6
 min_bond_tier = 3
 required_flags = PackedStringArray("learned_rain_skill")
 note = "From Froggle at Bond 3 once Froggle has learned a rain skill (popples.json)."
 
-[sub_resource type="Resource" id="Resource_exe3w"]
+[sub_resource type="Resource" id="Resource_8bx85"]
 script = ExtResource("3_0dpep")
 stage = 3
 species_id = &"kumoroak"
 display_name = "Kumoroak"
-min_bond_tier = 6
+min_level = 18
+min_bond_tier = 5
 required_flags = PackedStringArray("beat_water_dojo")
 note = "At max Bond after beating the first water dojo."
 
-[sub_resource type="Resource" id="Resource_mki3e"]
+[sub_resource type="Resource" id="Resource_vddbq"]
 script = ExtResource("2_rmm7s")
 id = &"bubble_pop"
 display_name = "Bubble Pop"
@@ -71,7 +73,7 @@ cooldown = 2
 field_range_px = 112.0
 tags = PackedStringArray("splash")
 
-[sub_resource type="Resource" id="Resource_jtbdu"]
+[sub_resource type="Resource" id="Resource_y0mty"]
 script = ExtResource("4_s7dsg")
 id = &"watering"
 display_name = "Watering"
@@ -85,12 +87,12 @@ display_name = "Froggle"
 canon = true
 elements = PackedInt32Array(1)
 role = 1
-base_stats = SubResource("Resource_0moq7")
-basic_move = SubResource("Resource_rmm7s")
-combat_skill = SubResource("Resource_0dpep")
-extra_moves = Array[ExtResource("2_rmm7s")]([SubResource("Resource_mki3e")])
-field_skill = SubResource("Resource_jtbdu")
-evolution = Array[ExtResource("3_0dpep")]([SubResource("Resource_s7dsg"), SubResource("Resource_2x4el"), SubResource("Resource_exe3w")])
+base_stats = SubResource("Resource_exe3w")
+basic_move = SubResource("Resource_mki3e")
+combat_skill = SubResource("Resource_jtbdu")
+extra_moves = Array[ExtResource("2_rmm7s")]([SubResource("Resource_vddbq")])
+field_skill = SubResource("Resource_y0mty")
+evolution = Array[ExtResource("3_0dpep")]([SubResource("Resource_wwngm"), SubResource("Resource_uiv0k"), SubResource("Resource_8bx85")])
 sprite_sheet = "res://assets/sprites/v6/p01-froggle.png"
 height_px = 11
 habitat = "Canals, lily ponds and rice paddies of the starting water town"

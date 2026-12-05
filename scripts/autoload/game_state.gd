@@ -147,13 +147,13 @@ func reset_run() -> void:
 	weather_t = 0.0
 	focus_mult = 1.0
 	no_refuse_t = 0.0
-	hero_level = 5
+	hero_level = Progression.start_level()  # v0.6 systems: Act 1 runs Lv 1 to about 22 (data/progression.json)
 	hero_xp = 0
 	hero_hp = -1
 	party = Party.new()
 	for id in [&"foxkit", &"froggle"]:
 		if db.has(id):
-			var p := Popple.create(db.get_species(id), 5)
+			var p := Popple.create(db.get_species(id), Progression.start_level())
 			p.bond = Contract.BOND["starter"]
 			party.add(p)
 	bag = Bag.new()
@@ -326,9 +326,13 @@ func evolve_ready() -> Array[Popple]:
 ## Evolve a Popple in place. Returns {ok, from: PoppleSpecies, to: PoppleSpecies}; the animation draws from it.
 func evolve_popple(p: Popple) -> Dictionary:
 	var from := p.species
+	EvoRules.sync(p, evo_ctx())  # v0.6 systems: flags from the save's state (dojos, places, goods held)
 	var to := p.evolve_target(db)
+	var cost := EvoRules.item_cost(from)
 	if to == null or not p.evolve(db):
 		return {"ok": false}
+	for good in cost:  # v0.6 systems: an item requirement uses the goods up
+		_evo_take_goods(String(good), int(cost[good]))
 	_evo_told.erase(p.uid)
 	if not seen_species.has(String(to.id)):
 		seen_species.append(String(to.id))
@@ -339,6 +343,7 @@ func evolve_popple(p: Popple) -> Dictionary:
 
 ## Toast once per Popple when it becomes ready (checked by the world every second).
 func announce_evolutions() -> void:
+	evo_sync()  # v0.6 systems
 	for p in evolve_ready():
 		if not _evo_told.has(p.uid):
 			_evo_told[p.uid] = true
@@ -351,10 +356,142 @@ func test_ready_evolution() -> Popple:
 		if p.evolve_target(db) != null:
 			return p
 	for p in party.members:
+		var cost := EvoRules.item_cost(p.species)  # v0.6 systems: the test option also gives the goods a form needs
+		for good in cost:
+			harvest_state.add_goods({good: [maxi(0, int(cost[good]) - harvest_state.count(String(good))), 0, 0]})
 		if p.meet_next_stage(db):
 			print("[popple] test: %s ready to evolve" % p.species.id)
 			return p
 	return null
+
+
+# ---------- v0.6 systems lane: evolution triggers, XP sources (EvoRules, Progression) ----------
+
+## The 1-based town the hero is in (Suiren = 1). The world sets it on arrival with evo_visit().
+var town_index := 1
+var _story_xp_seen: Dictionary = {}
+
+
+## What EvoRules needs from the save: dojos beaten, species contracted, goods in the storehouse.
+func evo_ctx() -> Dictionary:
+	var goods: Dictionary = {}
+	for id in harvest_state.goods:
+		goods[id] = harvest_state.count(id)
+	return {"dojos": dojos_beaten, "contracts": contracted.size(), "goods": goods}
+
+
+## Turns the save's state into evolution flags on every Popple you own. Cheap; the world calls it every second.
+func evo_sync() -> void:
+	var ctx := evo_ctx()
+	for p in party.members + party.harvest:
+		EvoRules.sync(p, ctx)
+
+
+## WORLD LANE: call on arriving in a town (id from data/regions.json). The Popples out with you remember the
+## place (the "town" evolution trigger) and wild levels follow Progression.area_level(Game.town_index).
+func evo_visit(town_id: String) -> void:
+	var i := Progression.town_index(town_id)
+	if i > 0:
+		town_index = i
+	for p in party.team:
+		p.counters["town:" + town_id] = 1
+
+
+## A party Popple used its skill (field: Companion; a battle may call it too).
+func evo_skill_used(p: Popple) -> void:
+	EvoRules.bump(p, "skill")
+	# the moment a trigger is earned, say so (and say when the Popple can evolve)
+	for f in EvoRules.sync(p, evo_ctx()):
+		Events.toast.emit("%s: %s  (done)" % [p.display_name(), EvoRules.flag_text(f, p.species)])
+		print("[popple] evolution trigger %s earned by %s" % [f, p.species.id])
+		announce_evolutions()
+
+
+func _evo_take_goods(good: String, n: int) -> void:
+	if not harvest_state.goods.has(good):
+		return
+	for r in 3:
+		var k := mini(n, int(harvest_state.goods[good][r]))
+		harvest_state.goods[good][r] = int(harvest_state.goods[good][r]) - k
+		n -= k
+	if harvest_state.count(good) <= 0:
+		harvest_state.goods.erase(good)
+
+
+## Level-up card line for a Popple: its next form and what it still needs.
+func _evo_note(p: Popple, from: int) -> String:
+	var nxt := p.species.next_stage()
+	if nxt == null or not db.has(nxt.species_id):
+		return ""
+	EvoRules.sync(p, evo_ctx())
+	if p.can_evolve():
+		return "Can evolve into %s!  Scroll > Bond" % nxt.display_name
+	if nxt.min_level > from and p.level >= nxt.min_level:
+		return "Level met for %s. Scroll > Bond shows the rest" % nxt.display_name
+	if p.level < nxt.min_level:
+		return "Next form: %s from Lv %d" % [nxt.display_name, nxt.min_level]
+	return ""
+
+
+## Level-up card line for the hero: the next skill on the way.
+func _next_skill_note() -> String:
+	var best := 999
+	var nm := ""
+	for id in SkillProgress.board(hero_class):
+		var lv := SkillProgress.learn_level(hero_class, id)
+		if lv > hero_level and lv < best:
+			var sd := SkillDB.get_skill(id)
+			best = lv
+			nm = sd.display_name if sd else String(id)
+	return "" if nm == "" else "Next skill: %s at Lv %d" % [nm, best]
+
+
+## XP to the hero and to every Popple out with you, with the level-up cards. Returns the amount.
+func award_team_xp(amount: int, why: String = "") -> int:
+	if amount <= 0:
+		return 0
+	award_hero_xp(amount)
+	for p in party.team:
+		award_popple_xp(p, amount)
+	if why != "":
+		Events.toast.emit("+%d XP  %s" % [amount, why])
+	Events.levelups_ready.emit()
+	return amount
+
+
+## STORY LANE: call once when a story beat ends. `beat_id` makes it pay only once per save ("" = always pays).
+func award_story_xp(p_town_index: int = -1, beat_id: String = "") -> int:
+	if beat_id != "":
+		var key := "xp_beat_" + beat_id
+		if flags.has(key):
+			return 0
+		flags.append(key)
+	return award_team_xp(Progression.xp_for_story(p_town_index if p_town_index > 0 else town_index), "story")
+
+
+## A Light Contract held: XP for the hero and the team (more for a species you had not contracted before).
+func award_contract_xp(level: int, first_species: bool) -> int:
+	return award_team_xp(Progression.xp_for_contract(level, first_species), "new friend" if first_species else "contract")
+
+
+## DOJO LANE: a dojo floor cleared (`boss` = the seal floor, which also pays the clear bonus).
+func award_dojo_floor_xp(p_town_index: int, boss: bool = false) -> int:
+	var lv := Progression.dojo_level(p_town_index, boss)
+	return award_team_xp(Progression.xp_for_dojo_floor(lv) + (Progression.xp_for_dojo_clear(lv) if boss else 0), "dojo floor")
+
+
+## Workers back from a Harvest trip gain XP for the time away (and the trip counts toward evolution triggers).
+func _harvest_xp(r: Dictionary) -> void:
+	var total := 0
+	var dur := float(r.get("duration", 60.0))
+	for p in r["workers"]:
+		var xp := Progression.xp_for_harvest(dur, (p as Popple).level)
+		total += xp
+		award_popple_xp(p, xp)
+		EvoRules.bump(p, "harvest")
+	r["xp"] = total
+	award_hero_xp(int(round(total * Progression.harvest_hero_share())))
+	Events.levelups_ready.emit()
 
 
 # ---------- v0.5 Harvest Market (HarvestRules, data/harvest.json) ----------
@@ -416,11 +553,14 @@ func harvest_dispatch(site_id: String, uids: Array) -> String:
 
 ## Brings a finished crew home (back into the party, or the Harvest list when the party is full).
 func harvest_collect(i: int) -> Dictionary:
+	var dur := float(harvest_state.expeditions[i]["duration"]) if i >= 0 and i < harvest_state.expeditions.size() else 60.0
 	var r := harvest_state.collect(i, play_time)
 	if r.is_empty():
 		return r
+	r["duration"] = dur  # v0.6 systems: the XP on return is paid by time away
 	for p in r["workers"]:
 		party.add(p)
+	_harvest_xp(r)  # v0.6 systems: workers gain XP on return
 	print("[popple] harvest collect %s %s" % [r["site"], r["goods"]])
 	return r
 
@@ -609,6 +749,7 @@ func on_hero_hit() -> void:
 func on_calm() -> void:
 	for p in party.team:
 		add_resonance(PoppleAffinity.primary_element(p.species), RES["calm"], "calm")
+		EvoRules.bump(p, "calm")  # v0.6 systems: evolution trigger
 	if not flags.has("first_gear") or rng.randf() < GEAR_DROP_CHANCE:
 		flags.append("first_gear")  # the first calm always drops a set, so feeding can be found early
 		drop_gear()
@@ -715,7 +856,9 @@ func award_hero_xp(amount: int) -> int:
 				evo.append(sd2.display_name if sd2 else String(id))
 		var miles: Array = CombatTuning.milestones_between(from, hero_level).map(func(m: Dictionary) -> String: return String(m["name"]))
 		pending_levelups.append({"name": hero_name(), "from": from, "to": hero_level,
-			"gains": _hero_gains(from, hero_level), "hero": true, "unlocks": unlocks, "evo_ready": evo, "milestones": miles})
+			"gains": _hero_gains(from, hero_level), "hero": true, "unlocks": unlocks, "evo_ready": evo, "milestones": miles,
+			"next_skill": _next_skill_note()})
+		Events.toast.emit("%s grew to Lv %d!" % [hero_name(), hero_level])
 	return r["gained"]
 
 
@@ -734,7 +877,8 @@ func award_popple_xp(p: Popple, amount: int) -> int:
 	var g := p.add_xp(amount)
 	if g > 0:
 		pending_levelups.append({"name": p.display_name(), "from": from, "to": p.level,
-			"gains": Progression.gains(p.species.base_stats, from, p.level), "hero": false})
+			"gains": Progression.gains(p.species.base_stats, from, p.level), "hero": false, "evo": _evo_note(p, from)})
+		Events.toast.emit("%s grew to Lv %d!" % [p.display_name(), p.level])
 	return g
 
 

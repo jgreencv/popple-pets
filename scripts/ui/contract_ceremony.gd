@@ -62,7 +62,7 @@ func play(w: Node2D, hero: Node2D, ok: bool, info: Dictionary = {}) -> void:
 	_portrait = null
 	var sp: PoppleSpecies = info.get("species")
 	if ok and sp:
-		_portrait = SheetLoader.portrait(sp.sprite_sheet if sp.sprite_sheet != "" else "res://assets/sprites/v6/foxkit.png", sp.height_px)
+		_portrait = SheetLoader.portrait(PoppleLook.sheet_for(sp), sp.height_px)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	_sparks.clear()

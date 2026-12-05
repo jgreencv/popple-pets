@@ -185,6 +185,8 @@ func _process(delta: float) -> void:
 		var w := get_tree().current_scene
 		var near: Variant = w.call(&"downed_near") if w and w.has_method(&"downed_near") else null
 		_prompt.text = ("ACT  Light Contract" if Game.wants_touch() else "Space  Light Contract") if near != null and not hero.input_locked else ""
+		if w and w.get(&"contract_prompt") != null:
+			_prompt.text = ""  # v0.6 systems: the timed-window prompt card (ContractPrompt) says it instead
 		_party.position.y = _card_box.position.y + int((_bars.get_parent().get_parent() as Control).size.y) + 2
 	_combo_t -= delta
 	_toast_t -= delta

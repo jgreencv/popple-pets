@@ -46,9 +46,9 @@ script = ExtResource("3_htpfi")
 stage = 2
 species_id = &"nivslink"
 display_name = "Nivslink"
-min_level = 16
+min_level = 12
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("practised")
 note = "Longer, slimmer body; a frosted, icy tail tip"
 
 [sub_resource type="Resource" id="Resource_qih4y"]
@@ -56,9 +56,9 @@ script = ExtResource("3_htpfi")
 stage = 3
 species_id = &"nivfrost"
 display_name = "Nivfrost"
-min_level = 32
+min_level = 21
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("calmed_15")
 note = "Sleek white adult; the black tail tip is frosted with ice crystals"
 
 [sub_resource type="Resource" id="Resource_etkh4"]
@@ -79,6 +79,6 @@ basic_move = SubResource("Resource_f2872")
 combat_skill = SubResource("Resource_8iirc")
 field_skill = SubResource("Resource_etkh4")
 evolution = Array[ExtResource("3_htpfi")]([SubResource("Resource_28q8b"), SubResource("Resource_38vx2"), SubResource("Resource_qih4y")])
-height_px = 15
+height_px = 18
 habitat = "Snowfields and the rice storehouses of the high villages"
 description = "Stoat (ermine, winter coat) · Frost. Trait: Ice crystals on the black tail tip. Small kit; a few ice crystals on its tail tip Habitat: Snowfields and the rice storehouses of the high villages"

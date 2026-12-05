@@ -1,0 +1,37 @@
+{
+ "_doc": "v0.6 systems lane: the timed Light Contract window (Jerome, Dec 5: 'really easy for us to fight and then develop contracts', 'you only have a certain amount of time to develop that light contract'). Read by scripts/core/contract_window.gd (ContractWindow). Every rule here is shown to the player on the prompt card; there are no hidden modifiers. Numbers are proposals to tune.",
+ "window": {
+  "_doc": "A wild Popple at or under weaken_at of its HP calms down and the window opens. Seconds = base + knowledge + affinity + bond, clamped to min..max. The ring over the Popple drains with it and turns red for the last warn_sec.",
+  "weaken_at": 0.3,
+  "base_sec": 9.0,
+  "knowledge_sec": 1.5,
+  "affinity_sec": 1.0,
+  "affinity_full_at": 0.2,
+  "bond_sec": 1.0,
+  "min_sec": 8.0,
+  "max_sec": 12.0,
+  "warn_sec": 3.0,
+  "offer_range": 96.0,
+  "tap_radius": 22.0
+ },
+ "chance": {
+  "_doc": "Chance = the higher of your compatibility and floor, + quick (offer in the first quick_frac of the window) + retry per earlier try on this Popple, capped at max. Your first few contracts are guaranteed at least first_contracts[n]. Low Essence then scales it (never under essence_floor of itself), except on those first contracts.",
+  "floor": 0.6,
+  "quick": 0.15,
+  "quick_frac": 0.4,
+  "retry": 0.1,
+  "retry_max": 0.3,
+  "max": 0.97,
+  "first_contracts": [1.0, 0.95, 0.9],
+  "essence_floor": 0.6
+ },
+ "close": {
+  "_doc": "When the window runs out (or an offer fails) the Popple shakes it off at recover_hp of its HP. It runs (for run_sec, no attacks) when it is at least run_level_gap levels under the hero or with run_chance otherwise; else it fights on. Weaken it again to reopen the window. XP for calming it is paid once.",
+  "recover_hp": 0.55,
+  "fail_hp": 0.45,
+  "run_chance": 0.35,
+  "run_level_gap": 3,
+  "run_sec": 3.5,
+  "run_speed": 78.0
+ }
+}

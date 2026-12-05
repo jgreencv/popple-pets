@@ -24,16 +24,16 @@ tags = PackedStringArray()
 
 [sub_resource type="Resource" id="Resource_5kc3f"]
 script = ExtResource("2_0ncpt")
-id = &"hush_dive"
-display_name = "Hush Dive"
+id = &"umbral_mantle"
+display_name = "Umbral Mantle"
 element = 9
 kind = 1
-power = 70
-range_cells = 2
-cooldown = 2
-field_range_px = 88.0
+power = 76
+range_cells = 3
+cooldown = 3
+field_range_px = 112.0
 tags = PackedStringArray()
-description = "a silent attack that the target cannot dodge"
+description = "Shadow mist covers allies next to it; they are harder to hit for a turn."
 
 [sub_resource type="Resource" id="Resource_m7iku"]
 script = ExtResource("3_1jxjn")
@@ -47,9 +47,9 @@ script = ExtResource("3_1jxjn")
 stage = 2
 species_id = &"hushwing"
 display_name = "Hushwing"
-min_level = 16
+min_level = 12
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("walked_town_4")
 note = "Rounder young owl; dark shadow wisps at the wingtips"
 
 [sub_resource type="Resource" id="Resource_e6fej"]
@@ -57,12 +57,37 @@ script = ExtResource("3_1jxjn")
 stage = 3
 species_id = &"umbrowl"
 display_name = "Umbrowl"
-min_level = 32
+min_level = 21
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("mastered_skill")
 note = "Adult owl; soft shadow mist trails from the wingtip feathers"
 
 [sub_resource type="Resource" id="Resource_70l0r"]
+script = ExtResource("2_0ncpt")
+id = &"hush_dive"
+display_name = "Hush Dive"
+element = 9
+kind = 1
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "a silent attack that the target cannot dodge"
+
+[sub_resource type="Resource" id="Resource_2hyk0"]
+script = ExtResource("2_0ncpt")
+id = &"silent_swoop"
+display_name = "Silent Swoop"
+element = 9
+kind = 1
+power = 58
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "A soundless dive; a critical hit when the target has not acted yet."
+
+[sub_resource type="Resource" id="Resource_mxomv"]
 script = ExtResource("4_jiw20")
 id = &"night_scouting"
 display_name = "Night scouting"
@@ -78,8 +103,9 @@ role = 3
 base_stats = SubResource("Resource_54uyr")
 basic_move = SubResource("Resource_n3vud")
 combat_skill = SubResource("Resource_5kc3f")
-field_skill = SubResource("Resource_70l0r")
+extra_moves = Array[ExtResource("2_0ncpt")]([SubResource("Resource_70l0r"), SubResource("Resource_2hyk0")])
+field_skill = SubResource("Resource_mxomv")
 evolution = Array[ExtResource("3_1jxjn")]([SubResource("Resource_m7iku"), SubResource("Resource_w07eo"), SubResource("Resource_e6fej")])
-height_px = 30
+height_px = 36
 habitat = "Cedar forests and temple bell towers"
 description = "Ural owl · Shadow. Trait: Shadow mist that trails from the wingtips (silent flight). Adult owl; soft shadow mist trails from the wingtip feathers Habitat: Cedar forests and temple bell towers"

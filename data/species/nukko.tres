@@ -46,9 +46,9 @@ script = ExtResource("3_lkqua")
 stage = 2
 species_id = &"nukkle"
 display_name = "Nukkle"
-min_level = 16
+min_level = 10
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("walked_kirimori")
 note = "Longer, lower body; a thin static streak runs along its back"
 
 [sub_resource type="Resource" id="Resource_6hnp7"]
@@ -56,9 +56,9 @@ script = ExtResource("3_lkqua")
 stage = 3
 species_id = &"boltanu"
 display_name = "Boltanu"
-min_level = 32
+min_level = 20
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("seal_kiln")
 note = "Thick-coated adult; small lightning lines crackle through its fur"
 
 [sub_resource type="Resource" id="Resource_8xfug"]
@@ -79,6 +79,6 @@ basic_move = SubResource("Resource_er5f7")
 combat_skill = SubResource("Resource_s8wli")
 field_skill = SubResource("Resource_8xfug")
 evolution = Array[ExtResource("3_lkqua")]([SubResource("Resource_uwl81"), SubResource("Resource_rjaph"), SubResource("Resource_6hnp7")])
-height_px = 15
+height_px = 18
 habitat = "Woodland edges, farms and village rubbish heaps"
 description = "Raccoon dog (tanuki) · Lightning. Trait: Static that crackles along the fur. Round, fluffy pup with a single spark in its coat Habitat: Woodland edges, farms and village rubbish heaps"

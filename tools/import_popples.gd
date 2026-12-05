@@ -28,6 +28,7 @@ func _init() -> void:
 	for a in args:
 		sources.append(a)
 	var count := 0
+	var built: Dictionary = {}  ## id -> PoppleSpecies, in source order (later sources win)
 	for src in sources:
 		if not FileAccess.file_exists(src):
 			if src != "res://data/popples_25.json":
@@ -43,20 +44,21 @@ func _init() -> void:
 			if entry is Dictionary and entry.has("stages") and entry.has("number"):
 				# popples-25 format: one species per evolution stage
 				for sp25 in build_popples25(entry):
-					if ResourceSaver.save(sp25, OUT_DIR + String(sp25.id) + ".tres") == OK:
-						count += 1
+					built[sp25.id] = sp25
 				continue
 			if entry is Dictionary:
 				var sp := build_species(entry)
-				if sp.id == &"":
-					continue
-				var path := OUT_DIR + String(sp.id) + ".tres"
-				var err := ResourceSaver.save(sp, path)
-				if err == OK:
-					count += 1
-				else:
-					push_error("importer: could not save %s (%d)" % [path, err])
+				if sp.id != &"":
+					built[sp.id] = sp
 		print("importer: read ", src)
+	apply_evolutions(built)
+	for id in built:
+		var path := OUT_DIR + String(id) + ".tres"
+		var err := ResourceSaver.save(built[id], path)
+		if err == OK:
+			count += 1
+		else:
+			push_error("importer: could not save %s (%d)" % [path, err])
 	print("importer: wrote ", count, " species")
 	quit()
 
@@ -244,3 +246,71 @@ static func build_popples25(e: Dictionary) -> Array:
 			String(st.get("change", "")), String(e.get("habitat", ""))]
 		out.append(sp)
 	return out
+
+
+## v0.6 systems lane: data/evolutions.json is the one source for every first-25 line. For each line it writes the
+## same three EvolutionStage entries on all three forms (level, bond tier, flags), gives stage 2 and stage 3 their
+## new signature skill (the earlier skills stay in extra_moves), and sizes the stand-in for forms without a sheet.
+static func apply_evolutions(built: Dictionary) -> void:
+	var lines := EvoRules.lines()
+	for line_id in lines:
+		var ln: Dictionary = lines[line_id]
+		var forms: Array = ln.get("forms", [])
+		var stages: Array = ln.get("stages", [])
+		var first: PoppleSpecies = built.get(StringName(String(forms[0])))
+		if first == null:
+			push_warning("importer: evolutions.json line %s has no species" % line_id)
+			continue
+		var notes: Dictionary = {}
+		for es0 in first.evolution:
+			notes[String(es0.species_id)] = es0.note
+		var line: Array[EvolutionStage] = []
+		for i in forms.size():
+			var sp: PoppleSpecies = built.get(StringName(String(forms[i])))
+			var sd: Dictionary = stages[i] if i < stages.size() else {}
+			var es := EvolutionStage.new()
+			es.stage = i + 1
+			es.species_id = StringName(String(forms[i]))
+			es.display_name = sp.display_name if sp else String(forms[i]).capitalize()
+			es.min_level = int(sd.get("min_level", 0))
+			es.min_bond_tier = int(sd.get("min_bond_tier", 0))
+			es.required_flags = PackedStringArray(sd.get("flags", []))
+			es.note = String(sd.get("note", notes.get(String(forms[i]), "")))
+			line.append(es)
+		var base_h := int(V6_HEIGHT.get(String(forms[0]), 18))
+		var earlier: Array[MoveData] = []
+		for i in forms.size():
+			var sp: PoppleSpecies = built.get(StringName(String(forms[i])))
+			if sp == null:
+				continue
+			sp.evolution = line
+			var sd: Dictionary = stages[i] if i < stages.size() else {}
+			if i == 0:
+				earlier = [sp.combat_skill]
+			elif sd.get("skill") is Dictionary:
+				var k: Dictionary = (sd["skill"] as Dictionary).duplicate()
+				var base: MoveData = earlier[0]
+				if not k.has("element"):
+					k["element"] = Elements.name_of(base.element)
+				if not k.has("kind"):
+					k["kind"] = "spirit" if base.kind == MoveData.Kind.SPIRIT else "physical"
+				if not k.has("power"):
+					k["power"] = [0, 58, 76][mini(i, 2)]
+				if not k.has("range"):
+					k["range"] = [1, maxi(base.range_cells, 2) + (1 if i == 2 else 0)]
+				if not k.has("cooldown"):
+					k["cooldown"] = 2 if i == 1 else 3
+				if not k.has("tags"):
+					k["tags"] = Array(base.tags)
+				sp.combat_skill = make_move(k, base.element)
+				sp.extra_moves.clear()
+				for m in earlier:
+					sp.extra_moves.append(m.duplicate())
+				earlier.append(sp.combat_skill)
+			var own := EvoRules.sheet_path(String(forms[i]))
+			if own != "" and FileAccess.file_exists(own):
+				sp.sprite_sheet = own
+				sp.height_px = int(V6_HEIGHT.get(String(forms[i]), sp.height_px))
+			elif i > 0 or sp.sprite_sheet == "":
+				sp.sprite_sheet = ""
+				sp.height_px = int(round(base_h * float(EvoRules.look(String(forms[i])).get("scale", 1.0))))

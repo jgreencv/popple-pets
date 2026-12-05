@@ -28,6 +28,7 @@ var tab := 0
 var sel := 0
 var _top := 0  ## Gear tab: first visible row (the list scrolls)
 const GEAR_VISIBLE := 10  ## Gear rows that fit above the footer
+const BOND_VISIBLE := 7  ## v0.6 systems: Bond rows that fit above the footer in landscape
 var slot := 0
 var _rows: Array = []  ## [{text, sub, color, act: Callable}]
 var _bag_item := ""  ## picking a target for this item
@@ -250,6 +251,7 @@ func _rebuild() -> void:
 								Game.party.promote(p)
 								_say("%s is out with you." % p.display_name())
 								_rebuild()})
+						_evo_line_row(p)  # v0.6 systems: the evolution line and what it still needs
 					if Game.TEST_EVOLVE and Game.evolve_ready().is_empty():
 						_rows.append({"text": "Test: ready an evolution", "sub": "Gives a Popple what its next form needs", "color": INK_SOFT, "one_tap": true,
 							"act": func() -> void:
@@ -469,6 +471,22 @@ func _evo_rows(p: Popple) -> void:
 		"color": RED, "one_tap": true, "act": func() -> void: _evolve(p)})
 
 
+## v0.6 systems: a row under each Popple with its line; one tap (or J) opens the line card (EvoLineCard).
+func _evo_line_row(p: Popple) -> void:
+	var forms: Array = p.species.evolution
+	if forms.size() < 2:
+		return
+	var names: PackedStringArray = []
+	for es in forms:
+		names.append((es as EvolutionStage).display_name if Game.db.has((es as EvolutionStage).species_id) else "?")
+	var reqs := EvoRules.requirements(p, Game.evo_ctx())
+	var nxt := p.species.next_stage()
+	var sub := "Final form" if nxt == null else ("Later forms are not designed yet" if not Game.db.has(nxt.species_id) \
+		else "Next %s: %s.  %s for the list" % [nxt.display_name, EvoRules.summary(reqs).to_lower(), "Tap" if Game.wants_touch() else "J"])
+	_rows.append({"text": "  " + " > ".join(names), "sub": "  " + sub, "color": INK_SOFT, "one_tap": true,
+		"act": func() -> void: EvoLineCard.show_for(self, p)})
+
+
 func _evolve(p: Popple) -> void:
 	close()
 	var r := Game.evolve_popple(p)
@@ -490,29 +508,42 @@ func _is_gear_list() -> bool:
 	return mode == "scroll" and TABS[tab] == "Gear"
 
 
+## v0.6 systems: the Bond list pages in landscape too (it grew a line row per Popple), the same way Gear does.
+func _is_paged() -> bool:
+	return _is_gear_list() or (mode == "scroll" and TABS[tab] == "Bond")
+
+
+func _vis_rows() -> int:
+	return GEAR_VISIBLE if _is_gear_list() else BOND_VISIBLE
+
+
 func _max_top() -> int:
-	return maxi(0, _rows.size() - GEAR_VISIBLE) if _is_gear_list() and not _portrait() else 0
+	return maxi(0, _rows.size() - _vis_rows()) if _is_paged() and not _portrait() else 0
 
 
 func _scroll_list(d: int) -> void:
 	_top = clampi(_top + d, 0, _max_top())
+	if _is_paged() and not _is_gear_list():
+		sel = clampi(sel, _top, _top + _vis_rows() - 1)  # v0.6 systems: the pick follows the page
 	_content.queue_redraw()
 
 
 func _keep_sel_visible() -> void:
-	if not _is_gear_list():
+	if not _is_paged():
 		_top = 0
 		return
 	if sel < _top:
 		_top = sel
-	elif sel >= _top + GEAR_VISIBLE:
-		_top = sel - GEAR_VISIBLE + 1
+	elif sel >= _top + _vis_rows():
+		_top = sel - _vis_rows() + 1
 	_top = clampi(_top, 0, _max_top())
 
 
 func _arrow_rect(up: bool) -> Rect2:
 	var o := _list_origin()
-	var y := o.y - 13 if up else o.y + GEAR_VISIBLE * _row_h() - 1
+	var y := o.y - 13 if up else o.y + _vis_rows() * _row_h() - 1
+	if not _is_gear_list():
+		return Rect2(o.x + _row_w() - 52.0, o.y - 12 if up else y - 2, 40, 12)
 	return Rect2(o.x + 150, y, 40, 12)
 
 
@@ -527,7 +558,7 @@ func _on_panel_input(event: InputEvent) -> void:
 		var d := -1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1
 		if _portrait() and mode == "scroll":
 			_scroll_by(d * 18.0)
-		elif _is_gear_list():
+		elif _is_paged():
 			_scroll_list(d)
 		return
 	if _skills_tab() and _skills_pointer(event):
@@ -595,7 +626,7 @@ func _tap(p: Vector2) -> void:
 			if _tab_rect(i).has_point(p):
 				_set_tab(i)
 				return
-		if _is_gear_list() and _max_top() > 0:
+		if _is_paged() and _max_top() > 0:
 			if _top > 0 and _arrow_rect(true).has_point(p):
 				_scroll_list(-3)
 				return
@@ -829,8 +860,8 @@ func _row_w() -> float:
 func _row_rect(i: int, body := false) -> Rect2:
 	var o := _list_origin()
 	# match the highlight drawn in _draw_content (starts 6 px left, 2 px up)
-	if _is_gear_list() and not _portrait():
-		if i < _top or i >= _top + GEAR_VISIBLE:
+	if _is_paged() and not _portrait():
+		if i < _top or i >= _top + _vis_rows():
 			return Rect2()  # scrolled out of view: not drawn, not clickable
 		i -= _top
 	var r := Rect2(o + Vector2(-6, i * _row_h() - 2), Vector2(_row_w(), _row_h() - 2))
@@ -954,9 +985,18 @@ func _draw_content() -> void:
 		body_bottom = _draw_gear()
 	else:
 		var o := _list_origin()
+		var paged := _is_paged() and not port  # v0.6 systems: the Bond list pages in landscape
+		if paged:
+			_keep_sel_visible()
+			if _top > 0:
+				_text("^ more", _arrow_rect(true).position + Vector2(4, 2), RED)
+			if _top < _max_top():
+				_text("v more", _arrow_rect(false).position + Vector2(4, 2), RED)
 		for i in _rows.size():
 			var r: Dictionary = _rows[i]
-			var y := o.y + i * _row_h()
+			if paged and (i < _top or i >= _top + _vis_rows()):
+				continue
+			var y := o.y + (i - (_top if paged else 0)) * _row_h()
 			var on := i == sel
 			if on:
 				c.draw_rect(Rect2(o.x - 6, y - 2, _row_w(), _row_h() - 2), Color(INK, 0.12) if ink else Color(UITheme.LANTERN, 0.18))

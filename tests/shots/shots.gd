@@ -484,6 +484,10 @@ func _run() -> void:
 		await _mobile(g, "battle")
 	if scenario in ["mobile", "mobile_creation"]:
 		await _mobile(g, "creation")
+	if scenario == "systems6":
+		await _systems6(g, false)
+	if scenario == "systems6_mobile":
+		await _systems6(g, true)
 	if scenario in ["v05", "harvest"]:
 		await _harvest(g)
 	quit()
@@ -1335,12 +1339,10 @@ func _downed_wild(species: StringName) -> Node:
 func _start_contract(species: StringName, chance: float) -> Node:
 	var w := _downed_wild(species)
 	await wait(0.2)
+	var panel: Node = current_scene.get("contract")
+	panel.set("force_chance", chance)  # v0.6 systems: the offer is one step (no readout to confirm)
 	current_scene.call("_interact")
 	await wait(0.3)
-	var panel: Node = current_scene.get("contract")
-	var chk: Dictionary = panel.get("_chk")
-	chk["chance"] = chance
-	panel.call("_offer")
 	return panel
 
 
@@ -1493,5 +1495,199 @@ func _ceremony(g: Node, mobile: bool) -> void:
 		if h.get("mount_id") != "":
 			h.call("dismount", true)
 		await wait(0.4)
+	if mobile:
+		await set_window(Vector2i(540, 960))
+
+
+# ---------- v0.6 systems lane: timed contract window, evolution triggers, levels ----------
+## `systems6` (desktop 960x540) and `systems6_mobile` (run at 540x960: portrait touch, then landscape touch).
+func _systems6(g: Node, mobile: bool) -> void:
+	var L := layout()
+	if mobile:
+		L.force_touch = true
+		L.set_touch(true)
+		L.set("_applied", "")
+		L.call("_on_size_changed")
+	var sets: Array = ["portrait", "landscape"] if mobile else ["desktop"]
+	for tag in sets:
+		if tag == "landscape":
+			await set_window(Vector2i(960, 540))
+		g.choose_hero("boy")
+		g.world_pos = Vector2(1180, 650)
+		g.has_world_pos = true
+		await goto(g.WORLD_SCENE)
+		await wait(0.5)
+		_hide_wilds()
+		for n in current_scene.get_children():
+			if n.has_method("_draw_card") and n is CanvasLayer:
+				n.queue_free()
+		await wait(0.2)
+		check_c(g.hero_level == 1, "a new run starts at Lv 1 (%s)" % tag)
+		var prompt: Node = current_scene.get("contract_prompt")
+		var panel: Node = current_scene.get("contract")
+		# --- the window: open, closing, then one tap / one key offers
+		var w := _downed_wild(&"kindlit")
+		await wait(0.5)
+		await shot("s6-window-1-open-%s" % tag)
+		check_c(float(w.get("window_left")) > 7.0 and (prompt.get("_card") as Control).visible, "the window opens with the prompt card (%.1f s, %s)" % [float(w.get("window_total")), tag])
+		w.set("window_left", 2.4)
+		await wait(0.35)
+		await shot("s6-window-2-closing-%s" % tag)
+		panel.set("force_chance", 1.0)
+		if mobile:
+			var b: Button = prompt.get("_btn")
+			await tap(b.get_global_rect().get_center())  # one tap on the prompt
+		else:
+			await press(&"interact")
+		await wait(Contract.CAPTURE["contract_time"] + 1.6)
+		await shot("s6-window-3-offered-%s" % tag)
+		await wait(2.2)
+		check_c(g.get("contracted").has("kindlit"), "one prompt, one step: Kindlit contracted (%s)" % tag)
+		await wait(1.0)
+		for n in get_nodes_in_group(&"wilds"):
+			n.queue_free()
+		for i in 30:
+			if (g.pending_levelups as Array).is_empty() and not hero_node().input_locked:
+				break
+			await wait(0.2)
+		await wait(4.5)
+		# --- out of reach: the card says to go closer; then the window runs out
+		var h := hero_node()
+		current_scene.call("_spawn_wild", &"ripplet", h.global_position + Vector2(120, -10))
+		var w2: Node = null
+		for n in get_nodes_in_group(&"wilds"):
+			w2 = n
+		w2.call("_go_down")
+		await wait(0.5)
+		await shot("s6-window-4-go-closer-%s" % tag)
+		w2.set("window_left", 0.5)
+		await wait(0.9)
+		await shot("s6-window-5-timeout-%s" % tag)
+		check_c(not w2.get("downed") and int(w2.get("tries")) == 1, "the window ran out: the Popple is back up and the next try is easier (%s)" % tag)
+		check_c(not g.get("contracted").has("ripplet"), "no contract after a timeout")
+		await wait(0.5)
+		for n in get_nodes_in_group(&"wilds"):
+			n.queue_free()
+		await wait(4.0)
+		# --- one tap on the Popple itself offers (touch and mouse)
+		var w3 := _downed_wild(&"koiloo")
+		await wait(0.4)
+		panel.set("force_chance", 1.0)
+		var at: Vector2 = to_screen(w3, (w3 as Node2D).global_position + Vector2(0, -8))  # window pixels
+		if mobile:
+			await tap(root.get_final_transform().affine_inverse() * at)
+		else:
+			await click(at)
+		await wait(0.4)
+		check_c(bool(w3.get("in_contract")) or g.get("contracted").has("koiloo"), "one tap on the calm Popple offers the contract (%s)" % tag)
+		await wait(Contract.CAPTURE["contract_time"] + 4.0)
+		for n in get_nodes_in_group(&"wilds"):
+			n.queue_free()
+		g.pending_levelups.clear()
+		await wait(3.0)
+		# --- the stand-in look: forms without a sheet, beside their drawn baby
+		var lineup := ["froggle", "nimbuffle", "kumoroak", "kindlit", "lumawick", "ripplet", "koiloo"]
+		var k := 0
+		for id in lineup:
+			if g.db.has(StringName(id)):
+				current_scene.call("_spawn_wild", StringName(id), h.global_position + Vector2(-110 + k * 38, -46 if not mobile or tag == "landscape" else -60))
+				k += 1
+		for n in get_nodes_in_group(&"wilds"):
+			n.set_physics_process(false)
+			n.set_process(false)
+		await wait(0.4)
+		await shot("s6-standins-%s" % tag)
+		for n in get_nodes_in_group(&"wilds"):
+			n.queue_free()
+		await wait(0.2)
+		# --- an evolution with a newly reachable trigger: Froggle learns the rain skill by using its skill
+		var fr: Popple = null
+		for p in g.party.members:
+			if String(p.species.id) == "froggle":
+				fr = p
+		check_c(fr != null, "Froggle is in the party")
+		fr.level = 6
+		fr.bond = 45.0
+		var need := int(EvoRules.flag_def("learned_rain_skill")["n"])
+		for i in need - 1:
+			g.evo_skill_used(fr)
+		g.evo_sync()
+		check_c(not g.evolve_ready().has(fr), "Froggle is one skill use short")
+		g.pending_levelups.clear()
+		await wait(5.0)  # let the last level-up card leave
+		await press(&"scroll")
+		await wait(0.4)
+		var m: Node = current_scene.get("menus")
+		m.call("_set_tab", 2)
+		await wait(0.3)
+		await shot("s6-evo-1-bond-tab-%s" % tag)
+		var rows: Array = m.get("_rows")
+		var li := -1
+		for i in rows.size():
+			if String(rows[i].get("text", "")).contains("Froggle >"):
+				li = i
+		check_c(li >= 0, "the Bond tab shows Froggle's line (%s)" % (rows[li]["sub"] if li >= 0 else "?"))
+		if mobile:
+			var pnl: Control = m.get("_panel")
+			await tap(pnl.position + (m.call("_row_rect", li) as Rect2).get_center())  # one tap
+		else:
+			m.call("_activate", li)
+		await wait(0.4)
+		await shot("s6-evo-2-line-card-%s" % tag)
+		var card_open := false
+		for n in m.get_children():
+			if n.has_method("_draw_card") and n.get("popple") != null:
+				card_open = true
+		check_c(card_open, "one tap opens the evolution line card (%s)" % tag)
+		if mobile:
+			await tap(Vector2(40, 40))
+		else:
+			await key(KEY_X)
+		await wait(0.3)
+		m.call("close")
+		await wait(0.4)
+		g.evo_skill_used(fr)  # the last use: the trigger fires in the field
+		await wait(0.5)
+		await shot("s6-evo-3-trigger-%s" % tag)
+		check_c(fr.flags.has("learned_rain_skill") and g.evolve_ready().has(fr), "using the skill %d times readies Froggle (%s)" % [need, tag])
+		await wait(3.0)
+		var r: Dictionary = g.call("evolve_popple", fr)
+		load("res://scripts/ui/evolution_scene.gd").run(self, r)
+		await wait(4.6)
+		await shot("s6-evo-4-reveal-%s" % tag)
+		for i in 3:
+			if mobile:
+				await tap(Vector2(40, 40))
+			else:
+				await key(KEY_X)
+			await wait(0.3)
+		check_c(String(fr.species.id) == "nimbuffle" and not paused, "Froggle became Nimbuffle (%s)" % tag)
+		current_scene.call("respawn_companions")
+		await wait(0.5)
+		await shot("s6-evo-5-companion-%s" % tag)
+		# the next line card: Nimbuffle needs the Tide dojo
+		await press(&"scroll")
+		await wait(0.4)
+		m.call("_set_tab", 2)
+		await wait(0.2)
+		load("res://scripts/ui/evo_line_card.gd").show_for(m, fr)  # loaded late: the class needs the autoloads
+		await wait(0.3)
+		await shot("s6-evo-6-next-needs-%s" % tag)
+		if mobile:
+			await tap(Vector2(40, 40))
+		else:
+			await key(KEY_X)
+		await wait(0.2)
+		m.call("close")
+		await wait(0.4)
+		# --- a level-up: what changed, the new skill, what is next
+		g.pending_levelups.clear()
+		g.award_story_xp(1, "s6_shot_%s" % tag)
+		g.award_team_xp(Progression.xp_for_fight(Progression.area_level(2)) * 6, "fights")
+		g.get_node("/root/Events").levelups_ready.emit()
+		await wait(0.7)
+		await shot("s6-levelup-%s" % tag)
+		check_c(g.hero_level > 1, "the hero levelled (Lv %d, %s)" % [g.hero_level, tag])
+		await wait(4.0)
 	if mobile:
 		await set_window(Vector2i(540, 960))

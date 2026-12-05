@@ -24,16 +24,16 @@ tags = PackedStringArray()
 
 [sub_resource type="Resource" id="Resource_ikc67"]
 script = ExtResource("2_5lfxl")
-id = &"frost_nip"
-display_name = "Frost Nip"
+id = &"whiteout_dash"
+display_name = "Whiteout Dash"
 element = 7
 kind = 1
-power = 70
-range_cells = 2
-cooldown = 2
-field_range_px = 88.0
+power = 76
+range_cells = 3
+cooldown = 3
+field_range_px = 112.0
 tags = PackedStringArray()
-description = "a fast bite that lowers the target's speed"
+description = "Dashes through a line of foes leaving a trail of frost."
 
 [sub_resource type="Resource" id="Resource_28q8b"]
 script = ExtResource("3_o5i72")
@@ -47,9 +47,9 @@ script = ExtResource("3_o5i72")
 stage = 2
 species_id = &"nivslink"
 display_name = "Nivslink"
-min_level = 16
+min_level = 12
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("practised")
 note = "Longer, slimmer body; a frosted, icy tail tip"
 
 [sub_resource type="Resource" id="Resource_qih4y"]
@@ -57,12 +57,37 @@ script = ExtResource("3_o5i72")
 stage = 3
 species_id = &"nivfrost"
 display_name = "Nivfrost"
-min_level = 32
+min_level = 21
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("calmed_15")
 note = "Sleek white adult; the black tail tip is frosted with ice crystals"
 
 [sub_resource type="Resource" id="Resource_i46jq"]
+script = ExtResource("2_5lfxl")
+id = &"frost_nip"
+display_name = "Frost Nip"
+element = 7
+kind = 1
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "a fast bite that lowers the target's speed"
+
+[sub_resource type="Resource" id="Resource_48s8f"]
+script = ExtResource("2_5lfxl")
+id = &"ice_dart"
+display_name = "Ice Dart"
+element = 7
+kind = 1
+power = 58
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "A quick dart and a frosted tail slap."
+
+[sub_resource type="Resource" id="Resource_l0ohx"]
 script = ExtResource("4_y46lq")
 id = &"foraging_in_snow"
 display_name = "Foraging in snow"
@@ -78,8 +103,9 @@ role = 3
 base_stats = SubResource("Resource_hpmyh")
 basic_move = SubResource("Resource_6bj7p")
 combat_skill = SubResource("Resource_ikc67")
-field_skill = SubResource("Resource_i46jq")
+extra_moves = Array[ExtResource("2_5lfxl")]([SubResource("Resource_i46jq"), SubResource("Resource_48s8f")])
+field_skill = SubResource("Resource_l0ohx")
 evolution = Array[ExtResource("3_o5i72")]([SubResource("Resource_28q8b"), SubResource("Resource_38vx2"), SubResource("Resource_qih4y")])
-height_px = 30
+height_px = 36
 habitat = "Snowfields and the rice storehouses of the high villages"
 description = "Stoat (ermine, winter coat) · Frost. Trait: Ice crystals on the black tail tip. Sleek white adult; the black tail tip is frosted with ice crystals Habitat: Snowfields and the rice storehouses of the high villages"

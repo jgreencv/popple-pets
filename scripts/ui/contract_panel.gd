@@ -17,6 +17,9 @@ var _casting := false
 var _cast_t := 0.0
 var _skip_cast := false
 var _ceremony: ContractCeremony
+## v0.6 systems lane: the one-step offer. `force_chance` >= 0 overrides the roll's chance (tests and shots only).
+var force_chance := -1.0
+var last_info: Dictionary = {}
 
 
 func _ready() -> void:
@@ -75,6 +78,19 @@ func open(w: WildPopple) -> void:
 	_panel.visible = true
 	_panel.modulate.a = 0.0
 	create_tween().tween_property(_panel, "modulate:a", 1.0, 0.15)
+
+
+## v0.6: one prompt, one step. Offers the contract right away with the chance the window shows
+## (ContractWindow.chance via WildPopple.contract_info); no readout to confirm first.
+func offer_now(w: WildPopple) -> void:
+	if _busy or not is_instance_valid(w):
+		return
+	_w = w
+	_open = false
+	last_info = w.contract_info().duplicate()
+	_chk = {"chance": force_chance if force_chance >= 0.0 else float(last_info["chance"])}
+	print("[popple] contract offer %s chance %d%%" % [w.species_id, int(round(float(_chk["chance"]) * 100.0))])
+	_offer()
 
 
 func _button(t: String, cb: Callable) -> Button:
@@ -154,7 +170,9 @@ func _offer() -> void:
 			if is_instance_valid(f):
 				f.queue_free()
 	if not is_instance_valid(_w):
+		_busy = false  # v0.6 systems: offer_now() skips open(), so the offer clears its own busy flag
 		_close()
+		finished.emit(null, false, false)  # the world unlocks the hero
 		return
 	var nm := _w.popple.display_name() if _w.popple else "Popple"
 	var where := ""
@@ -164,8 +182,10 @@ func _offer() -> void:
 		p.hp = maxi(1, int(round(p.max_hp() * Contract.CAPTURE["join_hp"])))
 		p.bond = Contract.BOND["contracted"]
 		where = Game.party.add(p)
-		if not Game.contracted.has(String(_w.species_id)):
+		var first := not Game.contracted.has(String(_w.species_id))
+		if first:
 			Game.contracted.append(String(_w.species_id))
+		Game.award_contract_xp(_w.level, first)  # v0.6 systems: contracts pay XP (more for a new species)
 		Events.toast.emit("The contract holds! %s joins %s" % [nm, "your party" if where == "party" else "the Harvest"])
 	else:
 		Game.add_essence(-Contract.ESSENCE["fail_cost"])
@@ -178,6 +198,7 @@ func _offer() -> void:
 		await _ceremony.play(_w, hero, ok, {"name": nm, "level": _w.level, "species": Game.db.get_species(_w.species_id), "where": where})
 	if ok and is_instance_valid(_w):
 		SkillFX.spawn(_w.get_parent(), "burst", _w.global_position + Vector2(0, -6), {"life": 0.6, "r0": 4.0, "r1": 30.0, "color": Color("ffe2a8")})
+	_busy = false  # v0.6 systems (see above): the next calm Popple can be offered a contract
 	_close()
 	finished.emit(_w, ok, true)
 
