@@ -1,0 +1,73 @@
+{
+ "title": "Popple Pets dojo combat v0.6 rules (DOJO-COMBAT-v0.6.md sections 2-3). Every number here is a proposal to tune.",
+ "turn": {
+  "ap": 6,
+  "mp_base": 3,
+  "mp_max": 5,
+  "brace_ap_left": 3,
+  "brace_mult": 0.75,
+  "boss_ap_loss_max": 2,
+  "team_max": 4
+ },
+ "ap_cost": { "attack": 3, "popple_skill": 4, "hero_skill_min": 3, "hero_skill_max": 5, "item": 2, "contract": 0, "end": 0 },
+ "move": { "climb_max": 1, "drop_max": 2, "climb_cost": 1, "tackle_cap": 3, "boss_tackle": 2 },
+ "terrain_cost": { "s": 2, "t": 2 },
+ "terrain_names": {
+  ".": "Floor", "#": "Wall", "_": "Gap", "e": "Embers", "V": "Vent", "L": "Lava", "i": "Slick ice",
+  "P": "Frozen pillar", "s": "Snow drift", "c": "Conductive plate", "R": "Storm rod", "u": "Clay mat",
+  "t": "Thorn brush", "m": "Healing moss", "S": "Rootstone"
+ },
+ "impassable": "#_LPR",
+ "blocks_sight": "#P",
+ "height": { "levels": 3, "dmg_per_level": 0.1, "dmg_min": 0.8, "dmg_max": 1.3, "range_bonus": 1, "hit_per_side": 5 },
+ "hit": { "base": 95, "per_cell": 4, "rear": 5, "min": 50, "max": 100 },
+ "fall": { "per_level": 0.06, "min_drop": 2, "wall": 0.05, "gap": 0.10, "lava": 0.15 },
+ "terrain_fx": {
+  "e_burn": true, "fire_bonus": 1.1,
+  "vent": { "every": 3, "first": 3, "dmg": 0.12 },
+  "rod": { "every": 2, "first": 2, "dmg": 0.10 },
+  "thorn_dmg": 0.05,
+  "moss_heal": 0.08,
+  "snow_ranged": 0.9,
+  "thorn_ranged": 0.85,
+  "chain": 0.5,
+  "clay_lightning": 0.75,
+  "pillar_hits": 2
+ },
+ "status": {
+  "burn": { "turns": 2, "dmg": 0.06 },
+  "chill": { "turns": 2, "mp": -1 },
+  "frozen": { "turns": 1, "ap": -2 },
+  "shock": { "turns": 1, "ap": -2 },
+  "root": { "turns": 1 },
+  "lowhit": { "turns": 2, "hit": -10 }
+ },
+ "glyph": {
+  "ember": { "turns": 2, "status": "burn" },
+  "rime": { "turns": 2, "status": "chill" },
+  "spark": { "turns": 3, "dmg": 0.08, "status": "shock", "trap": true },
+  "bramble": { "turns": 3, "status": "root", "trap": true },
+  "rain": { "turns": 2, "heal": 0.06 }
+ },
+ "boss": { "hp_mult": 1.8, "master_hp_mult": 1.3, "summon_cap": 3 },
+ "contract": { "open_hp": 0.35, "turns": 2, "second_hp": 0.15, "bonus_max": 0.15, "max_chance": 0.95, "recover_hp": 0.40, "join_hp": 0.5 },
+ "floor": { "heal": 0.30, "revive": 0.30 },
+ "move_effects": {
+  "ember_flick": { "status": "burn" },
+  "flare_fan": { "status": "burn", "splash": 1 },
+  "kiln_charge": { "push": 1 },
+  "frost_breath": { "status": "frozen" },
+  "rime_butt": { "status": "chill" },
+  "frost_nip": { "status": "chill" },
+  "static_bump": { "status": "shock" },
+  "spark_burr": { "self_status": "spiky" },
+  "horn_toss": { "push": 1, "status": "shock" },
+  "leaf_swirl": { "status": "lowhit" },
+  "root_guard": { "self_status": "brace", "self_heal": 0.06 },
+  "stone_roll": { "unpushable": true, "guard_break": true },
+  "stone_horn": { "unpushable": true, "guard_break": true },
+  "boulder_roll": { "line": 3 },
+  "drizzle_bop": { "glyph": "rain" },
+  "ember_orb": { "arc": true }
+ }
+}
