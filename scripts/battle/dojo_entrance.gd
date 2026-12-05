@@ -142,6 +142,15 @@ func _draw_ladder() -> void:
 		var nm := String(st.get("name", "Floor %d" % (i + 1)))
 		c.draw_string(f, Vector2(20, y), nm.substr(0, 20), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, col)
 		c.draw_string(f, Vector2(128, y), "OK" if done else (">" if cur else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, col)
+	# the current floor's tip (stages[].tip): one plain hint under the ladder
+	var tip := String(run.stage().get("tip", ""))
+	if tip != "":
+		var tl := _wrap(tip, 140)
+		var ty := h + 6.0
+		c.draw_rect(Rect2(0, ty, 150, 4.0 + tl.size() * 10.0), Color(UITheme.INK, 0.78))
+		c.draw_rect(Rect2(0, ty, 2, 4.0 + tl.size() * 10.0), UITheme.GOLD)
+		for i in tl.size():
+			c.draw_string(f, Vector2(6, ty + 10.0 + i * 10.0), tl[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER)
 
 
 func _fit(cam: Camera2D) -> void:

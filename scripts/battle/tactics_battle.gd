@@ -62,6 +62,9 @@ var _hero: BattleUnit
 var _last_attacker: BattleUnit
 var _pending_phase := -1
 var _no_cells: Array[Vector2i] = []
+var _time_scale := 1.0
+var _hints: Array = []  ## data "hints" (the tutorial encounter)
+var _no_enemy_stage := false  ## an encounter with only wild guests (the Froggle tutorial)
 
 var _cam: Camera2D
 var _cam_tw: Tween
@@ -117,12 +120,19 @@ func _ready() -> void:
 	_build_ui()
 	_apply_layout()
 	Layout.changed.connect(func(_m: String) -> void: _apply_layout())
+	if not run.is_boss():
+		Music.play_for_battle("dojo_floor")  # v0.6 music: the scene default is the master theme
 	phases = stage.get("phases", [])
 	_setup_hazards()
 	_spawn_units()
 	_refresh_turn_bar()
 	await _intro_transition()
 	_say(String(stage.get("intro", "%s: defeat the team!" % run.display_name())))
+	_hints = run.data.get("hints", [])
+	if not _hints.is_empty():
+		await get_tree().create_timer(1.2).timeout
+		_say(String(_hints[0]))  # the tutorial encounter's first hint
+		await get_tree().create_timer(1.2).timeout
 	_next_turn()
 
 
@@ -168,7 +178,10 @@ func _setup_hazards() -> void:
 	var over: Dictionary = stage.get("hazards", {})
 	for k in over:
 		if hazards.has(k):
-			hazards[k] = {"every": int(over[k].get("every", hazards[k]["every"])), "first": int(over[k].get("first", hazards[k]["first"]))}
+			hazards[k] = {"every": int(over[k].get("every", hazards[k]["every"])), "first": int(over[k].get("first", hazards[k]["first"])),
+				"alternate": bool(over[k].get("alternate", false))}
+		elif k == "S" and not map.cells_with("S").is_empty():
+			hazards[k] = {"every": int(over[k].get("every", 3)), "first": int(over[k].get("first", 3))}  # timed rootstone rise
 
 
 # ---------- setup ----------
@@ -204,6 +217,7 @@ func _spawn_units() -> void:
 		_spawn_def(def)
 	for u in units:
 		_init_budget(u)
+	_no_enemy_stage = not (stage.get("units", []) as Array).any(func(d: Dictionary) -> bool: return String(d.get("kind", "popple")) != "wild")
 
 
 func _spawn_def(def: Dictionary, summoner: BattleUnit = null) -> BattleUnit:
@@ -216,7 +230,7 @@ func _spawn_def(def: Dictionary, summoner: BattleUnit = null) -> BattleUnit:
 		var cls := String(def.get("class", "monk"))
 		if not HeroClass.CLASSES.has(cls):
 			cls = "monk"
-		var lv := int(def.get("level", 5))
+		var lv := run.scaled_level(int(def.get("level", 5)))
 		u = _add_unit(String(def.get("name", "Trainer")), TEAM_ENEMY, Game.SHEETS["trainer"], HeroClass.base_stats(cls).at_level(lv), lv,
 			[Elements.Type.NEUTRAL], HeroClass.move(cls, "attack"), HeroClass.move(cls, "skill"), c, Game.HERO_HEIGHT)
 		u.is_trainer = true
@@ -227,7 +241,7 @@ func _spawn_def(def: Dictionary, summoner: BattleUnit = null) -> BattleUnit:
 		var id := StringName(String(def.get("species", "foxkit")))
 		if not Game.db.has(id):
 			id = &"foxkit"
-		var p := Popple.create(Game.db.get_species(id), int(def.get("level", 5)))
+		var p := Popple.create(Game.db.get_species(id), run.scaled_level(int(def.get("level", 5))))
 		var team := TEAM_WILD if kind == "wild" else TEAM_ENEMY
 		u = _add_popple_unit(p, team, c, String(def.get("owner", "")))
 		u.kind = kind
@@ -252,8 +266,15 @@ func _spawn_def(def: Dictionary, summoner: BattleUnit = null) -> BattleUnit:
 	if def.has("mp"):
 		u.mp_max = int(def["mp"])
 		u.set_meta(&"mp_set", true)
-	if kind == "wild" and def.has("start_hp"):
-		u.hp = maxi(1, int(round(u.max_hp * float(def["start_hp"]))))
+	if def.get("partner", false):
+		u.set_meta(&"partner", true)
+	if kind == "wild" and (def.has("start_hp") or def.has("hp_frac")):
+		var frac := float(def.get("hp_frac", def.get("start_hp", 1.0)))
+		if tutorial:
+			frac = minf(frac, ContractWindow.weaken_at())  # the tutorial guest always arrives ready for the contract
+		u.hp = maxi(1, int(floor(u.max_hp * frac)))
+		if BattleContract.should_open(u.window, float(u.hp) / u.max_hp):
+			BattleContract.open(u.window)  # it arrives already weakened (the tutorial encounter)
 	u.refresh_bar()
 	return u
 
@@ -908,6 +929,11 @@ func _new_round() -> void:
 
 
 func _next_turn() -> void:
+	if _pending_phase >= 0 and mode != Mode.DONE:
+		# a phase fired outside an action (a partner fell to a hazard, a burn, a counter): play it before the next turn
+		var pph := _pending_phase
+		_pending_phase = -1
+		await _phase_break(pph)
 	if _check_end():
 		return
 	turn_index += 1
@@ -937,8 +963,55 @@ func _next_turn() -> void:
 		mode = Mode.BUSY
 		_clear_marks()
 		await get_tree().create_timer(0.15).timeout
-		await _ai_turn(current)
-		await _end_turn(current)
+		var me := current
+		if me.get_meta(&"behavior", "") == "rod_hop":
+			await _rod_hop(me)
+		if auto_play and me.team == TEAM_PLAYER and _hero != null and _hero.hp > 0:
+			for g in _open_guests():
+				await _try_contract(g, false)  # auto mode offers the contract as soon as a window is open
+		await _ai_turn(me)
+		await _end_turn(me)
+
+
+## Boss behaviour "rod_hop" (Storm Kiln Court phase 3): at the start of its turn it jumps to a free cell next to
+## the storm rod farthest from the hero (a blink: tackle does not hold it), then acts.
+func _rod_hop(u: BattleUnit) -> void:
+	var rods := map.cells_with("R")
+	if rods.is_empty() or u.hp <= 0 or _hero == null:
+		return
+	var far: Vector2i = rods[0]
+	for r in rods:
+		if TacticsRules.manhattan(r, _hero.cell) > TacticsRules.manhattan(far, _hero.cell):
+			far = r
+	if TacticsRules.manhattan(u.cell, far) == 1:
+		return
+	var best := Vector2i(-1, -1)
+	for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN, Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
+		var c: Vector2i = far + d
+		if map.walkable(c) and unit_at(c) == null:
+			if best == Vector2i(-1, -1) or TacticsRules.manhattan(c, _hero.cell) > TacticsRules.manhattan(best, _hero.cell):
+				best = c
+		if best != Vector2i(-1, -1) and absi(d.x) + absi(d.y) == 1 and d == Vector2i.DOWN:
+			break  # an orthogonal neighbour was free: do not look at the diagonals
+	if best == Vector2i(-1, -1):
+		return
+	_say("%s rides the charge to the far rod!" % u.display_name)
+	SkillFX.spawn(_fx_root, "ring", u.global_position, {"life": 0.4, "r0": 4.0, "r1": 18.0, "color": Color("ffe36a")})
+	var tw := create_tween()
+	tw.tween_property(u, "modulate:a", 0.0, 0.1)
+	await tw.finished
+	u.cell = best
+	u.position = cell_pos(best)
+	u.z_index = board.unit_z(best)
+	SkillFX.spawn(_fx_root, "ring", u.global_position, {"life": 0.4, "r0": 18.0, "r1": 4.0, "color": Color("ffe36a")})
+	create_tween().tween_property(u, "modulate:a", 1.0, 0.12)
+	var res := TacticsRules.on_enter(map, best, glyphs.get(best, {}), u.types, u.team)
+	var ph := _apply_cell_effects(u, res)
+	if res["consume"]:
+		glyphs.erase(best)
+	if ph >= 0:
+		_pending_phase = ph
+	await get_tree().create_timer(0.2).timeout
 
 
 func _after_death_turn() -> void:
@@ -978,7 +1051,14 @@ func _end_turn(u: BattleUnit) -> void:
 			u.brace = true
 		TacticsRules.tick_statuses(u.statuses)
 		u.refresh_bar()
-	if u.is_hero:
+	if _hero != null and _hero.hp <= 0:
+		# the hero is down: nobody can offer a contract, so open windows close (the guest must not cower forever)
+		for w in units:
+			if w.kind == "wild" and w.hp > 0 and BattleContract.is_open(w.window):
+				BattleContract.close_missed(w.window)
+				w.hp = BattleContract.recover_hp(w.hp, w.max_hp)
+				w.refresh_bar()
+	elif u.is_hero:
 		for w in units:
 			if w.kind == "wild" and w.window.get("skip_tick", false):
 				w.window.erase("skip_tick")  # the window opened during this hero turn: it does not count
@@ -1013,6 +1093,8 @@ func _check_end() -> bool:
 		return true
 	var enemies_left := _alive(TEAM_ENEMY).size() + waiting.filter(func(d: Dictionary) -> bool: return String(d.get("kind", "")) != "wild" and d.get("appears", {}).has("round")).size()
 	won = enemies_left == 0
+	if _no_enemy_stage:
+		won = _alive(TEAM_WILD).is_empty() and waiting.is_empty()  # an encounter: over when the guest joined or fled
 	var team := _alive(TEAM_PLAYER)
 	var lost := team.is_empty() or (team.filter(func(u: BattleUnit) -> bool: return u.is_hero).is_empty() and team.filter(func(u: BattleUnit) -> bool: return u.popple != null).is_empty())
 	if not won and not lost:
@@ -1032,11 +1114,14 @@ func _finish() -> void:
 	var petals := 0
 	var tea := 0
 	var bonus := 0
+	var floor_first := false
 	if won:
 		var scale := run.reward_scale(Game.flags, Game.dojos_beaten)
 		var rew := run.stage_reward()
 		petals = int(round(float(rew.get("petals", 0)) * scale))
-		bonus = int(round(float(rew.get("xp_bonus", 0)) * scale))
+		# v0.6 systems: the floor XP comes from Progression (Game.award_dojo_floor_xp), paid on the first clear;
+		# the data's xp_bonus is no longer used
+		floor_first = scale >= 1.0 and not run.is_encounter()
 		tea = int(round(float(rew.get("items", {}).get("tea", 0)) * scale))
 		Game.bag.petals += petals
 		if tea > 0:
@@ -1058,7 +1143,11 @@ func _finish() -> void:
 			u.popple.hp = maxi(1, u.hp)
 			Game.award_popple_xp(u.popple, xp)
 			u.popple.add_bond(3)
-	Game.award_hero_xp(xp + bonus)
+	Game.award_hero_xp(xp)
+	if floor_first:
+		bonus = Game.award_dojo_floor_xp(maxi(1, Progression.town_index(String(run.data.get("town", "")))), run.is_boss())
+	if won and not run.is_encounter():
+		Game.save_game()  # the floor flag (and the badge) are saved the moment the floor is cleared
 	_show_result_card(xp + bonus, petals, tea)
 
 
@@ -1083,7 +1172,9 @@ func _show_result_card(xp: int, petals: int, tea: int) -> void:
 	v.add_child(t)
 	var sub := ""
 	var lines: Dictionary = run.master().get("lines", {})
-	if won and floor_result == "done":
+	if run.is_encounter():
+		sub = "The hall is quiet again." if won else "You wake outside, shaken but whole."
+	elif won and floor_result == "done":
 		var post: Array = lines.get("win", [])
 		sub = "%s: %s" % [run.master().get("name", "Master"), post[0] if not post.is_empty() else "Well fought."]
 	elif won:
@@ -1125,7 +1216,7 @@ func _show_result_card(xp: int, petals: int, tea: int) -> void:
 		row.add_child(_card_button("REST OUTSIDE", func() -> void: _leave("rest")))
 	else:
 		row.add_child(_card_button("LEAVE", func() -> void: _leave("leave"), true))
-	var any := UITheme.label("Any key: %s   Esc: rest" % ("next floor" if won and floor_result == "next" else "leave") if not Game.wants_touch() else "", UITheme.MUTED)
+	var any := UITheme.label(("Any key: next floor   Esc: rest" if won and floor_result == "next" else "Any key: leave") if not Game.wants_touch() else "", UITheme.MUTED)
 	any.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if any.text != "":
 		v.add_child(any)
@@ -1248,7 +1339,9 @@ func _begin_player_turn() -> void:
 		await get_tree().create_timer(0.25).timeout
 		_end_player_turn()
 		return
-	if board.lock_cell == Vector2i(-1, -1):
+	if _hints.size() > 1 and not _open_guests().is_empty():
+		_say(String(_hints[1]))  # the tutorial encounter's second hint: the CONTRACT button is showing
+	elif board.lock_cell == Vector2i(-1, -1):
 		_say("%s: AP %d  MP %d  pick an action or a blue cell" % [current.display_name, current.ap, current.mp])
 	_panel.queue_redraw()
 
@@ -1341,6 +1434,27 @@ func _eval_action(a: Dictionary) -> void:
 		a["why"] = "no target in range: move closer first" if u.mp > 0 else "no target in range"
 
 
+## A move's reach with the phase overrides (move_effect "range_bonus").
+func _range_of(mv: MoveData) -> int:
+	return mv.range_cells + int(TacticsRules.move_effect(String(mv.id), move_overrides).get("range_bonus", 0))
+
+
+## Cells a line-shaped move covers past its target ("line": n, or "shape": "line" + "length": n).
+func _line_cells(eff: Dictionary, from: Vector2i, target: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var n := int(eff.get("line", 0))
+	if String(eff.get("shape", "")) == "line":
+		n = maxi(n, int(eff.get("length", 3)))
+	var d := target - from
+	var dir := Vector2i(signi(d.x), 0) if absi(d.x) >= absi(d.y) else Vector2i(0, signi(d.y))
+	for k in range(1, n):
+		var c := target + dir * k
+		if not map.in_bounds(c) or map.blocks_sight(c):
+			break
+		out.append(c)
+	return out
+
+
 func _arc(mv: MoveData, kind: String = "") -> bool:
 	return kind == "ember_orb" or bool(TacticsRules.move_effect(String(mv.id), move_overrides).get("arc", false))
 
@@ -1355,7 +1469,7 @@ func _valid_targets(a: Dictionary, from: Vector2i = Vector2i(-99, -99)) -> Array
 		"enemy":
 			var mv: MoveData = a["move"]
 			var arc := _arc(mv, _battle_kind(a))
-			var aims := TacticsRules.aim_cells(map, at, mv.min_range, mv.range_cells, arc)
+			var aims := TacticsRules.aim_cells(map, at, mv.min_range, _range_of(mv), arc)
 			for c in aims:
 				var r: int = aims[c]
 				var t := unit_at(c)
@@ -1490,6 +1604,13 @@ func _after_action() -> void:
 		await _phase_break(ph)
 	if current.hp <= 0:
 		_end_player_turn()
+		return
+	if auto_play:
+		# auto-battle was switched on while this action played: the AI finishes the turn (IDLE would ignore input)
+		mode = Mode.BUSY
+		_clear_marks()
+		await _ai_turn(current)
+		await _end_turn(current)
 		return
 	_begin_player_turn()
 
@@ -1909,6 +2030,12 @@ func _perform(a: BattleUnit, t: BattleUnit, mv: MoveData, kind: String = "") -> 
 			if o != t and o.hp > 0 and _is_foe(a, o) and TacticsRules.manhattan(o.cell, (t.cell if kind == "ember_orb" else a.cell)) == 1:
 				await _strike(a, o, mv, kind, 0.5 if kind == "ember_orb" else 1.0)
 	var eff := TacticsRules.move_effect(String(mv.id), move_overrides)
+	for lc in _line_cells(eff, a.cell, t.cell):
+		var lo := unit_at(lc)
+		if lo and lo.hp > 0 and _is_foe(a, lo):
+			await _strike(a, lo, mv, kind)
+		elif String(eff.get("glyph", "")) != "" and map.walkable(lc):
+			_place_glyph(lc, String(eff["glyph"]), a.team)
 	if int(eff.get("splash", 0)) > 0:
 		for o in units.duplicate():
 			if o != t and o.hp > 0 and _is_foe(a, o) and TacticsRules.manhattan(o.cell, a.cell) == 1:
@@ -1997,7 +2124,7 @@ func _strike(a: BattleUnit, t: BattleUnit, mv: MoveData, kind: String = "", mult
 	if t.statuses.has("spiky") and TacticsRules.manhattan(a.cell, t.cell) == 1:
 		_add_status(a, "shock")
 	# lightning on a plate chains to the rest of the plate group at 50%
-	if mv.element == Elements.Type.LIGHTNING and not chained and map.terrain(t.cell) == "c":
+	if (mv.element == Elements.Type.LIGHTNING or eff.get("chain_plates", false)) and not chained and map.terrain(t.cell) == "c":
 		for c in TacticsRules.chain_cells(map, t.cell):
 			var o := unit_at(c)
 			if o and o != a and o.hp > 0:
@@ -2100,6 +2227,8 @@ func _spark_kind(el: int) -> String:
 
 
 func _hit_stop(sec: float) -> void:
+	if Engine.time_scale > 0.5:
+		_time_scale = Engine.time_scale  # the pace to come back to (1.0; a test run may fast-forward)
 	Engine.time_scale = CombatTuning.feel("hit_stop", "time_scale", 0.05)
 	var px := CombatTuning.feel("battle_hit_stop", "shake_px", 2.0)
 	var shake := create_tween()
@@ -2107,7 +2236,7 @@ func _hit_stop(sec: float) -> void:
 	shake.tween_property(_cam, "offset", Vector2(-px, px * 0.5), 0.02)
 	shake.tween_property(_cam, "offset", Vector2.ZERO, 0.02)
 	await get_tree().create_timer(sec, true, false, true).timeout
-	Engine.time_scale = 1.0
+	Engine.time_scale = _time_scale
 
 
 func _pop(pos: Vector2, text: String, col: Color) -> void:
@@ -2157,7 +2286,8 @@ func _on_unit_died(u: BattleUnit) -> void:
 		if _last_attacker and _last_attacker.popple != null and _last_attacker.team == TEAM_PLAYER:
 			Game.add_resonance(PoppleAffinity.primary_element(_last_attacker.popple.species), Game.RES["battle_ko"], "battle KO")
 	# the "or partner_down" phase trigger
-	if boss and boss.hp > 0 and u.team == TEAM_ENEMY and u != boss and u.kind in ["popple", "boss"] and _pending_phase < 0:
+	var marked := units.any(func(o: BattleUnit) -> bool: return o.get_meta(&"partner", false))
+	if boss and boss.hp > 0 and u.team == TEAM_ENEMY and u != boss and (u.get_meta(&"partner", false) if marked else u.kind == "popple") and _pending_phase < 0:
 		for i in phases.size():
 			if not fired.has(i):
 				if String(phases[i].get("or", "")) == "partner_down":
@@ -2187,10 +2317,27 @@ func _appear(def: Dictionary) -> void:
 	await get_tree().create_timer(0.3).timeout
 
 
-func _hazard_cells(code: String) -> Array[Vector2i]:
+## Cells a hazard hits on round `at_round`. Rods with "alternate" take turns: the 1st, 3rd, ... charge fires the
+## rods in the back half of the map, the 2nd, 4th, ... the rods in the front half.
+func _hazard_cells(code: String, at_round: int = -1) -> Array[Vector2i]:
 	if code == "R":
 		var out: Array[Vector2i] = []
-		for rod in map.cells_with("R"):
+		var h: Dictionary = hazards.get("R", {})
+		var rods := map.cells_with("R")
+		if h.get("alternate", false) and at_round >= 0:
+			var n := (at_round - int(h["first"])) / maxi(1, int(h["every"]))
+			var top := rods.filter(func(c: Vector2i) -> bool: return c.y * 2 < map.size.y)
+			var bottom := rods.filter(func(c: Vector2i) -> bool: return c.y * 2 >= map.size.y)
+			if not top.is_empty() and not bottom.is_empty():
+				# a rod that takes turns only reaches the plates on its own half of the floor, so a ring of plates
+				# joined to both rods (the Charging Floor) still alternates back half / front half
+				var back := n % 2 == 0
+				for rod in (top if back else bottom):
+					for p in map.rod_plates(rod):
+						if (p.y * 2 < map.size.y) == back and not out.has(p):
+							out.append(p)
+				return out
+		for rod in rods:
 			for p in map.rod_plates(rod):
 				if not out.has(p):
 					out.append(p)
@@ -2203,7 +2350,7 @@ func _update_warnings() -> void:
 	for code in hazards:
 		var h: Dictionary = hazards[code]
 		if TacticsRules.hazard_state(round_no + 1, int(h["every"]), int(h["first"])) == "erupt":
-			w.append_array(_hazard_cells(code))
+			w.append_array(_hazard_cells(code, round_no + 1))
 	board.warn_cells = w
 
 
@@ -2228,7 +2375,7 @@ func _hazards_fire() -> void:
 						_add_status(n, "burn")
 		elif code == "R":
 			_say("The storm rods charge the plates!")
-			for c in _hazard_cells("R"):
+			for c in _hazard_cells("R", round_no):
 				SkillFX.spawn(_fx_root, "ring", cell_pos(c), {"life": 0.35, "r0": 3.0, "r1": 12.0, "color": Color("ffe36a")})
 				var o := unit_at(c)
 				if o and not o.types.has(Elements.Type.EARTH):
@@ -2236,6 +2383,9 @@ func _hazards_fire() -> void:
 					_add_status(o, "shock")
 					if ph2 >= 0:
 						await _phase_break(ph2)
+		elif code == "S":
+			_say("The rootstones rise!")
+			await _run_event({"type": "raise", "terrain": "S", "by": 1})
 		await _hit_stop(0.05)
 		await get_tree().create_timer(0.25).timeout
 
@@ -2320,13 +2470,14 @@ func _run_event(ev: Dictionary) -> void:
 				await get_tree().create_timer(0.2).timeout
 		"hazard":
 			var code := String(ev.get("terrain", "V"))
-			hazards[code] = {"every": int(ev.get("every", 2)), "first": round_no + 1}
+			hazards[code] = {"every": int(ev.get("every", 2)), "first": round_no + 1, "alternate": bool(ev.get("alternate", false))}
 		"buff":
 			var who := String(ev.get("target", "boss"))
 			for u in units:
 				if u.hp <= 0 or u.team != TEAM_ENEMY:
 					continue
-				if who == "all" or (who == "boss" and u == boss) or (who == "master" and u.get_meta(&"master", false)):
+				if who == "all" or (who == "boss" and u == boss) or (who == "master" and u.get_meta(&"master", false)) \
+						or (who == "partners" and (u == boss or u.get_meta(&"partner", false))):
 					u.extra_ap += int(ev.get("ap", 0))
 					u.mp_max += int(ev.get("mp", 0))
 					u.power_mult *= 1.0 + float(ev.get("power", 0.0))
@@ -2335,6 +2486,11 @@ func _run_event(ev: Dictionary) -> void:
 					if ev.has("leash"):
 						u.leash = bool(ev["leash"])
 					SkillFX.spawn(_fx_root, "ring", u.global_position, {"life": 0.5, "r0": 6.0, "r1": 22.0, "color": Color("ffb466")})
+		"behavior":
+			var tgt := String(ev.get("target", "boss"))
+			for u in units:
+				if u.hp > 0 and u.team == TEAM_ENEMY and ((tgt == "boss" and u == boss) or (tgt == "partners" and (u == boss or u.get_meta(&"partner", false)))):
+					u.set_meta(&"behavior", String(ev.get("behavior", "")))
 		"move_effect":
 			var mid := String(ev.get("move", ""))
 			var d2: Dictionary = ev.duplicate()
@@ -2349,10 +2505,15 @@ func _open_guests() -> Array:
 	return units.filter(func(u: BattleUnit) -> bool: return u.kind == "wild" and u.hp > 0 and BattleContract.is_open(u.window))
 
 
-func _contract_chance(w: BattleUnit) -> float:
+## The offer's chance and the lines that explain it (ContractWindow.chance through BattleContract).
+func _contract_info(w: BattleUnit) -> Dictionary:
 	var sp := Game.db.get_species(w.species_id)
 	var chk := Contract.check(sp.display_name if sp else "Popple", Game.knowledge.get_k(String(w.species_id)), Game.exploration.frac(), Game.essence, "Suiren", Game.compat_mult(sp) if sp else 1.0)
-	return BattleContract.chance(float(chk["chance"]), float(w.hp) / w.max_hp, tutorial)
+	return BattleContract.chance(w.window, int(chk["compat"]), Game.contracted.size(), Game.essence, tutorial)
+
+
+func _contract_chance(w: BattleUnit) -> float:
+	return float(_contract_info(w)["chance"])
 
 
 func _refresh_contract_btn() -> void:
@@ -2384,21 +2545,21 @@ func _press_contract() -> void:
 
 ## One roll (chance from Contract.check plus the low-HP bonus). Success: the guest joins (party or Harvest) and
 ## leaves the grid; failure: it bolts and the window closes. The ceremony is the field one (skippable).
-func _try_contract(w: BattleUnit) -> void:
+func _try_contract(w: BattleUnit, resume := true) -> void:
 	mode = Mode.BUSY
 	var sp := Game.db.get_species(w.species_id)
-	var ch := _contract_chance(w)
+	var info := _contract_info(w)
+	var ch := float(info["chance"])
 	var ok := rng.randf() < ch
 	var where := BattleContract.apply_result(Game, w.species_id, w.level, ok)
 	BattleContract.tried(w.window, ok)
-	_say("The light draws a contract circle... (%d%%)" % int(round(ch * 100.0)))
+	_say("The light draws a contract circle... %d%%  (%s)" % [int(round(ch * 100.0)), ", ".join(info["lines"] as PackedStringArray)])
 	SkillFX.spawn(_fx_root, "root", w.global_position, {"life": 0.6, "r1": 18.0, "color": Color("ffe2a8"), "add": true})
 	var cer := ContractCeremony.new()
 	add_child(cer)
 	await cer.play(w, _hero, ok, {"name": w.display_name.trim_prefix("Wild "), "level": w.level, "species": sp, "where": where})
 	cer.queue_free()
 	if ok:
-		_ko_xp += Stats.xp_for_ko(w.level, true)
 		_say("The contract holds! %s joins %s." % [w.display_name.trim_prefix("Wild "), "your party" if where == "party" else "the Harvest"])
 		w.hp = 0
 		w.refresh_bar()
@@ -2407,16 +2568,16 @@ func _try_contract(w: BattleUnit) -> void:
 		tw.tween_property(w, "position:y", w.position.y - 14.0, 0.3)
 		SkillFX.spawn(_fx_root, "burst", w.global_position + Vector2(0, -6), {"life": 0.6, "r0": 4.0, "r1": 30.0, "color": Color("ffe2a8")})
 	else:
-		_say("%s breaks free and bolts!" % w.display_name)
+		w.hp = BattleContract.recover_hp(w.hp, w.max_hp, true)
+		_say("%s breaks free and bolts! Weaken it again for another chance." % w.display_name)
 		var bolt := create_tween()
 		bolt.tween_property(w, "position:x", w.position.x + 6.0, 0.06)
 		bolt.tween_property(w, "position:x", cell_pos(w.cell).x, 0.1)
 	w.refresh_bar()
 	_refresh_turn_bar()
-	if current and current.team == TEAM_PLAYER and not auto_play:
-		_after_action()
-	else:
-		mode = Mode.BUSY
+	mode = Mode.BUSY
+	if resume:
+		_after_action()  # back to the acting unit (or the AI, when auto-battle is on)
 
 
 # ---------- AI (enemies, wild guests, and the player's units in auto mode) ----------
@@ -2450,7 +2611,7 @@ func _ai_foes(u: BattleUnit) -> Array[BattleUnit]:
 
 func _aim_ok(u: BattleUnit, a: Dictionary, from: Vector2i, t: BattleUnit) -> bool:
 	var mv: MoveData = a["move"]
-	return TacticsRules.aim(map, from, t.cell, mv.min_range, mv.range_cells, _arc(mv, _battle_kind(a))) == TacticsRules.Aim.OK
+	return TacticsRules.aim(map, from, t.cell, mv.min_range, _range_of(mv), _arc(mv, _battle_kind(a))) == TacticsRules.Aim.OK
 
 
 ## Greedy but AP-aware: act with what can hit from here (twice if AP allows), else move to the best cell first.
@@ -2544,3 +2705,8 @@ func _ai_score(u: BattleUnit, c: Vector2i, acts: Array, foes: Array[BattleUnit])
 	if ranged:
 		s -= 0.5 * map.height(c)
 	return s
+
+
+func _exit_tree() -> void:
+	if Engine.time_scale < 0.5:
+		Engine.time_scale = _time_scale  # never leave the scene inside a hit-stop

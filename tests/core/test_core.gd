@@ -1120,15 +1120,41 @@ func _v06_dojo_tests(db: SpeciesDB) -> void:
 	check(TacticsRules.summon_slots(2, 2) == 1 and TacticsRules.summon_slots(3, 1) == 0, "summons cap at 3")
 	# contract window
 	var w := BattleContract.new_state()
-	check(not BattleContract.should_open(w, 0.36) and not BattleContract.should_open(w, 0.0) and BattleContract.should_open(w, 0.35), "contract: opens at 35%, not at 36% or 0")
+	var open_at := ContractWindow.weaken_at()
+	check(not BattleContract.should_open(w, open_at + 0.01) and not BattleContract.should_open(w, 0.0) and BattleContract.should_open(w, open_at), "contract: opens at the shared weaken line (%d%%), not above it or at 0" % int(open_at * 100.0))
 	BattleContract.open(w)
-	check(not BattleContract.tick_hero_turn(w) and BattleContract.tick_hero_turn(w) and not BattleContract.is_open(w), "contract: closes after two hero turns")
-	check(not BattleContract.should_open(w, 0.2) and BattleContract.should_open(w, 0.15), "contract: the second chance opens at 15%")
+	var ch_quick := BattleContract.chance(w, 10, 9, 50.0)
+	check(not BattleContract.tick_hero_turn(w), "contract: one hero turn leaves the window open")
+	var ch_late := BattleContract.chance(w, 10, 9, 50.0)
+	check(bool(ch_quick["quick"]) and not bool(ch_late["quick"]) and float(ch_quick["chance"]) > float(ch_late["chance"]) and float(ch_late["chance"]) >= 0.6, "contract: the first turn is the quick offer; the chance is ContractWindow's (never under 60%)")
+	check(BattleContract.tick_hero_turn(w) and not BattleContract.is_open(w) and int(w["tries"]) == 1, "contract: closes after two hero turns and remembers the try")
+	check(BattleContract.should_open(w, 0.2), "contract: weakened again, the window reopens")
 	BattleContract.open(w)
+	check(float(BattleContract.chance(w, 10, 9, 50.0)["chance"]) > float(ch_quick["chance"]), "contract: a retry raises the chance")
 	BattleContract.tried(w, false)
-	check(not BattleContract.should_open(w, 0.1), "contract: the second chance is once")
-	check(is_equal_approx(BattleContract.chance(0.5, 0.35), 0.5) and is_equal_approx(BattleContract.chance(0.5, 0.0), 0.65) and is_equal_approx(BattleContract.chance(0.9, 0.0), 0.95), "contract: chance adds up to +0.15, never past 0.95")
-	check(BattleContract.recover_hp(10, 100) == 40, "contract: a missed window recovers to 40%")
+	check(not BattleContract.is_open(w) and BattleContract.should_open(w, 0.1), "contract: a failed offer closes the window; a third window can still open")
+	BattleContract.open(w)
+	BattleContract.close_missed(w)
+	check(not BattleContract.should_open(w, 0.1), "contract: at most %d windows per guest" % int(BattleContract.numbers()["max_windows"]))
+	var w2 := BattleContract.new_state()
+	BattleContract.open(w2)
+	BattleContract.tried(w2, true)
+	check(not BattleContract.should_open(w2, 0.1) and not BattleContract.is_open(w2), "contract: a held contract ends the window for good")
+	check(is_equal_approx(float(BattleContract.chance(w2, 0, 9, 0.0, true)["chance"]), 1.0) and is_equal_approx(float(BattleContract.chance(BattleContract.new_state(), 10, 0, 0.0)["chance"]), 1.0), "contract: the tutorial and a save's first contract are certain")
+	check(BattleContract.recover_hp(10, 100) == int(round(100 * ContractWindow.recover_frac(false))) and BattleContract.recover_hp(10, 100, true) == int(round(100 * ContractWindow.recover_frac(true))) and BattleContract.recover_hp(90, 100) == 90, "contract: a missed window / failed offer recovers to the shared fractions")
+	# levels follow the map (Progression.dojo_level)
+	for did in ["tide", "mist_temple", "kiln_court", "lantern_river"]:
+		var dr := DojoRun.create(did)
+		var ti := Progression.town_index(String(dr.data.get("town", "")))
+		var lo := 999
+		var hi := 0
+		for dstage in dr.stages():
+			for ud in dstage.get("units", []):
+				if String(ud.get("kind", "")) != "wild":
+					lo = mini(lo, dr.scaled_level(int(ud["level"])))
+					hi = maxi(hi, dr.scaled_level(int(ud["level"])))
+		check(ti > 0 and lo == Progression.dojo_level(ti) and hi == Progression.dojo_level(ti, true), "%s: roster levels run from dojo_level to the boss level (%d-%d)" % [did, lo, hi])
+	check(DojoRun.create("encounter_froggle").scaled_level(3) == 3, "an encounter keeps its file levels")
 	# run
 	var none := PackedStringArray()
 	var run := DojoRun.create("_sample", none, none)

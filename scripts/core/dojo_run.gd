@@ -17,6 +17,7 @@ var fallback := false  ## the file was missing: running _sample.json under this 
 var carried: Dictionary = {}  ## popple uid -> HP carried to the next floor (-1 = the hero)
 var pick: Array[int] = []
 var floors_won: Array[int] = []  ## floors cleared during this run
+var _band: Array = []  ## [file lo, file hi, map lo, map hi] for scaled_level
 
 
 static func path_for(id: String) -> String:
@@ -102,6 +103,32 @@ func master() -> Dictionary:
 
 func team_max() -> int:
 	return int(data.get("team_max", TacticsRules.num("turn", "team_max", 4)))
+
+
+## v0.6 systems: roster levels follow the map (Progression.dojo_level). The file's own level band (lowest to
+## highest non-wild unit over all floors) is mapped onto [dojo_level(town), dojo_level(town, boss)], so the
+## designer's shape (who is a level above whom) is kept while the numbers follow data/progression.json.
+## An encounter, or a dojo in an unknown town, keeps the file's levels.
+func scaled_level(file_level: int) -> int:
+	if _band.is_empty():
+		_band = [0, 0, 0, 0]
+		var ti := Progression.town_index(String(data.get("town", "")))
+		if not is_encounter() and ti > 0:
+			var lo := 999
+			var hi := 0
+			for s in stages():
+				for u in s.get("units", []):
+					if String(u.get("kind", "popple")) != "wild":
+						lo = mini(lo, int(u.get("level", 5)))
+						hi = maxi(hi, int(u.get("level", 5)))
+			if hi >= lo:
+				_band = [lo, hi, Progression.dojo_level(ti), Progression.dojo_level(ti, true)]
+	if _band[2] == 0:
+		return maxi(1, file_level)
+	if _band[1] == _band[0]:
+		return maxi(1, int(_band[2]) + file_level - int(_band[0]))
+	var k := clampf(float(file_level - int(_band[0])) / float(int(_band[1]) - int(_band[0])), 0.0, 1.0)
+	return maxi(1, int(round(lerpf(float(_band[2]), float(_band[3]), k))))
 
 
 ## The floor flag for floor index i: "dojo_<id>_f<i+1>".
