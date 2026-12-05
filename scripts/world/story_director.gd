@@ -514,13 +514,20 @@ func _layout() -> void:
 	_beat.size = Vector2(bw, 0)
 	_beat.reset_size()
 	_beat.position = Vector2(roundf((vs.x - bw) / 2.0), roundf(vs.y * (0.3 if port else 0.24)))
-	_skip.position = Vector2(safe.end.x - 62, safe.position.y + 6)
+	# v0.6 walk: SKIP sits on the talk box's top-right corner, not the screen corner, where the area name banner
+	# and the level-up card came down over it on a town arrival
+	_skip.position = Vector2(_box.position.x + w - _skip.size.x, _box.position.y - _skip.size.y - 2)
 	_goal.queue_redraw()
+
+
+## The goal line for this area: the Suiren chain only in Suiren, else the per-town goal (StoryAct1.area_goal_line).
+func goal_text() -> String:
+	return StoryAct1.area_goal_line(area_id, Game.flags, Game.contracted.size(), Game.dojos_beaten, Game.dream_seen)
 
 
 ## The goal chip under the HUD card (left), so the current step is always in view.
 func _draw_goal() -> void:
-	var line := StoryAct1.goal_line(Game.flags, Game.contracted.size(), Game.dojos_beaten)
+	var line := goal_text()
 	if line == "" or _mode == "beat":
 		return
 	if world:  # v0.6: a one-time tip card sits in the same spot; the goal line comes back when it fades

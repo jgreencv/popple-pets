@@ -496,6 +496,8 @@ func _run() -> void:
 		await _hollows(g)
 	if scenario in ["story", "old_save"]:  # v06-story
 		await _old_save(g)
+	if scenario in ["story_walk", "story_walk_portrait"]:  # v06-story
+		await _story_walk(g)
 	if scenario in ["mobile", "mobile_field"]:
 		await _mobile(g, "field")
 	if scenario in ["mobile", "mobile_menus"]:
@@ -1877,6 +1879,196 @@ func _hollows(g: Node) -> void:
 	check_dream(DreamKeep.next_visit("save", PackedStringArray(["crossing", "first_rest", "first_contract", "hollows_met", "tide_cleared", "mist_cleared", "dora_line"]),
 		PackedStringArray(["tide", "mist_temple", "kiln_court", "lantern_river"]), g.get("flags")) == "act_close", "then act_close is the next Keep visit")
 	d10.queue_free()
+
+
+## v06-story: walk the story from Suiren to town_10 in regions.json order (scenario story_walk), flags as after the
+## Hollows run-in. Every move is a real exit: the hero is put inside the forward exit rect of AreaRuntime, which calls
+## Game.travel like a road transition. Dojo fights are not driven: TownBeats.play_dojo is called on the world
+## ("pre", then the badge is added the way TacticsBattle adds it, then "post"), the tree paused like the battle scene.
+func _story_walk(g: Node) -> void:
+	await _story_window(false)
+	g.reset_run()
+	g.call("create_character", "boy", "hunfolk", "swordsman")
+	var fl: PackedStringArray = StoryAct1.skip_tutorial_flags()
+	fl.append_array(PackedStringArray([StoryAct1.SCENE2_FLAG, "hint_mounts", "hint_launch"]))
+	g.set("flags", fl)
+	g.set("dream_seen", PackedStringArray(["crossing", "first_rest", "first_contract", "hollows_met"]))
+	g.set("dream_pending", "")
+	var db: WorldDB = WorldDB.shared()
+	var order: Array = StoryAct1.town_order()
+	var seq: Array = []  # suiren, road_1_2, town_2, road_2_3, kirimori, ...
+	for i in order.size():
+		seq.append(String(order[i]))
+		if i + 1 < order.size():
+			seq.append("road_%d_%d" % [i + 1, i + 2])
+	check_dream(seq.all(func(a: String) -> bool: return a == "suiren" or db.has_area(a)), "walk: every area of the walk exists (%d)" % seq.size())
+	g.travel("suiren", "")
+	await wait(1.4)
+	await _env_story_clear()
+	var arrivals := 0
+	var walk_shots := 0
+	for i in seq.size():
+		var aid: String = seq[i]
+		check_dream(String(g.get("area")) == aid, "walk: in %s (game says %s)" % [aid, g.get("area")])
+		var st: Node = current_scene.get("story")
+		var is_town := order.has(aid)
+		if is_town and aid != "suiren":
+			# the arrival beat: plays on load, sets its flag
+			var ok_talk := String(st.call("mode")) == "talk"
+			check_dream(ok_talk and (g.get("flags") as PackedStringArray).has(StoryScript.arrival_flag(aid)), "walk: %s arrival beat plays and sets %s" % [aid, StoryScript.arrival_flag(aid)])
+			if ok_talk:
+				arrivals += 1
+			await wait(0.9)
+			await shot("walk-%02d-%s-arrival" % [order.find(aid) + 1, aid])
+			await _env_story_clear()
+		var want := StoryAct1.area_goal_line(aid, g.get("flags"), 0, g.get("dojos_beaten"), g.get("dream_seen"))
+		var got := String(st.call("goal_text"))
+		check_dream(got == want and not got.contains("Lantern Keeper"), "walk: %s goal line: %s" % [aid, got])
+		if is_town:
+			_hide_wilds()
+			await wait(0.4)
+			await shot("walk-%02d-%s-goal" % [order.find(aid) + 1, aid])
+			walk_shots += 1
+		# the town's dojo: pre lines, the badge (as a win adds it), post lines
+		var dj := StoryAct1.town_dojo(aid)
+		if not dj.is_empty():
+			var did := String(dj["id"])
+			var nxt_exit := _walk_exit(db, aid, seq[i + 1] if i + 1 < seq.size() else "")
+			if nxt_exit != "" and not (db.travel_target(aid, nxt_exit).get("requires", {}) as Dictionary).get("dojos", []).is_empty():
+				await _walk_through(aid, nxt_exit)
+				check_dream(String(g.get("area")) == aid, "walk: %s exit %s is closed before the %s" % [aid, nxt_exit, dj.get("name", did)])
+				await _env_story_clear()
+				await shot("walk-%02d-%s-gate-closed" % [order.find(aid) + 1, aid])
+			check_dream(got == "GOAL  Find the dojo in " + StoryScript.town_name(aid), "walk: %s says find the dojo" % aid)
+			paused = true  # the fight runs in the battle scene: the town's director stays still
+			var pre := await _walk_dojo(g, did, "pre")
+			check_dream(pre == JSON.stringify(StoryScript.dojo_lines(did, "pre", String(g.call("hero_name")))) and (g.get("flags") as PackedStringArray).has(StoryScript.dojo_flag(did, "pre")), "walk: %s pre lines play (%s)" % [did, StoryScript.dojo(did).get("master", "?")])
+			check_dream(await _walk_dojo(g, did, "pre") == "", "walk: %s pre lines play once" % did)
+			check_dream(StoryAct1.area_goal_line(aid, g.get("flags"), 0, g.get("dojos_beaten")) == "GOAL  Beat the " + String(dj.get("name", "")), "walk: %s goal turns to Beat the %s" % [aid, dj.get("name", "")])
+			var beaten: PackedStringArray = g.get("dojos_beaten")
+			beaten.append(did)  # TacticsBattle on the last floor: Game.dojos_beaten.append(badge), then request_dream("dojo")
+			g.set("dojos_beaten", beaten)
+			var post := await _walk_dojo(g, did, "post")
+			var want_post := StoryScript.dojo_lines(did, "post", String(g.call("hero_name")))
+			if did == "lantern_river":
+				check_dream((JSON.parse_string(post) as Array).size() == want_post.size() + StoryScript.ren_lines("lantern_barge", "x").size() and (g.get("flags") as PackedStringArray).has(StoryScript.ren_flag("lantern_barge")), "walk: dojo 4 post lines end with Ren on the barge (act1_ren_lantern_barge)")
+			check_dream(post.begins_with(JSON.stringify(want_post).trim_suffix("]")) and (g.get("flags") as PackedStringArray).has(StoryScript.dojo_flag(did, "post")), "walk: %s post lines play after the win" % did)
+			g.call("request_dream", "dojo")
+			var visit := String(g.get("dream_pending"))
+			print("walk: %s clear queues the Keep visit '%s'" % [did, visit])
+			if visit != "":
+				var seen: PackedStringArray = g.get("dream_seen")
+				seen.append(visit)  # the Keep is its own scenario (dream): mark it seen, as finish_dream does
+				g.set("dream_seen", seen)
+				g.set("dream_pending", "")
+			# back from the dojo: the town reloads (Game.goto_scene unpauses after the fade)
+			g.travel(aid, "")
+			await wait(1.4)
+			st = current_scene.get("story")
+			if did == "lantern_river":
+				await wait(0.6)
+				check_dream(String(st.call("mode")) == "talk" and (g.get("flags") as PackedStringArray).has(StoryScript.ren_flag(StoryAct1.TICKET_BEAT)), "walk: back in town_10 the Lantern Hall beat plays (act1_ren_lantern_hall)")
+				await shot("walk-10-town_10-lantern-hall")
+				await _env_story_clear()
+				await wait(0.4)
+				check_dream(String(g.get("dream_pending")) == "" and (g.get("flags") as PackedStringArray).has("act1_ren_lantern_hall"), "walk: the skyship ticket is handed over (toast: Skyship ticket received)")
+			else:
+				check_dream(String(st.call("mode")) == "", "walk: no beat replays in %s after the dojo" % aid)
+			var after := String(st.call("goal_text"))
+			check_dream(not after.contains("dojo in") and not after.contains("Beat the"), "walk: %s goal after the win: %s" % [aid, after])
+			await shot("walk-%02d-%s-after-dojo" % [order.find(aid) + 1, aid])
+		if i + 1 >= seq.size():
+			break
+		var ex := _walk_exit(db, aid, seq[i + 1])
+		check_dream(ex != "", "walk: %s has an exit to %s" % [aid, seq[i + 1]])
+		await _walk_through(aid, ex)
+		await wait(1.2)
+		# the arrival beat plays once: step back and in again for the first town on the way
+		if seq[i + 1] == "town_2":
+			await _env_story_clear()
+			var back := _walk_exit(db, "town_2", aid)
+			await _walk_through("town_2", back)
+			await wait(1.2)
+			await _walk_through(aid, ex)
+			await wait(1.2)
+			check_dream(String(current_scene.get("story").call("mode")) == "", "walk: Ashibe's arrival beat does not play twice")
+			var fl2: PackedStringArray = g.get("flags")
+			fl2.remove_at(fl2.find(StoryScript.arrival_flag("town_2")))
+			g.set("flags", fl2)
+			g.travel("town_2", back)  # the walk shots want the arrival talk: play it as a first visit
+			await wait(1.2)
+	check_dream(arrivals == 9, "walk: 9 arrival beats played (%d)" % arrivals)
+	# the act_close Keep visit is next at the next rest
+	var fin: PackedStringArray = g.get("flags")
+	check_dream(DreamKeep.next_visit("save", g.get("dream_seen"), g.get("dojos_beaten"), fin) == "act_close", "walk: act_close is the next Keep visit")
+	g.call("request_dream", "save")
+	check_dream(String(g.get("dream_pending")) == "act_close", "walk: a save in town_10 queues act_close")
+	g.set("dream_pending", "")
+	print("walk: %d town shots" % walk_shots)
+	# portrait: three arrivals, single-tap UI
+	await _story_window(true)
+	for tid in ["kirimori", "hanyao", "town_10"]:
+		var f3: PackedStringArray = g.get("flags")
+		f3.remove_at(f3.find(StoryScript.arrival_flag(tid)))
+		g.set("flags", f3)
+		g.travel(tid, "")
+		await wait(2.0)
+		check_dream(String(current_scene.get("story").call("mode")) == "talk", "walk portrait: %s arrival" % tid)
+		await shot("walk-portrait-%s-arrival" % tid)
+		await _env_story_clear()
+		await wait(0.4)
+		await shot("walk-portrait-%s-goal" % tid)
+	await _story_window(false)
+
+
+## The exit of `aid` whose link leads to `to_area` ("" when none).
+func _walk_exit(db: WorldDB, aid: String, to_area: String) -> String:
+	if to_area == "":
+		return ""
+	for e in db.area(aid).get("exits", []):
+		if String(db.travel_target(aid, String(e.get("id", ""))).get("area", "")) == to_area:
+			return String(e["id"])
+	return ""
+
+
+## Put the hero inside an exit rect of the current area (AreaRuntime then travels, or pushes back if closed).
+func _walk_through(aid: String, exit_id: String) -> void:
+	var rt: Node = current_scene.get("area_rt")
+	for e in rt.get("exits"):
+		if String(e["id"]) == exit_id:
+			hero_node().global_position = (e["rect"] as Rect2).get_center()
+			break
+	await wait(0.6)
+	print("walk: through %s:%s" % [aid, exit_id])
+
+
+## TownBeats.play_dojo on the world; returns the lines shown as JSON ("" when none: it called back at once).
+func _walk_dojo(_g: Node, did: String, which: String) -> String:
+	var st := {"done": false}
+	TownBeats.play_dojo(current_scene, did, which, func() -> void: st["done"] = true)
+	if st["done"]:
+		return ""
+	var lines := ""
+	for c in current_scene.get_children():
+		if not c.is_queued_for_deletion() and c.get_script() != null and (c.get_script() as Script).resource_path.ends_with("story_talk.gd"):  # no StoryTalk type here: it needs the autoloads
+			lines = JSON.stringify(c.get("_lines"))
+			await wait(0.8)
+			if which == "post" and did == "lantern_river":  # on to Ren's first line on the barge
+				var n0 := StoryScript.dojo_lines(did, "post", "x").size()
+				for k in 40:
+					if int(c.get("_line")) >= n0:
+						break
+					c.call("advance")
+					await process_frame
+				await wait(1.2)
+				await shot("walk-10-town_10-barge")
+			if is_instance_valid(c):
+				c.call("skip")
+	for k in 20:
+		if st["done"]:
+			break
+		await wait(0.1)
+	return lines
 
 
 ## A v0.5 save loads with a sane goal line (no Froggle lesson).

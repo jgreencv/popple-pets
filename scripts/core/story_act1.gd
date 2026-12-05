@@ -288,3 +288,76 @@ static func journey_rows(flags: PackedStringArray, dojos: PackedStringArray) -> 
 static func pays_xp(f: String) -> bool:
 	return f == StoryAct1.FROGGLE_FLAG or f == StoryAct1.HOLLOWS_FLAG or f.begins_with(StoryScript.arrival_flag("")) \
 		or f.begins_with(StoryScript.ren_flag("")) or f.begins_with(StoryScript.dojo_flag("", "post"))
+
+
+# ---------- v0.6 per-town goal line ----------
+
+const TICKET_DREAM := "act_close"  ## the Pale Keep visit after the skyship ticket (data/dream_keep.json)
+
+## The towns of a region in regions.json order (Hunto by default).
+static func town_order(region_id := "hunto") -> Array:
+	return Regions.get_region(region_id).get("towns", [])
+
+
+## The built dojo in a town (regions.json), or {}.
+static func town_dojo(area_id: String, region_id := "hunto") -> Dictionary:
+	for d in Regions.dojos(region_id):
+		if d is Dictionary and String(d.get("town", "")) == area_id and String(d.get("status", "")) == "built":
+			return d
+	return {}
+
+
+## The town the "Head on" goal points to from an area: the next town in regions.json order; for a road
+## (road_<a>_<b>) the town at its far end (b). "" past the last town.
+static func next_town(area_id: String, region_id := "hunto") -> String:
+	var order := town_order(region_id)
+	if area_id.begins_with("road_"):
+		var parts := area_id.split("_")
+		var b := int(parts[parts.size() - 1]) if parts.size() >= 3 else 0
+		return String(order[b - 1]) if b >= 1 and b <= order.size() else ""
+	var i := order.find(area_id)
+	return String(order[i + 1]) if i >= 0 and i + 1 < order.size() else ""
+
+
+## The goal text (no "GOAL" prefix) for an area other than Suiren-before-the-Hollows. Pure. In order:
+##   1. a Ren beat waiting in this town (act1.json ren entry with requires_flag met, not played): its "goal"
+##      (lantern_hall: "Visit the Lantern Hall");
+##   2. the town's optional act1.json "goal" string ({town} filled), which overrides the derived lines below;
+##   3. an unbeaten built dojo here (regions.json): "Find the dojo in <town>" until its pre lines have played,
+##      then "Beat the <dojo name>";
+##   4. after the ticket in the last town: "Rest: the Pale Keep is calling" until act_close is seen;
+##   5. "Head on to <next town>" (regions.json order); "" when there is nowhere left to go.
+static func town_goal(area_id: String, flags: PackedStringArray, dojos: PackedStringArray, dream_seen: PackedStringArray = PackedStringArray()) -> String:
+	for r in StoryScript.ren_appearances():
+		if not (r is Dictionary) or String(r.get("town", "")) != area_id:
+			continue
+		var need := String(r.get("requires_flag", ""))
+		var rid := String(r.get("id", ""))
+		if need != "" and rid != "" and flags.has(need) and not flags.has(StoryScript.ren_flag(rid)):
+			return String(r.get("goal", "Find out what waits in " + StoryScript.town_name(area_id)))
+	var tname := StoryScript.town_name(area_id)
+	var over := String(StoryScript.town(area_id).get("goal", ""))
+	if over != "":
+		return StoryScript.fill(over, "", tname)
+	var dj := town_dojo(area_id)
+	if not dj.is_empty() and not dojos.has(String(dj.get("id", ""))):
+		if flags.has(StoryScript.dojo_flag(String(dj["id"]), "pre")):
+			return "Beat the " + String(dj.get("name", "dojo"))
+		return "Find the dojo in " + tname
+	if flags.has(StoryScript.ren_flag(TICKET_BEAT)) and not dream_seen.has(TICKET_DREAM):
+		return "Rest: the Pale Keep is calling"
+	var nxt := next_town(area_id)
+	return ("Head on to " + StoryScript.town_name(nxt)) if nxt != "" else ""
+
+
+## The HUD goal line for the area the hero is in. Suiren shows the tutorial chain (goal_line) until the Hollows;
+## every other area (and Suiren after the Hollows) shows town_goal: "GOAL  Beat the Frost Mist Temple". Pure.
+static func area_goal_line(area_id: String, flags: PackedStringArray, contracts: int = 0, dojos: PackedStringArray = PackedStringArray(), dream_seen: PackedStringArray = PackedStringArray()) -> String:
+	if area_id == "suiren" or area_id == "":
+		var chain := goal_line(flags, contracts, dojos)
+		if chain != "":
+			return chain
+		if not road_open(flags):
+			return ""
+	var g := town_goal("suiren" if area_id == "" else area_id, flags, dojos, dream_seen)
+	return ("GOAL  " + g) if g != "" else ""

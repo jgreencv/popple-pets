@@ -310,6 +310,7 @@
     "road_open_title": "THE ROAD NORTH IS OPEN",
     "road_open_body": "The Hollows are in Hunto, and their leader has a name: Ren. Ten towns and four dojos lie along the road north."
   },
+  "_towns_doc": "Optional per town: \"goal\" (a string, {town} filled) overrides the derived HUD goal line in that town (StoryAct1.town_goal: Find the dojo / Beat the <dojo> / Head on to <next town>). A pending Ren beat's own \"goal\" still wins.",
   "towns": [
     {
       "id": "suiren",
@@ -618,6 +619,7 @@
       "order": 5,
       "town": "town_10",
       "requires_flag": "act1_ren_lantern_barge",
+      "goal": "Visit the Lantern Hall",
       "gives": "skyship_ticket",
       "when": "after the fourth dojo and the barge, inside the Lantern Hall, before the act_close Keep visit",
       "seen_as": "not seen; the Grand Lamplighter, head of the Lantern Guild, tells who Ren was",

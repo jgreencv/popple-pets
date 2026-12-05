@@ -105,6 +105,7 @@ func _ready() -> void:
 	_card.visible = false
 	_root.add_child(_card)
 	talk = StoryTalk.new()
+	talk.skip_in_corner = true  # over the scene's own SKIP > (the talk's catcher covers the scene's buttons)
 	add_child(talk)
 	_layout()
 	Layout.changed.connect(func(_m: String) -> void: _layout())
