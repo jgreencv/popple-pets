@@ -1,18 +1,19 @@
 extends Node2D
-## Tide Dojo entrance (ported from the Phaser v4.1 DojoEntranceScene): a candlelit hall painted in code, master Kaito and
-## his crane chick Tsurupip at the back, the hero walks in, three typewriter lines, then the pick panel: choose up to 6
-## Popples to bring (default: the whole party), then a flash into the battle. Any key skips the dialogue.
+## Dojo entrance (ported from the Phaser v4.1 DojoEntranceScene): a candlelit hall painted in code, the master and
+## the crane chick Tsurupip at the back, the hero walks in, the master's lines, then the pick panel: choose up to
+## `team_max` Popples (default: the first ones), then a flash into the battle. Any key skips the dialogue.
 ## v0.3: "Not yet" (the row under FIGHT, or K / Esc) leaves without battling: back outside the gate, which waits a
 ## few seconds before it can trigger again.
+## v0.6 dojo: the lines, the master's name, the team size and the floor ladder ("Floor 1 of 3") come from
+## Game.dojo_run (data/dojos/<id>.json). A held badge offers the master rematch.
 
-const ENTRANCE_LINES := [
-	["KAITO", "So the evening tide brings a new trainer to Suiren."],
-	["KAITO", "Tsurupip and I have kept this hall for many tides. Show us how you fight beside your Popples."],
-	["TSURUPIP", "Pii! Piii!"],
-]
-const LINE_TIMES := [2.3, 4.9, 8.3]
-const END_TIME := 9.9
-const PICK_MAX := 6
+var run: DojoRun
+var _lines: Array = []  ## [speaker, text]
+var LINE_TIMES: Array = []
+var END_TIME := 9.9
+var PICK_MAX := 4
+var _ladder: Control
+
 
 var _t := 0.0
 var _line := -1
@@ -31,6 +32,9 @@ var _flames: Array = []
 
 func _ready() -> void:
 	Game.current_scene = Game.ENTRANCE_SCENE
+	run = Game.ensure_dojo_run()
+	PICK_MAX = run.team_max()
+	_build_lines()
 	_hall = Node2D.new()
 	_hall.draw.connect(_paint_hall)
 	add_child(_hall)
@@ -67,6 +71,12 @@ func _ready() -> void:
 	skip.position = Vector2(480 - 6 - UITheme.text_width(skip.text), 4)
 	root.add_child(skip)
 	_skip = skip
+	_ladder = Control.new()
+	_ladder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ladder.position = Vector2(6, 4)
+	_ladder.size = Vector2(150, 80)
+	_ladder.draw.connect(_draw_ladder)
+	root.add_child(_ladder)
 	_pick = Control.new()
 	_pick.visible = false
 	_pick.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -86,6 +96,54 @@ func _ready() -> void:
 
 ## v0.5 portrait: the hall is zoomed to the screen width; the dialogue box spans the width at the bottom and the
 ## Popple pick (200 wide) is centred at full size, so the text stays readable.
+## The master's lines from the dojo data (intro, or rematch when the badge is held), with the story line first.
+func _build_lines() -> void:
+	var m := run.master()
+	var who := String(m.get("name", "Master")).to_upper()
+	var lines: Dictionary = m.get("lines", {})
+	var list: Array = lines.get("rematch", []) if run.rematch else lines.get("intro", [])
+	if not run.rematch and run.floor_i == 0 and String(run.data.get("story", {}).get("pre", "")) != "":
+		_lines.append([who, String(run.data["story"]["pre"])])
+	if run.floor_i > 0 and not run.rematch:
+		_lines.append([who, "Back again? %s waits." % String(run.stage().get("name", "The next floor"))])
+	else:
+		for l in list:
+			_lines.append([who, String(l)])
+	if run.dojo_id == "tide" and not run.rematch:
+		_lines.append(["TSURUPIP", "Pii! Piii!"])
+	if _lines.is_empty():
+		_lines.append([who, "Show me how you fight beside your Popples."])
+	_lines = _lines.slice(0, 4)
+	var t := 2.3
+	for l in _lines:
+		LINE_TIMES.append(t)
+		t += 1.2 + String(l[1]).length() * 0.035
+	END_TIME = t + 0.4
+
+
+func _draw_ladder() -> void:
+	var c := _ladder
+	var f := UITheme.font()
+	var stages := run.stages()
+	var h := 14.0 + stages.size() * 11.0
+	c.draw_rect(Rect2(0, 0, 150, h + 4), Color(UITheme.INK, 0.78))
+	c.draw_rect(Rect2(0, 0, 2, h + 4), UITheme.LANTERN)
+	c.draw_string(f, Vector2(6, 11), run.display_name().to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)
+	for i in stages.size():
+		var st: Dictionary = stages[i]
+		var y := 23.0 + i * 11.0
+		var done := Game.flags.has(run.flag_for(i)) or (run.badge() != "" and Game.dojos_beaten.has(run.badge()))
+		var cur := i == run.floor_i
+		var mark := "*" if String(st.get("kind", "")) == "boss" else str(i + 1)
+		var col := UITheme.GOLD if cur else (UITheme.HP if done else UITheme.MUTED)
+		if cur:
+			c.draw_rect(Rect2(4, y - 9, 142, 11), Color(UITheme.GOLD, 0.14))
+		c.draw_string(f, Vector2(8, y), mark, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, col)
+		var nm := String(st.get("name", "Floor %d" % (i + 1)))
+		c.draw_string(f, Vector2(20, y), nm.substr(0, 20), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, col)
+		c.draw_string(f, Vector2(128, y), "OK" if done else (">" if cur else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, col)
+
+
 func _fit(cam: Camera2D) -> void:
 	var vs := Layout.size()
 	var fit_ui := CanvasLayer.new()  # only used to compute the zoom; the UI itself is not scaled
@@ -205,6 +263,7 @@ func _leave() -> void:
 		return
 	_phase = "go"
 	_pick.visible = false
+	Game.dojo_run = null
 	Game.leave_dojo()
 
 
@@ -219,13 +278,14 @@ func _fight() -> void:
 			Game.battle_pick.append(Game.party.members[i].uid)
 	if Game.battle_pick.is_empty() and not Game.party.members.is_empty():
 		Game.battle_pick.append(Game.party.members[0].uid)
+	run.pick = Game.battle_pick.duplicate()
 	var flash := ColorRect.new()
 	flash.color = Color(1.0, 0.93, 0.78, 0.9)
 	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
 	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui.add_child(flash)
 	create_tween().tween_property(flash, "color:a", 0.0, 0.18)
-	var b := UITheme.label("BATTLE!", UITheme.GOLD, 2)
+	var b := UITheme.label(("REMATCH!" if run.rematch else run.floor_label().to_upper()), UITheme.GOLD, 2)
 	b.size = Vector2(480, 20)
 	b.position = Vector2(0, 108)
 	b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -247,7 +307,7 @@ func _draw_pick() -> void:
 	var h := 54 + (n + 2) * 22 + 10
 	c.draw_rect(Rect2(-600, -600, 1680, 1470), Color(UITheme.INK, 0.45))
 	c.draw_style_box(UITheme.card(UITheme.LANTERN, 0.96), Rect2(128, 18, 224, h - 10))
-	c.draw_string(f, Vector2(140, 34), "WHO FIGHTS BESIDE YOU?", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)
+	c.draw_string(f, Vector2(140, 34), "WHO FIGHTS BESIDE YOU?  %s" % run.floor_label().to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)
 	c.draw_string(f, Vector2(140, 46), "PICK UP TO %d   (%d / %d)" % [PICK_MAX, _count(), mini(PICK_MAX, n)], HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.MUTED)
 	for i in n:
 		var p: Popple = Game.party.members[i]
@@ -285,7 +345,8 @@ func _draw_pick() -> void:
 
 
 func _on_pick_input(event: InputEvent) -> void:
-	var pressed: bool = (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed)
+	# touch arrives as an emulated mouse click too: reading both toggled a row twice (v0.6 dojo)
+	var pressed: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
 	if not pressed or _phase != "pick":
 		return
 	for i in _picked.size() + 2:
@@ -329,11 +390,12 @@ func _draw_box() -> void:
 	var by := vs.y - (100.0 if port else 66.0)  # box top (204 on 480x270)
 	var bh := 82.0 if port else 58.0
 	c.draw_style_box(UITheme.card(UITheme.LANTERN, 0.94), Rect2(12, by, vs.x - 24, bh))
-	c.draw_rect(Rect2(20, by - 8, 70, 12), Color("1a1220", 0.95))
-	c.draw_rect(Rect2(20, by - 8, 70, 12), Color(UITheme.LANTERN, 0.8), false, 1.0)
-	var who: String = ENTRANCE_LINES[_line][0]
-	c.draw_string(f, Vector2(26, by + 2), who, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD if who == "KAITO" else Color("bfe8ff"))
-	var lines := _wrap(String(ENTRANCE_LINES[_line][1]), int(vs.x - 48))
+	var who: String = _lines[_line][0]
+	var tag_w := maxf(70.0, UITheme.text_width(who) + 14.0)
+	c.draw_rect(Rect2(20, by - 8, tag_w, 12), Color("1a1220", 0.95))
+	c.draw_rect(Rect2(20, by - 8, tag_w, 12), Color(UITheme.LANTERN, 0.8), false, 1.0)
+	c.draw_string(f, Vector2(26, by + 2), who, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD if who != "TSURUPIP" else Color("bfe8ff"))
+	var lines := _wrap(String(_lines[_line][1]), int(vs.x - 48))
 	var left := int(_shown)
 	for j in lines.size():
 		var s := lines[j].substr(0, maxi(0, left))

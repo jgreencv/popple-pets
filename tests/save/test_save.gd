@@ -31,6 +31,7 @@ func _ready() -> void:
 	gs.from_dict(d2)
 	check(gs.hero_class == "sword_master_spear" and gs.race == "rillkin" and gs.path_id() == "sword_master" and gs.loadouts.current() == RaceClassDB.cls("sword_master_spear").skill_ids, "a v0.4b hero round-trips through a save")
 	_harvest_tests(gs)
+	_v06_dojo_save_tests(gs)  # v0.6 dojo
 	Game.from_dict(keep)
 	print("failures: %d" % failures)
 	get_tree().quit(1 if failures > 0 else 0)
@@ -70,3 +71,20 @@ func _harvest_tests(gs: Node) -> void:
 	var p0: int = gs.bag.petals
 	var got: int = gs.harvest_sell("tea_leaf", 1, 1)
 	check(got == HarvestRules.price("tea_leaf", 1, "hunto") and gs.bag.petals == p0 + got, "selling at the stall adds petals")
+
+
+## v0.6 dojo: badges and floor flags stay additive (SAVE_VERSION unchanged), the run is never saved.
+func _v06_dojo_save_tests(gs: Node) -> void:
+	print("save tests (v0.6 dojo)")
+	gs.from_dict({"version": 6, "hero": "boy", "dojos": ["tide"]})
+	check(gs.dojos_beaten.has("tide") and not gs.harvest_unlocked(), "old save: the tide badge loads, Harvest rules unchanged")
+	var run: DojoRun = DojoRun.create("tide", gs.flags, gs.dojos_beaten)
+	check(run.rematch and run.is_boss(), "old save with the tide badge: the gate offers the master rematch")
+	gs.flags.append("dojo_tide_f1")
+	gs.dojo_run = DojoRun.create("tide", gs.flags, PackedStringArray())
+	var d: Dictionary = gs.to_dict()
+	gs.from_dict(JSON.parse_string(JSON.stringify(d)))
+	check(gs.flags.has("dojo_tide_f1"), "floor flags round-trip through a save")
+	check(int(d["version"]) == gs.SAVE_VERSION and gs.SAVE_VERSION == 6, "SAVE_VERSION is still 6")
+	check(not d.has("dojo_run") and not JSON.stringify(d).contains("dojo_run"), "the dojo run is not in the save")
+	gs.dojo_run = null

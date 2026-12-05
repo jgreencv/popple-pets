@@ -776,6 +776,9 @@ func new_game() -> void:
 
 
 func start_battle(encounter_id: StringName, return_pos: Vector2) -> void:
+	if encounter_id == &"dojo_trial_1":  # v0.6 dojo: the old Suiren gate forwards to the data-driven dojo
+		enter_dojo("tide", return_pos)
+		return
 	world_pos = return_pos
 	has_world_pos = true
 	Events.battle_requested.emit(encounter_id)
@@ -785,6 +788,35 @@ func start_battle(encounter_id: StringName, return_pos: Vector2) -> void:
 const GATE_COOLDOWN := 4.0  ## seconds after "Not yet" before the dojo gate can trigger again
 var gate_cooldown := 0.0
 var left_dojo := false
+
+
+# v0.6 dojo: the dojo door and the current run (in memory only; floors are flags "dojo_<id>_f<n>", badges are
+# dojos_beaten). See scripts/core/dojo_run.gd and farm/combat/DOJO-COMBAT-v0.6.md.
+var dojo_run: DojoRun = null
+var battle_toast := ""  ## set by the battle, shown once by the world
+
+
+func enter_dojo(dojo_id: String, return_pos: Vector2 = Vector2.INF) -> void:
+	if return_pos != Vector2.INF:
+		world_pos = return_pos
+		has_world_pos = true
+	dojo_run = DojoRun.create(dojo_id, flags, dojos_beaten)
+	Events.battle_requested.emit(StringName(dojo_id))
+	goto_scene(BATTLE_SCENE if dojo_run.is_encounter() else ENTRANCE_SCENE)  # an encounter has no hall
+
+
+## The run in progress, or a fresh run of the first dojo (old entry points, tests).
+func ensure_dojo_run() -> DojoRun:
+	if dojo_run == null:
+		dojo_run = DojoRun.create("tide", flags, dojos_beaten)
+	return dojo_run
+
+
+func take_battle_toast(fallback: String) -> String:
+	var t := battle_toast if battle_toast != "" else fallback
+	battle_toast = ""
+	return t
+# end v0.6 dojo
 
 
 ## Dojo entrance "Not yet": back outside the gate without a battle.

@@ -36,6 +36,23 @@ var height_px := 52
 var moved := false
 var acted := false
 var popple: Popple
+# v0.6 dojo: AP / MP turn budget, statuses, unit kind (DOJO-COMBAT-v0.6.md 2)
+var kind := "popple"  ## hero / trainer / popple / boss / wild / summon
+var ap := 6
+var mp := 3
+var ap_max := 6  ## per turn, before statuses
+var mp_max := 3
+var extra_ap := 0  ## boss phase buffs
+var statuses: Dictionary = {}  ## burn / chill / frozen / shock / root / lowhit / spiky -> turns
+var brace := false  ## 25% less damage until its next turn
+var leash := false  ## bosses keep to their dais until phase 2
+var power_mult := 1.0
+var species_id: StringName = &""
+var owner_name := ""
+var summoner: BattleUnit
+var appeared := true
+var window: Dictionary = {}  ## the Light Contract window (wild guests only)
+var fx_parent: Node  ## where the defeat poof goes (the battle's FX layer, above the board)
 var spd: int:
 	get:
 		return stats.spd if stats else 0
@@ -123,6 +140,7 @@ func play_hurt() -> void:
 func _draw_bar() -> void:
 	if hp <= 0:
 		return
+	_draw_window()
 	var w := 18.0
 	var col := UITheme.ALLY if team == 0 else UITheme.FOE
 	_bar.draw_rect(Rect2(-w / 2 - 1, -1, w + 2, 4), UITheme.INK)
@@ -133,6 +151,28 @@ func _draw_bar() -> void:
 		_bar.draw_rect(Rect2(w / 2 + 2, -2, 3, 5), Color("ffb466"))
 	if rooted > 0:
 		_bar.draw_rect(Rect2(w / 2 + 2, -2, 3, 5), Color("b89cff"))
+	# v0.6 statuses: one small coloured pip each under the bar
+	var x := -w / 2.0
+	for k in statuses:
+		_bar.draw_rect(Rect2(x, 4, 3, 3), STATUS_COLORS.get(k, Color.WHITE))
+		x += 4.0
+	if brace:
+		_bar.draw_rect(Rect2(x, 4, 3, 3), Color("8ad4ff"))
+
+
+const STATUS_COLORS := {"burn": Color("ff8a3a"), "chill": Color("bfe8ff"), "frozen": Color("7fd8ff"), "shock": Color("ffe36a"),
+	"root": Color("b89cff"), "lowhit": Color("8fd18a"), "spiky": Color("ffe36a")}
+
+
+## v0.6: an open contract window: two countdown pips above the bar (the ring of light is drawn by the battle).
+func _draw_window() -> void:
+	if window.is_empty() or window.get("state", "") != "open":
+		return
+	var n := int(window.get("turns", 0))
+	for i in 2:
+		var on := i < n
+		_bar.draw_rect(Rect2(-7 + i * 8, -9, 6, 4), Color("1a1220"))
+		_bar.draw_rect(Rect2(-6 + i * 8, -8, 4, 2), Color("ffe2a8") if on else Color("5a4a3a"))
 
 
 func refresh_bar() -> void:
@@ -155,7 +195,7 @@ func hit(amount: int) -> void:
 	tw.tween_property(sprite, "position:x", 0.0, 0.05)
 	if hp <= 0:
 		tw.tween_callback(func() -> void:
-			FX.poof(get_parent(), global_position + Vector2(0, -height_px / 2.0))
+			FX.poof(fx_parent if is_instance_valid(fx_parent) else get_parent(), global_position + Vector2(0, -height_px / 2.0))
 			died.emit(self))
 		tw.tween_property(self, "modulate:a", 0.0, 0.25)
 
