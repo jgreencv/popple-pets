@@ -66,6 +66,14 @@ var _flee_t := 0.0
 var _ring: Node2D
 var _info: Dictionary = {}
 var _info_t := 0.0
+## v0.6 live combat: telegraphed lunge (wind-up + ground line > commit flash > dash > recovery) and hit reactions.
+var _react := CombatFeel.React.new()
+var _rest_scale := Vector2.ONE
+var _tg: Telegraph
+var _lunge_origin := Vector2.ZERO
+var _lunge_dims: Dictionary = {}
+var _lunge_hit := false
+var _lunge_committed := false
 
 
 func _ready() -> void:
@@ -105,6 +113,11 @@ func _ready() -> void:
 	_sprite.material = _mat
 	_move_base = SheetLoader.move_base(_sprite.sprite_frames)
 	SheetLoader.play_dir(_sprite, ["idle"], "s")
+	_rest_scale = _sprite.scale
+	var rr := CombatFeel.section("reactions")
+	_react.launch_h = CombatFeel.num(rr, "launch_height", 16.0)
+	_react.launch_dur = CombatFeel.num(rr, "launch_time", 0.5)
+	_react.tilt_amt = CombatFeel.num(rr, "tilt", 0.28)
 	_glow = FX.carry_light(self, 0.45, 0.6, -6)
 	if popple != null:
 		# Phaser-lane rule (FIELD_WILD_HP_SCALE): field HP x0.4 so a wild Popple drops in 3-5 hits
@@ -135,6 +148,7 @@ func _physics_process(delta: float) -> void:
 	_flash = maxf(0.0, _flash - delta * 7.0)
 	_mat.set_shader_parameter(&"flash", _flash)
 	_bar_show = maxf(0.0, _bar_show - delta)
+	_hp_bar.scale = Vector2.ONE * FX.inv_zoom(self)  # v0.6: same size on screen at any zoom
 	_hp_bar.queue_redraw()
 	if defeated:
 		return
@@ -153,23 +167,21 @@ func _physics_process(delta: float) -> void:
 	_lunge_cd = maxf(0.0, _lunge_cd - delta)
 	var player := get_tree().get_first_node_in_group(&"player") as Hero
 	var v := Vector2.ZERO
+	# v0.6: per-entity freeze frames, stagger (AI idle, tilted pose), launch hop
+	var frozen := _react.freeze > 0
+	var busy := _react.update(delta, _sprite, _rest_scale)
+	if frozen:
+		return
 	if _knock.length() > 2.0:
 		velocity = _knock
-		_knock = _knock.move_toward(Vector2.ZERO, 500.0 * delta)
+		_knock = _knock.move_toward(Vector2.ZERO, CombatFeel.num(CombatFeel.section("reactions"), "knock_decel", 500.0) * delta)
 		move_and_slide()
 		return
+	if busy:
+		velocity = Vector2.ZERO
+		return
 	if _lunge_t >= 0.0:
-		_lunge_t += delta
-		velocity = _lunge_dir * (170.0 if _lunge_t < 0.18 else 0.0)
-		move_and_slide()
-		if player and _lunge_t < 0.2 and global_position.distance_to(player.global_position) < 14.0 and (not player.is_invulnerable() or player.is_guarding()):
-			var dmg := 4
-			if popple != null:
-				dmg = Damage.compute_action(popple.species.combat_skill, popple.stats(), level, player.stats, [Elements.Type.NEUTRAL]).amount
-			player.hurt(dmg, global_position)
-		if _lunge_t > 0.5:
-			_lunge_t = -1.0
-			_drop_token()
+		_lunge_step(player, delta)
 		return
 	if _root_t > 0.0:
 		velocity = Vector2.ZERO
@@ -193,10 +205,8 @@ func _physics_process(delta: float) -> void:
 	elif dist < 100.0 and global_position.distance_to(home) < 220.0:
 		# chase
 		if dist < 26.0 and _lunge_cd <= 0.0:
-			_lunge_t = 0.0
 			_lunge_cd = 1.6
-			_lunge_dir = to_player.normalized()
-			SheetLoader.play_dir(_sprite, ["attack"], SheetLoader.dir8(to_player), true)
+			_start_lunge(to_player)
 			return
 		v = to_player.normalized() * 46.0
 	else:
@@ -220,16 +230,90 @@ func _pack_move(player: Node2D, to_player: Vector2, dist: float, delta: float) -
 	_orbit += float(c.get("orbit_speed", 1.1)) * float(ai_tier.get("orbit_speed_mult", 1.0)) * delta * (1.0 if pack_index % 2 == 0 else -0.6)
 	if dist < float(c.get("attack_range", 26)) + 10.0 and _lunge_cd <= 0.0 and pack_tokens.request(uid):
 		_has_token = true
-		_lunge_t = 0.0
 		_lunge_cd = float(ai_tier.get("lunge_cd", 1.6)) + float(c.get("token_cooldown", 0.8)) * float(ai_tier.get("token_cooldown_mult", 1.0))
-		_lunge_dir = to_player.normalized()
-		SheetLoader.play_dir(_sprite, ["attack"], SheetLoader.dir8(to_player), true)
+		_start_lunge(to_player)
 		return Vector2.ZERO
 	var a := TAU * pack_index / maxf(1.0, pack_size) + _orbit
 	var r := float(c.get("orbit_radius", 38)) * (0.7 if _lunge_cd <= 0.3 else 1.0)
 	var slot := player.global_position + Vector2(cos(a), sin(a) * 0.8) * r
 	var d := slot - global_position
 	return d.normalized() * minf(60.0, d.length() * 4.0) if d.length() > 2.0 else Vector2.ZERO
+
+
+## v0.6: the lunge starts with a wind-up: crouch (squash) and a ground line showing where the dash goes.
+func _start_lunge(to_player: Vector2) -> void:
+	var L := CombatFeel.sub("telegraph", "wild_lunge")
+	_lunge_t = 0.0
+	_lunge_hit = false
+	_lunge_committed = false
+	_lunge_dir = to_player.normalized() if to_player != Vector2.ZERO else Vector2.RIGHT
+	_lunge_origin = global_position
+	var reach := CombatFeel.num(L, "dash_speed", 170.0) * CombatFeel.num(L, "dash_time", 0.18) + CombatFeel.num(L, "reach_pad", 12.0)
+	_lunge_dims = {"length": reach, "width": CombatFeel.num(L, "width", 22.0)}
+	_dir = SheetLoader.dir8(_lunge_dir)
+	SheetLoader.play_dir(_sprite, ["idle"], _dir)
+	velocity = Vector2.ZERO
+	_tg = Telegraph.spawn(get_parent(), "line", _lunge_origin, _lunge_dir, _lunge_dims, CombatFeel.num(L, "windup", 0.35))
+
+
+## wind-up (still, crouched) > commit (flash, attack anim) > dash (can hit only inside the line) > recovery.
+func _lunge_step(player: Hero, delta: float) -> void:
+	var L := CombatFeel.sub("telegraph", "wild_lunge")
+	var windup := CombatFeel.num(L, "windup", 0.35)
+	var dash := CombatFeel.num(L, "dash_time", 0.18)
+	var ph := CombatFeel.phase(_lunge_t, windup, dash, CombatFeel.num(L, "recovery", 0.5))
+	_lunge_t += delta
+	match ph:
+		"windup":
+			velocity = Vector2.ZERO
+			var sq: Array = L.get("squash", [1.18, 0.78])
+			var k := smoothstep(0.0, 1.0, CombatFeel.fill(_lunge_t, windup * 0.6))
+			_sprite.scale = _rest_scale * Vector2(lerpf(1.0, float(sq[0]), k), lerpf(1.0, float(sq[1]), k))
+			_sprite.position.x = (randf_range(-0.6, 0.6) if _lunge_t > windup * 0.6 else 0.0)
+		"active":
+			if not _lunge_committed:
+				_lunge_committed = true
+				_sprite.scale = _rest_scale * Vector2(0.86, 1.16)  # stretch into the dash
+				_sprite.position.x = 0.0
+				if _tg:
+					_tg.commit()
+				SheetLoader.play_dir(_sprite, ["attack"], _dir, true)
+			velocity = _lunge_dir * CombatFeel.num(L, "dash_speed", 170.0)
+			move_and_slide()
+			if player and not _lunge_hit and global_position.distance_to(player.global_position) < CombatFeel.num(L, "contact", 14.0) \
+					and CombatFeel.in_shape("line", _lunge_origin, _lunge_dir, _lunge_dims, player.global_position) \
+					and (not player.is_invulnerable() or player.is_guarding()):
+				_lunge_hit = true
+				var dmg := 4
+				if popple != null:
+					dmg = Damage.compute_action(popple.species.combat_skill, popple.stats(), level, player.stats, [Elements.Type.NEUTRAL]).amount
+				player.hurt(dmg, global_position)
+		"recovery":
+			velocity = Vector2.ZERO
+			_sprite.scale = _sprite.scale.lerp(_rest_scale, minf(1.0, delta * 12.0))
+			if _sprite.animation.begins_with("attack") and not _sprite.is_playing():
+				SheetLoader.play_dir(_sprite, ["idle"], _dir)
+		_:
+			_sprite.scale = _rest_scale
+			_lunge_t = -1.0
+			_tg = null
+			_drop_token()
+
+
+## Interrupted (hit, rooted, pushed, downed): no attack, the telegraph fades.
+func _abort_lunge() -> void:
+	_lunge_t = -1.0
+	_sprite.scale = _rest_scale
+	_sprite.position.x = 0.0
+	if _tg and is_instance_valid(_tg):
+		_tg.cancel()
+	_tg = null
+	_drop_token()
+
+
+## True while this wild is winding up or dashing (tests, camera).
+func is_attacking() -> bool:
+	return _lunge_t >= 0.0
 
 
 func _drop_token() -> void:
@@ -239,6 +323,8 @@ func _drop_token() -> void:
 
 
 func _exit_tree() -> void:
+	if _tg and is_instance_valid(_tg):
+		_tg.cancel()
 	_drop_token()
 
 
@@ -271,9 +357,16 @@ func receive_attack(move: MoveData, attacker: Stats, attacker_level: int, from: 
 	hp = maxi(0, hp - amount)
 	_flash = 1.0
 	_bar_show = 2.5
-	_knock = (global_position - from).normalized() * (140.0 if kind == "slash" else 90.0)
-	_lunge_t = -1.0
-	_drop_token()
+	# v0.6: reaction from the hero's hit_ctx (knock, stagger, launch on heavy steps), else today's numbers
+	var ctx := CombatFeel.hero_ctx(get_tree(), src_popple)
+	var info := CombatFeel.reaction(ctx, kind, mult)
+	var kdir: Vector2 = ctx.get("dir", Vector2.ZERO) if ctx.get("dir") is Vector2 else Vector2.ZERO
+	if kdir == Vector2.ZERO:
+		kdir = (global_position - from).normalized()
+	_knock = kdir.normalized() * CombatFeel.knock_speed(float(info["knock"]), CombatFeel.num(CombatFeel.section("reactions"), "knock_decel", 500.0))
+	_react.hit(info, signf(from.x - global_position.x), true)
+	_abort_lunge()
+	CombatFeel.after_hit(self, info, src_popple)
 	_hurt_t = 0.3
 	SheetLoader.play_dir(_sprite, ["hurt"], SheetLoader.dir8(from - global_position), true)
 	var top := global_position + Vector2(0, -(popple.species.height_px if popple != null else 16) - 2)
@@ -310,8 +403,7 @@ func push(v: Vector2) -> void:
 	if defeated or downed:
 		return
 	_knock = v
-	_lunge_t = -1.0
-	_drop_token()
+	_abort_lunge()
 
 
 ## Ink Bind: rooted in place for `t` seconds.
@@ -319,15 +411,16 @@ func root(t: float) -> void:
 	if defeated or downed:
 		return
 	_root_t = t
-	_lunge_t = -1.0
-	_drop_token()
+	_abort_lunge()
 	_knock = Vector2.ZERO
 	SkillFX.spawn(get_parent(), "root", global_position, {"life": t, "r1": 10.0, "color": Color("b89cff"), "follow": self, "add": false, "z": 1})
 
 
 ## At 15% HP or less: down for 6 s, glowing, can be offered a Light Contract. Counts as calmed (XP now).
 func _go_down() -> void:
-	_drop_token()
+	_abort_lunge()
+	_react.clear()
+	_react.update(0.0, _sprite, _rest_scale)
 	downed = true
 	_down_t = 0.0
 	_root_t = 0.0
