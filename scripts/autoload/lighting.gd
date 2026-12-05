@@ -59,6 +59,8 @@ var _halo_mat: CanvasItemMaterial
 
 var _t := 0.0
 var _tick_t := 0.0
+var _tint := Color.WHITE  ## per-scene ambient tint (towns), blended into the mood ambient at _tint_mix
+var _tint_mix := 0.0
 var _active := 0
 var _slow_t := 0.0
 var _fell_back := false
@@ -133,6 +135,7 @@ func attach(scene_root: Node2D, mood_id: StringName = &"", opts: Dictionary = {}
 	if _root != scene_root:
 		_detach()
 		_root = scene_root
+		_tint_mix = 0.0  # a new scene starts on the plain mood ambient unless it passes ambient_tint
 		if not scene_root.tree_exiting.is_connected(_on_root_exiting):
 			scene_root.tree_exiting.connect(_on_root_exiting.bind(scene_root), CONNECT_ONE_SHOT)
 		_modulate = null
@@ -172,6 +175,9 @@ func attach(scene_root: Node2D, mood_id: StringName = &"", opts: Dictionary = {}
 					_light_prop(l.get_parent())
 		_fell_back = false
 		_slow_t = 0.0
+	if opts.has("ambient_tint"):
+		_tint = LightingRules.color(opts["ambient_tint"], Color.WHITE)
+		_tint_mix = clampf(float(opts.get("tint_mix", 0.5)), 0.0, 1.0)
 	if opts.get("camera") is Camera2D:
 		_camera = opts["camera"]
 	if opts.get("rig") is String and String(opts["rig"]) != "":
@@ -180,6 +186,25 @@ func attach(scene_root: Node2D, mood_id: StringName = &"", opts: Dictionary = {}
 	_apply_tier()
 	_budget()
 	_prewarm()
+
+
+## Blend the mood ambient toward a scene colour (a town's palette tint). The tint gives the hue; the mood keeps
+## its brightness, so night stays night. mix 0 = the plain mood, 1 = fully the scene's hue.
+func set_ambient_tint(color: Color, mix: float = 0.5, blend_sec: float = 0.0) -> void:
+	_tint = color
+	var to := clampf(mix, 0.0, 1.0)
+	if blend_sec <= 0.0 or not is_inside_tree():
+		_tint_mix = to
+		_apply_mood()
+		return
+	var tw := create_tween()
+	tw.tween_method(func(v: float) -> void:
+		_tint_mix = v
+		_apply_mood(), _tint_mix, to, blend_sec)
+
+
+func ambient_tint() -> Dictionary:
+	return {"color": _tint, "mix": _tint_mix}
 
 
 ## A lantern's own post: lit as an upright sprite by the lantern twin (the floor pool sits at its base and
@@ -371,7 +396,7 @@ func _tier() -> Dictionary:
 
 func _apply_mood() -> void:
 	var tier := _tier()
-	var amb: Color = _cur["ambient"]
+	var amb: Color = LightingRules.tint_ambient(_cur["ambient"], _tint, _tint_mix)
 	var key_on := bool(tier["key_light"])
 	if not key_on:  # LOW: the key light is folded into the ambient
 		amb = amb + (_cur["key_color"] as Color) * float(_cur["key_energy"]) * 0.3

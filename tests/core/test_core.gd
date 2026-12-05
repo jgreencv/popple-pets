@@ -1236,6 +1236,11 @@ func _v06_lighting_tests() -> void:
 			if int(p0["priority"]) < int(p1["priority"]) or (p0["priority"] == p1["priority"] and float(p0["dist"]) > float(p1["dist"])):
 				ok = false
 		check(ok, "lighting budget keeps priority then distance order (n=%d)" % n)
+	var dusk_amb := Color("8078bd")
+	var tinted := LightingRules.tint_ambient(dusk_amb, Color("e0a070"), 0.6)
+	var lum := func(c: Color) -> float: return c.r * 0.299 + c.g * 0.587 + c.b * 0.114
+	check(LightingRules.tint_ambient(dusk_amb, Color.RED, 0.0) == dusk_amb and absf(float(lum.call(tinted)) - float(lum.call(dusk_amb))) < 0.03
+		and tinted.r > dusk_amb.r, "lighting town tint shifts the hue and keeps the mood brightness")
 	var mix: Array = []  # 6 street lamps (priority 2) and 3 windows (priority 1): LOW must keep a window on
 	for i in 6:
 		mix.append({"priority": 2, "dist": float(i), "kind": &"street_lamp"})
