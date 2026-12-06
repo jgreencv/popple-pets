@@ -16,6 +16,8 @@ var area_id := "suiren"
 var params: Dictionary = {}
 var map_size := Vector2(1920, 1152)
 var engage := 0.0  ## 0 explore .. 1 combat (eased)
+var big := 0.0  ## 0 normal fight .. 1 big fight (6+ enemies or a boss: pulls back to big_fight_zoom), eased
+var threats_near := 0  ## threats inside big_fight_radius this frame (tests, debug)
 var since_combat := 99.0
 var override_zoom := 0.0  ## tests / comparison strip: a fixed zoom (still clamped to the map)
 var mount_mult := 1.0  ## eased toward _mount_target (a 0.4 s glide pull-back like the hero's old tween)
@@ -98,7 +100,7 @@ func current_zoom() -> float:
 
 
 func _target_zoom() -> float:
-	var z := override_zoom if override_zoom > 0.0 else CombatFeel.zoom_for(engage, params)
+	var z := override_zoom if override_zoom > 0.0 else CombatFeel.zoom_for(engage, params, big, _phone())
 	z *= mount_mult
 	if _punch_dur > 0.0 and _punch_t < _punch_dur:
 		z *= 1.0 + _punch * (1.0 - _punch_t / _punch_dur)
@@ -124,6 +126,12 @@ static func _is_threat(e: Node) -> bool:
 	return e.get("downed") != true and e.get("defeated") != true
 
 
+## Touch devices (phones, tablets): the fight zoom keeps phone_min_combat_zoom.
+func _phone() -> bool:
+	var g := get_node_or_null(^"/root/Game")
+	return g != null and g.has_method(&"wants_touch") and bool(g.call(&"wants_touch"))
+
+
 func _physics_process(_delta: float) -> void:
 	_absorb_hero_zoom()
 
@@ -135,16 +143,26 @@ func _process(delta: float) -> void:
 	var enemies: Array = []
 	var er := CombatFeel.num(params, "engage_radius", 160.0)
 	var near := false
+	var br := CombatFeel.num(params, "big_fight_radius", 200.0)
+	var boss_near := false
+	threats_near = 0
 	for e in get_tree().get_nodes_in_group(&"enemies"):
 		if not _is_threat(e):
 			continue
 		var p: Vector2 = (e as Node2D).global_position
 		enemies.append(p)
-		if p.distance_to(hero.global_position) <= er:
+		var d := p.distance_to(hero.global_position)
+		if d <= er:
 			near = true
+		if d <= br:
+			threats_near += 1
+			boss_near = boss_near or CombatFeel.is_boss(e)
 	var mounted: bool = hero.has_method(&"is_mounted") and bool(hero.call(&"is_mounted"))
 	since_combat = 0.0 if (near and not mounted) else since_combat + delta
 	engage = CombatFeel.engage_step(engage, is_engaged(), params, delta)
+	# big fights pull back further (eased like engage; let go only once the fight is over or has thinned out)
+	var big_now := near and not mounted and CombatFeel.is_big_fight(threats_near, boss_near, params)
+	big = CombatFeel.engage_step(big, big_now or (big > 0.0 and is_engaged() and threats_near >= int(CombatFeel.num(params, "big_fight_count", 6)) - 2), params, delta)
 	# look-ahead in the move direction, eased
 	var vel: Vector2 = hero.get("velocity") if hero.get("velocity") is Vector2 else Vector2.ZERO
 	var facing: Vector2 = hero.get("facing") if hero.get("facing") is Vector2 else Vector2.ZERO

@@ -76,3 +76,10 @@ Plan: `farm/combat-live/ANALYSIS.md` section 3.2. All numbers live in `data/comb
 - CombatCam ignores calm (downed), defeated and hidden enemies when deciding a fight is on, so a calm Popple waiting for its Light Contract (the Froggle tutorial) no longer pulls the camera out to combat zoom.
 - lc_world waits for the camera to settle (engage < 0.02, up to 8 s) instead of fixed sleeps. The portrait "explore zoom 0.67" failure was the camera still easing back from an enemy that stood near the spawn at load (story actors near the docks), not a portrait zoom bug: 0.67 = halfway between explore 0.75 and combat 0.6.
 - Combat light goes through the Lighting autoload: `Lighting.hit_flash` on every landed chain hit (stronger on later steps and heavy hits), `Lighting.flash` (cyan) on a perfect dodge, `Lighting.spell_light(shot, &"shadow")` on the Hollow Bind Shot plus a `hit_flash` when it pops. All calls are skipped when the autoload is absent.
+
+## Combat camera decision (Jerome, Dec 6: "Wider, pulls back for big fights")
+- data/combat_feel.json camera.default: combat_zoom 0.45 (was 0.6), big_fight_zoom 0.35, big_fight_count 6, big_fight_radius 200, phone_min_combat_zoom 0.45, min_zoom 0.3. Explore stays 0.75; stretch scale stays 2.
+- CombatCam: a second eased weight `big` (same ease out/back as engage) pulls the fight zoom toward big_fight_zoom when 6+ threats are within big_fight_radius or any boss is (group "boss", meta boss, or is_boss). It lets go once the fight is over or drops below count - 2. On touch devices (Game.wants_touch()) neither fight zoom goes under 0.45.
+- CombatFeel.zoom_for(e, p, big, phone), is_big_fight, is_boss + pure tests.
+- tests/core/test_core.gd (env arena check, marked block): checks arenas against the real view (480 x 270) at the widest fight zoom (0.35 = 43 x 24 cells); fight_field_min still requires 50 x 28 / 56 x 30.
+- Shots: lc_world checks 0.45 for a 3-pack, 0.35 for 6 enemies (0.45 on the phone); lc_arena compares zooms in the arenas (ARENA_AREAS, ARENA_ZOOMS).

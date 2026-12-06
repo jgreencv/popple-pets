@@ -80,9 +80,32 @@ static func engaged(since_last: float, p: Dictionary) -> bool:
 
 
 ## The zoom for an engage factor (smoothstep between explore and combat).
-static func zoom_for(e: float, p: Dictionary) -> float:
+## `big` 0..1 eases the fight zoom toward big_fight_zoom (6+ enemies or a boss); `phone` keeps both fight zooms at or
+## above phone_min_combat_zoom so a phone screen still reads the hero and the Popples.
+static func zoom_for(e: float, p: Dictionary, big: float = 0.0, phone: bool = false) -> float:
 	var k := smoothstep(0.0, 1.0, clampf(e, 0.0, 1.0))
-	return lerpf(num(p, "explore_zoom", 0.75), num(p, "combat_zoom", 0.6), k)
+	var combat := num(p, "combat_zoom", 0.45)
+	var big_z := num(p, "big_fight_zoom", combat)
+	if phone:
+		var floor_z := num(p, "phone_min_combat_zoom", 0.0)
+		combat = maxf(combat, floor_z)
+		big_z = maxf(big_z, floor_z)
+	var fight := lerpf(combat, big_z, smoothstep(0.0, 1.0, clampf(big, 0.0, 1.0)))
+	return lerpf(num(p, "explore_zoom", 0.75), fight, k)
+
+
+## A big fight: big_fight_count or more threats near the hero, or any boss among them.
+static func is_big_fight(threats_near: int, boss_near: bool, p: Dictionary) -> bool:
+	return boss_near or threats_near >= int(num(p, "big_fight_count", 6))
+
+
+## Boss tag on an enemy node: group "boss", meta "boss", or a true `is_boss` property.
+static func is_boss(e: Object) -> bool:
+	if e == null:
+		return false
+	if e is Node and (e as Node).is_in_group(&"boss"):
+		return true
+	return e.get_meta(&"boss", false) == true or e.get("is_boss") == true
 
 
 ## Look-ahead offset for a move velocity (idle keeps a smaller lead toward `facing`).
