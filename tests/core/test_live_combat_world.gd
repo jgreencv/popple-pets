@@ -27,7 +27,7 @@ func run(t) -> void:
 	t.check(is_equal_approx(float(p["look_ahead"]), 10.0), "world meta overrides the area")
 	t.check(is_equal_approx(float(CombatFeel.camera_params("nowhere", {}, src)["explore_zoom"]), 0.75), "unknown area = default")
 	var dp := CombatFeel.camera_params("suiren")
-	t.check(is_equal_approx(float(dp["explore_zoom"]), 0.75) and is_equal_approx(float(dp["combat_zoom"]), 0.6), "Suiren: explore 0.75, combat 0.6")
+	t.check(is_equal_approx(float(dp["explore_zoom"]), 0.75) and is_equal_approx(float(dp["combat_zoom"]), 0.45), "Suiren: explore 0.75, combat 0.45 (Jerome, Dec 6)")
 	# engage ramp: 0.6 s out, 1.2 s back, calm-down 2.5 s
 	var e := 0.0
 	for i in 30:
@@ -40,7 +40,17 @@ func run(t) -> void:
 		e = CombatFeel.engage_step(e, false, dp, 0.01)
 	t.check(e > 0.45 and e < 0.55, "eases back over 1.2 s (0.6 s -> %.2f)" % e)
 	t.check(CombatFeel.engaged(2.4, dp) and not CombatFeel.engaged(2.6, dp), "calm-down 2.5 s after the last enemy / hit")
-	t.check(is_equal_approx(CombatFeel.zoom_for(0.0, dp), 0.75) and is_equal_approx(CombatFeel.zoom_for(1.0, dp), 0.6), "zoom_for: explore at 0, combat at 1")
+	t.check(is_equal_approx(CombatFeel.zoom_for(0.0, dp), 0.75) and is_equal_approx(CombatFeel.zoom_for(1.0, dp), 0.45), "zoom_for: explore at 0, combat 0.45 at 1")
+	# big fights (Jerome, Dec 6: "Wider, pulls back for big fights"): 0.35 for 6+ enemies or a boss; phones keep 0.45
+	t.check(is_equal_approx(CombatFeel.zoom_for(1.0, dp, 1.0), 0.35), "big fight pulls back to 0.35")
+	t.check(is_equal_approx(CombatFeel.zoom_for(1.0, dp, 1.0, true), 0.45) and is_equal_approx(CombatFeel.zoom_for(1.0, dp, 0.0, true), 0.45), "phones: fight zoom never under 0.45")
+	t.check(is_equal_approx(CombatFeel.zoom_for(0.0, dp, 1.0, true), 0.75), "phones: explore zoom unchanged")
+	t.check(not CombatFeel.is_big_fight(5, false, dp) and CombatFeel.is_big_fight(6, false, dp) and CombatFeel.is_big_fight(1, true, dp), "big fight = 6+ threats or any boss")
+	var bn := Node2D.new()
+	t.check(not CombatFeel.is_boss(bn), "a plain enemy is not a boss")
+	bn.set_meta(&"boss", true)
+	t.check(CombatFeel.is_boss(bn), "meta boss marks a boss")
+	bn.free()
 	t.check(CombatFeel.look_ahead(Vector2(100, 0), Vector2.DOWN, dp).is_equal_approx(Vector2(24, 0)), "look-ahead 24 px in the move direction")
 	var pull := CombatFeel.pull_toward(Vector2.ZERO, [Vector2(150, 0), Vector2(150, 0), Vector2(900, 0)], dp)
 	t.check(pull.is_equal_approx(Vector2(48, 0)), "pull toward the near enemies' centroid, at most 48 px (%s)" % str(pull))

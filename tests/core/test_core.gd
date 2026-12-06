@@ -1568,9 +1568,13 @@ func _v06_env_pass2_tests() -> void:
 		# (towns 50 x 28 cells or more, roads 56 x 30; an area with its own camera_zoom needs its wider view);
 		# the second arena of an area may stay small, and scene-backed Suiren (60 x 36) keeps its two
 		var cz := CombatFeel.num(CombatFeel.camera_params("road_1_2"), "combat_zoom", 0.6)
-		var missing := AreaRules.areas_without_fight_field(real, Vector2(960, 540), cz)
+		# v0.6 live-combat (Jerome, Dec 6: combat 0.45, big fights 0.35): check the real view (CombatCam.view_size()
+		# 480 x 270) at the widest fight zoom (big_fight_zoom 0.35 = 43 x 24 cells); fight_field_min keeps 50 x 28 / 56 x 30
+		var lc_view := Vector2(480, 270)
+		var lc_cz := minf(cz, CombatFeel.num(CombatFeel.camera_params("road_1_2"), "big_fight_zoom", cz))
+		var missing := AreaRules.areas_without_fight_field(real, lc_view, lc_cz)
 		check(missing.is_empty(), "every data-built area has a fight-width arena (missing: %s)" % str(missing))
-		var small := AreaRules.small_arenas(real, Vector2(960, 540), cz)
+		var small := AreaRules.small_arenas(real, lc_view, lc_cz)
 		var small_ok := true
 		var per_area := {}
 		for sm in small:

@@ -76,8 +76,26 @@ func run(p_s) -> void:
 					await s.shot("lcw-%s-3-lunge-windup" % tag)
 	check(saw_windup, "wild lunges show a wind-up")
 	print("combat zoom %.3f engage %.2f" % [cam.zoom.x, float(cc.get("engage"))])
-	check(cam.zoom.x < 0.65, "pack fight eases out to ~0.6 (%.3f)" % cam.zoom.x)
+	check(cam.zoom.x < 0.5 and cam.zoom.x > 0.42, "pack fight (3) eases out to ~0.45 (%.3f)" % cam.zoom.x)
 	await s.shot("lcw-%s-2-combat-pack" % tag)
+	# 2b. a big fight (6+ enemies): pulls back to 0.35 on desktop; phones keep 0.45 (Jerome, Dec 6)
+	var extra: Array = Encounter.spawn(w, "test_pack", hero.global_position + Vector2(-60, -20))
+	for p in extra + pack:
+		if is_instance_valid(p):
+			p.set_physics_process(false)  # hold them still around the hero for the measurement
+	await s.wait(1.2)
+	print("big fight zoom %.3f big %.2f threats %d" % [cam.zoom.x, float(cc.get("big")), int(cc.get("threats_near"))])
+	if tag == "port":
+		check(cam.zoom.x > 0.44 and cam.zoom.x < 0.5, "phone: a big fight stays at the 0.45 floor (%.3f)" % cam.zoom.x)
+	else:
+		check(cam.zoom.x < 0.38, "big fight (6 enemies) pulls back to ~0.35 (%.3f)" % cam.zoom.x)
+	await s.shot("lcw-%s-2b-big-fight" % tag)
+	for p in extra:
+		if is_instance_valid(p):
+			p.queue_free()
+	for p in pack:
+		if is_instance_valid(p):
+			p.set_physics_process(true)
 	# auto-assist: Fox Kit and Froggle attack on their own within 3 s
 	var autos := 0
 	var comps: Array = s.get_nodes_in_group(&"party")
@@ -189,7 +207,7 @@ func run(p_s) -> void:
 			print("outside at ", corner, " view ", a, " - ", b)
 	check(inside, "the view never shows outside the map (%s, zoom 0.5, 4 corners)" % tag)
 	cc.set("override_zoom", 0.0)
-	# 6. zoom comparison strip for Jerome (landscape only): 1.0 / 0.75 / 0.6 / 0.5, same Suiren spot, a pack
+	# 6. zoom comparison strip for Jerome (landscape only): 1.0 / 0.75 / 0.45 / 0.35, same Suiren spot, a pack
 	if tag == "land":
 		await _strip(w, hero, cc)
 	print("lc_world fails: %d" % fails)
@@ -226,8 +244,8 @@ func _strip(w: Node, hero: Node2D, cc: Node) -> void:
 	lab.add_theme_constant_override("outline_size", 4)
 	layer.add_child(lab)
 	w.add_child(layer)
-	for z in [1.0, 0.75, 0.6, 0.5]:
-		lab.text = "zoom %.2f%s" % [z, "  (today)" if z == 1.0 else ("  explore" if z == 0.75 else ("  combat" if z == 0.6 else "  reference-wide"))]
+	for z in [1.0, 0.75, 0.45, 0.35]:
+		lab.text = "zoom %.2f%s" % [z, "  (today)" if z == 1.0 else ("  explore" if z == 0.75 else ("  combat" if z == 0.45 else "  big fight"))]
 		cc.set("override_zoom", z)
 		await s.wait(0.5)
 		await s.process_frame
