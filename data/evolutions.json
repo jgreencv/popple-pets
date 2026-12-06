@@ -1,0 +1,1176 @@
+{
+ "_doc": "v0.6 systems lane: evolution rules for the first 25 lines (75 forms). tools/import_popples.gd merges this into data/species/*.tres (requirements, the new skill of each stage); scripts/core/evo_rules.gd reads the flag triggers and the stand-in looks at run time. Levels fit Act 1 of Hunto (hero and Popples Lv 1 to about 22 over 10 towns): stage 2 at Lv 6-13, stage 3 at Lv 18-22. Every stage needs a level, a bond tier and ONE more thing (a field action, a dojo seal, a place or a Harvest good). Numbers are proposals to tune. Re-run the importer after editing 'lines'.",
+ "bond_tiers_note": "Bond tier = 1 + bond / 20. Tier 3 = bond 40, tier 5 = bond 80.",
+ "flag_kinds": {
+  "skill_uses": "Per Popple. Counts each time it uses its skill in the field (F / PETS) or in a dojo battle.",
+  "calms": "Per Popple. Counts each wild Popple calmed while it is out with you.",
+  "harvest": "Per Popple. Counts each Harvest trip it comes back from.",
+  "town": "Per Popple. Set when it is out with you in that town (Game.evo_visit(town_id), called by the world on arrival).",
+  "dojo": "Whole save. Set when that dojo is in Game.dojos_beaten.",
+  "contracts": "Whole save. Number of different species contracted.",
+  "item": "Whole save. True while the Harvest storehouse holds n of the good; n are used up when the Popple evolves."
+ },
+ "flags": {
+  "learned_rain_skill": {
+   "kind": "skill_uses",
+   "n": 6,
+   "text": "Use its skill in the field"
+  },
+  "practised": {
+   "kind": "skill_uses",
+   "n": 8,
+   "text": "Use its skill in the field"
+  },
+  "mastered_skill": {
+   "kind": "skill_uses",
+   "n": 24,
+   "text": "Use its skill in the field"
+  },
+  "calmed_5": {
+   "kind": "calms",
+   "n": 5,
+   "text": "Be out with you when wild Popples are calmed"
+  },
+  "calmed_15": {
+   "kind": "calms",
+   "n": 15,
+   "text": "Be out with you when wild Popples are calmed"
+  },
+  "contracts_4": {
+   "kind": "contracts",
+   "n": 4,
+   "text": "Make Light Contracts (any Popples)"
+  },
+  "harvest_3": {
+   "kind": "harvest",
+   "n": 3,
+   "text": "Come back from Harvest trips"
+  },
+  "beat_water_dojo": {
+   "kind": "dojo",
+   "dojo": "tide",
+   "text": "Win the first dojo, in Suiren"
+  },
+  "seal_tide": {
+   "kind": "dojo",
+   "dojo": "tide",
+   "text": "Win the first dojo, in Suiren"
+  },
+  "seal_mist": {
+   "kind": "dojo",
+   "dojo": "mist_temple",
+   "text": "Win the second dojo, in Kirimori"
+  },
+  "seal_kiln": {
+   "kind": "dojo",
+   "dojo": "kiln_court",
+   "text": "Win the third dojo, in Hanyao"
+  },
+  "seal_lantern": {
+   "kind": "dojo",
+   "dojo": "lantern_river",
+   "text": "Win the fourth dojo, in the tenth town"
+  },
+  "walked_town_2": {
+   "kind": "town",
+   "town": "town_2",
+   "text": "Walk with it in"
+  },
+  "walked_kirimori": {
+   "kind": "town",
+   "town": "kirimori",
+   "text": "Walk with it in"
+  },
+  "walked_town_4": {
+   "kind": "town",
+   "town": "town_4",
+   "text": "Walk with it in"
+  },
+  "walked_town_5": {
+   "kind": "town",
+   "town": "town_5",
+   "text": "Walk with it in"
+  },
+  "walked_town_6": {
+   "kind": "town",
+   "town": "town_6",
+   "text": "Walk with it in"
+  },
+  "walked_hanyao": {
+   "kind": "town",
+   "town": "hanyao",
+   "text": "Walk with it in"
+  },
+  "walked_town_8": {
+   "kind": "town",
+   "town": "town_8",
+   "text": "Walk with it in"
+  },
+  "walked_town_9": {
+   "kind": "town",
+   "town": "town_9",
+   "text": "Walk with it in"
+  },
+  "walked_town_10": {
+   "kind": "town",
+   "town": "town_10",
+   "text": "Walk with it in"
+  },
+  "gift_silver_eel": {
+   "kind": "item",
+   "good": "silver_eel",
+   "n": 1,
+   "text": "Have in your Harvest storehouse (used up)"
+  },
+  "gift_jade": {
+   "kind": "item",
+   "good": "jade",
+   "n": 1,
+   "text": "Have in your Harvest storehouse (used up)"
+  },
+  "gift_bamboo": {
+   "kind": "item",
+   "good": "bamboo",
+   "n": 1,
+   "text": "Have in your Harvest storehouse (used up)"
+  },
+  "gift_berries": {
+   "kind": "item",
+   "good": "berries",
+   "n": 1,
+   "text": "Have in your Harvest storehouse (used up)"
+  },
+  "gift_fireflies": {
+   "kind": "item",
+   "good": "fireflies",
+   "n": 1,
+   "text": "Have in your Harvest storehouse (used up)"
+  },
+  "gift_copper_ore": {
+   "kind": "item",
+   "good": "copper_ore",
+   "n": 1,
+   "text": "Have in your Harvest storehouse (used up)"
+  }
+ },
+ "look": {
+  "_doc": "Stand-in look for forms without their own sheet (PoppleLook): the nearest drawn sheet, scaled per stage, tinted toward the element, plus the line's one trait drawn in code. A real sheet replaces all of it: put PNG + JSON at assets/sprites/v6/pNN-<form>.png or list the path under 'sheets'.",
+  "stage_scale": [
+   1.0,
+   1.5,
+   2.0
+  ],
+  "stage_tint": [
+   0.0,
+   0.12,
+   0.2
+  ],
+  "no_sheet_tint": 0.55,
+  "fallback_sheet": "res://assets/sprites/v6/foxkit.png"
+ },
+ "sheets": {
+  "_doc": "form id -> sheet path. Empty = use assets/sprites/v6/pNN-<form>.png when that file exists, else the stand-in."
+ },
+ "lines": {
+  "froggle": {
+   "number": 1,
+   "element": "Water",
+   "trait_note": "Lavender-white cloud puff on the back that grows into a small rain cloud",
+   "forms": [
+    "froggle",
+    "nimbuffle",
+    "kumoroak"
+   ],
+   "trait": {
+    "kind": "puff",
+    "color": "#e8e0f8",
+    "anchor": "back"
+   },
+   "stages": [
+    {},
+    {
+     "min_level": 6,
+     "min_bond_tier": 3,
+     "flags": [
+      "learned_rain_skill"
+     ],
+     "skill": {
+      "name": "Cloudburst",
+      "description": "The cloud drops a heavy shower on a target and the tiles beside it."
+     }
+    },
+    {
+     "min_level": 18,
+     "min_bond_tier": 5,
+     "flags": [
+      "beat_water_dojo"
+     ],
+     "skill": {
+      "name": "Monsoon Drum",
+      "description": "A drumming downpour that soaks a wide patch and heals allies in it."
+     }
+    }
+   ]
+  },
+  "ripplet": {
+   "number": 2,
+   "element": "Water",
+   "trait_note": "A water swirl at the tail",
+   "forms": [
+    "ripplet",
+    "eddywhisk",
+    "swirlwake"
+   ],
+   "trait": {
+    "kind": "orbit",
+    "color": "#9ad4f4",
+    "anchor": "tail"
+   },
+   "stages": [
+    {},
+    {
+     "min_level": 8,
+     "min_bond_tier": 3,
+     "flags": [
+      "calmed_5"
+     ],
+     "skill": {
+      "name": "Eddy Spin",
+      "description": "A spinning swirl that pulls the target one tile and turns it around."
+     }
+    },
+    {
+     "min_level": 18,
+     "min_bond_tier": 5,
+     "flags": [
+      "gift_silver_eel"
+     ],
+     "skill": {
+      "name": "Riptide Ribbon",
+      "description": "The water ribbon lashes out in a line and drags every foe it touches."
+     }
+    }
+   ]
+  },
+  "dipdot": {
+   "number": 3,
+   "element": "Water",
+   "trait_note": "A bead of water at the beak tip that grows into a short water lance",
+   "forms": [
+    "dipdot",
+    "dippity",
+    "riverdart"
+   ],
+   "trait": {
+    "kind": "lance",
+    "color": "#9ad4f4",
+    "anchor": "head"
+   },
+   "stages": [
+    {},
+    {
+     "min_level": 8,
+     "min_bond_tier": 3,
+     "flags": [
+      "practised"
+     ],
+     "skill": {
+      "name": "Stream Pierce",
+      "description": "A short water stream from the beak that passes through the first target."
+     }
+    },
+    {
+     "min_level": 19,
+     "min_bond_tier": 5,
+     "flags": [
+      "seal_mist"
+     ],
+     "skill": {
+      "name": "River Javelin",
+      "description": "A long water spear thrown in a straight line; ignores cover."
+     }
+    }
+   ]
+  },
+  "koiloo": {
+   "number": 4,
+   "element": "Light",
+   "trait_note": "Fin edges lit with soft moonlight",
+   "forms": [
+    "koiloo",
+    "lanternfin",
+    "tsukigoi"
+   ],
+   "trait": {
+    "kind": "glow",
+    "color": "#fff3c8",
+    "anchor": "body"
+   },
+   "stages": [
+    {},
+    {
+     "min_level": 9,
+     "min_bond_tier": 3,
+     "flags": [
+      "walked_town_2"
+     ],
+     "skill": {
+      "name": "Lantern Wake",
+      "description": "A glowing wake that lights a row and lowers the aim of foes in it."
+     }
+    },
+    {
+     "min_level": 20,
+     "min_bond_tier": 5,
+     "flags": [
+      "seal_lantern"
+     ],
+     "skill": {
+      "name": "Moonlit Arc",
+      "description": "A crescent of pale light that sweeps three tiles and blinds for a turn."
+     }
+    }
+   ]
+  },
+  "gillbub": {
+   "number": 5,
+   "element": "Earth",
+   "trait_note": "River pebbles set along the back that grow into a low stone ridge",
+   "forms": [
+    "gillbub",
+    "pebblub",
+    "hanzamaru"
+   ],
+   "trait": {
+    "kind": "ridge",
+    "color": "#b8b0a0",
+    "anchor": "back"
+   },
+   "stages": [
+    {},
+    {
+     "min_level": 9,
+     "min_bond_tier": 3,
+     "flags": [
+      "calmed_5"
+     ],
+     "skill": {
+      "name": "Pebble Drum",
+      "description": "Drums the ground; small stones hit every adjacent foe."
+     }
+    },
+    {
+     "min_level": 19,
+     "min_bond_tier": 5,
+     "flags": [
+      "gift_jade"
+     ],
+     "skill": {
+      "name": "Ridgeback Slam",
+      "description": "A heavy roll with the stone ridge that pushes the target two tiles."
+     }
+    }
+   ]
+  },
+  "kindlit": {
+   "number": 6,
+   "element": "Fire",
+   "trait_note": "An ember at the white tail tip",
+   "forms": [
+    "kindlit",
+    "flickbrush",
+    "kitsubi"
+   ],
+   "trait": {
+    "kind": "flame",
+    "color": "#ffb070",
+    "anchor": "tail"
+   },
+   "stages": [
+    {},
+    {
+     "min_level": 8,
+     "min_bond_tier": 3,
+     "flags": [
+      "practised"
+     ],
+     "skill": {
+      "name": "Cinder Sweep",
+      "description": "A low tail sweep that leaves embers on the tile for a turn."
+     }
+    },
+    {
+     "min_level": 18,
+     "min_bond_tier": 5,
+     "flags": [
+      "walked_hanyao"
+     ],
+     "skill": {
+      "name": "Foxfire Ring",
+      "description": "A ring of small flames around the fox that burns everything next to it."
+     }
+    }
+   ]
+  },
+  "nukko": {
+   "number": 7,
+   "element": "Lightning",
+   "trait_note": "Static that crackles along the fur",
+   "forms": [
+    "nukko",
+    "nukkle",
+    "boltanu"
+   ],
+   "trait": {
+    "kind": "spark",
+    "color": "#ffe36a",
+    "anchor": "back"
+   },
+   "stages": [
+    {},
+    {
+     "min_level": 10,
+     "min_bond_tier": 3,
+     "flags": [
+      "walked_kirimori"
+     ],
+     "skill": {
+      "name": "Static Tumble",
+      "description": "Rolls through a foe; the static streak jolts it and the next one behind."
+     }
+    },
+    {
+     "min_level": 20,
+     "min_bond_tier": 5,
+     "flags": [
+      "seal_kiln"
+     ],
+     "skill": {
+      "name": "Thunder Belly",
+      "description": "A belly drum that calls a short bolt on a target up to four tiles away."
+     }
+    }
+   ]
+  },
+  "pandle": {
+   "number": 8,
+   "element": "Plant",
+   "trait_note": "Maple-leaf marks in the tail rings that become real maple leaves",
+   "forms": [
+    "pandle",
+    "pandleaf",
+    "momijin"
+   ],
+   "trait": {
+    "kind": "sprout",
+    "color": "#d8603a",
+    "anchor": "tail"
+   },
+   "stages": [
+    {},
+    {
+     "min_level": 10,
+     "min_bond_tier": 3,
+     "flags": [
+      "calmed_5"
+     ],
+     "skill": {
+      "name": "Maple Whirl",
+      "description": "Leaf-marked tail spin; pushes adjacent foes back one tile."
+     }
+    },
+    {
+     "min_level": 20,
+     "min_bond_tier": 5,
+     "flags": [
+      "gift_bamboo"
+     ],
+     "skill": {
+      "name": "Red Leaf Storm",
+      "description": "Maple leaves swirl over a wide patch and slow every foe in it."
+     }
+    }
+   ]
+  },
+  "uribun": {
+   "number": 9,
+   "element": "Fire",
+   "trait_note": "Ember tips on the spine bristles",
+   "forms": [
+    "uribun",
+    "tuskindle",
+    "kilnboar"
+   ],
+   "trait": {
+    "kind": "ridge",
+    "color": "#ff9048",
+    "anchor": "back"
+   },
+   "stages": [
+    {},
+    {
+     "min_level": 10,
+     "min_bond_tier": 3,
+     "flags": [
+      "practised"
+     ],
+     "skill": {
+      "name": "Bristle Rush",
+      "description": "A short charge with ember bristles; knocks the target back."
+     }
+    },
+    {
+     "min_level": 20,
+     "min_bond_tier": 5,
+     "flags": [
+      "seal_tide"
+     ],
+     "skill": {
+      "name": "Kiln Stampede",
+      "description": "A long straight charge that burns the ground it crosses."
+     }
+    }
+   ]
+  },
+  "tenni": {
+   "number": 10,
+   "element": "Shadow",
+   "trait_note": "A wisp of shadow smoke at the tail tip",
+   "forms": [
+    "tenni",
+    "smokeslink",
+    "kageten"
+   ],
+   "trait": {
+    "kind": "puff",
+    "color": "#7a6a98",
+    "anchor": "tail"
+   },
+   "stages": [
+    {},
+    {
+     "min_level": 11,
+     "min_bond_tier": 3,
+     "flags": [
+      "contracts_4"
+     ],
+     "skill": {
+      "name": "Smoke Slip",
+      "description": "Slips through a foe in a puff of smoke and strikes from behind."
+     }
+    },
+    {
+     "min_level": 20,
+     "min_bond_tier": 5,
+     "flags": [
+      "calmed_15"
+     ],
+     "skill": {
+      "name": "Night Curl",
+      "description": "A curl of shadow smoke wraps the target; it misses its next attack."
+     }
+    }
+   ]
+  },
+  "tufflet": {
+   "number": 11,
+   "element": "Wind",
+   "trait_note": "Wind ribbons that trail from the wingtips",
+   "forms": [
+    "tufflet",
+    "stiltwing",
+    "kazetsuru"
+   ],
+   "trait": {
+    "kind": "orbit",
+    "color": "#cfe8e0",
+    "anchor": "back"
+   },
+   "stages": [
+    {},
+    {
+     "min_level": 11,
+     "min_bond_tier": 3,
+     "flags": [
+      "walked_kirimori"
+     ],
+     "skill": {
+      "name": "Stilt Kick",
+      "description": "A long-legged kick that reaches two tiles."
+     }
+    },
+    {
+     "min_level": 21,
+     "min_bond_tier": 5,
+     "flags": [
+      "walked_town_8"
+     ],
+     "skill": {
+      "name": "Crane Gale",
+      "description": "Wingbeats send a gale down a line and push every foe back."
+     }
+    }
+   ]
+  },
+  "dabbit": {
+   "number": 12,
+   "element": "Wind",
+   "trait_note": "The sail feathers catch a small wind ribbon",
+   "forms": [
+    "dabbit",
+    "saildrake",
+    "breezedrake"
+   ],
+   "trait": {
+    "kind": "orbit",
+    "color": "#cfe8e0",
+    "anchor": "tail"
+   },
+   "stages": [
+    {},
+    {
+     "min_level": 10,
+     "min_bond_tier": 3,
+     "flags": [
+      "calmed_5"
+     ],
+     "skill": {
+      "name": "Paddle Gust",
+      "description": "A wing flap that pushes the target one tile."
+     }
+    },
+    {
+     "min_level": 20,
+     "min_bond_tier": 5,
+     "flags": [
+      "harvest_3"
+     ],
+     "skill": {
+      "name": "Sailwind Sweep",
+      "description": "The sail feathers catch a wind that sweeps a row."
+     }
+    }
+   ]
+  },
+  "kinpip": {
+   "number": 13,
+   "element": "Fire",
+   "trait_note": "Ember tips on the tail feathers",
+   "forms": [
+    "kinpip",
+    "kinplume",
+    "kinflare"
+   ],
+   "trait": {
+    "kind": "flame",
+    "color": "#ffa050",
+    "anchor": "tail"
+   },
+   "stages": [
+    {},
+    {
+     "min_level": 11,
+     "min_bond_tier": 3,
+     "flags": [
+      "practised"
+     ],
+     "skill": {
+      "name": "Plume Flick",
+      "description": "A flick of ember-tipped feathers at two tiles."
+     }
+    },
+    {
+     "min_level": 20,
+     "min_bond_tier": 5,
+     "flags": [
+      "walked_hanyao"
+     ],
+     "skill": {
+      "name": "Gold Crest Flare",
+      "description": "The crest flares; a fan of fire over three tiles."
+     }
+    }
+   ]
+  },
+  "fukumi": {
+   "number": 14,
+   "element": "Shadow",
+   "trait_note": "Shadow mist that trails from the wingtips (silent flight)",
+   "forms": [
+    "fukumi",
+    "hushwing",
+    "umbrowl"
+   ],
+   "trait": {
+    "kind": "puff",
+    "color": "#8a7ab0",
+    "anchor": "back"
+   },
+   "stages": [
+    {},
+    {
+     "min_level": 12,
+     "min_bond_tier": 3,
+     "flags": [
+      "walked_town_4"
+     ],
+     "skill": {
+      "name": "Silent Swoop",
+      "description": "A soundless dive; a critical hit when the target has not acted yet."
+     }
+    },
+    {
+     "min_level": 21,
+     "min_bond_tier": 5,
+     "flags": [
+      "mastered_skill"
+     ],
+     "skill": {
+      "name": "Umbral Mantle",
+      "description": "Shadow mist covers allies next to it; they are harder to hit for a turn."
+     }
+    }
+   ]
+  },
+  "glidekin": {
+   "number": 15,
+   "element": "Wind",
+   "trait_note": "A small wind current under the gliding membrane (proportion shift: the membrane gets wider)",
+   "forms": [
+    "glidekin",
+    "driftmo",
+    "kazamomo"
+   ],
+   "trait": {
+    "kind": "orbit",
+    "color": "#cfe8e0",
+    "anchor": "under"
+   },
+   "stages": [
+    {},
+    {
+     "min_level": 11,
+     "min_bond_tier": 3,
+     "flags": [
+      "calmed_5"
+     ],
+     "skill": {
+      "name": "Glide Cut",
+      "description": "Glides over one tile and cuts the target behind it."
+     }
+    },
+    {
+     "min_level": 20,
+     "min_bond_tier": 5,
+     "flags": [
+      "gift_berries"
+     ],
+     "skill": {
+      "name": "Updraft Spiral",
+      "description": "A rising wind that lifts the target and drops it a tile away."
+     }
+    }
+   ]
+  },
+  "mudlet": {
+   "number": 16,
+   "element": "Earth",
+   "trait_note": "Stone bands that ring the horns",
+   "forms": [
+    "mudlet",
+    "clayhorn",
+    "paddyhorn"
+   ],
+   "trait": {
+    "kind": "ridge",
+    "color": "#a8a098",
+    "anchor": "head"
+   },
+   "stages": [
+    {},
+    {
+     "min_level": 12,
+     "min_bond_tier": 3,
+     "flags": [
+      "practised"
+     ],
+     "skill": {
+      "name": "Clay Shove",
+      "description": "A shoulder shove that moves the target one tile."
+     }
+    },
+    {
+     "min_level": 21,
+     "min_bond_tier": 5,
+     "flags": [
+      "seal_lantern"
+     ],
+     "skill": {
+      "name": "Paddy Quake",
+      "description": "Stamps the ground; a quake hits every foe within two tiles."
+     }
+    }
+   ]
+  },
+  "dapplit": {
+   "number": 17,
+   "element": "Light",
+   "trait_note": "White spots that glow softly like fireflies",
+   "forms": [
+    "dapplit",
+    "spikelet",
+    "hoshika"
+   ],
+   "trait": {
+    "kind": "glow",
+    "color": "#fff3c8",
+    "anchor": "body"
+   },
+   "stages": [
+    {},
+    {
+     "min_level": 12,
+     "min_bond_tier": 3,
+     "flags": [
+      "walked_town_5"
+     ],
+     "skill": {
+      "name": "Antler Glint",
+      "description": "A flash from the antlers that marks the target; allies hit it harder."
+     }
+    },
+    {
+     "min_level": 21,
+     "min_bond_tier": 5,
+     "flags": [
+      "gift_fireflies"
+     ],
+     "skill": {
+      "name": "Star Herd",
+      "description": "Glowing spots drift out and heal every ally within two tiles."
+     }
+    }
+   ]
+  },
+  "hopsy": {
+   "number": 18,
+   "element": "Frost",
+   "trait_note": "Frost on the beard that never melts",
+   "forms": [
+    "hopsy",
+    "cragbeard",
+    "rimehorn"
+   ],
+   "trait": {
+    "kind": "ridge",
+    "color": "#dff4ff",
+    "anchor": "head"
+   },
+   "stages": [
+    {},
+    {
+     "min_level": 12,
+     "min_bond_tier": 3,
+     "flags": [
+      "seal_mist"
+     ],
+     "skill": {
+      "name": "Crag Leap",
+      "description": "Leaps up to three tiles, even up a ledge, and butts the target."
+     }
+    },
+    {
+     "min_level": 21,
+     "min_bond_tier": 5,
+     "flags": [
+      "walked_town_9"
+     ],
+     "skill": {
+      "name": "Rime Avalanche",
+      "description": "A frost-crusted charge downhill that chills every foe in the line."
+     }
+    }
+   ]
+  },
+  "yukip": {
+   "number": 19,
+   "element": "Frost",
+   "trait_note": "Frost breath",
+   "forms": [
+    "yukip",
+    "rimetuft",
+    "frostsage"
+   ],
+   "trait": {
+    "kind": "puff",
+    "color": "#dff4ff",
+    "anchor": "head"
+   },
+   "stages": [
+    {},
+    {
+     "min_level": 12,
+     "min_bond_tier": 3,
+     "flags": [
+      "calmed_5"
+     ],
+     "skill": {
+      "name": "Frost Puff",
+      "description": "A puff of cold breath that slows the target."
+     }
+    },
+    {
+     "min_level": 21,
+     "min_bond_tier": 5,
+     "flags": [
+      "mastered_skill"
+     ],
+     "skill": {
+      "name": "Snow Sage Breath",
+      "description": "A long cold breath over three tiles; frozen foes skip a move."
+     }
+    }
+   ]
+  },
+  "nivlet": {
+   "number": 20,
+   "element": "Frost",
+   "trait_note": "Ice crystals on the black tail tip",
+   "forms": [
+    "nivlet",
+    "nivslink",
+    "nivfrost"
+   ],
+   "trait": {
+    "kind": "ridge",
+    "color": "#dff4ff",
+    "anchor": "tail"
+   },
+   "stages": [
+    {},
+    {
+     "min_level": 12,
+     "min_bond_tier": 3,
+     "flags": [
+      "practised"
+     ],
+     "skill": {
+      "name": "Ice Dart",
+      "description": "A quick dart and a frosted tail slap."
+     }
+    },
+    {
+     "min_level": 21,
+     "min_bond_tier": 5,
+     "flags": [
+      "calmed_15"
+     ],
+     "skill": {
+      "name": "Whiteout Dash",
+      "description": "Dashes through a line of foes leaving a trail of frost."
+     }
+    }
+   ]
+  },
+  "prickit": {
+   "number": 21,
+   "element": "Lightning",
+   "trait_note": "Lightning-tipped spines",
+   "forms": [
+    "prickit",
+    "zipine",
+    "stormburr"
+   ],
+   "trait": {
+    "kind": "spark",
+    "color": "#ffe36a",
+    "anchor": "back"
+   },
+   "stages": [
+    {},
+    {
+     "min_level": 13,
+     "min_bond_tier": 3,
+     "flags": [
+      "walked_town_6"
+     ],
+     "skill": {
+      "name": "Quill Zap",
+      "description": "Lightning-tipped spines jolt every adjacent foe."
+     }
+    },
+    {
+     "min_level": 21,
+     "min_bond_tier": 5,
+     "flags": [
+      "gift_copper_ore"
+     ],
+     "skill": {
+      "name": "Storm Burr Roll",
+      "description": "Rolls up and tumbles through foes, shocking each one."
+     }
+    }
+   ]
+  },
+  "grubbo": {
+   "number": 22,
+   "element": "Lightning",
+   "trait_note": "A spark at the horn tip",
+   "forms": [
+    "grubbo",
+    "shellspark",
+    "volthorn"
+   ],
+   "trait": {
+    "kind": "lance",
+    "color": "#ffe36a",
+    "anchor": "head"
+   },
+   "stages": [
+    {},
+    {
+     "min_level": 13,
+     "min_bond_tier": 3,
+     "flags": [
+      "calmed_5"
+     ],
+     "skill": {
+      "name": "Shell Bash",
+      "description": "A hard shell bash that lowers the target's guard."
+     }
+    },
+    {
+     "min_level": 22,
+     "min_bond_tier": 5,
+     "flags": [
+      "seal_kiln"
+     ],
+     "skill": {
+      "name": "Volt Fork",
+      "description": "The forked horn throws a bolt that jumps to a second foe."
+     }
+    }
+   ]
+  },
+  "glimby": {
+   "number": 23,
+   "element": "Light",
+   "trait_note": "A warm amber light that leaves a short trail",
+   "forms": [
+    "glimby",
+    "flickwing",
+    "lumawick"
+   ],
+   "trait": {
+    "kind": "flame",
+    "color": "#ffc860",
+    "anchor": "tail"
+   },
+   "stages": [
+    {},
+    {
+     "min_level": 13,
+     "min_bond_tier": 3,
+     "flags": [
+      "practised"
+     ],
+     "skill": {
+      "name": "Flicker Dance",
+      "description": "A flicker that confuses the target's aim for a turn."
+     }
+    },
+    {
+     "min_level": 22,
+     "min_bond_tier": 5,
+     "flags": [
+      "walked_town_10"
+     ],
+     "skill": {
+      "name": "Lantern Trail",
+      "description": "Leaves a trail of warm light; allies on it recover a little each turn."
+     }
+    }
+   ]
+  },
+  "mossbit": {
+   "number": 24,
+   "element": "Plant",
+   "trait_note": "Moss on the shell that grows into a tiny garden",
+   "forms": [
+    "mossbit",
+    "sproutle",
+    "bonshell"
+   ],
+   "trait": {
+    "kind": "sprout",
+    "color": "#8fd18a",
+    "anchor": "back"
+   },
+   "stages": [
+    {},
+    {
+     "min_level": 13,
+     "min_bond_tier": 3,
+     "flags": [
+      "walked_town_6"
+     ],
+     "skill": {
+      "name": "Sprout Guard",
+      "description": "Raises a sprout wall on one tile for two turns."
+     }
+    },
+    {
+     "min_level": 22,
+     "min_bond_tier": 5,
+     "flags": [
+      "harvest_3"
+     ],
+     "skill": {
+      "name": "Bonsai Bloom",
+      "description": "The shell tree blooms; allies within two tiles are healed and rooted foes stay rooted."
+     }
+    }
+   ]
+  },
+  "scalbie": {
+   "number": 25,
+   "element": "Earth",
+   "trait_note": "Back scales edged in stone",
+   "forms": [
+    "scalbie",
+    "rumblin",
+    "boulderoll"
+   ],
+   "trait": {
+    "kind": "ridge",
+    "color": "#b0a8a0",
+    "anchor": "back"
+   },
+   "stages": [
+    {},
+    {
+     "min_level": 13,
+     "min_bond_tier": 3,
+     "flags": [
+      "calmed_5"
+     ],
+     "skill": {
+      "name": "Rumble Curl",
+      "description": "Curls up and rolls two tiles into the target."
+     }
+    },
+    {
+     "min_level": 22,
+     "min_bond_tier": 5,
+     "flags": [
+      "seal_lantern"
+     ],
+     "skill": {
+      "name": "Boulder Break",
+      "description": "A full-speed roll that breaks cover and hits everything in a line."
+     }
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="ClassData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="1_uycm2"]
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="2_xjpn2"]
+[ext_resource type="Script" path="res://scripts/core/class_data.gd" id="3_e4ifw"]
+
+[sub_resource type="Resource" id="Resource_aajky"]
+script = ExtResource("1_uycm2")
+id = &"orb"
+display_name = "Orb"
+element = 3
+kind = 1
+power = 28
+range_cells = 3
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_4x0db"]
+script = ExtResource("2_xjpn2")
+hp = 46
+pwr = 30
+spr = 54
+
+[resource]
+script = ExtResource("3_e4ifw")
+grid_text = "Support: keeps the front from breaking. All Popple commands cost 1 less Rally (minimum 1). Move 4, Jump 1."
+popples_harvest = "Ranching: Popple happiness +1 a day. Popples in the Harvest gain bond 1.5x."
+popples_fight = "Commands -1 Rally. Low-bond Popples refuse commands half as often."
+base_stats = SubResource("Resource_4x0db")
+main_stats = PackedStringArray("spr", "hp")
+attack_move = SubResource("Resource_aajky")
+element = 3
+grid_jump = 1
+color = Color(0.56078434, 0.81960785, 0.5411765, 1)
+starter_set_name = "Mori Keeper"
+starter_pieces = PackedStringArray("Bell Crook", "Treat Pouch", "Wide Straw Hat", "Keeper\'s Apron Robe", "Gathered Trousers", "Soft Field Boots", "Cocoon Bell")
+attunement = {
+"light": ["the bell glows", "the hat band becomes a firefly ribbon", "a halo of firefly lights around the hat"],
+"plant": ["leaves sprout on the crook", "the apron becomes embroidered moss cloth", "a living maple-leaf hat brim and a flowering crook"]
+}
+display_name = "Beast Tamer"
+house = "Kizuna"
+tier = "path"
+path = "beast_tamer"
+weapon = "knife"
+unlock = "start choice (path)"
+field_text = "Fights mainly through Popples: stacks blessings on them and sends them in. Carries a kunoichi knife, later a bow or staff."
+equipment = "Kunoichi knife; bow or staff; light armor."
+from_classes = PackedStringArray()
+races = {}
+skill_ids = Array[StringName]([&"bt_bond_stack", &"bt_sic", &"bt_kunoichi_knife"])
+attack_style = "slash"
+id = &"beast_tamer"
+starter_race_variants = {}
+looks = {}

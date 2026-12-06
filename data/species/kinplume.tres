@@ -24,16 +24,16 @@ tags = PackedStringArray()
 
 [sub_resource type="Resource" id="Resource_jmc73"]
 script = ExtResource("2_e1k6b")
-id = &"flare_fan"
-display_name = "Flare Fan"
+id = &"plume_flick"
+display_name = "Plume Flick"
 element = 2
 kind = 1
-power = 55
+power = 58
 range_cells = 2
 cooldown = 2
 field_range_px = 88.0
 tags = PackedStringArray()
-description = "fans the tail to burn every adjacent enemy"
+description = "A flick of ember-tipped feathers at two tiles."
 
 [sub_resource type="Resource" id="Resource_b4hn6"]
 script = ExtResource("3_m4bht")
@@ -47,9 +47,9 @@ script = ExtResource("3_m4bht")
 stage = 2
 species_id = &"kinplume"
 display_name = "Kinplume"
-min_level = 16
+min_level = 11
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("practised")
 note = "Longer young bird; ember-orange tips on its tail feathers"
 
 [sub_resource type="Resource" id="Resource_iksfc"]
@@ -57,12 +57,24 @@ script = ExtResource("3_m4bht")
 stage = 3
 species_id = &"kinflare"
 display_name = "Kinflare"
-min_level = 32
+min_level = 20
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("walked_hanyao")
 note = "Adult with a gold crest and long tail; the tail tips glow with tiny embers"
 
 [sub_resource type="Resource" id="Resource_neo75"]
+script = ExtResource("2_e1k6b")
+id = &"flare_fan"
+display_name = "Flare Fan"
+element = 2
+kind = 1
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "fans the tail to burn every adjacent enemy"
+
+[sub_resource type="Resource" id="Resource_0ndvo"]
 script = ExtResource("4_lgbp5")
 id = &"lighting_and_smoking"
 display_name = "Lighting and smoking"
@@ -78,8 +90,9 @@ role = 1
 base_stats = SubResource("Resource_5ylav")
 basic_move = SubResource("Resource_7716g")
 combat_skill = SubResource("Resource_jmc73")
-field_skill = SubResource("Resource_neo75")
+extra_moves = Array[ExtResource("2_e1k6b")]([SubResource("Resource_neo75")])
+field_skill = SubResource("Resource_0ndvo")
 evolution = Array[ExtResource("3_m4bht")]([SubResource("Resource_b4hn6"), SubResource("Resource_mhnr3"), SubResource("Resource_iksfc")])
-height_px = 22
+height_px = 27
 habitat = "Bamboo slopes and terraced hill farms"
 description = "Golden pheasant · Fire. Trait: Ember tips on the tail feathers. Longer young bird; ember-orange tips on its tail feathers Habitat: Bamboo slopes and terraced hill farms"

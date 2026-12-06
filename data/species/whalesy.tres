@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="PoppleSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="1_st"]
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="2_mv"]
+[ext_resource type="Script" path="res://scripts/core/popple_species.gd" id="5_sp"]
+
+[sub_resource type="Resource" id="Resource_st"]
+script = ExtResource("1_st")
+hp = 96
+pwr = 60
+grd = 70
+spr = 76
+spd = 50
+
+[sub_resource type="Resource" id="Resource_tk"]
+script = ExtResource("2_mv")
+id = &"tackle"
+display_name = "Tackle"
+power = 30
+field_range_px = 64.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_cs"]
+script = ExtResource("2_mv")
+id = &"cloud_spout"
+display_name = "Cloud Spout"
+element = 1
+kind = 1
+power = 60
+range_cells = 2
+cooldown = 2
+field_range_px = 80.0
+tags = PackedStringArray()
+description = "a blowhole spout that rains on a 3-tile line, healing allies and slowing enemies"
+
+[resource]
+script = ExtResource("5_sp")
+id = &"whalesy"
+display_name = "Whalesy"
+elements = PackedInt32Array(1)
+base_stats = SubResource("Resource_st")
+basic_move = SubResource("Resource_tk")
+combat_skill = SubResource("Resource_cs")
+sprite_sheet = "res://assets/sprites/v6/whalesy.png"
+height_px = 40
+habitat = "River mouths, the bay and the wide canals of the water town"
+description = "Mount Popple (v0.4 proposal, farm/mounts/MOUNTS.md). Adult stage drawn at the XL rideable size."

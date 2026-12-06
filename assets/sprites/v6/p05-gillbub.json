@@ -1,0 +1,710 @@
+{
+ "image": "p05-gillbub.png",
+ "cell": [
+  64,
+  64
+ ],
+ "anchor": [
+  32,
+  60
+ ],
+ "columns": 6,
+ "rows": 9,
+ "directions": [
+  "s",
+  "e",
+  "n"
+ ],
+ "mirror": {
+  "w": "e"
+ },
+ "native_resolution": [
+  960,
+  540
+ ],
+ "hero_reference": "sprites/v5 boy/girl, cell 64x96, 88 px tall",
+ "anims": {
+  "idle_s": {
+   "row": 0,
+   "frames": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "grid_frames": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "count": 6,
+   "fps": 6,
+   "loop": true,
+   "mode": "loop"
+  },
+  "idle_e": {
+   "row": 1,
+   "frames": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "grid_frames": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "count": 6,
+   "fps": 6,
+   "loop": true,
+   "mode": "loop"
+  },
+  "idle_n": {
+   "row": 2,
+   "frames": [
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "grid_frames": [
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "count": 6,
+   "fps": 6,
+   "loop": true,
+   "mode": "loop"
+  },
+  "crawl_s": {
+   "row": 3,
+   "frames": [
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+   ],
+   "grid_frames": [
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+   ],
+   "count": 6,
+   "fps": 8,
+   "loop": true,
+   "mode": "loop"
+  },
+  "crawl_e": {
+   "row": 4,
+   "frames": [
+    24,
+    25,
+    26,
+    27,
+    28,
+    29
+   ],
+   "grid_frames": [
+    24,
+    25,
+    26,
+    27,
+    28,
+    29
+   ],
+   "count": 6,
+   "fps": 8,
+   "loop": true,
+   "mode": "loop"
+  },
+  "crawl_n": {
+   "row": 5,
+   "frames": [
+    30,
+    31,
+    32,
+    33,
+    34,
+    35
+   ],
+   "grid_frames": [
+    30,
+    31,
+    32,
+    33,
+    34,
+    35
+   ],
+   "count": 6,
+   "fps": 8,
+   "loop": true,
+   "mode": "loop"
+  },
+  "attack_s": {
+   "row": 6,
+   "frames": [
+    36,
+    37,
+    38,
+    39,
+    40,
+    41
+   ],
+   "grid_frames": [
+    36,
+    37,
+    38,
+    39,
+    40,
+    41
+   ],
+   "count": 6,
+   "fps": 12,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "hit_frame": 3
+   }
+  },
+  "attack_e": {
+   "row": 7,
+   "frames": [
+    42,
+    43,
+    44,
+    45,
+    46,
+    47
+   ],
+   "grid_frames": [
+    42,
+    43,
+    44,
+    45,
+    46,
+    47
+   ],
+   "count": 6,
+   "fps": 12,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "hit_frame": 3
+   }
+  },
+  "attack_n": {
+   "row": 8,
+   "frames": [
+    48,
+    49,
+    50,
+    51,
+    52,
+    53
+   ],
+   "grid_frames": [
+    48,
+    49,
+    50,
+    51,
+    52,
+    53
+   ],
+   "count": 6,
+   "fps": 12,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "hit_frame": 3
+   }
+  }
+ },
+ "frames": [
+  {
+   "anim": "idle_s",
+   "i": 0,
+   "x": 0,
+   "y": 0,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "idle_s",
+   "i": 1,
+   "x": 64,
+   "y": 0,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "idle_s",
+   "i": 2,
+   "x": 128,
+   "y": 0,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "idle_s",
+   "i": 3,
+   "x": 192,
+   "y": 0,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "idle_s",
+   "i": 4,
+   "x": 256,
+   "y": 0,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "idle_s",
+   "i": 5,
+   "x": 320,
+   "y": 0,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "idle_e",
+   "i": 0,
+   "x": 0,
+   "y": 64,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "idle_e",
+   "i": 1,
+   "x": 64,
+   "y": 64,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "idle_e",
+   "i": 2,
+   "x": 128,
+   "y": 64,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "idle_e",
+   "i": 3,
+   "x": 192,
+   "y": 64,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "idle_e",
+   "i": 4,
+   "x": 256,
+   "y": 64,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "idle_e",
+   "i": 5,
+   "x": 320,
+   "y": 64,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "idle_n",
+   "i": 0,
+   "x": 0,
+   "y": 128,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "idle_n",
+   "i": 1,
+   "x": 64,
+   "y": 128,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "idle_n",
+   "i": 2,
+   "x": 128,
+   "y": 128,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "idle_n",
+   "i": 3,
+   "x": 192,
+   "y": 128,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "idle_n",
+   "i": 4,
+   "x": 256,
+   "y": 128,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "idle_n",
+   "i": 5,
+   "x": 320,
+   "y": 128,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "crawl_s",
+   "i": 0,
+   "x": 0,
+   "y": 192,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "crawl_s",
+   "i": 1,
+   "x": 64,
+   "y": 192,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "crawl_s",
+   "i": 2,
+   "x": 128,
+   "y": 192,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "crawl_s",
+   "i": 3,
+   "x": 192,
+   "y": 192,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "crawl_s",
+   "i": 4,
+   "x": 256,
+   "y": 192,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "crawl_s",
+   "i": 5,
+   "x": 320,
+   "y": 192,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "crawl_e",
+   "i": 0,
+   "x": 0,
+   "y": 256,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "crawl_e",
+   "i": 1,
+   "x": 64,
+   "y": 256,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "crawl_e",
+   "i": 2,
+   "x": 128,
+   "y": 256,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "crawl_e",
+   "i": 3,
+   "x": 192,
+   "y": 256,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "crawl_e",
+   "i": 4,
+   "x": 256,
+   "y": 256,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "crawl_e",
+   "i": 5,
+   "x": 320,
+   "y": 256,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "crawl_n",
+   "i": 0,
+   "x": 0,
+   "y": 320,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "crawl_n",
+   "i": 1,
+   "x": 64,
+   "y": 320,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "crawl_n",
+   "i": 2,
+   "x": 128,
+   "y": 320,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "crawl_n",
+   "i": 3,
+   "x": 192,
+   "y": 320,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "crawl_n",
+   "i": 4,
+   "x": 256,
+   "y": 320,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "crawl_n",
+   "i": 5,
+   "x": 320,
+   "y": 320,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "attack_s",
+   "i": 0,
+   "x": 0,
+   "y": 384,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "attack_s",
+   "i": 1,
+   "x": 64,
+   "y": 384,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "attack_s",
+   "i": 2,
+   "x": 128,
+   "y": 384,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "attack_s",
+   "i": 3,
+   "x": 192,
+   "y": 384,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "attack_s",
+   "i": 4,
+   "x": 256,
+   "y": 384,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "attack_s",
+   "i": 5,
+   "x": 320,
+   "y": 384,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "attack_e",
+   "i": 0,
+   "x": 0,
+   "y": 448,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "attack_e",
+   "i": 1,
+   "x": 64,
+   "y": 448,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "attack_e",
+   "i": 2,
+   "x": 128,
+   "y": 448,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "attack_e",
+   "i": 3,
+   "x": 192,
+   "y": 448,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "attack_e",
+   "i": 4,
+   "x": 256,
+   "y": 448,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "attack_e",
+   "i": 5,
+   "x": 320,
+   "y": 448,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "attack_n",
+   "i": 0,
+   "x": 0,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "attack_n",
+   "i": 1,
+   "x": 64,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "attack_n",
+   "i": 2,
+   "x": 128,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "attack_n",
+   "i": 3,
+   "x": 192,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "attack_n",
+   "i": 4,
+   "x": 256,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "anim": "attack_n",
+   "i": 5,
+   "x": 320,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  }
+ ],
+ "title": "#5 Gillbub (salamander larva)",
+ "palette": [
+  "#221624",
+  "#271618",
+  "#46211d",
+  "#583b3a",
+  "#642825",
+  "#754b42",
+  "#7e3528",
+  "#854c40",
+  "#9a403b",
+  "#a67856",
+  "#a96858",
+  "#ae857f",
+  "#af6447",
+  "#b9493e",
+  "#d27341",
+  "#d78d6c",
+  "#d99b87",
+  "#df735f",
+  "#e1935f",
+  "#e2ae75",
+  "#e38778",
+  "#e3bcac",
+  "#e6b492",
+  "#edded6",
+  "#eea957",
+  "#f9d885",
+  "#f9e4b4"
+ ],
+ "anchor_note": "anchor = [x, y] in every cell = the feet / waterline centre. Godot: AnimatedSprite2D.centered = false, offset = -anchor; node position = feet. Facing w = play the e row with flip_h = true.",
+ "ids_note": "anims[k].frames index frames[] (AtlasTexture regions); grid_frames = row*6+col (hframes/vframes)."
+}

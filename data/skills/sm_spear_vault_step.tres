@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_ryy40"]
+
+[resource]
+script = ExtResource("1_ryy40")
+kind = "blink"
+reuses = "Mist Step"
+icon_color = Color(0.8117647, 0.9098039, 0.8784314, 1)
+power = 0
+range_px = 0.0
+duration = 0.35
+amount = 64.0
+battle_power = 0
+range_max = 2
+sp_cost = 2
+battle_target = "empty_cell"
+battle_effect = ""
+display_name = "Vault Step"
+hero_class = "sword_master_spear"
+slot = "E"
+element = 0
+description = "Plant the spear and vault over enemies or gaps."
+id = &"sm_spear_vault_step"

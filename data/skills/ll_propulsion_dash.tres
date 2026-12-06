@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_4322y"]
+
+[resource]
+script = ExtResource("1_4322y")
+reuses = "Rising Cut"
+range_px = 64.0
+duration = 0.18
+range_max = 3
+battle_fx = "dash_slash"
+battle_effect = ""
+display_name = "Propulsion Dash"
+hero_class = "lumen_lancer"
+slot = "E"
+element = 8
+icon_color = Color(1, 0.94, 0.7, 1)
+description = "Propel yourself on a burst of particles and strike through."
+id = &"ll_propulsion_dash"

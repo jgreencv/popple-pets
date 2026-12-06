@@ -1,0 +1,342 @@
+{
+ "title": "Popple Pets: hero skill evolution and learning (v0.4 proposal, numbers to tune)",
+ "note": "A skill evolves I -> II -> III. A stage is READY when both its use count and the hero level are met; the player confirms it on the Scroll's skill board (J or the Evolve button). Multipliers apply to field and battle power and to the field cooldown.",
+ "stages": [
+  {
+   "stage": 1,
+   "label": "I",
+   "uses": 0,
+   "level": 0,
+   "power": 1.0,
+   "cooldown": 1.0
+  },
+  {
+   "stage": 2,
+   "label": "II",
+   "uses": 15,
+   "level": 6,
+   "power": 1.15,
+   "cooldown": 0.9
+  },
+  {
+   "stage": 3,
+   "label": "III",
+   "uses": 40,
+   "level": 10,
+   "power": 1.3,
+   "cooldown": 0.8
+  }
+ ],
+ "loadouts": 2,
+ "learn_note": "Every class starts with its three class skills. It learns two more at these hero levels (v0.2 skills, picked to fit the class's weapon family), so the board always has more skills than the three fight slots. v0.4b: every class learns Covenant Bloom (the Lv 60 Final Form, working name from COMBAT-v0.2) as a sixth card at Lv 60.",
+ "learn": {
+  "swordsman": [
+   {
+    "skill": "rising_cut",
+    "level": 6
+   },
+   {
+    "skill": "crescent_arc",
+    "level": 9
+   },
+   {
+    "skill": "covenant_bloom",
+    "level": 60
+   }
+  ],
+  "reedlancer": [
+   {
+    "skill": "rising_cut",
+    "level": 6
+   },
+   {
+    "skill": "tide_guard",
+    "level": 9
+   },
+   {
+    "skill": "covenant_bloom",
+    "level": 60
+   }
+  ],
+  "saddle_knight": [
+   {
+    "skill": "rising_cut",
+    "level": 6
+   },
+   {
+    "skill": "banner_shout",
+    "level": 9
+   },
+   {
+    "skill": "covenant_bloom",
+    "level": 60
+   }
+  ],
+  "wave_duelist": [
+   {
+    "skill": "crescent_arc",
+    "level": 6
+   },
+   {
+    "skill": "tide_guard",
+    "level": 9
+   },
+   {
+    "skill": "covenant_bloom",
+    "level": 60
+   }
+  ],
+  "brawler": [
+   {
+    "skill": "crescent_arc",
+    "level": 6
+   },
+   {
+    "skill": "banner_shout",
+    "level": 9
+   },
+   {
+    "skill": "covenant_bloom",
+    "level": 60
+   }
+  ],
+  "banner_knight": [
+   {
+    "skill": "banner_shout",
+    "level": 6
+   },
+   {
+    "skill": "tide_guard",
+    "level": 9
+   },
+   {
+    "skill": "covenant_bloom",
+    "level": 60
+   }
+  ],
+  "spring_monk": [
+   {
+    "skill": "tide_guard",
+    "level": 6
+   },
+   {
+    "skill": "crescent_arc",
+    "level": 9
+   },
+   {
+    "skill": "covenant_bloom",
+    "level": 60
+   }
+  ],
+  "ferrywright": [
+   {
+    "skill": "tide_guard",
+    "level": 6
+   },
+   {
+    "skill": "banner_shout",
+    "level": 9
+   },
+   {
+    "skill": "covenant_bloom",
+    "level": 60
+   }
+  ],
+  "tinker": [
+   {
+    "skill": "banner_shout",
+    "level": 6
+   },
+   {
+    "skill": "rising_cut",
+    "level": 9
+   },
+   {
+    "skill": "covenant_bloom",
+    "level": 60
+   }
+  ],
+  "wizard": [
+   {
+    "skill": "ember_orb",
+    "level": 6
+   },
+   {
+    "skill": "spark_bolt",
+    "level": 9
+   },
+   {
+    "skill": "covenant_bloom",
+    "level": 60
+   }
+  ],
+  "archer": [
+   {
+    "skill": "spark_bolt",
+    "level": 6
+   },
+   {
+    "skill": "mist_step",
+    "level": 9
+   },
+   {
+    "skill": "covenant_bloom",
+    "level": 60
+   }
+  ],
+  "ink_sage": [
+   {
+    "skill": "ink_bind",
+    "level": 6
+   },
+   {
+    "skill": "mist_step",
+    "level": 9
+   },
+   {
+    "skill": "covenant_bloom",
+    "level": 60
+   }
+  ],
+  "lantern_warden": [
+   {
+    "skill": "ember_orb",
+    "level": 6
+   },
+   {
+    "skill": "ink_bind",
+    "level": 9
+   },
+   {
+    "skill": "covenant_bloom",
+    "level": 60
+   }
+  ],
+  "storm_caller": [
+   {
+    "skill": "spark_bolt",
+    "level": 6
+   },
+   {
+    "skill": "mist_step",
+    "level": 9
+   },
+   {
+    "skill": "covenant_bloom",
+    "level": 60
+   }
+  ],
+  "tender": [
+   {
+    "skill": "mist_step",
+    "level": 6
+   },
+   {
+    "skill": "ink_bind",
+    "level": 9
+   },
+   {
+    "skill": "covenant_bloom",
+    "level": 60
+   }
+  ],
+  "sword_master_sword": [
+   {
+    "skill": "rising_cut",
+    "level": 6
+   },
+   {
+    "skill": "crescent_arc",
+    "level": 9
+   },
+   {
+    "skill": "covenant_bloom",
+    "level": 60
+   }
+  ],
+  "sword_master_spear": [
+   {
+    "skill": "rising_cut",
+    "level": 6
+   },
+   {
+    "skill": "tide_guard",
+    "level": 9
+   },
+   {
+    "skill": "covenant_bloom",
+    "level": 60
+   }
+  ],
+  "sword_master_bow": [
+   {
+    "skill": "spark_bolt",
+    "level": 6
+   },
+   {
+    "skill": "mist_step",
+    "level": 9
+   },
+   {
+    "skill": "covenant_bloom",
+    "level": 60
+   }
+  ],
+  "light_bearer": [
+   {
+    "skill": "spark_bolt",
+    "level": 6
+   },
+   {
+    "skill": "mist_step",
+    "level": 9
+   },
+   {
+    "skill": "covenant_bloom",
+    "level": 60
+   }
+  ],
+  "beast_tamer": [
+   {
+    "skill": "tender_treat_toss",
+    "level": 6
+   },
+   {
+    "skill": "mist_step",
+    "level": 9
+   },
+   {
+    "skill": "covenant_bloom",
+    "level": 60
+   }
+  ],
+  "blade_master": [
+   {
+    "skill": "rising_cut",
+    "level": 6
+   },
+   {
+    "skill": "crescent_arc",
+    "level": 9
+   },
+   {
+    "skill": "covenant_bloom",
+    "level": 60
+   }
+  ],
+  "lumen_lancer": [
+   {
+    "skill": "spark_bolt",
+    "level": 6
+   },
+   {
+    "skill": "crescent_arc",
+    "level": 9
+   },
+   {
+    "skill": "covenant_bloom",
+    "level": 60
+   }
+  ]
+ }
+}

@@ -55,3 +55,5 @@ looks = {
 "iwabe": "Hero piece: carved stone-ring bracers on bare moss shoulders. Evolves into Spring Monk (shoulder garden, stone prayer beads) or Banner Knight.",
 "rillkin": "Hero piece: round padded fist wraps like river stones and a bandana. No Brawler advanced class for Rillkin in v0.3."
 }
+path = "sword_master"
+tier = "branch"

@@ -1,0 +1,57 @@
+{
+  "id": "suiren",
+  "size": [60, 36],
+  "palette": "suiren",
+  "time": "dusk",
+  "scene": "res://scenes/world/suiren_docks.tscn",
+  "_note": "Overlay only: the hand-built scene stays (PlayerSpawn, DojoGate, Lantern Keeper untouched). Adds the north road exit, harvest nodes, launch deck, dock, vistas, arenas, extra wilds.",
+  "exits": [{"id": "north_gate", "rect": [43, 0, 5, 3], "spawn": [45.5, 5.5], "face": "s", "kit": "road_gate"}],
+  "points": {
+    "docks": [8, 10.5],
+    "spawn": [8, 10.5],
+    "hollow_beat": [45.5, 6.5],
+    "north_gate": [45.5, 4.5],
+    "dojo_steps": [15, 28.5],
+    "pier_end": [50.5, 17.5]
+  },
+  "doors": [],
+  "harvest_nodes": [
+    {"site": "suiren_weirs", "at": [51, 17.5], "kit": "fish_weir"},
+    {"site": "suiren_reeds", "at": [39, 29.5], "kit": "harvest_marker"}
+  ],
+  "launch": [{"at": [26.5, 10.5], "_note": "same cell as world.gd LAUNCH_CELL (26, 10); reuse the existing deck"}],
+  "docks": [{"at": [20.5, 12.5]}],
+  "wilds": [
+    {"species": "koiloo", "at": [46, 33], "level": 4},
+    {"species": "mossbit", "at": [10, 30], "level": 3},
+    {"species": "glimby", "at": [56, 27], "level": 5},
+    {"species": "foxkit", "at": [30, 29], "level": 4},
+    {"species": "eddywhisk", "at": [44, 21], "level": 5}
+  ],
+  "packs": [],
+  "vistas": [
+    {
+      "id": "pier_end",
+      "rect": [50, 16, 2, 3],
+      "zoom": 0.5,
+      "name": "SUIREN BAY",
+      "line": "Lanterns doubled in the water, and the river mouth opening to the south."
+    },
+    {
+      "id": "north_rise",
+      "rect": [43, 3, 5, 1],
+      "zoom": 0.5,
+      "name": "THE ROAD NORTH",
+      "line": "Past the last roofs the causeway runs into the reeds."
+    }
+  ],
+  "signs": [{"at": [42.5, 5.5], "text": "NORTH ROAD"}],
+  "arenas": [
+    {"id": "south_meadow", "rect": [34, 31, 14, 5], "_note": "the scene is small: this is the widest open patch"},
+    {
+      "id": "dock_street",
+      "rect": [0, 19, 48, 6],
+      "_note": "boardwalk and stone street south of the bay; open, few props"
+    }
+  ]
+}

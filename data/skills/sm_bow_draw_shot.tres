@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_pume1"]
+
+[resource]
+script = ExtResource("1_pume1")
+kind = "bolt"
+reuses = "Spark Bolt"
+move_kind = 1
+icon_color = Color(0.8117647, 0.9098039, 0.8784314, 1)
+cooldown = 3.0
+power = 58
+range_px = 150.0
+battle_power = 52
+range_min = 2
+range_max = 5
+battle_cd = 1
+battle_effect = ""
+display_name = "Draw Shot"
+hero_class = "sword_master_bow"
+slot = "Q"
+element = 0
+description = "A full draw: an arrow that pierces in a line."
+id = &"sm_bow_draw_shot"

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_0gt0r"]
+
+[resource]
+script = ExtResource("1_0gt0r")
+kind = "command"
+power = 0
+range_px = 0.0
+battle_power = 0
+range_min = 0
+range_max = 0
+battle_cd = 3
+battle_target = "allies"
+display_name = "Bond Stack"
+hero_class = "beast_tamer"
+slot = "Q"
+effect = "stack"
+element = 0
+icon_color = Color(1, 0.72, 0.5, 1)
+description = "Lay a stacking blessing on every Popple out: +8% Popple damage per stack, up to 5. Stacks fade 12 s after the last one."
+cooldown = 4.0
+duration = 12.0
+amount = 1.0
+id = &"bt_bond_stack"

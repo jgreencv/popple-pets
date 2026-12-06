@@ -1,0 +1,74 @@
+{
+ "id": "_sample",
+ "kind": "dojo",
+ "name": "Sample Dojo",
+ "elements": ["fire"],
+ "town": "suiren",
+ "level": 5,
+ "team_max": 4,
+ "backdrop": "res://assets/backdrops/cloud-shrine-480.png",
+ "tint": "ff9a5a",
+ "master": {
+  "name": "Sample Master", "title": "Keeper of the test hall", "class": "monk", "sheet": "trainer",
+  "lines": {
+   "intro": ["So a new trainer finds this hall.", "Show me how you fight beside your Popples."],
+   "win": ["Well fought. Keep your light honest."],
+   "lose": ["Train and try again."],
+   "rematch": ["Again? Good."]
+  }
+ },
+ "story": { "pre": "Something has frightened the wild ones into my hall.", "post": "Whoever scared them tried to bind them without asking." },
+ "reward": { "badge": "", "petals": 30, "xp_bonus": 60, "items": { "tea": 2 } },
+ "stages": [
+  {
+   "id": "f1",
+   "name": "Sample Steps",
+   "kind": "trainer",
+   "intro": "Sample Acolyte blocks the steps.",
+   "map": {
+    "height":  ["00001100", "00011200", "00011200", "00011200", "00001100"],
+    "terrain": ["........", "...e....", "..V...#.", "...e....", "........"]
+   },
+   "spawns": { "player": [[1,2],[0,1],[0,3],[1,0],[1,4],[0,2],[0,0]] },
+   "units": [
+    { "kind": "trainer", "name": "Sample Acolyte", "class": "monk", "level": 4, "cell": [7,1] },
+    { "kind": "popple", "species": "kindlit", "level": 4, "cell": [5,2], "owner": "Acolyte" },
+    { "kind": "popple", "species": "kinpip", "level": 4, "cell": [6,3], "owner": "Acolyte" },
+    { "kind": "wild", "species": "uribun", "level": 5, "cell": [4,0], "appears": { "round": 2 } }
+   ],
+   "hazards": { "V": { "every": 3, "first": 3 } },
+   "phases": [],
+   "reward": { "petals": 5, "xp_bonus": 20, "items": { "tea": 1 } }
+  },
+  {
+   "id": "boss",
+   "name": "Sample Dais",
+   "kind": "boss",
+   "intro": "The Sample Master bows. Kindlit's tail flares.",
+   "map": {
+    "height":  ["00011200", "00011220", "00011220", "00011220", "00011200"],
+    "terrain": ["...e....", "..i...P.", "..i.....", "..i...c.", "...t.Rc."]
+   },
+   "spawns": { "player": [[1,2],[0,1],[0,3],[1,0],[1,4],[0,2],[0,0]] },
+   "units": [
+    { "kind": "trainer", "name": "Sample Master", "class": "monk", "level": 6, "cell": [7,2], "master": true, "hp_mult": 1.3 },
+    { "kind": "boss", "species": "kindlit", "level": 6, "cell": [6,2], "hp_mult": 1.8, "owner": "Sample Master" },
+    { "kind": "popple", "species": "nukko", "level": 5, "cell": [7,0], "owner": "Sample Master" }
+   ],
+   "hazards": { "R": { "every": 2, "first": 2 } },
+   "phases": [
+    { "hp_below": 0.66, "name": "The tide comes in", "say": "Sample Master: The tide comes in!",
+     "events": [
+      { "type": "set_terrain", "cells": [[3,2],[3,3]], "to": "e" },
+      { "type": "summon", "units": [ { "species": "kinpip", "level": 4, "cell": [5,0] } ] }
+     ] },
+    { "hp_below": 0.33, "name": "Last ember", "say": "Kindlit leaps from the dais!",
+     "events": [
+      { "type": "raise", "cells": [[4,1],[4,3]], "by": 1 },
+      { "type": "buff", "target": "boss", "ap": 2, "leash": false }
+     ] }
+   ],
+   "reward": { "petals": 30, "xp_bonus": 60, "items": { "tea": 2 } }
+  }
+ ]
+}

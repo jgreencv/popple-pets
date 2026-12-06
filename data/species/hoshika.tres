@@ -24,16 +24,16 @@ tags = PackedStringArray()
 
 [sub_resource type="Resource" id="Resource_7b1a8"]
 script = ExtResource("2_2jd5o")
-id = &"star_dapple"
-display_name = "Star Dapple"
+id = &"star_herd"
+display_name = "Star Herd"
 element = 8
 kind = 1
-power = 70
-range_cells = 2
-cooldown = 2
-field_range_px = 88.0
+power = 76
+range_cells = 3
+cooldown = 3
+field_range_px = 112.0
 tags = PackedStringArray()
-description = "a light burst that heals allies in a small circle"
+description = "Glowing spots drift out and heal every ally within two tiles."
 
 [sub_resource type="Resource" id="Resource_7t6by"]
 script = ExtResource("3_gdwq3")
@@ -47,9 +47,9 @@ script = ExtResource("3_gdwq3")
 stage = 2
 species_id = &"spikelet"
 display_name = "Spikelet"
-min_level = 16
+min_level = 12
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("walked_town_5")
 note = "Yearling with spike antlers; spots glow softly"
 
 [sub_resource type="Resource" id="Resource_dtkv5"]
@@ -57,12 +57,37 @@ script = ExtResource("3_gdwq3")
 stage = 3
 species_id = &"hoshika"
 display_name = "Hoshika"
-min_level = 32
+min_level = 21
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("gift_fireflies")
 note = "Stag with branched antlers; spots glow gently like fireflies at dusk"
 
 [sub_resource type="Resource" id="Resource_5ural"]
+script = ExtResource("2_2jd5o")
+id = &"star_dapple"
+display_name = "Star Dapple"
+element = 8
+kind = 1
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "a light burst that heals allies in a small circle"
+
+[sub_resource type="Resource" id="Resource_kcvey"]
+script = ExtResource("2_2jd5o")
+id = &"antler_glint"
+display_name = "Antler Glint"
+element = 8
+kind = 1
+power = 58
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "A flash from the antlers that marks the target; allies hit it harder."
+
+[sub_resource type="Resource" id="Resource_53ifg"]
 script = ExtResource("4_x1ufv")
 id = &"mount"
 display_name = "Mount"
@@ -78,8 +103,9 @@ role = 2
 base_stats = SubResource("Resource_385a0")
 basic_move = SubResource("Resource_o8t5t")
 combat_skill = SubResource("Resource_7b1a8")
-field_skill = SubResource("Resource_5ural")
+extra_moves = Array[ExtResource("2_2jd5o")]([SubResource("Resource_5ural"), SubResource("Resource_kcvey")])
+field_skill = SubResource("Resource_53ifg")
 evolution = Array[ExtResource("3_gdwq3")]([SubResource("Resource_7t6by"), SubResource("Resource_f78ey"), SubResource("Resource_dtkv5")])
-height_px = 30
+height_px = 36
 habitat = "Forest glades and temple deer parks"
 description = "Sika deer · Light. Trait: White spots that glow softly like fireflies. Stag with branched antlers; spots glow gently like fireflies at dusk Habitat: Forest glades and temple deer parks"

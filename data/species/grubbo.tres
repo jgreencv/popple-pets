@@ -46,9 +46,9 @@ script = ExtResource("3_1m8lt")
 stage = 2
 species_id = &"shellspark"
 display_name = "Shellspark"
-min_level = 16
+min_level = 13
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("calmed_5")
 note = "Young pale-brown beetle with a small horn and a faint spark"
 
 [sub_resource type="Resource" id="Resource_70n8i"]
@@ -56,9 +56,9 @@ script = ExtResource("3_1m8lt")
 stage = 3
 species_id = &"volthorn"
 display_name = "Volthorn"
-min_level = 32
+min_level = 22
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("seal_kiln")
 note = "Glossy adult with a big forked horn whose tip crackles with lightning"
 
 [sub_resource type="Resource" id="Resource_n5t70"]
@@ -79,6 +79,6 @@ basic_move = SubResource("Resource_dvrtt")
 combat_skill = SubResource("Resource_paoq7")
 field_skill = SubResource("Resource_n5t70")
 evolution = Array[ExtResource("3_1m8lt")]([SubResource("Resource_qk8g0"), SubResource("Resource_6xuhw"), SubResource("Resource_70n8i")])
-height_px = 15
+height_px = 18
 habitat = "Oak woods and sap trees in summer"
 description = "Japanese rhinoceros beetle · Lightning. Trait: A spark at the horn tip. Plump white larva with a tiny spark at its head Habitat: Oak woods and sap trees in summer"

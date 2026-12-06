@@ -1,0 +1,811 @@
+{
+ "id": "kirimori",
+ "size": [
+  140,
+  90
+ ],
+ "palette": "kirimori",
+ "time": "dusk",
+ "backdrop": [
+  {
+   "kind": "sky"
+  },
+  {
+   "kind": "clouds",
+   "parallax": 0.03,
+   "drift": 0.15,
+   "seed": 8
+  },
+  {
+   "kind": "ridge",
+   "seed": 12,
+   "height": 0.55,
+   "haze": 3,
+   "parallax": 0.05
+  }
+ ],
+ "layout": {
+  "fill": "g",
+  "ops": [
+   {
+    "rect": [
+     0,
+     0,
+     140,
+     6
+    ],
+    "t": "x"
+   },
+   {
+    "rect": [
+     0,
+     0,
+     4,
+     90
+    ],
+    "t": "x"
+   },
+   {
+    "rect": [
+     136,
+     0,
+     4,
+     90
+    ],
+    "t": "x"
+   },
+   {
+    "line": [
+     [
+      4,
+      6
+     ],
+     [
+      40,
+      8
+     ],
+     [
+      90,
+      6
+     ],
+     [
+      135,
+      8
+     ]
+    ],
+    "w": 2,
+    "t": "x"
+   },
+   {
+    "rect": [
+     4,
+     8,
+     132,
+     2
+    ],
+    "t": "c"
+   },
+   {
+    "rect": [
+     30,
+     30,
+     80,
+     2
+    ],
+    "t": "c"
+   },
+   {
+    "rect": [
+     68,
+     30,
+     4,
+     2
+    ],
+    "t": "s"
+   },
+   {
+    "line": [
+     [
+      70,
+      88
+     ],
+     [
+      70,
+      52
+     ]
+    ],
+    "w": 4,
+    "t": "s"
+   },
+   {
+    "rect": [
+     54,
+     40,
+     32,
+     12
+    ],
+    "t": "s"
+   },
+   {
+    "line": [
+     [
+      70,
+      40
+     ],
+     [
+      70,
+      14
+     ]
+    ],
+    "w": 3,
+    "t": "s"
+   },
+   {
+    "rect": [
+     58,
+     12,
+     24,
+     10
+    ],
+    "t": "s"
+   },
+   {
+    "rect": [
+     8,
+     48,
+     40,
+     30
+    ],
+    "t": "f"
+   },
+   {
+    "line": [
+     [
+      8,
+      56
+     ],
+     [
+      48,
+      56
+     ]
+    ],
+    "w": 1,
+    "t": "d"
+   },
+   {
+    "line": [
+     [
+      8,
+      64
+     ],
+     [
+      48,
+      64
+     ]
+    ],
+    "w": 1,
+    "t": "d"
+   },
+   {
+    "line": [
+     [
+      8,
+      72
+     ],
+     [
+      48,
+      72
+     ]
+    ],
+    "w": 1,
+    "t": "d"
+   },
+   {
+    "line": [
+     [
+      28,
+      48
+     ],
+     [
+      28,
+      78
+     ]
+    ],
+    "w": 2,
+    "t": "d"
+   },
+   {
+    "line": [
+     [
+      48,
+      60
+     ],
+     [
+      68,
+      60
+     ]
+    ],
+    "w": 2,
+    "t": "d"
+   },
+   {
+    "rect": [
+     8,
+     36,
+     40,
+     2
+    ],
+    "t": "c"
+   },
+   {
+    "rect": [
+     26,
+     36,
+     4,
+     2
+    ],
+    "t": "s"
+   },
+   {
+    "rect": [
+     10,
+     14,
+     36,
+     14
+    ],
+    "t": "f"
+   },
+   {
+    "ellipse": [
+     108,
+     62,
+     14,
+     9
+    ],
+    "t": "~"
+   },
+   {
+    "rect": [
+     93,
+     61,
+     31,
+     2
+    ],
+    "t": "="
+   },
+   {
+    "rect": [
+     0,
+     84,
+     140,
+     6
+    ],
+    "t": "x"
+   },
+   {
+    "line": [
+     [
+      4,
+      83
+     ],
+     [
+      50,
+      84
+     ],
+     [
+      90,
+      83
+     ],
+     [
+      135,
+      84
+     ]
+    ],
+    "w": 1,
+    "t": "x"
+   },
+   {
+    "rect": [
+     68,
+     82,
+     4,
+     8
+    ],
+    "t": "s"
+   },
+   {
+    "rect": [
+     110,
+     70,
+     22,
+     12
+    ],
+    "t": "g"
+   },
+   {
+    "rect": [
+     96,
+     14,
+     30,
+     12
+    ],
+    "t": "r"
+   }
+  ]
+ },
+ "props": [
+  {
+   "kit": "pagoda",
+   "at": [
+    70,
+    13
+   ],
+   "id": "mist_temple"
+  },
+  {
+   "kit": "cedar_giant",
+   "at": [
+    52,
+    16
+   ]
+  },
+  {
+   "kit": "cedar_giant",
+   "at": [
+    90,
+    17
+   ],
+   "flip": true
+  },
+  {
+   "kit": "cedar_giant",
+   "at": [
+    8,
+    33
+   ]
+  },
+  {
+   "kit": "cedar_giant",
+   "at": [
+    130,
+    40
+   ]
+  },
+  {
+   "kit": "house_tea",
+   "at": [
+    58,
+    39.5
+   ]
+  },
+  {
+   "kit": "house_tea",
+   "at": [
+    82,
+    39.5
+   ],
+   "flip": true
+  },
+  {
+   "kit": "house_red",
+   "at": [
+    62,
+    51.5
+   ]
+  },
+  {
+   "kit": "house_teal",
+   "at": [
+    80,
+    51.5
+   ]
+  },
+  {
+   "kit": "house_tea",
+   "at": [
+    86,
+    60.5
+   ]
+  },
+  {
+   "kit": "house_red",
+   "at": [
+    54,
+    64.5
+   ]
+  },
+  {
+   "kit": "house_teal",
+   "at": [
+    86,
+    72.5
+   ]
+  },
+  {
+   "kit": "lantern_post",
+   "at": [
+    66,
+    44
+   ]
+  },
+  {
+   "kit": "lantern_post",
+   "at": [
+    74,
+    44
+   ]
+  },
+  {
+   "kit": "lantern_post",
+   "at": [
+    67,
+    70
+   ]
+  },
+  {
+   "kit": "lantern_post",
+   "at": [
+    73,
+    70
+   ]
+  },
+  {
+   "kit": "stone_lantern",
+   "at": [
+    66,
+    24
+   ]
+  },
+  {
+   "kit": "stone_lantern",
+   "at": [
+    74,
+    24
+   ]
+  },
+  {
+   "kit": "red_lantern",
+   "at": [
+    60,
+    48
+   ]
+  },
+  {
+   "kit": "red_lantern",
+   "at": [
+    80,
+    48
+   ]
+  },
+  {
+   "kit": "skiff",
+   "at": [
+    112,
+    66
+   ]
+  },
+  {
+   "kit": "wall_stone",
+   "at": [
+    100,
+    28
+   ]
+  },
+  {
+   "kit": "wall_stone",
+   "at": [
+    104,
+    28
+   ]
+  },
+  {
+   "kit": "crate_stack",
+   "at": [
+    57,
+    46
+   ]
+  },
+  {
+   "kit": "woodpile",
+   "at": [
+    90,
+    46
+   ]
+  },
+  {
+   "kit": "rock_big",
+   "at": [
+    120,
+    20
+   ]
+  },
+  {
+   "kit": "rock_big",
+   "at": [
+    100,
+    17
+   ]
+  }
+ ],
+ "scatter": [
+  {
+   "kit": [
+    "tea_bush"
+   ],
+   "rect": [
+    10,
+    14,
+    36,
+    14
+   ],
+   "count": 90,
+   "seed": 2,
+   "on": "f",
+   "gap": 1
+  },
+  {
+   "kit": [
+    "tea_bush"
+   ],
+   "rect": [
+    8,
+    48,
+    40,
+    30
+   ],
+   "count": 110,
+   "seed": 4,
+   "on": "f",
+   "gap": 1
+  },
+  {
+   "kit": [
+    "pine",
+    "cedar_giant",
+    "shrub"
+   ],
+   "rect": [
+    4,
+    10,
+    132,
+    4
+   ],
+   "count": 40,
+   "seed": 6,
+   "on": "g",
+   "gap": 2
+  },
+  {
+   "kit": [
+    "pine",
+    "shrub",
+    "rock_small",
+    "bamboo"
+   ],
+   "rect": [
+    4,
+    38,
+    50,
+    10
+   ],
+   "count": 40,
+   "seed": 8,
+   "on": "g",
+   "gap": 1
+  },
+  {
+   "kit": [
+    "pine",
+    "shrub",
+    "tree_cherry"
+   ],
+   "rect": [
+    90,
+    32,
+    46,
+    22
+   ],
+   "count": 50,
+   "seed": 10,
+   "on": "g",
+   "gap": 1
+  },
+  {
+   "kit": [
+    "pine",
+    "shrub",
+    "rock_small"
+   ],
+   "rect": [
+    4,
+    78,
+    130,
+    6
+   ],
+   "count": 50,
+   "seed": 12,
+   "on": "g",
+   "gap": 1
+  },
+  {
+   "kit": [
+    "shrub",
+    "tree_willow"
+   ],
+   "rect": [
+    92,
+    52,
+    40,
+    18
+   ],
+   "count": 20,
+   "seed": 14,
+   "on": "g",
+   "gap": 2
+  }
+ ],
+ "exits": [
+  {
+   "id": "south",
+   "rect": [
+    68,
+    88,
+    4,
+    2
+   ],
+   "spawn": [
+    70,
+    84
+   ],
+   "face": "n",
+   "kit": "road_gate"
+  },
+  {
+   "id": "pond_channel",
+   "rect": [
+    119,
+    64,
+    2,
+    3
+   ],
+   "spawn": [
+    114,
+    65
+   ],
+   "face": "w",
+   "kit": ""
+  }
+ ],
+ "points": {
+  "spawn": [
+   70,
+   84
+  ],
+  "square": [
+   70,
+   46
+  ],
+  "temple_steps": [
+   70,
+   23
+  ]
+ },
+ "doors": [
+  {
+   "id": "temple",
+   "dojo": "mist_temple",
+   "encounter": "",
+   "at": [
+    70,
+    15
+   ]
+  }
+ ],
+ "harvest_nodes": [
+  {
+   "site": "kirimori_terraces",
+   "at": [
+    28,
+    26
+   ],
+   "kit": ""
+  },
+  {
+   "site": "kirimori_patch",
+   "at": [
+    28,
+    50
+   ],
+   "kit": ""
+  }
+ ],
+ "launch": [
+  {
+   "at": [
+    84,
+    24
+   ]
+  }
+ ],
+ "docks": [
+  {
+   "at": [
+    96,
+    60
+   ]
+  }
+ ],
+ "wilds": [
+  {
+   "species": "mossbit",
+   "at": [
+    100,
+    46
+   ],
+   "level": 7
+  },
+  {
+   "species": "dipdot",
+   "at": [
+    40,
+    44
+   ],
+   "level": 6
+  }
+ ],
+ "packs": [
+  {
+   "at": [
+    121,
+    76
+   ],
+   "r": 5,
+   "species": [
+    "mossbit",
+    "dipdot"
+   ],
+   "level": 8
+  }
+ ],
+ "arenas": [
+  {
+   "id": "east_lawn",
+   "rect": [
+    110,
+    70,
+    22,
+    12
+   ]
+  }
+ ],
+ "vistas": [
+  {
+   "id": "temple_terrace",
+   "rect": [
+    94,
+    24,
+    4,
+    2
+   ],
+   "zoom": 0.5,
+   "name": "THE MIST TERRACES",
+   "line": "Tea rows step down the hill into the fog."
+  }
+ ],
+ "signs": [
+  {
+   "at": [
+    66,
+    80
+   ],
+   "text": "Kirimori: the misty terraces"
+  },
+  {
+   "at": [
+    74,
+    32
+   ],
+   "text": "Frost Mist Temple"
+  }
+ ]
+}

@@ -1,0 +1,160 @@
+{
+ "title": "Popple Pets: race action sets (v0.6 lane, proposal; every name is a working name, every number is to tune)",
+ "note": "One active skill and one passive per race. The active is a normal skill card (data/skills/race_<id>.tres) the player equips to Q / E / F. Rules: scripts/core/race_actions.gd and scripts/core/race_popple.gd. Source for the flavour: farm/races-classes/races-classes.md section 3.",
+ "races": {
+  "hunfolk": {
+   "active": {
+    "skill": "race_hunfolk",
+    "name": "Hearth Call",
+    "text": "Call your Popples to you. For 6 s they never refuse and hit 10% harder; each gains 1 bond.",
+    "bond": 1.0
+   },
+   "passive": {
+    "id": "first_friend",
+    "name": "First Friend",
+    "text": "Popples of the line you contracted first hit 10% harder.",
+    "mods": {
+     "popple_atk": {
+      "first": 1.1
+     }
+    }
+   }
+  },
+  "sagiri": {
+   "active": {
+    "skill": "race_sagiri",
+    "name": "Still Watch",
+    "text": "Hold still and mark the nearest foe for 6 s: Popples hit it 20% harder and your next hit is a critical.",
+    "mark_popple_mult": 1.2,
+    "crit_mult": 1.5
+   },
+   "passive": {
+    "id": "long_sight",
+    "name": "Long Sight",
+    "text": "Bolts, javelins and spear volleys reach 15% farther.",
+    "mods": {
+     "skill_range": {
+      "bolt": 1.15,
+      "javelin": 1.15,
+      "spear_volley": 1.15
+     }
+    }
+   }
+  },
+  "rillkin": {
+   "active": {
+    "skill": "race_rillkin",
+    "name": "Slipstream",
+    "text": "Slip through foes in a short dash, untouchable. With a Water Popple in the lead, your next Popple command has no cooldown.",
+    "iframes_extra": 0.2,
+    "free_command_element": "water"
+   },
+   "passive": {
+    "id": "shipmates",
+    "name": "Shipmates",
+    "text": "Water Popples hit 10% harder.",
+    "mods": {
+     "popple_atk": {
+      "water": 1.1
+     }
+    }
+   }
+  },
+  "iwabe": {
+   "active": {
+    "skill": "race_iwabe",
+    "name": "Stone Root",
+    "text": "Brace for 1.5 s: you take half damage and cannot be pushed. Popples near you take 20% less.",
+    "damage_taken": 0.5,
+    "knockback": 0.0,
+    "popple_damage_taken": 0.8
+   },
+   "passive": {
+    "id": "steady",
+    "name": "Steady",
+    "text": "You are pushed half as far. Earth and Plant Popples hit 5% harder.",
+    "mods": {
+     "hero_knockback": 0.5,
+     "popple_atk": {
+      "earth": 1.05,
+      "plant": 1.05
+     }
+    }
+   }
+  },
+  "yomayu": {
+   "active": {
+    "skill": "race_yomayu",
+    "name": "Rekindle",
+    "text": "Heal your Popples 12% of max HP (more at night). Popples with low bond gain 3 bond.",
+    "heal": 0.12,
+    "night_mult": 1.2,
+    "low_bond_gain": 3.0
+   },
+   "passive": {
+    "id": "lamplight",
+    "name": "Lamplight",
+    "text": "Popples out with you regain 3% HP every 5 s.",
+    "mods": {
+     "popple_regen_per_s": 0.006,
+     "popple_regen_every": 5.0
+    }
+   }
+  }
+ },
+ "kinship": {
+  "note": "How a wild or party Popple takes to the hero's race. kin = the race's bond elements or lines; friendly = its Resonance or Light Contract elements and habitats. flee_mult scales how readily a wild Popple slips away, contract_time_mult how long the hero has for the contract.",
+  "kin": {
+   "flee_mult": 0.6,
+   "contract_time_mult": 1.25
+  },
+  "friendly": {
+   "flee_mult": 0.8,
+   "contract_time_mult": 1.1
+  },
+  "neutral": {
+   "flee_mult": 1.0,
+   "contract_time_mult": 1.0
+  }
+ },
+ "command_bonus": {
+  "note": "Race bonus on Popple command skills (SkillData kind command / heal). Keys under a race: the command effects it applies to, an optional lead element, an optional night-only flag, and the multipliers.",
+  "rillkin": {
+   "effects": [
+    "pets",
+    "pair"
+   ],
+   "lead_element": "water",
+   "cooldown_mult": 0.5
+  },
+  "yomayu": {
+   "effects": [
+    "heal",
+    "regroup"
+   ],
+   "night_only": true,
+   "amount_mult": 1.2
+  },
+  "hunfolk": {
+   "effects": [
+    "treat",
+    "stack"
+   ],
+   "duration_mult": 1.25
+  }
+ },
+ "mount_bond": {
+  "note": "races-classes.md: Iwabe heavy mounts (Paddyhorn, Kilnboar lines) gain mount bond 25% faster. Any species id of the two lines counts.",
+  "iwabe": {
+   "lines": [
+    "mudlet",
+    "clayhorn",
+    "paddyhorn",
+    "uribun",
+    "tuskindle",
+    "kilnboar"
+   ],
+   "mult": 1.25
+  }
+ }
+}

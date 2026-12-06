@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_4k1vk"]
+
+[resource]
+script = ExtResource("1_4k1vk")
+cooldown = 3.0
+power = 52
+range_px = 34.0
+amount = 50.0
+battle_power = 52
+battle_cd = 1
+battle_effect = ""
+display_name = "Propulse"
+hero_class = "light_bearer"
+slot = "E"
+element = 8
+move_kind = 1
+icon_color = Color(1, 0.94, 0.7, 1)
+id = &"lb_propulse"
+kind = "propel"
+reuses = ""
+battle_fx = "spin_slash"
+description = "Push a cone of light particles forward: it throws enemies back and hits hardest up close."

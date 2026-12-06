@@ -6,7 +6,14 @@ const RACE_DIR := "res://data/races/"
 const CLASS_DIR := "res://data/classes/"
 ## Display order (the doc's order).
 const RACE_ORDER := ["hunfolk", "sagiri", "rillkin", "iwabe", "yomayu"]
-const CLASS_ORDER := ["swordsman", "wizard", "archer", "tender", "brawler", "tinker", "banner_knight", "wave_duelist",
+## v0.4b: the three starting paths (Jerome's class memo) and the class each path starts as. Sword Master's start
+## class depends on the main weapon picked at creation (WEAPONS).
+const PATH_ORDER := ["sword_master", "light_bearer", "beast_tamer"]
+const PATH_NAMES := {"sword_master": "Sword Master", "light_bearer": "Light Bearer", "beast_tamer": "Beast Tamer"}
+const PATH_START := {"sword_master": "sword_master_sword", "light_bearer": "light_bearer", "beast_tamer": "beast_tamer"}
+const WEAPONS := {"sword_master": [["sword", "sword_master_sword"], ["spear", "sword_master_spear"], ["bow", "sword_master_bow"]]}
+const CLASS_ORDER := ["sword_master_sword", "sword_master_spear", "sword_master_bow", "light_bearer", "beast_tamer",
+	"blade_master", "lumen_lancer", "swordsman", "wizard", "archer", "tender", "brawler", "tinker", "banner_knight", "wave_duelist",
 	"saddle_knight", "ink_sage", "storm_caller", "reedlancer", "lantern_warden", "spring_monk", "ferrywright"]
 
 static var _races: Dictionary = {}
@@ -60,4 +67,25 @@ static func classes() -> Array[ClassData]:
 
 static func class_name_of(id: String) -> String:
 	var c := cls(id)
+	if c and c.tier == "path" and WEAPONS.has(c.path):
+		return "%s (%s)" % [c.display_name, c.house]  # v0.4b: "Sword Master (Spear)"
 	return c.display_name if c else id.capitalize()
+
+
+## v0.4b: the path a class sits under ("" if unknown). v0.3 classes carry it as data (tools/gen_paths_v04b.py).
+static func path_of(class_id: String) -> String:
+	var c := cls(class_id)
+	return c.path if c else ""
+
+
+static func path_name(path_id: String) -> String:
+	return String(PATH_NAMES.get(path_id, path_id.capitalize()))
+
+
+## Every class under a path, in CLASS_ORDER (the path's own start classes first).
+static func classes_in_path(path_id: String) -> Array[String]:
+	var out: Array[String] = []
+	for id in CLASS_ORDER:
+		if path_of(id) == path_id:
+			out.append(String(id))
+	return out

@@ -29,14 +29,16 @@ static func spawn(parent: Node, sheet: String, anim: String, pos: Vector2, dir :
 		SheetLoader.play_dir(spr, [anim], dir, true)
 	else:
 		spr.play(StringName(anim))
+	if opts.has("speed"):
+		spr.speed_scale = float(opts["speed"])  # v0.6: arcs keep pace with faster chain steps
 	if not spr.sprite_frames.get_animation_loop(spr.animation):
 		spr.animation_finished.connect(spr.queue_free)
 	return spr
 
 
 ## Sword arc for slash1 / slash2 / rising, centred on the hero's feet + (facing * 18, -40) native px.
-static func slash(parent: Node, which: String, feet: Vector2, facing: Vector2, dir: String) -> void:
-	spawn(parent, SLASH, which, feet + Vector2(facing.x * 9.0, facing.y * 6.0 - 20.0), dir)
+static func slash(parent: Node, which: String, feet: Vector2, facing: Vector2, dir: String, opts := {}) -> void:
+	spawn(parent, SLASH, which, feet + Vector2(facing.x * 9.0, facing.y * 6.0 - 20.0), dir, opts)
 
 
 static func hitspark(parent: Node, pos: Vector2) -> void:

@@ -18,3 +18,20 @@ signal levelups_ready
 signal resonance_gained(element: int, total: float)
 signal resonance_stage_up(element: int, stage: int)
 signal gear_changed
+## v0.4: a skill became ready to evolve (Scroll > Skills), a skill evolved, the active loadout changed.
+signal skill_ready(id: StringName)
+signal skill_evolved(id: StringName, stage: int)
+signal loadout_changed
+## v0.4a: a combo fired (Combo table id), the camera should shake (strength in px).
+signal combo(id: String, name: String)
+signal shake(strength: float)
+## v0.4 mounts: mounted (mount id) / dismounted (mount id).
+signal mounted(id: String)
+signal dismounted(id: String)
+## v0.5 lane C: a Popple evolved (uid, old species id, new species id).
+signal popple_evolved(uid: int, from_id: StringName, to_id: StringName)
+# --- v0.6 environment ---
+## The hero arrived in an area (area id, the area they came from or "").
+signal area_entered(area_id: String, from_id: String)
+# v0.6 nav: the hero's worn equipment changed (Menu > Hero > Showcase, or a Lv 36 / 60 grant).
+signal equipment_changed

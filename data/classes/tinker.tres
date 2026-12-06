@@ -52,3 +52,5 @@ attunement = {
 looks = {
 "rillkin": "Hero piece: a big wooden backpack toolbox with a folded umbrella, brass goggles. Evolves into Ferrywright (straw mino, boat-roof hat, cabin pack)."
 }
+path = "sword_master"
+tier = "branch"

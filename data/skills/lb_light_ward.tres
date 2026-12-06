@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_sx7eu"]
+
+[resource]
+script = ExtResource("1_sx7eu")
+kind = "heal"
+cooldown = 8.0
+power = 0
+range_px = 72.0
+amount = 0.3
+battle_power = 30
+range_min = 0
+range_max = 0
+sp_cost = 4
+battle_target = "allies"
+battle_effect = "heal"
+display_name = "Light Ward"
+hero_class = "light_bearer"
+slot = "F"
+element = 8
+icon_color = Color(1, 0.94, 0.7, 1)
+description = "A ring of warm light heals you and your Popples."
+id = &"lb_light_ward"

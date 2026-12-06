@@ -45,9 +45,9 @@ script = ExtResource("3_b61xt")
 stage = 2
 species_id = &"lanternfin"
 display_name = "Lanternfin"
-min_level = 16
+min_level = 9
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("walked_town_2")
 note = "Longer young koi; fin edges glow like moonlight"
 
 [sub_resource type="Resource" id="Resource_qihsi"]
@@ -55,9 +55,9 @@ script = ExtResource("3_b61xt")
 stage = 3
 species_id = &"tsukigoi"
 display_name = "Tsukigoi"
-min_level = 32
+min_level = 20
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("seal_lantern")
 note = "Great koi (old koi really grow huge); long fins edged in pale light and a small crescent mark on the head"
 
 [sub_resource type="Resource" id="Resource_85ykc"]
@@ -78,7 +78,7 @@ basic_move = SubResource("Resource_kadr0")
 combat_skill = SubResource("Resource_lgan1")
 field_skill = SubResource("Resource_85ykc")
 evolution = Array[ExtResource("3_b61xt")]([SubResource("Resource_8dl3u"), SubResource("Resource_yq8tg"), SubResource("Resource_qihsi")])
-sprite_sheet = "res://assets/sprites/v4/p04-koiloo.png"
-height_px = 15
+sprite_sheet = "res://assets/sprites/v6/p04-koiloo.png"
+height_px = 12
 habitat = "Temple moats, garden ponds and the lantern canal"
 description = "Kohaku koi carp · Light. Trait: Fin edges lit with soft moonlight. Tiny fry with faintly glowing fin edges Habitat: Temple moats, garden ponds and the lantern canal"

@@ -46,9 +46,9 @@ script = ExtResource("3_wkpnc")
 stage = 2
 species_id = &"kinplume"
 display_name = "Kinplume"
-min_level = 16
+min_level = 11
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("practised")
 note = "Longer young bird; ember-orange tips on its tail feathers"
 
 [sub_resource type="Resource" id="Resource_iksfc"]
@@ -56,9 +56,9 @@ script = ExtResource("3_wkpnc")
 stage = 3
 species_id = &"kinflare"
 display_name = "Kinflare"
-min_level = 32
+min_level = 20
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("walked_hanyao")
 note = "Adult with a gold crest and long tail; the tail tips glow with tiny embers"
 
 [sub_resource type="Resource" id="Resource_hidvs"]
@@ -79,6 +79,6 @@ basic_move = SubResource("Resource_xcoic")
 combat_skill = SubResource("Resource_ft6ka")
 field_skill = SubResource("Resource_hidvs")
 evolution = Array[ExtResource("3_wkpnc")]([SubResource("Resource_b4hn6"), SubResource("Resource_mhnr3"), SubResource("Resource_iksfc")])
-height_px = 15
+height_px = 18
 habitat = "Bamboo slopes and terraced hill farms"
 description = "Golden pheasant · Fire. Trait: Ember tips on the tail feathers. Speckled chick; a faint warm glow on its tail stub Habitat: Bamboo slopes and terraced hill farms"

@@ -25,12 +25,24 @@ static func damage_number(parent: Node, pos: Vector2, amount: int, color: Color,
 	l.position = pos + Vector2(-8, -8)
 	l.size = Vector2(16, 10)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# v0.6 live-combat: the wide camera zooms out; keep numbers the same size on screen
+	var k := inv_zoom(parent)
+	l.pivot_offset = l.size / 2.0
+	l.scale = Vector2(k, k)
 	_host(parent).add_child(l)
 	var tw := l.create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(l, "position:y", l.position.y - 14.0, 0.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(l, "position:y", l.position.y - 14.0 * k, 0.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	tw.tween_property(l, "modulate:a", 0.0, 0.25).set_delay(0.45)
 	tw.chain().tween_callback(l.queue_free)
+
+
+## v0.6 live-combat: 1 / the current camera zoom (world labels and HP bars scale by it to keep their screen size).
+static func inv_zoom(n: Node) -> float:
+	if n == null or not n.is_inside_tree():
+		return 1.0
+	var c := n.get_viewport().get_camera_2d()
+	return 1.0 / c.zoom.x if c and c.zoom.x > 0.01 else 1.0
 
 
 static func _burst(parent: Node, pos: Vector2, colors: Array, amount: int, speed: float, life: float, gravity: float, size: float) -> CPUParticles2D:
