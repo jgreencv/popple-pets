@@ -130,3 +130,11 @@ Each row is marked "On test" with its commit when it is merged and checked.
 | Class weapons drawn on the hero (sword, spear, bow, staff, knife), sheathed and armed with a draw before the first attack, new chains for spear, bow, Light Bearer and Beast Tamer, bow arrows, Beast Tamer whistle | Class paths | On test (2677a60). All art is draft (re-posed v5 frames) |
 
 Also on test since v0.6.1 was logged: races slice 2 (cf5c41e: roll frames, race riders on mounts as drafts, first small costume cuts), the dash card on Scroll > Skills (33313f4), the Froggle tutorial text.
+
+## Patch v0.6.3 (Jerome, Dec 7, 12:56 PM ET; verbatim in the project ledger FEEDBACK.md)
+
+| Item | Lane | Status |
+|------|------|--------|
+| Race and class lock at creation: Hunfolk all three starting classes; Sagiri Sword Master; Rillkin Beast Tamer (Mechanic when it exists); Iwabe Light Bearer; Yomayu Light Bearer. A save with a now closed class loads as the race's default class. | Class paths | On test (7176428) |
+| Race sprite redesign (clearer in pixel form) and race GIFs | Class paths | Not started on test |
+| Mechanic class for Rillkin | Class paths | Not built |
