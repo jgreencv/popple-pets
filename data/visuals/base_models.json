@@ -1,0 +1,223 @@
+{
+  "version": 0,
+  "status": "v0 spec from the people modeling notes voice memo (2026-12-04). Values flagged proposal need Jerome's review. See docs/base-model-system.md.",
+  "pipeline": {
+    "source": "low-poly rigged 3D base mesh",
+    "output_2d": "pixel sheets rendered from the fixed 3/4 top-down camera, v4 palette, upper-left rim light, v4 sheet layout",
+    "output_3d": "same meshes with a toon or pixel shader for the later battle layer"
+  },
+  "v1_roster_target": 152,
+  "characters": {
+    "rig": "humanoid",
+    "body_types": [
+      "boy",
+      "girl"
+    ],
+    "shared_animations": [
+      "idle",
+      "walk",
+      "run",
+      "roll",
+      "attack",
+      "hurt"
+    ],
+    "races": {
+      "hunfolk": {
+        "height": 1.0,
+        "width": 1.0,
+        "surface": "cloth",
+        "attachments": [
+          "layered_cape",
+          "laced_boots"
+        ]
+      },
+      "sagiri": {
+        "height": 1.3,
+        "width": 0.8,
+        "surface": "feathers",
+        "attachments": [
+          "long_neck",
+          "head_plumes",
+          "stilt_sandals",
+          "wing_cape"
+        ],
+        "proposal": [
+          "width"
+        ]
+      },
+      "iwabe": {
+        "height": 1.1,
+        "width": 1.8,
+        "surface": "stone_moss",
+        "attachments": [
+          "moss_mantle",
+          "rope_belt",
+          "wide_hakama"
+        ]
+      },
+      "rillkin": {
+        "height": 0.6,
+        "width": 1.15,
+        "surface": "otter_fur",
+        "attachments": [
+          "thick_tail",
+          "big_backpack"
+        ],
+        "proposal": [
+          "width"
+        ]
+      },
+      "yomayu": {
+        "height": 1.0,
+        "width": 0.9,
+        "surface": "moth_down",
+        "attachments": [
+          "antennae",
+          "fluffy_ruff",
+          "bell_wing_cloak"
+        ],
+        "proposal": [
+          "width"
+        ]
+      }
+    },
+    "class_gear": "attachments layered on the race-modified base"
+  },
+  "popples": {
+    "stage_scale": {
+      "baby": 1.0,
+      "juvenile": 1.35,
+      "adult": 1.8,
+      "proposal": true
+    },
+    "modifier_layers": [
+      "real_animal_proportions",
+      "deviation_trait (5-7%, grows per stage)",
+      "element_palette",
+      "surface",
+      "stage_scale"
+    ],
+    "species_types": {
+      "hopper": {
+        "rig": "amphibian hop",
+        "popples": [
+          "froggle"
+        ]
+      },
+      "crawler": {
+        "rig": "low lizard crawl",
+        "popples": [
+          "gillbub"
+        ]
+      },
+      "slinker": {
+        "rig": "long low mammal",
+        "popples": [
+          "ripplet",
+          "tenni",
+          "nivlet"
+        ]
+      },
+      "small_quadruped": {
+        "rig": "4-leg trot",
+        "popples": [
+          "kindlit",
+          "nukko",
+          "pandle"
+        ]
+      },
+      "hoofed": {
+        "rig": "4-leg hoof",
+        "popples": [
+          "uribun",
+          "mudlet",
+          "dapplit",
+          "hopsy"
+        ]
+      },
+      "perching_bird": {
+        "rig": "small bird hop and flap",
+        "popples": [
+          "dipdot",
+          "kinpip",
+          "fukumi"
+        ]
+      },
+      "waterfowl": {
+        "rig": "duck waddle and paddle",
+        "popples": [
+          "dabbit"
+        ]
+      },
+      "wader": {
+        "rig": "long-leg bird",
+        "popples": [
+          "tufflet"
+        ]
+      },
+      "swimmer": {
+        "rig": "fish swim",
+        "popples": [
+          "koiloo"
+        ]
+      },
+      "glider": {
+        "rig": "squirrel run and glide",
+        "popples": [
+          "glidekin"
+        ]
+      },
+      "climber": {
+        "rig": "primate",
+        "popples": [
+          "yukip"
+        ]
+      },
+      "shelled": {
+        "rig": "round armored roll",
+        "popples": [
+          "prickit",
+          "scalbie",
+          "mossbit"
+        ]
+      },
+      "insect": {
+        "rig": "6-leg crawl and wing",
+        "popples": [
+          "grubbo",
+          "glimby"
+        ]
+      }
+    }
+  },
+  "world": {
+    "environment_bases": [
+      "canal_town",
+      "reed_marsh",
+      "mountain_spring",
+      "snow_field"
+    ],
+    "prop_kit": {
+      "format": "obj or glb",
+      "first_props": [
+        "tree",
+        "house_modular",
+        "dock",
+        "lantern",
+        "fence",
+        "rock"
+      ]
+    },
+    "variation": [
+      "palette",
+      "scale",
+      "surface_swap"
+    ],
+    "house_parts": [
+      "walls",
+      "roof",
+      "door",
+      "window"
+    ]
+  }
+}
