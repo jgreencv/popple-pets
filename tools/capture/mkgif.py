@@ -20,7 +20,7 @@ import tempfile
 from PIL import Image, ImageDraw, ImageFont
 
 W, H = 640, 360
-MAX_BYTES = 4 * 1024 * 1024
+MAX_BYTES = 4_000_000  # "under 4 MB" in decimal
 FPS = 15
 
 
@@ -119,7 +119,7 @@ def main():
         if size > MAX_BYTES and info.get("fit"):
             # v0.7 env reels: the camera moves, so every frame changes; keep the whole walk at a lower frame rate
             # (7.5 then 5 fps, no dither) instead of cutting the tail. The MP4 keeps the full 15 fps.
-            for step, colors in ((1, 128), (2, 128), (3, 128), (3, 64), (4, 64)):
+            for step, colors in ((1, 128), (2, 128), (3, 128), (3, 64), (3, 40), (4, 64)):
                 sub = tempfile.mkdtemp(prefix="mkgif-sub-")
                 for k, i in enumerate(range(0, n, step)):
                     shutil.copy(os.path.join(tmp, f"g{i:05d}.png"), os.path.join(sub, f"g{k:05d}.png"))
