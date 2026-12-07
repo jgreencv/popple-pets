@@ -2,7 +2,7 @@ extends CanvasLayer
 ## World HUD: hero card (name, Lv, HP, XP), Essence, party, the 3 skill slots (Q / E / F) with cooldown rings,
 ## toasts, the Light Contract prompt, level-up cards and the controls hint bar.
 
-const HINT := "J attack   K dodge   Q E F skills   M mount   L Popples   Tab Scroll   I bag   H controls"
+const HINT := "J attack   K dodge   Q E F skills   R dash   M mount   L Popples   Tab Scroll   I bag   H controls"
 const HINT_MIN := 12.0  ## the opening hint stays at least this long ...
 const HINT_INPUTS := 6  ## ... and until this many field inputs, then fades over a second
 
