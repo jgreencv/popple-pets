@@ -175,6 +175,7 @@ func _on_contract(w: WildPopple, ok: bool, attempted: bool) -> void:
 	# v0.6.1: then Suzu runs up and gives you the Fox Kit (skipped if it already joined, e.g. older saves)
 	if not Game.flags.has(StoryAct1.FOX_FLAG):
 		lines.append_array(StoryScript.fill_lines(StoryAct1.tutorial().get("fox_gift_lines", []), Game.hero_name()))
+		_spawn_suzu()
 	if director:
 		director.say_when_free(lines, func() -> void:
 			_fox_gift()
@@ -185,8 +186,52 @@ func _on_contract(w: WildPopple, ok: bool, attempted: bool) -> void:
 		queue_free()
 
 
+## v0.6.1: Suzu (stand-in: the Sagiri girl sheet, as in the home town) walks up the dock with the Fox Kit at her
+## heels while the gift lines play; the talk pauses the tree, so the walk-up runs in PROCESS_MODE_ALWAYS.
+var _suzu: Node2D
+
+
+func _spawn_suzu() -> void:
+	if hero == null or not is_instance_valid(hero) or world == null:
+		return
+	var actors: Node = world.get_node_or_null("Actors")
+	if actors == null:
+		return
+	_suzu = Node2D.new()
+	_suzu.name = "Suzu"
+	_suzu.process_mode = Node.PROCESS_MODE_ALWAYS
+	var to := hero.global_position + Vector2(30, 0)
+	_suzu.position = to + Vector2(90, 0)
+	var spr := AnimatedSprite2D.new()
+	HeroVisual.apply_to(spr, HeroVisual.resolve("girl", "sagiri"))
+	SheetLoader.play_dir(spr, ["walk", "idle"], "w")
+	_suzu.add_child(spr)
+	var fox := AnimatedSprite2D.new()
+	SheetLoader.apply_to(fox, "res://assets/sprites/v6/foxkit.png")
+	SheetLoader.play_dir(fox, [SheetLoader.move_base(fox.sprite_frames), "idle"], "w")
+	fox.position = Vector2(-16, 4)
+	_suzu.add_child(fox)
+	actors.add_child(_suzu)
+	var tw := _suzu.create_tween()
+	tw.set_process_mode(Tween.TWEEN_PROCESS_IDLE)
+	tw.tween_property(_suzu, "position", to, 1.2)
+	tw.tween_callback(func() -> void:
+		SheetLoader.play_dir(spr, ["idle"], "w")
+		SheetLoader.play_dir(fox, ["idle"], "w"))
+
+
 ## v0.6.1: Suzu's gift joins the party and follows you; the talk's SKIP still lands here, so it is never lost.
 func _fox_gift() -> void:
+	if _suzu and is_instance_valid(_suzu):  # she heads north; the fox stays as your companion
+		var s := _suzu
+		_suzu = null
+		var tw := s.create_tween()
+		tw.tween_property(s, "position", s.position + Vector2(0, -160), 1.6)
+		tw.parallel().tween_property(s, "modulate:a", 0.0, 1.6)
+		tw.tween_callback(s.queue_free)
+		var fx: Node = s.get_child(1) if s.get_child_count() > 1 else null
+		if fx:
+			fx.queue_free()
 	if Game.give_fox_gift():
 		Events.toast.emit(String(StoryAct1.tutorial().get("fox_gift_toast", "Fox Kit joined you")))
 		if world and world.has_method(&"respawn_companions"):

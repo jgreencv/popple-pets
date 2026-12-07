@@ -1805,6 +1805,18 @@ func _froggle(g: Node, touch: bool) -> void:
 			break
 	check_dream((g.get("flags") as PackedStringArray).has("act1_froggle"), "the contract sets act1_froggle")
 	await shot(pre + "06-done-lines")
+	# v0.6.1: walk the talk to Suzu handing over the Fox Kit, and shoot that line
+	for i in 30:
+		var ls: Array = st.get("_lines")
+		var li: int = st.get("_line")
+		if li < ls.size() and String(ls[li][1]).contains("waiting for you"):
+			break
+		st.call("advance")
+		await wait(0.05)
+	st.call("advance")  # show the whole line
+	await wait(0.2)
+	check_dream(String((st.get("_lines") as Array)[int(st.get("_line"))][0]) == "SUZU", "v0.6.1: Suzu hands over the Fox Kit on the docks")
+	await shot(pre + "06b-suzu-fox-gift")
 	await _close_talk(st, touch)
 	var has_fox := false
 	for p in g.get("party").members:
