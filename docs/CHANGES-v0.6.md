@@ -136,5 +136,5 @@ Also on test since v0.6.1 was logged: races slice 2 (cf5c41e: roll frames, race 
 | Item | Lane | Status |
 |------|------|--------|
 | Race and class lock at creation: Hunfolk all three starting classes; Sagiri Sword Master; Rillkin Beast Tamer (Mechanic when it exists); Iwabe Light Bearer; Yomayu Light Bearer. A save with a now closed class loads as the race's default class. | Class paths | On test (7176428) |
-| Race sprite redesign (clearer in pixel form) and race GIFs | Class paths | Not started on test |
+| Race sprite redesign (clearer in pixel form) and race GIFs | Class paths | On test (5232ff6), art status "review": 12 race sets cut from the concept and pose sheets. Open: they read pale against dusk scenes in the world, mount riders are still the older drafts, race actions have no body pose, web download grew from 17 MB to 35 MB |
 | Mechanic class for Rillkin | Class paths | Not built |
