@@ -116,9 +116,9 @@ v0.6 went to production on Dec 6, 2026 (PR 4 merged, `main` dc22fe8). https://po
 
 | # | Note | Lane | Status |
 |---|------|------|--------|
-| 1 | Light Contract is optional: a weakened Popple shows a "ready" cue; the player can contract, walk away, or finish it (it faints and respawns). Froggle in the opening too. | Live combat (mechanic), story (Froggle script) | In progress |
-| 2 | The hero does not start with the fox. The female friend gives it as a gift after the first flag quest. | Story | In progress |
+| 1 | Light Contract is optional: a weakened Popple shows a "ready" cue; the player can contract, walk away, or finish it (it faints and respawns). Froggle in the opening too. | Live combat (mechanic), story (Froggle script) | On test (9edeef2): READY tag on a calm Popple; walk away and it recovers, attack and it faints and respawns; the offer panel names the choices |
+| 2 | The hero does not start with the fox. The female friend gives it as a gift after the first flag quest. | Story | On test (1df55e8, 6ed4d32): Suzu walks up and gives the Fox Kit right after the Froggle contract |
 | 3 | Race sheets drawn and placed in the game as playable characters. | Class paths and races | In progress |
-| 4 | Dash is its own skill on its own hotkey for every class (off E), shown on screen a bit smaller than the other abilities; its cooldown gets shorter as the hero levels. | Live combat | In progress |
+| 4 | Dash is its own skill on its own hotkey for every class (off E), shown on screen a bit smaller than the other abilities; its cooldown gets shorter as the hero levels. | Live combat | On test (9edeef2, 7de1603): dash on R, smaller R tile and DASH touch button, cooldown shortens each level down to 45%; classes without a dash get Quick Dash |
 
 Each row is marked "On test" with its commit when it is merged and checked.

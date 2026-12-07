@@ -32,6 +32,7 @@ func _init() -> void:
 		"skill_1": [key(KEY_Q), pad_btn(JOY_BUTTON_LEFT_SHOULDER)],
 		"skill_2": [key(KEY_E), pad_btn(JOY_BUTTON_RIGHT_SHOULDER)],
 		"skill_3": [key(KEY_F), pad_btn(JOY_BUTTON_Y)],
+		"dash_skill": [key(KEY_R)],  # v0.6.1 live-combat: every class's dash on its own key
 		"pets": [key(KEY_L), pad_axis(JOY_AXIS_TRIGGER_LEFT, 1.0)],
 		"interact": [key(KEY_SPACE), pad_btn(JOY_BUTTON_A)],
 		"scroll": [key(KEY_TAB), pad_btn(JOY_BUTTON_BACK)],

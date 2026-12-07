@@ -196,5 +196,24 @@
     "follow_up_cd": 1.5,
     "hop_time": 0.24,
     "hop_height": 8.0
+  },
+  "dash": {
+    "note": "v0.6.1: every class's dash lives on its own key (R / DASH button). Cooldown = skill cooldown x max(min_mult, 1 - per_level x (level - 1)).",
+    "per_level": 0.015,
+    "min_mult": 0.45,
+    "fallback_skill": "quick_dash",
+    "move_kinds": [
+      "dash_slash",
+      "blink",
+      "propel",
+      "dive_shot"
+    ]
+  },
+  "calm": {
+    "note": "v0.6.1: a calm (downed) wild Popple waits for the player's choice: offer a Light Contract, walk away (it recovers) or attack it (it faints and comes back later).",
+    "walk_away_px": 220.0,
+    "walk_away_time": 1.5,
+    "cue_bob_px": 2.0,
+    "finish_grace": 0.8
   }
 }

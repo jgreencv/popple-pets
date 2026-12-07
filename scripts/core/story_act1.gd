@@ -24,6 +24,8 @@ const SPOT_PREFIX := "act1_spot_"
 const CROSSING_VISIT := "crossing"  ## the Pale Keep visit after the night scene (data/dream_keep.json)
 const SPOT_IDS := ["bridge", "house", "dojo"]
 const TUTORIAL_SPECIES := "froggle"
+const FOX_FLAG := "act1_fox_gift"  ## v0.6.1: Suzu gave you the Fox Kit (after the Froggle contract)
+const FOX_SPECIES := "foxkit"  ## v0.6.1: no longer a starter on the story path; a gift from Suzu
 const HOME_SCENE := "res://scenes/story/home_town.tscn"
 const LOGIN_SCENE := "res://scenes/story/login_night.tscn"
 
@@ -205,7 +207,7 @@ static func unlock_body() -> String:
 ## Flags a run starts with when the tutorial is skipped (New Game > Skip the tutorial, and the quick-start hooks):
 ## you are already on the docks with Froggle contracted.
 static func skip_flags() -> PackedStringArray:
-	return PackedStringArray([SKIPPED_FLAG, HOME_FLAG, CROSSED_FLAG, WOKE_FLAG, FROGGLE_FLAG])
+	return PackedStringArray([SKIPPED_FLAG, HOME_FLAG, CROSSED_FLAG, WOKE_FLAG, FROGGLE_FLAG, FOX_FLAG])
 
 
 ## SKIP TUTORIAL (title row, home town button): the whole Suiren chain counts as done and the road north is

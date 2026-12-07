@@ -29,7 +29,7 @@ func _ready() -> void:
 	gs.create_character("boy", "rillkin", "sword_master_spear")
 	var d2: Dictionary = gs.to_dict()
 	gs.from_dict(d2)
-	check(gs.hero_class == "sword_master_spear" and gs.race == "rillkin" and gs.path_id() == "sword_master" and gs.loadouts.current() == RaceClassDB.cls("sword_master_spear").skill_ids, "a v0.4b hero round-trips through a save")
+	check(gs.hero_class == "sword_master_spear" and gs.race == "rillkin" and gs.path_id() == "sword_master" and gs.loadouts.current() == gs.default_loadout(), "a v0.4b hero round-trips through a save")  # v0.6.1: the dash has its own key
 	_harvest_tests(gs)
 	_v06_story_save_tests(gs)
 	_v06_systems_tests(gs)
@@ -37,6 +37,7 @@ func _ready() -> void:
 	_v06_env_tests(gs)  # v0.6 environment
 	_nav_equipment_tests(gs)  # v0.6 nav
 	_complete_contract_tests(gs)  # integrator
+	_v061_dash_tests(gs)  # v0.6.1 live-combat
 	Game.from_dict(keep)
 	print("failures: %d" % failures)
 	get_tree().quit(1 if failures > 0 else 0)
@@ -96,6 +97,7 @@ func _v06_story_save_tests(gs: Node) -> void:
 	check(gs.flags.has(StoryAct1.FROGGLE_FLAG) and gs.flags.has(StoryAct1.SKIPPED_FLAG), "v0.5 save: the Froggle tutorial counts as done")
 	check(StoryAct1.current(gs.flags) == "mount" and not StoryAct1.road_open(gs.flags), "v0.5 save: the goal line goes on from the mount step")
 	check(gs.party.members.size() == 2, "v0.5 save: the party is unchanged")
+	check(gs.flags.has(StoryAct1.FOX_FLAG), "v0.5 save: keeps its Fox Kit and counts Suzu's gift as given")
 	# a v0.5 save that had already opened scene 2: the road stays open
 	gs.from_dict({"version": 6, "hero": "girl", "flags": ["act1_talked", "act1_mounted", "act1_scene2_open"], "dojos": ["tide"]})
 	check(gs.hero_name() == "Mika" and StoryAct1.road_open(gs.flags) and StoryAct1.current(gs.flags) == "" and StoryAct1.goal_line(gs.flags) == "", "v0.5 save with scene 2 open: road open, no goal line")
@@ -110,6 +112,14 @@ func _v06_story_save_tests(gs: Node) -> void:
 	check(gs.hero_name() == "Nova" and StoryAct1.in_tutorial(gs.flags) and StoryAct1.current(gs.flags) == "froggle", "a v0.6 save mid-tutorial loads as it was")
 	gs.set_hero_name("Mika")
 	check(String(gs.to_dict()["hero_name"]) == "" and gs.hero_name() == "Mika", "typing the default name stores no custom name")
+	# v0.6.1: the story path starts with no Popple; Suzu's gift adds the Fox Kit once
+	gs.create_character("girl", "hunfolk", "wizard")
+	gs.story_start_without_fox()
+	check(gs.party.members.is_empty(), "v0.6.1: the story path wakes with no Popple")
+	check(gs.give_fox_gift() and not gs.give_fox_gift(), "v0.6.1: Suzu's Fox Kit joins once")
+	check(gs.party.members.size() == 1 and String(gs.party.members[0].species.id) == "foxkit" and gs.flags.has(StoryAct1.FOX_FLAG), "v0.6.1: the gift is the Fox Kit and sets act1_fox_gift")
+	gs.from_dict(JSON.parse_string(JSON.stringify(gs.to_dict())))
+	check(gs.party.members.size() == 1 and gs.flags.has(StoryAct1.FOX_FLAG), "v0.6.1: the gift survives save and load")
 	# the tutorial skip: Froggle contracted, the opening flags set
 	gs.create_character("boy", "hunfolk", "swordsman")
 	gs.apply_tutorial_skip()
@@ -117,6 +127,10 @@ func _v06_story_save_tests(gs: Node) -> void:
 	for p in gs.party.members:
 		fr = fr or String(p.species.id) == "froggle"
 	check(fr and not StoryAct1.in_tutorial(gs.flags) and StoryAct1.current(gs.flags) == "talk", "skip the tutorial: Froggle in the party, next goal the Lantern Keeper")
+	var fox_kept := false
+	for p in gs.party.members:
+		fox_kept = fox_kept or String(p.species.id) == "foxkit"
+	check(fox_kept and gs.flags.has(StoryAct1.FOX_FLAG), "v0.6.1: skip the tutorial keeps the Fox Kit (gift counted as given)")
 ## v0.6 systems lane: new-run levels, evolution triggers through Game, the level-up card entries, old saves.
 func _v06_systems_tests(gs: Node) -> void:
 	print("save tests (v0.6 systems)")
@@ -263,3 +277,21 @@ func _complete_contract_tests(gs: Node) -> void:
 	check(gs.complete_contract(&"froggle", 3, false) == "", "a broken contract returns no place")
 	if n0 >= 0:
 		check(gs.party.members.size() == n0 + (1 if where == "party" else 0), "a broken contract adds no Popple")
+
+
+## v0.6.1 live-combat: the dash key. E goes back to a class skill; an old save's E dash drops out and refills.
+func _v061_dash_tests(gs: Node) -> void:
+	print("save tests (v0.6.1 dash key)")
+	gs.from_dict({"version": 6, "hero": "boy", "race": "hunfolk", "class": "blade_master", "hero_level": 1,
+		"loadouts": {"sets": [["bm_shogun_draw", "bm_red_line", "bm_banner_of_blades"]], "active": 0}})
+	var cur: Array = gs.loadouts.current()
+	check(gs.hero_class == "blade_master" and cur.size() == 3 and not cur.has(&"bm_red_line"), "old save: Red Line leaves E and E refills (%s)" % [cur])
+	check(gs.skill(DashSlot.SLOT) != null and gs.skill(DashSlot.SLOT).id == &"bm_red_line", "Red Line is on the dash key")
+	check(not gs.default_loadout().has(&"bm_red_line") and gs.default_loadout().size() == 3, "Blade Master's Q / E / F leave the dash out")
+	check(not gs.equip_skill(1, &"bm_red_line"), "the dash can't be equipped into Q / E / F")
+	var sd: SkillData = gs.skill(DashSlot.SLOT)
+	var cd1: float = gs.dash_cooldown(sd)
+	gs.hero_level = 2
+	check(gs.dash_cooldown(sd) < cd1, "one level up: a quicker dash cooldown (%.2f < %.2f)" % [gs.dash_cooldown(sd), cd1])
+	gs.from_dict({"version": 6, "hero": "girl", "race": "hunfolk", "class": "beast_tamer", "hero_level": 1})
+	check(gs.skill(DashSlot.SLOT) != null and gs.skill(DashSlot.SLOT).id == &"quick_dash", "a class without a dash skill gets Quick Dash")

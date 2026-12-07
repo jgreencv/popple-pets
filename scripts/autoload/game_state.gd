@@ -193,7 +193,29 @@ func reset_run() -> void:
 
 
 func default_loadout() -> Array[StringName]:
-	return SkillDB.default_loadout(hero_class)
+	# v0.6.1 live-combat: the dash has its own key (DashSlot), so Q / E / F take the rest of the kit, then the
+	# next skills the hero knows (the race skill for most classes)
+	var d := DashSlot.dash_id(hero_class)
+	var out: Array[StringName] = []
+	for id in SkillDB.default_loadout(hero_class):
+		if id != d and out.size() < Loadouts.SLOTS:
+			out.append(id)
+	for id in slot_skills():
+		if out.size() >= Loadouts.SLOTS:
+			break
+		if not out.has(id):
+			out.append(id)
+	return out
+
+
+## v0.6.1 live-combat: learned skills that can go in Q / E / F (everything but the class's dash).
+func slot_skills() -> Array[StringName]:
+	return DashSlot.slot_skills(hero_class, learned_skills())
+
+
+## v0.6.1 live-combat: the dash skill's field cooldown, shorter as the hero levels.
+func dash_cooldown(sd: SkillData) -> float:
+	return DashSlot.cooldown(skill_cooldown(sd), hero_level)
 
 
 ## v0.2 behaviour (boy = Swordsman, girl = Wizard) for Hunfolk; other races start as their doc start class.
@@ -714,7 +736,7 @@ func evolve_skill(id: StringName) -> bool:
 
 ## Equip a learned skill into a slot of a loadout (default: the active one). Out of combat only.
 func equip_skill(slot: int, id: StringName, set_i: int = -1) -> bool:
-	if in_battle() or not learned_skills().has(id):
+	if in_battle() or not slot_skills().has(id):  # v0.6.1: the dash stays on its own key
 		return false
 	loadouts.equip(loadouts.active if set_i < 0 else set_i, slot, id)
 	Events.loadout_changed.emit()
@@ -865,6 +887,35 @@ func set_hero_name(n: String) -> void:
 
 
 ## A run that starts after the tutorial: Froggle already contracted and in the party, the opening flags set.
+# v06-story (v0.6.1): on the story path the hero starts with no Popple; Suzu gives the Fox Kit after the Froggle
+# contract (give_fox_gift). create_character still gives the fox, so quick starts, SKIP TUTORIAL and tests keep it.
+func story_start_without_fox() -> void:
+	if flags.has(StoryAct1.FOX_FLAG):
+		return
+	var keep: Array[Popple] = []
+	for p in party.members:
+		if String(p.species.id) != StoryAct1.FOX_SPECIES:
+			keep.append(p)
+	party.members = keep
+
+
+## Suzu's gift: adds the Fox Kit (at the hero's level, starter bond) once and sets act1_fox_gift. Returns true if it joined.
+func give_fox_gift() -> bool:
+	if flags.has(StoryAct1.FOX_FLAG):
+		return false
+	flags.append(StoryAct1.FOX_FLAG)
+	for p in party.members:
+		if String(p.species.id) == StoryAct1.FOX_SPECIES:
+			return false
+	if not db.has(StringName(StoryAct1.FOX_SPECIES)):
+		return false
+	var fox := Popple.create(db.get_species(StringName(StoryAct1.FOX_SPECIES)), maxi(Progression.start_level(), hero_level))
+	fox.bond = Contract.BOND["starter"]
+	party.add(fox)
+	mark_seen(StoryAct1.FOX_SPECIES)
+	return true
+
+
 func apply_tutorial_skip() -> void:
 	for f in StoryAct1.skip_flags():
 		if not flags.has(f):
@@ -912,6 +963,8 @@ func hero_max_hp() -> int:
 
 
 func skill(slot: int) -> SkillData:
+	if slot == DashSlot.SLOT:  # v0.6.1 live-combat: the dash key
+		return DashSlot.dash_skill(hero_class)
 	if slot < 0 or slot >= equipped.size():
 		return null
 	return SkillDB.get_skill(equipped[slot])
@@ -1154,12 +1207,12 @@ func from_dict(d: Dictionary) -> void:
 	flags = PackedStringArray(d.get("flags", []))
 	skill_progress = SkillProgress.from_dict(d.get("skill_progress", {}))
 	if d.get("loadouts") is Dictionary:
-		loadouts = Loadouts.from_dict(d["loadouts"], learned_skills())
+		loadouts = Loadouts.from_dict(d["loadouts"], slot_skills())  # v0.6.1: an old E dash drops out and refills
 	else:
 		# v2 / v3 saves: one "equipped" list (v2 holds v0.2 ids, which fall back to the class's Q / E / F)
 		var eq: Array[StringName] = []
 		for e in d.get("equipped", []):
-			if learned_skills().has(StringName(e)) and not eq.has(StringName(e)):
+			if slot_skills().has(StringName(e)) and not eq.has(StringName(e)):
 				eq.append(StringName(e))
 		loadouts = Loadouts.make(eq if eq.size() == 3 else default_loadout())
 	mounts_from_save(d.get("mounts", {}))
@@ -1275,7 +1328,7 @@ func change_class(id: String) -> bool:
 		return false
 	var from := hero_class
 	hero_class = id
-	var known := learned_skills()
+	var known := slot_skills()  # v0.6.1: the new class's dash goes to its own key
 	for si in loadouts.sets.size():
 		var s: Array[StringName] = loadouts.get_set(si)
 		for i in s.size():
