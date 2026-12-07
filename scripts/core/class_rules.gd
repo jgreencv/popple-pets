@@ -24,15 +24,43 @@ const CATCHUP_BOND_FULL := 75.0
 const MAX_STAGE := 3
 
 
+# v0.6.3 race x class lock (Jerome, Dec 7 2026): the paths each race can take. Hunfolk take everything.
+# "mechanic" is a new Rillkin-only class still in design: listed here so it opens the day its data lands.
+const RACE_PATHS := {
+	"sagiri": ["sword_master"],
+	"rillkin": ["beast_tamer", "mechanic"],
+	"iwabe": ["light_bearer"],
+	"yomayu": ["light_bearer"],
+}
+
+
+## True when the race may walk this path at all (races without an entry, such as Hunfolk, take every path).
+static func path_open(race: RaceData, path_id: String) -> bool:
+	if race == null:
+		return false
+	var lock: Variant = RACE_PATHS.get(String(race.id))
+	return lock == null or (lock as Array).has(path_id)
+
+
+## The lock covers the starting classes of a path (tier "path"). Branch and advanced classes keep their own race
+## lists until the advanced class review.
+static func _start_locked(race: RaceData, class_id: String) -> bool:
+	var cd := RaceClassDB.cls(class_id)
+	return cd != null and cd.tier == "path" and not path_open(race, cd.path)
+
+
 static func can_take(race: RaceData, class_id: String) -> bool:
 	if race == null:
+		return false
+	if _start_locked(race, class_id):
 		return false
 	if _open_to_all(class_id):
 		return true
 	return race.flexible or race.class_affinities.has(class_id)
 
 
-## v0.4b: the three starting paths (and the new memo branches, which carry no race list yet) are open to every race.
+## v0.4b: the three starting paths (and the new memo branches, which carry no race list yet) are open to every race
+## that may walk the path (v0.6.3: see RACE_PATHS).
 static func _open_to_all(class_id: String) -> bool:
 	var cd := RaceClassDB.cls(class_id)
 	return cd != null and (cd.tier == "path" or (cd.races.is_empty() and cd.path != ""))
@@ -55,7 +83,7 @@ static func path_affinity(race: RaceData, path_id: String) -> String:
 
 ## "strong" | "normal" | "flex" (Hunfolk off their list) | "locked"
 static func affinity(race: RaceData, class_id: String) -> String:
-	if race == null:
+	if race == null or _start_locked(race, class_id):
 		return "locked"
 	if _open_to_all(class_id):
 		return path_affinity(race, RaceClassDB.path_of(class_id))

@@ -58,3 +58,19 @@ Branch `claude/project-thread-0hqhdq` (cut from `test` 9f06f66). Built by a team
 - **Capture tool:** `tools/capture/anim_capture.gd` + `tools/capture/mkgif.py` record the class reels (move, combo, dodge, skills) from the real game.
 - **Draft status.** All sets are drafts made by re-posing the v5 frames in code. Known: the boy keeps his hip sword in walk, roll and hurt frames in every set; rolls do not show the new weapon; the girl's staff erase leaves a few specks and her run reuses the walk cycle; the girl Light Bearer still holds the staff in hand (no back carry); non-human races keep their race sheet with the older overlay weapon.
 - **Checks:** core and save suites failures 0; `races` shots clean at 960x540.
+
+## Patch v0.6.3: race x class lock (Jerome, Dec 7 2026, 12:56 PM ET)
+
+Final lineup for the three starting classes: Hunfolk take all three; Sagiri take Sword Master only; Rillkin take
+Beast Tamer, plus the new Mechanic class when it exists (Rillkin only); Iwabe take Light Bearer only; Yomayu take
+Light Bearer only.
+
+- `ClassRules.RACE_PATHS` and `ClassRules.path_open(race, path)`; `can_take`, `affinity` and `valid_classes` refuse
+  the starting classes of a closed path (output 0).
+- The lock covers the starting classes (tier "path"). Branch and advanced classes keep their old race lists until
+  the advanced class review, so a race's old default start class (Tinker, Archer, Brawler, Tender) still loads.
+- Creation: the race row and card name the allowed classes; a closed path row reads "NOT FOR <RACE>" and cannot be
+  confirmed; the cursor starts on an open path. Hooks marked `# v0.6.3 race lock`.
+- Saves: no format change. A save holding a now closed start class (for example a Rillkin Sword Master) loads as
+  the race's default class (`GameState.reset_run`, existing behaviour).
+- Mechanic has no class data yet; "mechanic" is already in the Rillkin list so it opens when the data lands.
