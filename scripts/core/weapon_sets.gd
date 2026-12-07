@@ -71,6 +71,21 @@ static func set_stem(generation: String, hero: String, weapon: String, race: Str
 	return "%s_%s_%s_w_%s" % [generation, hero, race, weapon]
 
 
+## v0.6.3 race sprites: the weapon of the race's final art set (assets/sprites/v063) a hero of this race and class
+## wears: the class's own weapon when the race has a set for it, else the race's default (Sagiri: sword unless bow /
+## spear; Rillkin knife; Iwabe and Yomayu staff), so an old branch class (tinker, archer, tender ...) still gets the
+## race's art. "" = the race has no v063 sets (Hunfolk, or none built): the old lookup.
+static func race_weapon(race: String, class_id: String) -> String:
+	var rw: Variant = (data().get("race_weapons", {}) as Dictionary).get(race)
+	if not (rw is Dictionary):
+		return ""
+	var have: Array = (rw as Dictionary).get("weapons", [])
+	var w := weapon_for(class_id) if class_id != "" else ""
+	if w != "" and have.has(w):
+		return w
+	return String((rw as Dictionary).get("default", have[0] if not have.is_empty() else ""))
+
+
 ## True if a ClassKit layer entry (class_kits.json) is the carried weapon of `kit_id` for `hero`.
 static func is_weapon_layer(kit_id: String, hero: String, e: Dictionary) -> bool:
 	var per: Variant = (data().get("kit_weapon_layers", {}) as Dictionary).get(kit_id)

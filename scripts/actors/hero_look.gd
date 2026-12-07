@@ -108,7 +108,10 @@ func refresh(force: bool) -> void:
 	# race trait first so the class kit stacks over it
 	# v0.6.1 races: a baked race sheet already draws the race, an overlay on top would double it
 	var baked := sv != null and sv.traits_baked
-	if not baked and RaceTrait.available(set_id, hero_id, race):
+	# v0.6.3 race sprites: final race art bakes the costume, race parts and weapon: no overlay at all
+	var final_art := sv != null and sv.art_final
+	# end v0.6.3 race sprites
+	if not baked and not final_art and RaceTrait.available(set_id, hero_id, race):
 		if _trait == null:
 			_trait = RaceTrait.new()
 			_trait.name = "RaceTrait"
@@ -117,7 +120,7 @@ func refresh(force: bool) -> void:
 	elif _trait != null:
 		_trait.queue_free()
 		_trait = null
-	if ClassKit.available(set_id, hero_id, cls):
+	if not final_art and ClassKit.available(set_id, hero_id, cls):  # v0.6.3 race sprites: not on final race art
 		if _kit == null:
 			_kit = ClassKit.new()
 			_kit.name = "ClassKit"

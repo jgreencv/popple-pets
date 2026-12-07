@@ -11,6 +11,8 @@ import numpy as np
 
 import common as C
 
+PROTECT = []  # weapon colours (build_sets.py weapon sets): never part of a cut tail or a swept speck
+
 
 def P(hero, part):
     return C.PARTS[hero][part]
@@ -79,6 +81,8 @@ def cut_headband_tails(arr, f, anchor, hair, ink, half=13, shallow=False):
         reach = op & zone & outside & ~hair & C.color_mask(arr, P("boy", "cape") + C.DARKS["boy"])
     else:
         reach = op & deep & outside & ~hair
+    prot = C.color_mask(arr, PROTECT) if PROTECT else np.zeros((H, W), bool)
+    reach &= ~prot
     for c in C.components(C.flood(seeds, reach, diag=True)):
         if not shallow and c[ny + 10].any():
             continue  # it carries on down past the shoulders: the cape fluttering up, not a tail
@@ -89,7 +93,7 @@ def cut_headband_tails(arr, f, anchor, hair, ink, half=13, shallow=False):
     op = arr[:, :, 3] > 0
     comps = C.components(op)
     for c in comps[1:]:
-        if c.sum() < 30 and (c & C.box((H, W), 0, 0, W, ny + 8)).any():
+        if c.sum() < 30 and (c & C.box((H, W), 0, 0, W, ny + 8)).any() and (c & prot).sum() < 3:
             arr[c] = 0
     reink_edge(arr, C.dilate(kill, 1, diag=True), ink)
 

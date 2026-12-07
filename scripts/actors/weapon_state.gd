@@ -249,7 +249,7 @@ func kit_step(st: Dictionary, fi: int, delta: float) -> bool:
 	var fx := String(st.get("fx", ""))
 	if fx != "" and fi >= int(fr[0]) - 1 and not _ev_done.has("fx"):
 		_ev_done["fx"] = true
-		SkillFX.spawn(hero.get_parent(), fx, hero.global_position + g * 6.0 + Vector2(0, -20), {"dir": g, "r0": 6.0,
+		SkillFX.spawn(hero.get_parent(), fx, hero.global_position + g * 6.0 + Vector2(0, -20) * _body_k(), {"dir": g, "r0": 6.0,
 			"r1": float(st.get("fx_r1", 40.0)), "life": 0.22})
 	match w:
 		"line":
@@ -300,10 +300,34 @@ func _aim(_st: Dictionary, spr: AnimatedSprite2D, delta: float) -> void:
 func _shoot(st: Dictionary, dir: Vector2, mult: float) -> void:
 	var a := WeaponArrow.new()
 	var d := dir.normalized() if dir != Vector2.ZERO else Vector2.RIGHT
-	a.setup(hero, hero.global_position + Vector2(d.x * 10.0, d.y * 6.0), d, float(st.get("arrow_speed", 330.0)),
+	var k := _body_k()  # v0.6.3 race sprites: the bow grip of a taller final race body (1.0 otherwise)
+	a.setup(hero, hero.global_position + Vector2(d.x * 10.0, d.y * 6.0) * k, d, float(st.get("arrow_speed", 330.0)),
 		float(st.get("arrow_range", 190.0)), mult)
+	a.z *= k
+	if k != 1.0:
+		var aim := aim_drop(hero, a.position, d)
+		a.z_to = aim[0]
+		a.z_dist = aim[1]
 	(FX.overlay if is_instance_valid(FX.overlay) else hero.get_parent()).add_child(a)
-	SkillFX.spawn(hero.get_parent(), "bow_release", hero.global_position + Vector2(d.x * 8.0, d.y * 6.0 - 20.0), {"dir": d, "life": 0.18, "r1": 26.0})
+	SkillFX.spawn(hero.get_parent(), "bow_release", hero.global_position + Vector2(d.x * 8.0 * k, d.y * 6.0 - 20.0 * k), {"dir": d, "life": 0.18, "r1": 26.0})
+
+
+## v0.6.3 race sprites: [z at the target's body centre, ground distance to it] for a projectile leaving `from` along
+## `dir` (the nearest foe ahead within 220 px), or [-1, 1] (keep the launch height) when there is none.
+static func aim_drop(h: Node2D, from: Vector2, dir: Vector2) -> Array:
+	var t: Node2D = h.call("nearest_enemy", 220.0, dir) if h.has_method(&"nearest_enemy") else null
+	if t == null or (t.global_position - from).normalized().dot(dir.normalized()) < 0.35:
+		return [-1.0, 1.0]
+	var p: Variant = t.get("popple")
+	var th := 16.0
+	if p is Popple and (p as Popple).species != null:
+		th = float((p as Popple).species.height_px)
+	return [th * 0.5, maxf(1.0, from.distance_to(t.global_position))]
+
+
+## v0.6.3 race sprites: HeroVisual.body_scale of the hero's set (1.0 for every set but final race art).
+func _body_k() -> float:
+	return HeroVisual.body_scale(hero.get("visual") as SpriteSet)
 
 
 ## Beast Tamer: the whistle sends the party Popples at the target (the companion attack call World.pets_attack
@@ -314,7 +338,7 @@ func _whistle(st: Dictionary, dir: Vector2) -> void:
 	if tgt == null:
 		tgt = hero.call("nearest_enemy", reach, dir)
 	SkillFX.spawn(hero.get_parent(), "ring", hero.global_position + Vector2(0, -2), {"life": 0.45, "r0": 4.0, "r1": 24.0, "color": Color("98e070")})
-	SkillFX.spawn(hero.get_parent(), "bond_stack", hero.global_position + Vector2(0, -34), {"life": 0.5, "count": 1, "r1": 8.0})
+	SkillFX.spawn(hero.get_parent(), "bond_stack", hero.global_position + Vector2(0, -34) * _body_k(), {"life": 0.5, "count": 1, "r1": 8.0})
 	var w := hero.get_tree().current_scene
 	if w == null:
 		return

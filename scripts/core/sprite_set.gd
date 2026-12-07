@@ -46,6 +46,12 @@ extends Resource
 @export var weapon: String = ""
 ## "final" | "draft" | "stand-in" (the art manifest) or "placeholder" (gen_weapon_sets.py --placeholder fixture).
 @export var weapon_status: String = ""
+## v0.6.3 race sprites: final race art (assets/sprites/v063, cut from the approved concept art; written by
+## tools/gen_weapon_sets.py). Drawn as is: no class palette swap, no race tint, no look-tier variant, and no
+## ClassKit / RaceTrait overlay (the costume, race parts and weapon are all baked). Drawn at native pixels like v5,
+## so it stands 1.25x the Hunfolk scale on purpose; height_px follows (UI, shadow and FX origins read it).
+@export var art_final: bool = false
+@export var art_version: String = ""  ## "v063" for the race sets above
 
 
 func anim(name: String) -> Array:

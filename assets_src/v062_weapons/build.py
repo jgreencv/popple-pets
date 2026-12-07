@@ -49,6 +49,43 @@ def contract_anims(weapon):
 
 # ------------------------------------------------------------------ locomotion sheet
 RUN_FROM_WALK = {"girl"}
+SOCK = {}  # anim -> {"tumble": bool, "frames": [socket dicts]} for the set being built (feet px)
+UPPER_Y = -32  # torso_shift moves rows above this (feet px)
+
+
+def _sock(f, dx=0, dy=0, tdx=0, tdy=0):
+    out = {}
+    for k, v in f.s.items():
+        if v is None:
+            out[k] = None
+            continue
+        x, y = v[0] + dx, v[1] + dy
+        if v[1] < UPPER_Y:
+            x, y = x + tdx, y + tdy
+        out[k] = [int(round(x)), int(round(y))]
+    return out
+
+
+def pose_sockets(hero, d, p):
+    """sockets of a procedural pose: the base body frame's sockets moved with the torso / shift, hand and off
+    on the re-posed hands (hand / off keep their v5 screen sides)."""
+    kind, anim, fi = p.get("body") or R.BASE_SRC.get((hero, d)) or ("move", "idle_" + d, p.get("bob", 0) % 4)
+    f = W.frame(hero, kind, anim, fi)
+    sx, sy = p.get("shift", (0, 0))
+    tdx, tdy = p.get("torso", (0, 0))
+    s = _sock(f, sx, sy, tdx, tdy)
+    h, o = f.s.get("hand"), f.s.get("off")
+    left = "hand" if (h and o and h[0] <= o[0]) else "off"
+    right = "off" if left == "hand" else "hand"
+    for side, key in (("L", left), ("R", right)):
+        if p.get(side):
+            s[key] = [int(round(p[side]["hand"][0])), int(round(p[side]["hand"][1]))]
+    return s
+
+
+def _add_sock(anim, sock, tumble=False):
+    e = SOCK.setdefault(anim, {"tumble": bool(tumble), "frames": []})
+    e["frames"].append(sock)
 
 
 def build_move(hero, weapon, mod):
@@ -72,6 +109,7 @@ def build_move(hero, weapon, mod):
         r = js["anims"][fr["anim"]]["row"]
         sheet[r * Hc:(r + 1) * Hc, fr["i"] * Wc:(fr["i"] + 1) * Wc] = a
         cells.append((fr["anim"], fr["i"], a, body if getattr(mod, "RAW", False) else R.clean_src(f), None))
+        _add_sock(fr["anim"], _sock(f))
     sheet[sheet[:, :, 3] == 0] = 0
     out["palette"] = C.palette_of(sheet)
     out["weapon"] = weapon
@@ -124,7 +162,7 @@ def build_action(hero, weapon, mod):
                     ref = W.place(f.src, f.src_anchor, W.ACT_CELL, W.ACT_ANCHOR)
                     if bob:
                         body = R.torso_shift(body, W.ACT_ANCHOR, -32, 0, bob)
-                    arrs.append((body, ref, None))
+                    arrs.append((body, ref, None, _sock(f, 0, 0, 0, bob), False))
             elif src:
                 arrs = []
                 for i in range(n):
@@ -134,7 +172,7 @@ def build_action(hero, weapon, mod):
                     if src in ("hurt",) and not getattr(mod, "BAKED", {}).get(hero):
                         dx, dy = f.ds("back")
                         parts = mod.back_layers(hero, d, W.ACT_CELL, W.ACT_ANCHOR, dx, dy)
-                    arrs.append((R.compose(body, parts), f.src, None))
+                    arrs.append((R.compose(body, parts), f.src, None, _sock(f), f.tumble))
             else:
                 arrs = []
                 for p in mod.poses(hero, name, d):
@@ -142,8 +180,9 @@ def build_action(hero, weapon, mod):
                     base, _ = R.base_body(hero, d, p.get("bob", 0), p.get("body"), keep_arms=True)
                     sx, sy = p.get("shift", (0, 0))
                     base = np.roll(np.roll(base, sy, 0), sx, 1)
-                    arrs.append((a, base, p))
-            for i, (a, ref, p) in enumerate(arrs):
+                    arrs.append((a, base, p, pose_sockets(hero, d, p), False))
+            for i, (a, ref, p, sk_, tb) in enumerate(arrs):
+                _add_sock(key, sk_, tb)
                 sheet[r * Hc:(r + 1) * Hc, i * Wc:(i + 1) * Wc] = a
                 ids.append(len(out["frames"]))
                 out["frames"].append({"anim": key, "i": i, "x": i * Wc, "y": r * Hc, "w": Wc, "h": Hc})
@@ -235,6 +274,13 @@ def check(hero, weapon, mod, ms, mjs, mcells, as_, ajs, acells):
 
 def write_set(hero, weapon, ms, mjs, as_, ajs):
     os.makedirs(W.OUT, exist_ok=True)
+    vs = json.load(open(os.path.join(W.ROOT, "data", "visuals", "v5_%s_sockets.json" % hero)))
+    sk = {"hero": hero, "weapon": weapon, "unit": vs["unit"], "target_height": vs["target_height"],
+          "sockets": vs["sockets"], "base": vs["base"], "anims": dict(SOCK),
+          "note": "per-frame sockets of %s-%s(.png|-action.png); procedural rows: base body sockets moved with the "
+                  "torso, hand / off on the re-posed hands" % (hero, weapon)}
+    os.makedirs(os.path.join(W.OUT, "sockets"), exist_ok=True)
+    W.atomic_json(sk, os.path.join(W.OUT, "sockets", "%s-%s_sockets.json" % (hero, weapon)), indent=None)
     W.atomic_png(ms, os.path.join(W.OUT, mjs["image"]))
     W.atomic_json(mjs, os.path.join(W.OUT, mjs["image"][:-4] + ".json"))
     W.atomic_png(as_, os.path.join(W.OUT, ajs["image"]))
@@ -254,6 +300,9 @@ def manifest(passed):
         if getattr(mod, "NOTES", None):
             e["notes"] = mod.NOTES.get(hero, mod.NOTES.get("*", ""))
         sets.append(e)
+    if os.path.exists(path):  # race variants (v061_races/build_sets.py) keep their entries
+        sets += [s for s in json.load(open(path)).get("sets", []) if s.get("race")
+                 and (s["hero"], s["weapon"]) in passed]
     W.atomic_json({"version": 1, "sets": sets}, path)
 
 
@@ -280,6 +329,7 @@ def main(argv):
         if want and sid not in want:
             continue
         mod = importlib.import_module(modname)
+        SOCK.clear()
         print(sid)
         ms, mjs, mcells = build_move(hero, weapon, mod)
         as_, ajs, acells = build_action(hero, weapon, mod)

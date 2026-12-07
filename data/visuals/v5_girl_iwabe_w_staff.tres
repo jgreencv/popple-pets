@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SpriteSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/sprite_set.gd" id="1_ss"]
+
+[resource]
+script = ExtResource("1_ss")
+id = &"v5_girl_iwabe_w_staff"
+generation = "v5"
+hero = "girl"
+race = "iwabe"
+sheets = PackedStringArray("res://assets/sprites/v063/girl-iwabe-staff.png", "res://assets/sprites/v063/girl-iwabe-staff-action.png")
+cells = Array[Vector2i]([Vector2i(92, 108), Vector2i(148, 132)])
+height_px = 55
+pixel_scale = 0.5
+anims = {"slash": ["throw", "ready", "idle"], "combo2": ["throw", "ready", "idle"], "combo3": ["throw", "ready", "idle"], "orb": ["throw", "ready", "idle"], "cast": ["cast", "throw", "ready", "idle"], "hurt": ["hurt", "ready", "idle"], "roll": ["roll", "ready", "idle"]}
+traits_baked = true
+weapon = "staff"
+weapon_status = "review"
+art_final = true
+art_version = "v063"

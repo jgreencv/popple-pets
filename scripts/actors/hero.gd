@@ -176,6 +176,11 @@ func setup(id: String) -> void:
 		_accent = ResonanceAccent.new()
 		_accent.height = visual.height_px if visual else 44
 		add_child(_accent)
+	# v0.6.3 race sprites: shadow and accent follow a final race body (HeroVisual.body_scale is 1.0 for any other set)
+	var bk := HeroVisual.body_scale(visual)
+	($Shadow as Node2D).scale = Vector2(clampf(bk, 0.85, 1.4), clampf(bk, 0.85, 1.2))
+	_accent.height = visual.height_px if visual else 44
+	# end v0.6.3 race sprites
 	_setup_tag()
 	_idle()
 	HeroLook.attach(self)
@@ -200,6 +205,10 @@ func _anim(name: String) -> Array:
 	var n := attack_style if name == "attack" else name
 	var out: Array = (visual.anim(n) if visual else [n]).duplicate()
 	out.append_array(["attack", "slash1", "throw"])  # any sheet has one of these
+	# v0.6.3 race sprites: final race art has no v5 rows behind it: its own first attack row, then ready / idle
+	if visual and visual.art_final:
+		out.append_array(visual.anim("slash"))
+	# end v0.6.3 race sprites
 	return out
 
 
@@ -277,6 +286,12 @@ func _physics_process(delta: float) -> void:
 		skill_cd[i] = maxf(0.0, skill_cd[i] - delta)
 	_flash = maxf(0.0, _flash - delta * 7.0)
 	_mat.set_shader_parameter(&"flash", _flash)
+	# v0.6.3 race sprites: final race art keeps its sheet colours under the mood light (HeroVisual.race_lit_params)
+	if visual and visual.art_final and _mat.shader != null and _mat.shader.resource_path.ends_with("lit_sprite.gdshader"):
+		var lp := HeroVisual.race_lit_params(get_node_or_null(^"/root/Lighting"))
+		for k in lp:
+			_mat.set_shader_parameter(k, lp[k])
+	# end v0.6.3 race sprites
 	_sprite.modulate.a = 0.55 if (_iframes > 0.0 and int(_iframes * 20.0) % 2 == 0) else 1.0
 	input_dir = read_input()
 	# touch: a full push on the stick runs
@@ -526,7 +541,7 @@ func _update_attack() -> void:
 	var hf := int(SheetLoader.event(_sprite, "hit_frame", 2))
 	if attack_style == "slash" and not _slash_vfx and fi >= hf - 1:
 		_slash_vfx = true  # the arc's 5 frames @20 fps peak on the hit frame
-		VFX.slash(get_parent(), _anim_base(), global_position, facing8(), _dir())
+		VFX.slash(get_parent(), _anim_base(), global_position, facing8(), _dir(), {"body": HeroVisual.body_scale(visual)})  # v0.6.3 race sprites: "body"
 	if attack_style == "slash" and fi >= hf and fi <= hf + 1:
 		var d := facing8()
 		hit_area(global_position + Vector2(d.x, d.y * DEPTH_SCALE) * SLASH_REACH, SLASH_RX, SLASH_RY, attack_move, "slash")
@@ -536,6 +551,14 @@ func _update_attack() -> void:
 		var d := facing8()
 		var orb := Projectile.new()
 		orb.setup_orb(global_position + Vector2(d.x * 12.0, d.y * 6.0), d, ORB_HEIGHT, _focused(attack_move), stats, Game.hero_level)
+		# v0.6.3 race sprites: the orb leaves the staff head of a taller / smaller final race body
+		if visual and visual.art_final:
+			orb.z = ORB_HEIGHT * HeroVisual.body_scale(visual)
+			orb.position = global_position + Vector2(d.x * 12.0, d.y * 6.0) * HeroVisual.body_scale(visual)
+			var aim := WeaponState.aim_drop(self, orb.position, d)
+			orb.z_to = aim[0]
+			orb.z_dist = aim[1]
+		# end v0.6.3 race sprites
 		# girl throw: the E / NE / N rows (and their W-side mirrors) draw the orb dot on the release frame
 		if _anim_base() == "throw" and _dir() in ["e", "ne", "n", "w", "nw"]:
 			orb.hide_t = 1.0 / maxf(1.0, fps)
@@ -669,7 +692,7 @@ func _update_kit_attack(delta: float) -> void:
 	if not _slash_vfx and fi >= hf - 1:
 		_slash_vfx = true
 		if _has_vfx_slash():
-			VFX.slash(get_parent(), _anim_base(), global_position, facing8(), _dir(), {"speed": float(_step.get("speed", 1.0))})
+			VFX.slash(get_parent(), _anim_base(), global_position, facing8(), _dir(), {"speed": float(_step.get("speed", 1.0)), "body": HeroVisual.body_scale(visual)})  # v0.6.3 race sprites: "body"
 		else:
 			var d := facing8()
 			SkillFX.spawn(get_parent(), "crescent", global_position + Vector2(d.x * 10.0, d.y * 8.0 - 18.0),

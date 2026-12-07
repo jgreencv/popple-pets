@@ -1,0 +1,495 @@
+{
+ "version": "v063",
+ "sets": [
+  {
+   "id": "boy-iwabe-staff",
+   "hero": "boy",
+   "race": "iwabe",
+   "weapon": "staff",
+   "sheet": "boy-iwabe-staff.json",
+   "action": "boy-iwabe-staff-action.json",
+   "cell": [
+    92,
+    108
+   ],
+   "anchor": [
+    46,
+    106
+   ],
+   "action_cell": [
+    148,
+    132
+   ],
+   "action_anchor": [
+    74,
+    130
+   ],
+   "figure_height_px": 102,
+   "anims": [
+    "idle",
+    "run",
+    "walk",
+    "roll",
+    "hurt",
+    "draw",
+    "ready",
+    "cast",
+    "throw"
+   ],
+   "scale_factor": 1.25,
+   "scale_note": "figure = 1.25x the race height relative to a 78 px Hunfolk figure; render Hunfolk at 1.25x to match",
+   "status": "review"
+  },
+  {
+   "id": "girl-iwabe-staff",
+   "hero": "girl",
+   "race": "iwabe",
+   "weapon": "staff",
+   "sheet": "girl-iwabe-staff.json",
+   "action": "girl-iwabe-staff-action.json",
+   "cell": [
+    92,
+    108
+   ],
+   "anchor": [
+    46,
+    106
+   ],
+   "action_cell": [
+    148,
+    132
+   ],
+   "action_anchor": [
+    74,
+    130
+   ],
+   "figure_height_px": 97,
+   "anims": [
+    "idle",
+    "run",
+    "walk",
+    "roll",
+    "hurt",
+    "draw",
+    "ready",
+    "cast",
+    "throw"
+   ],
+   "scale_factor": 1.25,
+   "scale_note": "figure = 1.25x the race height relative to a 78 px Hunfolk figure; render Hunfolk at 1.25x to match",
+   "status": "review"
+  },
+  {
+   "id": "boy-rillkin-knife",
+   "hero": "boy",
+   "race": "rillkin",
+   "weapon": "knife",
+   "sheet": "boy-rillkin-knife.json",
+   "action": "boy-rillkin-knife-action.json",
+   "cell": [
+    68,
+    76
+   ],
+   "anchor": [
+    34,
+    74
+   ],
+   "action_cell": [
+    124,
+    76
+   ],
+   "action_anchor": [
+    62,
+    74
+   ],
+   "figure_height_px": 70,
+   "anims": [
+    "idle",
+    "run",
+    "walk",
+    "roll",
+    "hurt",
+    "draw",
+    "ready",
+    "stab1",
+    "stab2",
+    "whistle"
+   ],
+   "scale_factor": 1.25,
+   "scale_note": "figure = 1.25x the race height relative to a 78 px Hunfolk figure; render Hunfolk at 1.25x to match",
+   "status": "review"
+  },
+  {
+   "id": "girl-rillkin-knife",
+   "hero": "girl",
+   "race": "rillkin",
+   "weapon": "knife",
+   "sheet": "girl-rillkin-knife.json",
+   "action": "girl-rillkin-knife-action.json",
+   "cell": [
+    68,
+    76
+   ],
+   "anchor": [
+    34,
+    74
+   ],
+   "action_cell": [
+    124,
+    76
+   ],
+   "action_anchor": [
+    62,
+    74
+   ],
+   "figure_height_px": 67,
+   "anims": [
+    "idle",
+    "run",
+    "walk",
+    "roll",
+    "hurt",
+    "draw",
+    "ready",
+    "stab1",
+    "stab2",
+    "whistle"
+   ],
+   "scale_factor": 1.25,
+   "scale_note": "figure = 1.25x the race height relative to a 78 px Hunfolk figure; render Hunfolk at 1.25x to match",
+   "status": "review"
+  },
+  {
+   "id": "boy-sagiri-bow",
+   "hero": "boy",
+   "race": "sagiri",
+   "weapon": "bow",
+   "sheet": "boy-sagiri-bow.json",
+   "action": "boy-sagiri-bow-action.json",
+   "cell": [
+    68,
+    140
+   ],
+   "anchor": [
+    34,
+    138
+   ],
+   "action_cell": [
+    256,
+    160
+   ],
+   "action_anchor": [
+    128,
+    158
+   ],
+   "figure_height_px": 127,
+   "anims": [
+    "idle",
+    "run",
+    "walk",
+    "roll",
+    "hurt",
+    "draw",
+    "ready",
+    "aim",
+    "fire",
+    "fire2"
+   ],
+   "scale_factor": 1.25,
+   "scale_note": "figure = 1.25x the race height relative to a 78 px Hunfolk figure; render Hunfolk at 1.25x to match",
+   "status": "review"
+  },
+  {
+   "id": "girl-sagiri-bow",
+   "hero": "girl",
+   "race": "sagiri",
+   "weapon": "bow",
+   "sheet": "girl-sagiri-bow.json",
+   "action": "girl-sagiri-bow-action.json",
+   "cell": [
+    68,
+    140
+   ],
+   "anchor": [
+    34,
+    138
+   ],
+   "action_cell": [
+    256,
+    160
+   ],
+   "action_anchor": [
+    128,
+    158
+   ],
+   "figure_height_px": 126,
+   "anims": [
+    "idle",
+    "run",
+    "walk",
+    "roll",
+    "hurt",
+    "draw",
+    "ready",
+    "aim",
+    "fire",
+    "fire2"
+   ],
+   "scale_factor": 1.25,
+   "scale_note": "figure = 1.25x the race height relative to a 78 px Hunfolk figure; render Hunfolk at 1.25x to match",
+   "status": "review"
+  },
+  {
+   "id": "boy-sagiri-spear",
+   "hero": "boy",
+   "race": "sagiri",
+   "weapon": "spear",
+   "sheet": "boy-sagiri-spear.json",
+   "action": "boy-sagiri-spear-action.json",
+   "cell": [
+    68,
+    140
+   ],
+   "anchor": [
+    34,
+    138
+   ],
+   "action_cell": [
+    256,
+    160
+   ],
+   "action_anchor": [
+    128,
+    158
+   ],
+   "figure_height_px": 127,
+   "anims": [
+    "idle",
+    "run",
+    "walk",
+    "roll",
+    "hurt",
+    "draw",
+    "ready",
+    "thrust1",
+    "thrust2",
+    "sweep"
+   ],
+   "scale_factor": 1.25,
+   "scale_note": "figure = 1.25x the race height relative to a 78 px Hunfolk figure; render Hunfolk at 1.25x to match",
+   "status": "review"
+  },
+  {
+   "id": "girl-sagiri-spear",
+   "hero": "girl",
+   "race": "sagiri",
+   "weapon": "spear",
+   "sheet": "girl-sagiri-spear.json",
+   "action": "girl-sagiri-spear-action.json",
+   "cell": [
+    68,
+    140
+   ],
+   "anchor": [
+    34,
+    138
+   ],
+   "action_cell": [
+    256,
+    160
+   ],
+   "action_anchor": [
+    128,
+    158
+   ],
+   "figure_height_px": 126,
+   "anims": [
+    "idle",
+    "run",
+    "walk",
+    "roll",
+    "hurt",
+    "draw",
+    "ready",
+    "thrust1",
+    "thrust2",
+    "sweep"
+   ],
+   "scale_factor": 1.25,
+   "scale_note": "figure = 1.25x the race height relative to a 78 px Hunfolk figure; render Hunfolk at 1.25x to match",
+   "status": "review"
+  },
+  {
+   "id": "boy-sagiri-sword",
+   "hero": "boy",
+   "race": "sagiri",
+   "weapon": "sword",
+   "sheet": "boy-sagiri-sword.json",
+   "action": "boy-sagiri-sword-action.json",
+   "cell": [
+    68,
+    140
+   ],
+   "anchor": [
+    34,
+    138
+   ],
+   "action_cell": [
+    256,
+    160
+   ],
+   "action_anchor": [
+    128,
+    158
+   ],
+   "figure_height_px": 127,
+   "anims": [
+    "idle",
+    "run",
+    "walk",
+    "roll",
+    "hurt",
+    "draw",
+    "ready",
+    "slash1",
+    "slash2",
+    "rising"
+   ],
+   "scale_factor": 1.25,
+   "scale_note": "figure = 1.25x the race height relative to a 78 px Hunfolk figure; render Hunfolk at 1.25x to match",
+   "status": "review"
+  },
+  {
+   "id": "girl-sagiri-sword",
+   "hero": "girl",
+   "race": "sagiri",
+   "weapon": "sword",
+   "sheet": "girl-sagiri-sword.json",
+   "action": "girl-sagiri-sword-action.json",
+   "cell": [
+    68,
+    140
+   ],
+   "anchor": [
+    34,
+    138
+   ],
+   "action_cell": [
+    256,
+    160
+   ],
+   "action_anchor": [
+    128,
+    158
+   ],
+   "figure_height_px": 126,
+   "anims": [
+    "idle",
+    "run",
+    "walk",
+    "roll",
+    "hurt",
+    "draw",
+    "ready",
+    "slash1",
+    "slash2",
+    "rising"
+   ],
+   "scale_factor": 1.25,
+   "scale_note": "figure = 1.25x the race height relative to a 78 px Hunfolk figure; render Hunfolk at 1.25x to match",
+   "status": "review"
+  },
+  {
+   "id": "boy-yomayu-staff",
+   "hero": "boy",
+   "race": "yomayu",
+   "weapon": "staff",
+   "sheet": "boy-yomayu-staff.json",
+   "action": "boy-yomayu-staff-action.json",
+   "cell": [
+    72,
+    108
+   ],
+   "anchor": [
+    36,
+    106
+   ],
+   "action_cell": [
+    124,
+    120
+   ],
+   "action_anchor": [
+    62,
+    118
+   ],
+   "figure_height_px": 98,
+   "anims": [
+    "idle",
+    "run",
+    "walk",
+    "roll",
+    "hurt",
+    "draw",
+    "ready",
+    "cast",
+    "throw"
+   ],
+   "scale_factor": 1.25,
+   "scale_note": "figure = 1.25x the race height relative to a 78 px Hunfolk figure; render Hunfolk at 1.25x to match",
+   "status": "review"
+  },
+  {
+   "id": "girl-yomayu-staff",
+   "hero": "girl",
+   "race": "yomayu",
+   "weapon": "staff",
+   "sheet": "girl-yomayu-staff.json",
+   "action": "girl-yomayu-staff-action.json",
+   "cell": [
+    72,
+    108
+   ],
+   "anchor": [
+    36,
+    106
+   ],
+   "action_cell": [
+    124,
+    120
+   ],
+   "action_anchor": [
+    62,
+    118
+   ],
+   "figure_height_px": 97,
+   "anims": [
+    "idle",
+    "run",
+    "walk",
+    "roll",
+    "hurt",
+    "draw",
+    "ready",
+    "cast",
+    "throw"
+   ],
+   "scale_factor": 1.25,
+   "scale_note": "figure = 1.25x the race height relative to a 78 px Hunfolk figure; render Hunfolk at 1.25x to match",
+   "status": "review"
+  }
+ ],
+ "directions": [
+  "s",
+  "se",
+  "e",
+  "ne",
+  "n"
+ ],
+ "mirror": {
+  "sw": "se",
+  "w": "e",
+  "nw": "ne"
+ },
+ "method": "Figures cut from bible/character/art/races/r0x-*.png, box-filtered to game size, snapped to a 40-colour palette from the concept, 1 px outline, animated as cut-out puppets (legs/head/arm/tail layers) with procedural weapons. Source: assets_src/v063_races/.",
+ "limits": "se reuses the e (side view) rows; ne reuses the n back art (mirrored where it faces left); s and n attacks are puppet-made from the concept front/back art; e attacks use the pose-sheet keys."
+}

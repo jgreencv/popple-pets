@@ -12,6 +12,11 @@ var life := 0.6
 var mult := 1.0
 var _t := 0.0
 var _done := false
+# v0.6.3 race sprites: an arrow loosed from a tall race's bow grip sinks to the target's body (-1 = keep z)
+var z_to := -1.0
+var z_dist := 1.0
+var _z_from := -1.0
+var _z_run := 0.0
 
 
 func setup(h: Node2D, pos: Vector2, dir: Vector2, speed: float, range_px: float, p_mult: float) -> void:
@@ -29,6 +34,11 @@ func _physics_process(delta: float) -> void:
 	_t += delta
 	position += vel * delta
 	life -= delta
+	if z_to >= 0.0:  # v0.6.3 race sprites
+		if _z_from < 0.0:
+			_z_from = z
+		_z_run += vel.length() * delta
+		z = lerpf(_z_from, z_to, clampf(_z_run / maxf(z_dist, 1.0), 0.0, 1.0))
 	if not is_instance_valid(hero):
 		queue_free()
 		return

@@ -1,0 +1,134 @@
+"""v063 step 1b: hi-res removal of carried props from the front cuts (Sagiri bow, Yomayu lantern, Iwabe gourd).
+Removed props that are reused (lantern, gourd) are saved as their own layers; holes inside the silhouette are
+filled by extending neighbouring colours. Coordinates are cut-image pixels (see cut/*.png)."""
+import numpy as np, os
+from PIL import Image, ImageDraw
+import morph as M
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+SPEC = {
+    'sagiri_boy_front': dict(
+        lines=[([(28, 250), (20, 300), (15, 380), (22, 450), (38, 510), (60, 590), (95, 670), (125, 740), (140, 790), (140, 840)], 36),
+               ([(42, 262), (142, 775)], 9)],
+        boxes=[(116, 768, 162, 895)],
+        protect=[(10, 465), (100, 450), (100, 520), (70, 545), (10, 545)], item=None),
+    'sagiri_girl_front': dict(
+        lines=[([(50, 170), (40, 230), (25, 320), (15, 420), (20, 520), (30, 620), (45, 720), (50, 780)], 40),
+               ([(62, 178), (62, 745)], 9)],
+        boxes=[(28, 755, 78, 852)],
+        protect=[(0, 420), (105, 405), (105, 470), (0, 478)], item=None),
+    'yomayu_boy_front': dict(lines=[], boxes=[], protect=None, item='lantern', fill='up',
+        poly=[(215, 468), (290, 468), (296, 500), (316, 510), (316, 645), (273, 648), (273, 706), (244, 706),
+              (244, 648), (199, 645), (199, 505), (211, 498)]),
+    'yomayu_girl_front': dict(lines=[], boxes=[], protect=None, item='lantern', fill='up',
+        clip=[(112, 430), (300, 430), (300, 700), (20, 700), (20, 625)],
+        poly=[(45, 424), (101, 424), (110, 455), (126, 470), (126, 601), (92, 606), (92, 676), (60, 676),
+              (60, 606), (19, 601), (19, 470), (40, 455)]),
+    'iwabe_boy_front': dict(lines=[], boxes=[], protect=None, item='gourd', fill='up',
+        poly=[(300, 494), (356, 494), (366, 540), (383, 580), (381, 640), (351, 673), (299, 673), (271, 640),
+              (267, 590), (284, 545), (294, 520)]),
+}
+
+
+def fill_from_neighbours(rgba, todo, order=((0, 1), (0, -1), (1, 0), (-1, 0))):
+    fill_first = len(order) > 4
+    order = tuple(order[:4]) if len(order) > 4 else order
+    rgba = rgba.copy()
+    known = (rgba[..., 3] > 0) & ~todo
+    todo = todo.copy()
+    while todo.any():
+        progressed = False
+        for dy, dx in order:
+            if progressed and (dy, dx) != order[0] and fill_first:
+                break
+            src_known = M.shift(known, dy, dx)
+            take = todo & src_known
+            if take.any():
+                shifted = np.stack([M.shift(rgba[..., c], dy, dx, 0) for c in range(4)], 2)
+                rgba[take] = shifted[take]
+                known |= take; todo &= ~take; progressed = True
+        if not progressed:
+            break
+    return rgba
+
+
+def mean_fill(rgba, todo):
+    rgba = rgba.astype(np.float32).copy()
+    known = (rgba[..., 3] > 0) & ~todo
+    todo = todo.copy()
+    nbs = [(dy, dx) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx]
+    while todo.any():
+        acc = np.zeros(rgba.shape[:2] + (3,), np.float32); cnt = np.zeros(rgba.shape[:2], np.float32)
+        for dy, dx in nbs:
+            k = M.shift(known, dy, dx)
+            acc += np.stack([M.shift(rgba[..., c] * known, dy, dx, 0) for c in range(3)], 2)
+            cnt += k
+        take = todo & (cnt > 0)
+        if not take.any():
+            break
+        rgba[take, :3] = acc[take] / cnt[take][:, None]
+        rgba[take, 3] = 255
+        known |= take; todo &= ~take
+    return np.clip(rgba, 0, 255).astype(np.uint8)
+
+
+def interior(remaining, removed, reach=150):
+    """removed pixels sandwiched left+right by the remaining silhouette within `reach` px."""
+    H, W = remaining.shape
+    left = np.zeros_like(remaining); right = np.zeros_like(remaining)
+    # distance-limited sandwich via cumulative search
+    acc = np.zeros_like(remaining)
+    for d in range(1, reach + 1, 3):
+        left |= M.shift(remaining, 0, d)
+        right |= M.shift(remaining, 0, -d)
+    return removed & left & right
+
+
+def clean(name):
+    sp = SPEC[name]
+    arr = np.array(Image.open(os.path.join(HERE, 'cut', name + '.png')))
+    H, W = arr.shape[:2]
+    m = Image.new('L', (W, H), 0); d = ImageDraw.Draw(m)
+    for pts, w in sp['lines']:
+        d.line(pts, fill=255, width=w, joint='curve')
+    for b in sp['boxes']:
+        d.rectangle(b, fill=255)
+    if sp.get('poly'):
+        d.polygon(sp['poly'], fill=255)
+    rem = (np.array(m) > 0) & (arr[..., 3] > 0)
+    if sp['protect']:
+        pm = Image.new('L', (W, H), 0); ImageDraw.Draw(pm).polygon(sp['protect'], fill=255)
+        rgb = arr[..., :3].astype(int)
+        mx, mn = rgb.max(2), rgb.min(2)
+        sat = (mx - mn) / np.maximum(mx, 1)
+        skin = (mx > 150) & (sat < 0.30)
+        rem &= ~((np.array(pm) > 0) & skin)
+    item = None
+    if sp['item']:
+        item = np.zeros_like(arr); item[rem] = arr[rem]
+        Image.fromarray(item).save(os.path.join(HERE, 'cut', name.replace('_front', '') + '_' + sp['item'] + '.png'))
+    remaining = (arr[..., 3] > 0) & ~rem
+    fillm = interior(remaining, rem)
+    out = arr.copy(); out[rem] = 0
+    order = {'up': ((-1, 0), (0, 1), (0, -1), (1, 0), 'strict'), 'side': ((0, 1), (0, -1), (1, 0), (-1, 0))}[sp.get('fill', 'side')]
+    if sp.get('clip'):
+        cm = Image.new('L', (W, H), 0); ImageDraw.Draw(cm).polygon(sp['clip'], fill=255)
+        fillm &= np.array(cm) > 0
+    if sp.get('fill') == 'up':
+        out = mean_fill(out, fillm)
+    else:
+        out = fill_from_neighbours(out, fillm, order)
+    # stray bits of the removed prop left outside the body: drop components lying mostly in the prop zone
+    zone = M.dilate(np.array(m) > 0, 12)
+    lab, n = M.label(out[..., 3] > 0)
+    sz = M.sizes(lab, n)
+    inz = np.bincount(lab.ravel(), weights=zone.ravel(), minlength=n + 1)
+    out[np.isin(lab, [i for i in range(1, n + 1) if sz[i] < 300 or (sz[i] < 6000 and inz[i] > 0.3 * sz[i])])] = 0
+    Image.fromarray(out).save(os.path.join(HERE, 'cut', name + '_clean.png'))
+    print(name, 'removed', int(rem.sum()), 'filled', int(fillm.sum()))
+
+
+if __name__ == '__main__':
+    for k in SPEC:
+        clean(k)

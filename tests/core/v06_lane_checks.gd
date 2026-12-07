@@ -261,7 +261,10 @@ static func run(check: Callable, db: SpeciesDB) -> void:
 			var sd2 := SkillDB.get_skill(sid)
 			kinds_ok = kinds_ok and sd2 != null and (sd2.battle_fx != "" or not (sd2.kind in RETARGETED.values()))
 	check.call(kinds_ok, "no class skill with a new kind is missing its battle presentation")
+	# v0.6.3 race sprites: the v0.6.1 race sheets are now the fallback under the final race art: check them with it hidden
+	var hidden := _hide_race_art()
 	_race_sheet_checks(check)
+	_show_race_art(hidden)
 	_race_rider_checks(check)
 	_weapon_set_checks(check)
 
@@ -337,6 +340,29 @@ static func _race_sheet_checks(check: Callable) -> void:
 			check.call(RaceTrait.shows_race(s, hero, race) and ClassKit.available(sid, hero, "sword_master_spear") and ClassKit.available(sid, hero, "light_bearer"),
 				"%s: race shown by the sheet (no trait overlay, no tag); class kits available" % tag)
 	print("  baked race sets: %s" % (", ".join(baked) if not baked.is_empty() else "none (all races on the tinted fallback)"))
+
+
+## v0.6.3 race sprites: make HeroVisual.race_art find nothing (its v063 .tres paths cached as missing); returns what
+## the cache held, for _show_race_art.
+static func _hide_race_art() -> Dictionary:
+	var held := {}
+	for hero in ["boy", "girl"]:
+		for race in ["sagiri", "rillkin", "iwabe", "yomayu"]:
+			for w in ["sword", "spear", "bow", "staff", "knife"]:
+				var p := HeroVisual.DIR + WeaponSets.set_stem("v5", hero, w, race) + ".tres"
+				held[p] = [HeroVisual._cache.has(p), HeroVisual._cache.get(p)]
+				HeroVisual._cache[p] = null
+	HeroVisual._resolved.clear()
+	return held
+
+
+static func _show_race_art(held: Dictionary) -> void:
+	for p in held:
+		if bool(held[p][0]):
+			HeroVisual._cache[p] = held[p][1]
+		else:
+			HeroVisual._cache.erase(p)
+	HeroVisual._resolved.clear()
 
 
 static func _event_count(metas: Array) -> int:
@@ -418,7 +444,7 @@ static func _race_rider_checks(check: Callable) -> void:
 		for race in ["sagiri", "rillkin", "iwabe", "yomayu"]:
 			for tier in 4:
 				var r := HeroVisual.resolve(hero, race, "light_bearer", "v5", tier)
-				ok = ok and r != null and (r.race == race or String(r.id) == "v5_" + hero) and r.look_tier == maxi(tier, 1)
+				ok = ok and r != null and (r.race == race or String(r.id) == "v5_" + hero) and (r.look_tier == maxi(tier, 1) or r.art_final)  # v0.6.3: final race art has no tiers
 	check.call(ok, "every race still resolves a sprite set at look tiers 0-3")
 
 
@@ -470,7 +496,8 @@ static func _weapon_set_checks(check: Callable) -> void:
 			var cls: String = {"sword": "sword_master_sword", "spear": "sword_master_spear", "bow": "sword_master_bow", "staff": "light_bearer", "knife": "beast_tamer"}[w]
 			var r := HeroVisual.resolve(hero, "hunfolk", cls, "v5", 1)
 			check.call(r != null and String(r.id) == sid and r.weapon == w and r.tint_strength == 0.0, "%s: Hunfolk %s resolves to it" % [sid, cls])
+			# v0.6.3 race sprites: a non-Hunfolk race wears its own final art (Rillkin: the knife set) for any class
 			var race_r := HeroVisual.resolve(hero, "rillkin", cls, "v5", 1)
-			check.call(race_r != null and race_r.weapon == "", "%s: a non-Hunfolk race keeps its race sheet + kit overlay (no race variant)" % sid)
+			check.call(race_r != null and race_r.weapon == "knife" and race_r.art_final and race_r.race == "rillkin", "%s: a non-Hunfolk race wears its v063 race set, not this one" % sid)
 	print("  weapon sets: %s" % (", ".join(built) if not built.is_empty() else "none (every class on today's look and attack)"))
 

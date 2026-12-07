@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SpriteSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/sprite_set.gd" id="1_ss"]
+
+[resource]
+script = ExtResource("1_ss")
+id = &"v5_girl_rillkin_w_knife"
+generation = "v5"
+hero = "girl"
+race = "rillkin"
+sheets = PackedStringArray("res://assets/sprites/v063/girl-rillkin-knife.png", "res://assets/sprites/v063/girl-rillkin-knife-action.png")
+cells = Array[Vector2i]([Vector2i(68, 76), Vector2i(124, 76)])
+height_px = 38
+pixel_scale = 0.5
+anims = {"slash": ["stab1", "ready", "idle"], "combo2": ["stab2", "ready", "idle"], "combo3": ["whistle", "ready", "idle"], "orb": ["stab1", "ready", "idle"], "cast": ["whistle", "ready", "idle"], "hurt": ["hurt", "ready", "idle"], "roll": ["roll", "ready", "idle"]}
+traits_baked = true
+weapon = "knife"
+weapon_status = "review"
+art_final = true
+art_version = "v063"

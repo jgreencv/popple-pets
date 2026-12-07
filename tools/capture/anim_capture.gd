@@ -12,6 +12,13 @@ extends "res://tests/shots/shots.gd"
 ## hero's start so only the hero moves; HUD, touch layer and the goal line hidden; Popple followers hidden except
 ## for the Beast Tamer; training targets are wild Ripplets pinned in place (HP topped up, lunge held off).
 ## Combo reels start sheathed (the draw shows) and end with ~4.5 s idle (the sheathe shows).
+##
+## v0.6.3 race sprites: a 5th argument `races` (comma list of sagiri,rillkin,iwabe,yomayu, or all = those four;
+## default hunfolk = the class reels above) films the race's final art instead: only the classes the race may take
+## (ClassRules.RACE_PATHS: Sagiri sword / spear / bow, Rillkin tamer, Iwabe and Yomayu light), reels
+## move | combo | ability (all = the three), into FRAMES_DIR/race-<race>-<class>-<reel>-<hero>/. The ability reel casts
+## the race's active (RaceActions, equipped on F) twice with a target nearby, then the class's Q skill. The camera
+## is raised and pulled back for the taller races (HeroVisual.body_scale).
 
 const CLASSES := {"sword": ["sword_master_sword", "sword-master-sword"], "spear": ["sword_master_spear", "sword-master-spear"],
 	"bow": ["sword_master_bow", "sword-master-bow"], "light": ["light_bearer", "light-bearer"], "tamer": ["beast_tamer", "beast-tamer"]}
@@ -23,6 +30,9 @@ var frames_dir := ""
 var want_classes: Array = []
 var want_heroes: Array = []
 var want_reels: Array = []
+var want_races: Array = ["hunfolk"]  ## v0.6.3 race sprites: the race reels to film (hunfolk = the class reels)
+const RACE_ORDER := ["sagiri", "rillkin", "iwabe", "yomayu"]
+const RACE_CLASSES := {"sagiri": ["sword", "spear", "bow"], "rillkin": ["tamer"], "iwabe": ["light"], "yomayu": ["light"]}
 var _rec := false
 var _rec_dir := ""
 var _rec_n := 0
@@ -32,6 +42,7 @@ var _caption := ""
 var _pins: Array = []  ## [[wild, pos]]
 var _cam: Camera2D
 var hero: Node2D
+var _zmul := 1.0
 
 
 func _initialize() -> void:
@@ -39,7 +50,10 @@ func _initialize() -> void:
 	frames_dir = a[0] if a.size() > 0 else "user://anim_frames"
 	want_classes = ORDER.duplicate() if a.size() < 2 or a[1] == "all" else Array(a[1].split(","))
 	want_heroes = ["boy", "girl"] if a.size() < 3 or a[2] == "all" else Array(a[2].split(","))
-	want_reels = ["move", "combo", "dodge", "skills"] if a.size() < 4 or a[3] == "all" else Array(a[3].split(","))
+	want_races = ["hunfolk"] if a.size() < 5 or a[4] == "" or a[4] == "hunfolk" else (RACE_ORDER.duplicate() if a[4] == "all" else Array(a[4].split(",")))
+	var race_mode := want_races != ["hunfolk"]
+	var all_reels := ["move", "combo", "ability"] if race_mode else ["move", "combo", "dodge", "skills"]
+	want_reels = all_reels if a.size() < 4 or a[3] == "all" else Array(a[3].split(","))
 	out = frames_dir
 	DirAccess.make_dir_recursive_absolute(frames_dir)
 	RenderingServer.frame_post_draw.connect(_grab)
@@ -139,18 +153,19 @@ func tapk(action: StringName, text: String, hold_s := 0.05) -> void:
 func _run() -> void:
 	var g := game()
 	await wait(0.3)
-	for ck in ORDER:
-		if not (ck in want_classes):
-			continue
-		for h in want_heroes:
-			for reel in ["move", "combo", "dodge", "skills"]:
-				if reel in want_reels:
-					await _reel(g, ck, String(h), reel)
+	for race in want_races:
+		for ck in ORDER:
+			if not (ck in want_classes) or (race != "hunfolk" and not (ck in (RACE_CLASSES.get(race, []) as Array))):
+				continue
+			for h in want_heroes:
+				for reel in ["move", "combo", "dodge", "skills", "ability"]:
+					if reel in want_reels:
+						await _reel(g, ck, String(h), reel, String(race))
 	quit()
 
 
-func _enter(g: Node, h: String, cls: String) -> void:
-	g.create_character(h, "hunfolk", cls)
+func _enter(g: Node, h: String, cls: String, race := "hunfolk") -> void:
+	g.create_character(h, race, cls)
 	g.hero_level = LEVEL
 	if cls == "beast_tamer" and g.party.team.size() < 2:  # its whistle needs followers: Fox Kit + Froggle
 		g.party.add(Popple.create(g.db.get_species(&"froggle"), 8))
@@ -179,8 +194,16 @@ func _enter(g: Node, h: String, cls: String) -> void:
 	# a fixed camera at the hero's start
 	_cam = Camera2D.new()
 	_cam.name = "CaptureCam"
-	_cam.position = hero.global_position + Vector2(0, -16)
-	_cam.zoom = Vector2(1.5, 1.5)
+	var bk := HeroVisual.body_scale(hero.get("visual") as SpriteSet)  # v0.6.3: 1.0 for Hunfolk
+	_cam.position = hero.global_position + Vector2(0, -16.0 * bk)
+	_cam.zoom = Vector2(1.5, 1.5) if bk <= 1.3 else Vector2(1.25, 1.25)
+	# optional look for review reels: CAPTURE_MOOD=day (lighting mood id), CAPTURE_ZOOM=1.6 (closer camera)
+	_zmul = maxf(0.25, float(OS.get_environment("CAPTURE_ZOOM"))) if OS.get_environment("CAPTURE_ZOOM") != "" else 1.0
+	_cam.zoom *= _zmul
+	var mood := OS.get_environment("CAPTURE_MOOD")
+	var lt := root.get_node_or_null(^"Lighting")
+	if mood != "" and lt != null:
+		lt.call("set_mood", StringName(mood), 0.0)
 	w.add_child(_cam)
 	_cam.make_current()
 	_cam.set_process(false)
@@ -231,22 +254,32 @@ func _clear_targets() -> void:
 
 func _reset_hero(at: Vector2, face := Vector2.RIGHT) -> void:
 	hero.global_position = at
+	if want_races != ["hunfolk"]:  # v0.6.3 race reels: followers line up behind the hero, not on top of a small one
+		var tr: Variant = current_scene.get("trail")
+		if tr is Object and (tr as Object).has_method(&"reset"):
+			tr.call(&"reset", at)
 	hero.set("velocity", Vector2.ZERO)
 	hero.set("facing", face)
 	hero.set("hface", -1 if face.x < 0.0 else 1)
 	hero.call("_idle")
 
 
-func _reel(g: Node, ck: String, h: String, reel: String) -> void:
+func _reel(g: Node, ck: String, h: String, reel: String, race := "hunfolk") -> void:
 	var cls: String = CLASSES[ck][0]
 	var name := "class-%s-%s-%s" % [CLASSES[ck][1], reel, h]
-	await _enter(g, h, cls)
-	_companions(ck == "tamer")
+	if race != "hunfolk":
+		name = "race-%s-%s-%s-%s" % [race, CLASSES[ck][1], reel, h]
+	await _enter(g, h, cls, race)
+	if reel == "ability":
+		_equip_race_active(g)
+	_companions(ck == "tamer" or (reel == "ability" and race in ["yomayu", "rillkin"]))
 	var sv: SpriteSet = hero.get("visual")
-	var info := {"class": cls, "hero": h, "reel": reel, "set": String(sv.id) if sv else "", "weapon": sv.weapon if sv else "",
+	var info := {"class": cls, "hero": h, "race": race, "reel": reel, "set": String(sv.id) if sv else "", "weapon": sv.weapon if sv else "",
 		"status": sv.weapon_status if sv else "", "sheets": Array(sv.sheets) if sv else []}
 	print("[cap] %s set=%s weapon=%s status=%s" % [name, info["set"], info["weapon"], info["status"]])
 	var start := hero.global_position
+	if race != "hunfolk":
+		_fit_race_cam(ck, reel, sv)
 	match reel:
 		"move":
 			await _move_reel(name, info)
@@ -256,8 +289,22 @@ func _reel(g: Node, ck: String, h: String, reel: String) -> void:
 			await _dodge_reel(name, info, start)
 		"skills":
 			await _skills_reel(name, info, start)
+		"ability":
+			await _ability_reel(name, info, start)
 	_clear_targets()
 	await wait(0.1)
+
+
+## v0.6.3 race sprites: the race reels' camera. CAPTURE_ZOOM scales it, capped so the whole body (height_px x 1.35)
+## fits the 640x360 crop; the body is centred vertically, and the bow / spear reels look a little ahead so the
+## target and the shot path stay in frame.
+func _fit_race_cam(ck: String, reel: String, sv: SpriteSet) -> void:
+	var hpx := float(sv.height_px) if sv else 44.0
+	var z := minf(_cam.zoom.x, 180.0 / (hpx * 1.35))
+	if reel == "combo" and ck in ["bow", "spear"]:
+		z = minf(z, 160.0 / 90.0)  # +-90 world px across (centre 24 ahead): the hero, the target at 72 and the lunge
+	_cam.zoom = Vector2(z, z)
+	_cam.position = hero.global_position + Vector2(24.0 if (reel == "combo" and ck in ["bow", "spear"]) else 0.0, -hpx * 0.5)
 
 
 func _move_reel(name: String, info: Dictionary) -> void:
@@ -286,6 +333,8 @@ func _mash(n: int, gap := 0.06) -> void:
 
 func _combo_reel(name: String, info: Dictionary, ck: String, start: Vector2) -> void:
 	var at := start + Vector2({"bow": 90, "light": 64}.get(ck, 34), 0)
+	if want_races != ["hunfolk"]:  # v0.6.3 race reels: the bow target closer so it stays in the closer frame
+		at = start + Vector2({"bow": 72, "light": 60}.get(ck, 34), 0)
 	await _target(at)
 	_reset_hero(start)
 	await wait(0.3)
@@ -334,7 +383,7 @@ func _dodge_reel(name: String, info: Dictionary, start: Vector2) -> void:
 
 
 func _skills_reel(name: String, info: Dictionary, start: Vector2) -> void:
-	_cam.zoom = Vector2(1.25, 1.25)
+	_cam.zoom = Vector2(1.25, 1.25) * _zmul
 	for i in 3:
 		await _target(start + Vector2(40 + i * 14, -14 + i * 14))
 	_reset_hero(start)
@@ -352,3 +401,40 @@ func _skills_reel(name: String, info: Dictionary, start: Vector2) -> void:
 		await tapk(StringName("skill_%d" % (k + 1)), "%s %s" % [["Q", "E", "F"][k], names[k]])
 		await wait(1.5)
 	_rec_stop()
+
+
+## v0.6.3 race sprites: the race's active skill (RaceActions.active_id) on F, the class's own Q skill kept.
+func _equip_race_active(g: Node) -> void:
+	var id := RaceActions.active_id(String(g.race))
+	if id != &"" and not g.call("equip_skill", 2, id):
+		push_warning("anim_capture: could not equip the race active %s" % id)
+	var cds: Array = hero.get("skill_cd")
+	for i in cds.size():
+		cds[i] = 0.0
+
+
+## The race's action shown twice with a target nearby, then one class skill (Q).
+func _ability_reel(name: String, info: Dictionary, start: Vector2) -> void:
+	_cam.zoom = _cam.zoom * (1.25 / 1.5)
+	var tgt := await _target(start + Vector2(56, 0))
+	_reset_hero(start)
+	await wait(0.3)
+	var race_sd: SkillData = game().skill(2)
+	var cls_sd: SkillData = game().skill(0)
+	info["race_skill"] = race_sd.display_name if race_sd else "-"
+	_rec_start(name, info)
+	cap("idle")
+	await wait(0.5)
+	for i in 2:
+		_reset_hero(start)
+		(hero.get("skill_cd") as Array)[2] = 0.0
+		await wait(0.1)
+		await tapk(&"skill_3", "F %s (race action%s)" % [info["race_skill"], " again" if i == 1 else ""])
+		await wait(1.6)
+	_reset_hero(start)
+	await wait(0.1)
+	await tapk(&"skill_1", "Q %s (class skill)" % (cls_sd.display_name if cls_sd else "-"))
+	await wait(1.6)
+	_rec_stop()
+	if tgt == null:
+		print("[cap] %s: no target spawned" % name)

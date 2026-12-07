@@ -74,3 +74,29 @@ Light Bearer only.
 - Saves: no format change. A save holding a now closed start class (for example a Rillkin Sword Master) loads as
   the race's default class (`GameState.reset_run`, existing behaviour).
 - Mechanic has no class data yet; "mechanic" is already in the Rillkin list so it opens when the data lands.
+
+## Patch v0.6.3: race sprites in the game (concept-cut art, assets/sprites/v063)
+- **Sets.** `python3 tools/gen_weapon_sets.py` now reads `assets/sprites/v063/manifest.json` first and writes
+  `data/visuals/v5_<hero>_<race>_w_<weapon>.tres` (12 sets: Sagiri sword / spear / bow, Rillkin knife, Iwabe staff,
+  Yomayu staff, boy and girl) with `SpriteSet.art_final = true`. Native pixels (pixel_scale 0.5, the art stays 1.25x
+  the Hunfolk scale), per-sheet cells and anchors from the json (feet aligned by SheetLoader), height_px =
+  target_height x 44 / 78. No sockets, no class_looks entry, no v5 action fallback. `class_weapons.json` gets
+  `race_weapons` {race: {weapons, default}}.
+- **Resolve.** `HeroVisual.resolve` returns `race_art()` first for a non-Hunfolk race: the class's weapon if the race
+  has it, else the race default (Sagiri sword, Rillkin knife, Iwabe / Yomayu staff), so old branch classes (tinker,
+  archer, tender, brawler ...) also wear the race art. Drawn as is: no palette swap, tint or tier variant; HeroLook
+  adds no ClassKit / RaceTrait overlay. The set's weapon picks the fight (WeaponState, unchanged). Hunfolk unchanged.
+- **Body scale.** `HeroVisual.body_scale(set)` (height_px / 44, 1.0 for any other set) moves the shadow, the
+  resonance accent height, the orb and arrow launch point and height, the sword trail chest and the slash VFX.
+  A missing anim ends on the set's own first attack row, then ready / idle (`Hero._anim`).
+- **Hooks** marked `# v0.6.3 race sprites`: hero.gd (setup, _anim, orb launch, two VFX.slash calls), hero_look.gd,
+  hero_visual.gd, weapon_sets.gd, weapon_state.gd, sword_trail.gd, vfx.gd. No save change.
+- **Capture.** `tools/capture/film.sh OUT classes heroes reels races` (races: hunfolk | all | list) films
+  `race-<race>-<class>-<move|combo|ability>-<hero>`; `ability` = the race active twice, then the class Q skill.
+- **Colour.** flash.gdshader and lit_sprite.gdshader multiply the texture by COLOR, which already holds the texture,
+  so every sprite draws its colours squared (the shipped v5 look). Final race art sets a new `tex_once` uniform
+  (HeroVisual.apply_tint) and draws its sheet colours once; Hero sets gentler lit parameters for it each frame
+  (HeroVisual.race_lit_params: the key light adds at most ~5%). Measured with `tools/capture/color_probe.gd`
+  (Yomayu girl, day): mean |diff| vs the sheet 23/34/41 -> 5/1/2 (0..255), saturation 0.65 -> 0.44 (sheet 0.43).
+- **Projectiles.** Arrows and orbs from final race art sink from the hand to the target's body centre.
+- **Not done.** Mount riders still use the v061 rider sheets (the v063 art has no seated pose).

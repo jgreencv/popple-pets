@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """v0.6.2 animation capture, step 2: frames -> captioned GIFs (bible/anim/MANIFEST.md method).
 
-    python3 tools/capture/mkgif.py FRAMES_DIR OUT_DIR [--strip] [--only NAME_SUBSTR]
+    python3 tools/capture/mkgif.py FRAMES_DIR OUT_DIR [--strip] [--mp4] [--only NAME_SUBSTR]
 
 FRAMES_DIR holds one folder per reel from tools/capture/anim_capture.gd (f00000.png ..., captions.json, info.json).
 Each reel: the 960x540 frames cropped to the centre 640x360 (the fixed capture camera sits on the hero's start), a
@@ -119,6 +119,14 @@ def main():
                 if int(f[1:6]) >= n:
                     os.remove(os.path.join(tmp, f))
             size = encode(os.path.join(tmp, "g%05d.png"), out, 64)
+        if "--mp4" in sys.argv:  # full length, full colour clip next to the GIF (h264, plays everywhere)
+            full = tempfile.mkdtemp(prefix="mkmp4-")
+            for i, f in enumerate(files):
+                frame(os.path.join(rd, f), caption_at(caps, i)).save(os.path.join(full, f"g{i:05d}.png"))
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(FPS), "-i", os.path.join(full, "g%05d.png"),
+                            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-movflags", "+faststart",
+                            os.path.join(dst, name + ".mp4")], check=True)
+            shutil.rmtree(full)
         if "--strip" in sys.argv:
             strip(ims, os.path.join(dst, "strips", name + ".png"))
         shutil.rmtree(tmp)

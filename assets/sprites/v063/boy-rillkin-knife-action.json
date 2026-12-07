@@ -1,0 +1,2048 @@
+{
+ "image": "boy-rillkin-knife-action.png",
+ "cell": [
+  124,
+  76
+ ],
+ "anchor": [
+  62,
+  74
+ ],
+ "columns": 6,
+ "rows": 35,
+ "target_height": 70,
+ "directions": [
+  "s",
+  "se",
+  "e",
+  "ne",
+  "n"
+ ],
+ "mirror": {
+  "sw": "se",
+  "w": "e",
+  "nw": "ne"
+ },
+ "anims": {
+  "roll_s": {
+   "row": 0,
+   "frames": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "grid_frames": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "count": 5,
+   "fps": 14,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "iframes": [
+     1,
+     2,
+     3
+    ],
+    "vfx": "dust (spawn at frames 0 and 3)"
+   }
+  },
+  "roll_se": {
+   "row": 1,
+   "frames": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "grid_frames": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "count": 5,
+   "fps": 14,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "iframes": [
+     1,
+     2,
+     3
+    ],
+    "vfx": "dust (spawn at frames 0 and 3)"
+   }
+  },
+  "roll_e": {
+   "row": 2,
+   "frames": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "grid_frames": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "count": 5,
+   "fps": 14,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "iframes": [
+     1,
+     2,
+     3
+    ],
+    "vfx": "dust (spawn at frames 0 and 3)"
+   }
+  },
+  "roll_ne": {
+   "row": 3,
+   "frames": [
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "grid_frames": [
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "count": 5,
+   "fps": 14,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "iframes": [
+     1,
+     2,
+     3
+    ],
+    "vfx": "dust (spawn at frames 0 and 3)"
+   }
+  },
+  "roll_n": {
+   "row": 4,
+   "frames": [
+    20,
+    21,
+    22,
+    23,
+    24
+   ],
+   "grid_frames": [
+    24,
+    25,
+    26,
+    27,
+    28
+   ],
+   "count": 5,
+   "fps": 14,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "iframes": [
+     1,
+     2,
+     3
+    ],
+    "vfx": "dust (spawn at frames 0 and 3)"
+   }
+  },
+  "hurt_s": {
+   "row": 5,
+   "frames": [
+    25,
+    26
+   ],
+   "grid_frames": [
+    30,
+    31
+   ],
+   "count": 2,
+   "fps": 10,
+   "loop": false,
+   "mode": "once"
+  },
+  "hurt_se": {
+   "row": 6,
+   "frames": [
+    27,
+    28
+   ],
+   "grid_frames": [
+    36,
+    37
+   ],
+   "count": 2,
+   "fps": 10,
+   "loop": false,
+   "mode": "once"
+  },
+  "hurt_e": {
+   "row": 7,
+   "frames": [
+    29,
+    30
+   ],
+   "grid_frames": [
+    42,
+    43
+   ],
+   "count": 2,
+   "fps": 10,
+   "loop": false,
+   "mode": "once"
+  },
+  "hurt_ne": {
+   "row": 8,
+   "frames": [
+    31,
+    32
+   ],
+   "grid_frames": [
+    48,
+    49
+   ],
+   "count": 2,
+   "fps": 10,
+   "loop": false,
+   "mode": "once"
+  },
+  "hurt_n": {
+   "row": 9,
+   "frames": [
+    33,
+    34
+   ],
+   "grid_frames": [
+    54,
+    55
+   ],
+   "count": 2,
+   "fps": 10,
+   "loop": false,
+   "mode": "once"
+  },
+  "draw_s": {
+   "row": 10,
+   "frames": [
+    35,
+    36,
+    37,
+    38
+   ],
+   "grid_frames": [
+    60,
+    61,
+    62,
+    63
+   ],
+   "count": 4,
+   "fps": 14,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "note": "weapon leaves the back (hip for the knife) into the hand; play reversed to sheathe",
+    "armed_frame": 3
+   }
+  },
+  "draw_se": {
+   "row": 11,
+   "frames": [
+    39,
+    40,
+    41,
+    42
+   ],
+   "grid_frames": [
+    66,
+    67,
+    68,
+    69
+   ],
+   "count": 4,
+   "fps": 14,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "note": "weapon leaves the back (hip for the knife) into the hand; play reversed to sheathe",
+    "armed_frame": 3
+   }
+  },
+  "draw_e": {
+   "row": 12,
+   "frames": [
+    43,
+    44,
+    45,
+    46
+   ],
+   "grid_frames": [
+    72,
+    73,
+    74,
+    75
+   ],
+   "count": 4,
+   "fps": 14,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "note": "weapon leaves the back (hip for the knife) into the hand; play reversed to sheathe",
+    "armed_frame": 3
+   }
+  },
+  "draw_ne": {
+   "row": 13,
+   "frames": [
+    47,
+    48,
+    49,
+    50
+   ],
+   "grid_frames": [
+    78,
+    79,
+    80,
+    81
+   ],
+   "count": 4,
+   "fps": 14,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "note": "weapon leaves the back (hip for the knife) into the hand; play reversed to sheathe",
+    "armed_frame": 3
+   }
+  },
+  "draw_n": {
+   "row": 14,
+   "frames": [
+    51,
+    52,
+    53,
+    54
+   ],
+   "grid_frames": [
+    84,
+    85,
+    86,
+    87
+   ],
+   "count": 4,
+   "fps": 14,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "note": "weapon leaves the back (hip for the knife) into the hand; play reversed to sheathe",
+    "armed_frame": 3
+   }
+  },
+  "ready_s": {
+   "row": 15,
+   "frames": [
+    55,
+    56
+   ],
+   "grid_frames": [
+    90,
+    91
+   ],
+   "count": 2,
+   "fps": 4,
+   "loop": true,
+   "mode": "loop"
+  },
+  "ready_se": {
+   "row": 16,
+   "frames": [
+    57,
+    58
+   ],
+   "grid_frames": [
+    96,
+    97
+   ],
+   "count": 2,
+   "fps": 4,
+   "loop": true,
+   "mode": "loop"
+  },
+  "ready_e": {
+   "row": 17,
+   "frames": [
+    59,
+    60
+   ],
+   "grid_frames": [
+    102,
+    103
+   ],
+   "count": 2,
+   "fps": 4,
+   "loop": true,
+   "mode": "loop"
+  },
+  "ready_ne": {
+   "row": 18,
+   "frames": [
+    61,
+    62
+   ],
+   "grid_frames": [
+    108,
+    109
+   ],
+   "count": 2,
+   "fps": 4,
+   "loop": true,
+   "mode": "loop"
+  },
+  "ready_n": {
+   "row": 19,
+   "frames": [
+    63,
+    64
+   ],
+   "grid_frames": [
+    114,
+    115
+   ],
+   "count": 2,
+   "fps": 4,
+   "loop": true,
+   "mode": "loop"
+  },
+  "stab1_s": {
+   "row": 20,
+   "frames": [
+    65,
+    66,
+    67,
+    68,
+    69
+   ],
+   "grid_frames": [
+    120,
+    121,
+    122,
+    123,
+    124
+   ],
+   "count": 5,
+   "fps": 16,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "hit_frame": 2
+   }
+  },
+  "stab1_se": {
+   "row": 21,
+   "frames": [
+    70,
+    71,
+    72,
+    73,
+    74
+   ],
+   "grid_frames": [
+    126,
+    127,
+    128,
+    129,
+    130
+   ],
+   "count": 5,
+   "fps": 16,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "hit_frame": 2
+   }
+  },
+  "stab1_e": {
+   "row": 22,
+   "frames": [
+    75,
+    76,
+    77,
+    78,
+    79
+   ],
+   "grid_frames": [
+    132,
+    133,
+    134,
+    135,
+    136
+   ],
+   "count": 5,
+   "fps": 16,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "hit_frame": 2
+   }
+  },
+  "stab1_ne": {
+   "row": 23,
+   "frames": [
+    80,
+    81,
+    82,
+    83,
+    84
+   ],
+   "grid_frames": [
+    138,
+    139,
+    140,
+    141,
+    142
+   ],
+   "count": 5,
+   "fps": 16,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "hit_frame": 2
+   }
+  },
+  "stab1_n": {
+   "row": 24,
+   "frames": [
+    85,
+    86,
+    87,
+    88,
+    89
+   ],
+   "grid_frames": [
+    144,
+    145,
+    146,
+    147,
+    148
+   ],
+   "count": 5,
+   "fps": 16,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "hit_frame": 2
+   }
+  },
+  "stab2_s": {
+   "row": 25,
+   "frames": [
+    90,
+    91,
+    92,
+    93,
+    94
+   ],
+   "grid_frames": [
+    150,
+    151,
+    152,
+    153,
+    154
+   ],
+   "count": 5,
+   "fps": 16,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "hit_frame": 2
+   }
+  },
+  "stab2_se": {
+   "row": 26,
+   "frames": [
+    95,
+    96,
+    97,
+    98,
+    99
+   ],
+   "grid_frames": [
+    156,
+    157,
+    158,
+    159,
+    160
+   ],
+   "count": 5,
+   "fps": 16,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "hit_frame": 2
+   }
+  },
+  "stab2_e": {
+   "row": 27,
+   "frames": [
+    100,
+    101,
+    102,
+    103,
+    104
+   ],
+   "grid_frames": [
+    162,
+    163,
+    164,
+    165,
+    166
+   ],
+   "count": 5,
+   "fps": 16,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "hit_frame": 2
+   }
+  },
+  "stab2_ne": {
+   "row": 28,
+   "frames": [
+    105,
+    106,
+    107,
+    108,
+    109
+   ],
+   "grid_frames": [
+    168,
+    169,
+    170,
+    171,
+    172
+   ],
+   "count": 5,
+   "fps": 16,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "hit_frame": 2
+   }
+  },
+  "stab2_n": {
+   "row": 29,
+   "frames": [
+    110,
+    111,
+    112,
+    113,
+    114
+   ],
+   "grid_frames": [
+    174,
+    175,
+    176,
+    177,
+    178
+   ],
+   "count": 5,
+   "fps": 16,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "hit_frame": 2
+   }
+  },
+  "whistle_s": {
+   "row": 30,
+   "frames": [
+    115,
+    116,
+    117,
+    118,
+    119,
+    120
+   ],
+   "grid_frames": [
+    180,
+    181,
+    182,
+    183,
+    184,
+    185
+   ],
+   "count": 6,
+   "fps": 8,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "whistle_frame": 2,
+    "hold_frames": [
+     3
+    ],
+    "note": "paw to mouth, head tilts back; knife stays on the hip"
+   }
+  },
+  "whistle_se": {
+   "row": 31,
+   "frames": [
+    121,
+    122,
+    123,
+    124,
+    125,
+    126
+   ],
+   "grid_frames": [
+    186,
+    187,
+    188,
+    189,
+    190,
+    191
+   ],
+   "count": 6,
+   "fps": 8,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "whistle_frame": 2,
+    "hold_frames": [
+     3
+    ],
+    "note": "paw to mouth, head tilts back; knife stays on the hip"
+   }
+  },
+  "whistle_e": {
+   "row": 32,
+   "frames": [
+    127,
+    128,
+    129,
+    130,
+    131,
+    132
+   ],
+   "grid_frames": [
+    192,
+    193,
+    194,
+    195,
+    196,
+    197
+   ],
+   "count": 6,
+   "fps": 8,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "whistle_frame": 2,
+    "hold_frames": [
+     3
+    ],
+    "note": "paw to mouth, head tilts back; knife stays on the hip"
+   }
+  },
+  "whistle_ne": {
+   "row": 33,
+   "frames": [
+    133,
+    134,
+    135,
+    136,
+    137,
+    138
+   ],
+   "grid_frames": [
+    198,
+    199,
+    200,
+    201,
+    202,
+    203
+   ],
+   "count": 6,
+   "fps": 8,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "whistle_frame": 2,
+    "hold_frames": [
+     3
+    ],
+    "note": "paw to mouth, head tilts back; knife stays on the hip"
+   }
+  },
+  "whistle_n": {
+   "row": 34,
+   "frames": [
+    139,
+    140,
+    141,
+    142,
+    143,
+    144
+   ],
+   "grid_frames": [
+    204,
+    205,
+    206,
+    207,
+    208,
+    209
+   ],
+   "count": 6,
+   "fps": 8,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "whistle_frame": 2,
+    "hold_frames": [
+     3
+    ],
+    "note": "paw to mouth, head tilts back; knife stays on the hip"
+   }
+  }
+ },
+ "frames": [
+  {
+   "anim": "roll_s",
+   "i": 0,
+   "x": 0,
+   "y": 0,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "roll_s",
+   "i": 1,
+   "x": 124,
+   "y": 0,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "roll_s",
+   "i": 2,
+   "x": 248,
+   "y": 0,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "roll_s",
+   "i": 3,
+   "x": 372,
+   "y": 0,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "roll_s",
+   "i": 4,
+   "x": 496,
+   "y": 0,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "roll_se",
+   "i": 0,
+   "x": 0,
+   "y": 76,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "roll_se",
+   "i": 1,
+   "x": 124,
+   "y": 76,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "roll_se",
+   "i": 2,
+   "x": 248,
+   "y": 76,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "roll_se",
+   "i": 3,
+   "x": 372,
+   "y": 76,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "roll_se",
+   "i": 4,
+   "x": 496,
+   "y": 76,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "roll_e",
+   "i": 0,
+   "x": 0,
+   "y": 152,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "roll_e",
+   "i": 1,
+   "x": 124,
+   "y": 152,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "roll_e",
+   "i": 2,
+   "x": 248,
+   "y": 152,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "roll_e",
+   "i": 3,
+   "x": 372,
+   "y": 152,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "roll_e",
+   "i": 4,
+   "x": 496,
+   "y": 152,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "roll_ne",
+   "i": 0,
+   "x": 0,
+   "y": 228,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "roll_ne",
+   "i": 1,
+   "x": 124,
+   "y": 228,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "roll_ne",
+   "i": 2,
+   "x": 248,
+   "y": 228,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "roll_ne",
+   "i": 3,
+   "x": 372,
+   "y": 228,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "roll_ne",
+   "i": 4,
+   "x": 496,
+   "y": 228,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "roll_n",
+   "i": 0,
+   "x": 0,
+   "y": 304,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "roll_n",
+   "i": 1,
+   "x": 124,
+   "y": 304,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "roll_n",
+   "i": 2,
+   "x": 248,
+   "y": 304,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "roll_n",
+   "i": 3,
+   "x": 372,
+   "y": 304,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "roll_n",
+   "i": 4,
+   "x": 496,
+   "y": 304,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "hurt_s",
+   "i": 0,
+   "x": 0,
+   "y": 380,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "hurt_s",
+   "i": 1,
+   "x": 124,
+   "y": 380,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "hurt_se",
+   "i": 0,
+   "x": 0,
+   "y": 456,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "hurt_se",
+   "i": 1,
+   "x": 124,
+   "y": 456,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "hurt_e",
+   "i": 0,
+   "x": 0,
+   "y": 532,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "hurt_e",
+   "i": 1,
+   "x": 124,
+   "y": 532,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "hurt_ne",
+   "i": 0,
+   "x": 0,
+   "y": 608,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "hurt_ne",
+   "i": 1,
+   "x": 124,
+   "y": 608,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "hurt_n",
+   "i": 0,
+   "x": 0,
+   "y": 684,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "hurt_n",
+   "i": 1,
+   "x": 124,
+   "y": 684,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "draw_s",
+   "i": 0,
+   "x": 0,
+   "y": 760,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "draw_s",
+   "i": 1,
+   "x": 124,
+   "y": 760,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "draw_s",
+   "i": 2,
+   "x": 248,
+   "y": 760,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "draw_s",
+   "i": 3,
+   "x": 372,
+   "y": 760,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "draw_se",
+   "i": 0,
+   "x": 0,
+   "y": 836,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "draw_se",
+   "i": 1,
+   "x": 124,
+   "y": 836,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "draw_se",
+   "i": 2,
+   "x": 248,
+   "y": 836,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "draw_se",
+   "i": 3,
+   "x": 372,
+   "y": 836,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "draw_e",
+   "i": 0,
+   "x": 0,
+   "y": 912,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "draw_e",
+   "i": 1,
+   "x": 124,
+   "y": 912,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "draw_e",
+   "i": 2,
+   "x": 248,
+   "y": 912,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "draw_e",
+   "i": 3,
+   "x": 372,
+   "y": 912,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "draw_ne",
+   "i": 0,
+   "x": 0,
+   "y": 988,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "draw_ne",
+   "i": 1,
+   "x": 124,
+   "y": 988,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "draw_ne",
+   "i": 2,
+   "x": 248,
+   "y": 988,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "draw_ne",
+   "i": 3,
+   "x": 372,
+   "y": 988,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "draw_n",
+   "i": 0,
+   "x": 0,
+   "y": 1064,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "draw_n",
+   "i": 1,
+   "x": 124,
+   "y": 1064,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "draw_n",
+   "i": 2,
+   "x": 248,
+   "y": 1064,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "draw_n",
+   "i": 3,
+   "x": 372,
+   "y": 1064,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "ready_s",
+   "i": 0,
+   "x": 0,
+   "y": 1140,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "ready_s",
+   "i": 1,
+   "x": 124,
+   "y": 1140,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "ready_se",
+   "i": 0,
+   "x": 0,
+   "y": 1216,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "ready_se",
+   "i": 1,
+   "x": 124,
+   "y": 1216,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "ready_e",
+   "i": 0,
+   "x": 0,
+   "y": 1292,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "ready_e",
+   "i": 1,
+   "x": 124,
+   "y": 1292,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "ready_ne",
+   "i": 0,
+   "x": 0,
+   "y": 1368,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "ready_ne",
+   "i": 1,
+   "x": 124,
+   "y": 1368,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "ready_n",
+   "i": 0,
+   "x": 0,
+   "y": 1444,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "ready_n",
+   "i": 1,
+   "x": 124,
+   "y": 1444,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab1_s",
+   "i": 0,
+   "x": 0,
+   "y": 1520,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab1_s",
+   "i": 1,
+   "x": 124,
+   "y": 1520,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab1_s",
+   "i": 2,
+   "x": 248,
+   "y": 1520,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab1_s",
+   "i": 3,
+   "x": 372,
+   "y": 1520,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab1_s",
+   "i": 4,
+   "x": 496,
+   "y": 1520,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab1_se",
+   "i": 0,
+   "x": 0,
+   "y": 1596,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab1_se",
+   "i": 1,
+   "x": 124,
+   "y": 1596,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab1_se",
+   "i": 2,
+   "x": 248,
+   "y": 1596,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab1_se",
+   "i": 3,
+   "x": 372,
+   "y": 1596,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab1_se",
+   "i": 4,
+   "x": 496,
+   "y": 1596,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab1_e",
+   "i": 0,
+   "x": 0,
+   "y": 1672,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab1_e",
+   "i": 1,
+   "x": 124,
+   "y": 1672,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab1_e",
+   "i": 2,
+   "x": 248,
+   "y": 1672,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab1_e",
+   "i": 3,
+   "x": 372,
+   "y": 1672,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab1_e",
+   "i": 4,
+   "x": 496,
+   "y": 1672,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab1_ne",
+   "i": 0,
+   "x": 0,
+   "y": 1748,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab1_ne",
+   "i": 1,
+   "x": 124,
+   "y": 1748,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab1_ne",
+   "i": 2,
+   "x": 248,
+   "y": 1748,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab1_ne",
+   "i": 3,
+   "x": 372,
+   "y": 1748,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab1_ne",
+   "i": 4,
+   "x": 496,
+   "y": 1748,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab1_n",
+   "i": 0,
+   "x": 0,
+   "y": 1824,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab1_n",
+   "i": 1,
+   "x": 124,
+   "y": 1824,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab1_n",
+   "i": 2,
+   "x": 248,
+   "y": 1824,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab1_n",
+   "i": 3,
+   "x": 372,
+   "y": 1824,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab1_n",
+   "i": 4,
+   "x": 496,
+   "y": 1824,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab2_s",
+   "i": 0,
+   "x": 0,
+   "y": 1900,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab2_s",
+   "i": 1,
+   "x": 124,
+   "y": 1900,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab2_s",
+   "i": 2,
+   "x": 248,
+   "y": 1900,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab2_s",
+   "i": 3,
+   "x": 372,
+   "y": 1900,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab2_s",
+   "i": 4,
+   "x": 496,
+   "y": 1900,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab2_se",
+   "i": 0,
+   "x": 0,
+   "y": 1976,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab2_se",
+   "i": 1,
+   "x": 124,
+   "y": 1976,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab2_se",
+   "i": 2,
+   "x": 248,
+   "y": 1976,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab2_se",
+   "i": 3,
+   "x": 372,
+   "y": 1976,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab2_se",
+   "i": 4,
+   "x": 496,
+   "y": 1976,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab2_e",
+   "i": 0,
+   "x": 0,
+   "y": 2052,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab2_e",
+   "i": 1,
+   "x": 124,
+   "y": 2052,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab2_e",
+   "i": 2,
+   "x": 248,
+   "y": 2052,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab2_e",
+   "i": 3,
+   "x": 372,
+   "y": 2052,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab2_e",
+   "i": 4,
+   "x": 496,
+   "y": 2052,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab2_ne",
+   "i": 0,
+   "x": 0,
+   "y": 2128,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab2_ne",
+   "i": 1,
+   "x": 124,
+   "y": 2128,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab2_ne",
+   "i": 2,
+   "x": 248,
+   "y": 2128,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab2_ne",
+   "i": 3,
+   "x": 372,
+   "y": 2128,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab2_ne",
+   "i": 4,
+   "x": 496,
+   "y": 2128,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab2_n",
+   "i": 0,
+   "x": 0,
+   "y": 2204,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab2_n",
+   "i": 1,
+   "x": 124,
+   "y": 2204,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab2_n",
+   "i": 2,
+   "x": 248,
+   "y": 2204,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab2_n",
+   "i": 3,
+   "x": 372,
+   "y": 2204,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "stab2_n",
+   "i": 4,
+   "x": 496,
+   "y": 2204,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "whistle_s",
+   "i": 0,
+   "x": 0,
+   "y": 2280,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "whistle_s",
+   "i": 1,
+   "x": 124,
+   "y": 2280,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "whistle_s",
+   "i": 2,
+   "x": 248,
+   "y": 2280,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "whistle_s",
+   "i": 3,
+   "x": 372,
+   "y": 2280,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "whistle_s",
+   "i": 4,
+   "x": 496,
+   "y": 2280,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "whistle_s",
+   "i": 5,
+   "x": 620,
+   "y": 2280,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "whistle_se",
+   "i": 0,
+   "x": 0,
+   "y": 2356,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "whistle_se",
+   "i": 1,
+   "x": 124,
+   "y": 2356,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "whistle_se",
+   "i": 2,
+   "x": 248,
+   "y": 2356,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "whistle_se",
+   "i": 3,
+   "x": 372,
+   "y": 2356,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "whistle_se",
+   "i": 4,
+   "x": 496,
+   "y": 2356,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "whistle_se",
+   "i": 5,
+   "x": 620,
+   "y": 2356,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "whistle_e",
+   "i": 0,
+   "x": 0,
+   "y": 2432,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "whistle_e",
+   "i": 1,
+   "x": 124,
+   "y": 2432,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "whistle_e",
+   "i": 2,
+   "x": 248,
+   "y": 2432,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "whistle_e",
+   "i": 3,
+   "x": 372,
+   "y": 2432,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "whistle_e",
+   "i": 4,
+   "x": 496,
+   "y": 2432,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "whistle_e",
+   "i": 5,
+   "x": 620,
+   "y": 2432,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "whistle_ne",
+   "i": 0,
+   "x": 0,
+   "y": 2508,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "whistle_ne",
+   "i": 1,
+   "x": 124,
+   "y": 2508,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "whistle_ne",
+   "i": 2,
+   "x": 248,
+   "y": 2508,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "whistle_ne",
+   "i": 3,
+   "x": 372,
+   "y": 2508,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "whistle_ne",
+   "i": 4,
+   "x": 496,
+   "y": 2508,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "whistle_ne",
+   "i": 5,
+   "x": 620,
+   "y": 2508,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "whistle_n",
+   "i": 0,
+   "x": 0,
+   "y": 2584,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "whistle_n",
+   "i": 1,
+   "x": 124,
+   "y": 2584,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "whistle_n",
+   "i": 2,
+   "x": 248,
+   "y": 2584,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "whistle_n",
+   "i": 3,
+   "x": 372,
+   "y": 2584,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "whistle_n",
+   "i": 4,
+   "x": 496,
+   "y": 2584,
+   "w": 124,
+   "h": 76
+  },
+  {
+   "anim": "whistle_n",
+   "i": 5,
+   "x": 620,
+   "y": 2584,
+   "w": 124,
+   "h": 76
+  }
+ ],
+ "palette": [
+  "#16090e",
+  "#281612",
+  "#28171b",
+  "#36242a",
+  "#3b363e",
+  "#492220",
+  "#4d464b",
+  "#4e2f32",
+  "#5f3330",
+  "#5f5c5c",
+  "#663d3b",
+  "#6f6f6c",
+  "#704028",
+  "#763630",
+  "#77443b",
+  "#774d49",
+  "#78482c",
+  "#857d77",
+  "#884f40",
+  "#893e35",
+  "#92584a",
+  "#9b6556",
+  "#9f4837",
+  "#a45f46",
+  "#ad9b95",
+  "#b0b8c8",
+  "#b16c52",
+  "#b18b77",
+  "#b27963",
+  "#b34c3b",
+  "#ba673f",
+  "#c37a5a",
+  "#c3b5ac",
+  "#c6533c",
+  "#cc8c6a",
+  "#ce7647",
+  "#d26244",
+  "#d99e79",
+  "#dd874f",
+  "#ddd0ca",
+  "#e5b08a",
+  "#e6b646",
+  "#eb9956",
+  "#eceef4",
+  "#f2ad6c",
+  "#f6be82",
+  "#f7c79a",
+  "#f7eedd",
+  "#fbd3aa",
+  "#fcddb9"
+ ],
+ "anchor_note": "anchor = [x, y] in every cell = the feet centre on the ground. In Godot set AnimatedSprite2D.centered = false and offset = -anchor; the node position is then the feet. Directions missing from the list = play the \"mirror\" row with flip_h = true.",
+ "ids_note": "anims[k].frames index the frames[] rect list (use for AtlasTexture regions); anims[k].grid_frames are row*columns+col (use for hframes/vframes).",
+ "weapon": "knife",
+ "race": "rillkin",
+ "hero": "boy",
+ "note": "v0.6.3 race set cut from the approved concept art. e and se: side-view pose sheet key frames (poses/p0x-*.png); s: 3/4 front concept puppet; n and ne: back concept puppet (ne mirrored to face right where needed)."
+}

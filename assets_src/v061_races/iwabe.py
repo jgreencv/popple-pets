@@ -16,6 +16,7 @@ import common as C
 import cuts
 
 RACE = "iwabe"
+KEEP_HEXES = None  # build_sets.py (weapon sets): weapon colours kept in front of the mantle
 STATUS = "final"
 TARGET_HEIGHT = 96
 HEIGHT_PX = 48
@@ -124,6 +125,24 @@ def lower_head(stack, f, ay):
     sub = out[band]
     sub[mb] = moved[band][mb]
     out[band] = sub
+    if KEEP_HEXES:
+        # a weapon crossing the neck line does not drop with the head (it would shear in two): its pixels
+        # stay where they were, over the moved rows
+        wm = C.color_mask(stack[:, :, :4], KEEP_HEXES)
+        stay = np.zeros_like(wm)
+        for c in C.components(C.dilate(wm, 1, diag=True)):
+            c = c & wm
+            ys = np.nonzero(c.any(axis=1))[0]
+            if len(ys) and ys.min() <= ny < ys.max() and c.sum() >= 6:
+                stay |= c
+        if stay.any():
+            vacated = stay.copy()
+            vacated[HEAD_DROP:] |= stay[:-HEAD_DROP]
+            moved_w = np.zeros_like(stay)
+            moved_w[HEAD_DROP:] = stay[:-HEAD_DROP] & (np.arange(stay.shape[0] - HEAD_DROP)[:, None] <= ny)
+            # drop the moved copy of the weapon, then put it back at its own place
+            out[moved_w & ~stay] = 0
+            out[stay] = stack[stay]
     return out
 
 
@@ -453,6 +472,7 @@ def frame(f):
     C.over(arr, C.outlined(cv.arr(), INK))
     # mantle over the shoulders; long hair falls over it in back views
     ml = mantle(shape, anchor, f)
+    pre = arr.copy()
     if f.dir in ("ne", "n") and f.hero == "girl":
         keep = arr.copy()
         C.over(arr, ml)
@@ -464,6 +484,16 @@ def frame(f):
         keep = arr.copy()
         C.over(arr, ml)
         arr[face] = keep[face]
+    if KEEP_HEXES:
+        # a weapon the mantle covered stays drawn over it when it also shows outside the mantle (else a blade
+        # tip floats free of the hand); weapon-coloured parts fully under the mantle stay hidden
+        mm = ml[:, :, 3] > 0
+        wm = C.color_mask(pre, KEEP_HEXES)
+        for c in C.components(C.dilate(wm, 1, diag=True)):
+            c = c & wm
+            under = c & mm
+            if under.any() and (c & ~mm).sum() >= 3:
+                arr[under] = pre[under]
     cv = C.Canvas(shape, anchor)
     if f.hero == "girl":
         braids(cv, f)

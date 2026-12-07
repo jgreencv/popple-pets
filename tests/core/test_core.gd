@@ -314,7 +314,38 @@ func _v03_tests(db: SpeciesDB) -> void:
 	var gl := SheetLoader.load_sheets(Array(HeroVisual.resolve("girl", "hunfolk", "wizard", "v5").sheets))
 	check(int(gl["events"]["throw_e"]["release_frame"]) == 2 and (gl["frames"] as SpriteFrames).has_animation(&"cast_s"), "v5 girl: throw releases on frame 2, cast present")
 	var iw := HeroVisual.resolve("boy", "iwabe", "", "v5")
-	check((String(iw.id) == "v5_boy_iwabe" and iw.race == "iwabe" and iw.tint_strength == 0.0) or (String(iw.id) == "v5_boy" and iw.tint_strength > 0.0), "v5: non-Hunfolk races use their own sheet (v0.6.1), or reuse the Hunfolk sheet with their tint")
+	check((iw.race == "iwabe" and iw.tint_strength == 0.0) or (String(iw.id) == "v5_boy" and iw.tint_strength > 0.0), "v5: non-Hunfolk races use their own sheet (v0.6.1 / v0.6.3), or reuse the Hunfolk sheet with their tint")
+	_v063_race_sprite_tests()
+
+
+## v0.6.3 race sprites: every race resolves to its final art set for its locked classes (and old branch classes map
+## to the race's set); Hunfolk resolves exactly as before.
+func _v063_race_sprite_tests() -> void:
+	var want := {"sagiri": {"sword_master_sword": "sword", "sword_master_spear": "spear", "sword_master_bow": "bow", "archer": "bow",
+		"wizard": "sword", "": "sword"}, "rillkin": {"beast_tamer": "knife", "tinker": "knife", "tender": "knife", "": "knife"},
+		"iwabe": {"light_bearer": "staff", "brawler": "staff", "archer": "staff"}, "yomayu": {"light_bearer": "staff", "tender": "staff"}}
+	var bad: Array = []
+	for hero in ["boy", "girl"]:
+		for race in want:
+			for cls in want[race]:
+				for tier in [0, 3]:
+					var sv := HeroVisual.resolve(hero, race, cls, "v5", tier)
+					var id := "v5_%s_%s_w_%s" % [hero, race, want[race][cls]]
+					if sv == null or String(sv.id) != id or not sv.art_final or not sv.palette_from.is_empty() or sv.tint_strength != 0.0 or not sv.traits_baked:
+						bad.append("%s/%s/%s/t%d -> %s" % [hero, race, cls, tier, String(sv.id) if sv else "null"])
+	check(bad.is_empty(), "v0.6.3: each race resolves to its v063 set for its locked and old classes, as is (no swap, tint or tier) %s" % [bad])
+	var sg := HeroVisual.resolve("boy", "sagiri", "sword_master_sword")
+	var ld := SheetLoader.load_sheets(Array(sg.sheets))
+	var sf: SpriteFrames = ld["frames"]
+	check(sg.sheets.size() == 2 and is_equal_approx(sg.pixel_scale, 0.5) and sg.height_px > 44 and sf.has_animation(&"ready_e") and sf.has_animation(&"rising_n")
+		and sf.has_animation(&"roll_s") and not sf.has_animation(&"cast_s") and is_equal_approx((ld["anchor"] as Vector2).y, 158.0), "v0.6.3: Sagiri sword = its own two sheets at native pixels, feet on one anchor, no v5 rows mixed in")
+	check(Array(sg.anim("orb")).has("rising") and Array(sg.anim("cast")).back() == "idle" and HeroVisual.body_scale(sg) > 1.5
+		and is_equal_approx(HeroVisual.body_scale(HeroVisual.resolve("boy", "hunfolk", "sword_master_sword")), 1.0), "v0.6.3: anim names end on ready / idle; body scale > 1 for Sagiri, 1 for Hunfolk")
+	var hun := HeroVisual.resolve("girl", "hunfolk", "sword_master_bow", "v5", 2)
+	check(HeroVisual.race_art("girl", "hunfolk", "sword_master_bow") == null and String(hun.id) == "v5_girl_w_bow" and not hun.art_final
+		and String(HeroVisual.resolve("boy", "hunfolk", "").id) == "v5_boy" and String(HeroVisual.resolve("boy", "hunfolk", "tinker").id) == "v5_boy", "v0.6.3: Hunfolk resolve unchanged (weapon sets, plain v5)")
+	check(WeaponSets.race_weapon("hunfolk", "sword_master_bow") == "" and WeaponSets.race_weapon("sagiri", "tinker") == "sword"
+		and WeaponSets.race_weapon("sagiri", "sword_master_spear") == "spear", "v0.6.3: race_weapon maps a class to the race's set")
 
 
 func _v04_tests(db: SpeciesDB) -> void:
