@@ -135,17 +135,44 @@ def stamp_face(out, feats, blink=False):
     out[my, mx:mx + 2] = list(MOUTH) + [255]
 
 
-def head_pass(sm, hires, scale, pal, ink, rect, face=None):
-    """enlarge the head of a reduced figure: returns a new small image (taller by the head growth)."""
+def stamp_side(out, feats):
+    """profile eye facing right: trimmed brim row (skin), lash row, iris + pupil in front; 1 px smile."""
+    (ex, ey), = feats['eyes']
+    skin = out[ey + 3, ex].copy()
+    if not skin[3]:
+        skin = np.array([236, 184, 150, 255], np.uint8)
+    out[ey - 1, ex:ex + 2] = skin
+    out[ey, ex:ex + 2] = list(EYE_LASH) + [255]
+    out[ey + 1, ex] = list(EYE_IRIS) + [255]
+    out[ey + 1, ex + 1] = list(EYE_PUPIL) + [255]
+    mx, my = feats['mouth']
+    out[my, mx] = list(MOUTH) + [255]
+
+
+def head_pass(sm, hires, scale, pal, ink, rect, face=None, src=None, rot=0):
+    """enlarge the head of a reduced figure: returns a new small image (taller by the head growth).
+    src=(hires2, rect2): take the head from another figure (the clean idle head) instead of this one's;
+    rot: degrees (counter-clockwise) about the neck point, applied to the hi-res head before reduction."""
     x0, y0, x1, y1, nx = rect
-    hy0, hy1 = int(round(y0 / scale)), int(round(y1 / scale))
-    hx0, hx1 = int(round(x0 / scale)), int(round(x1 / scale))
-    crop = hires[max(0, hy0):hy1, max(0, hx0):hx1].copy()
-    big = reduce(crop, scale * HEAD_K, pal, ink, dark=True, sharp=0.8)
+    shi, (sx0, sy0, sx1, sy1, snx) = (src if src else (hires, rect))
+    hy0, hy1 = int(round(sy0 / scale)), int(round(sy1 / scale))
+    hx0, hx1 = int(round(sx0 / scale)), int(round(sx1 / scale))
+    crop = shi[max(0, hy0):hy1, max(0, hx0):hx1].copy()
+    nxc, nyc = snx / scale - max(0, hx0), crop.shape[0]  # neck point in crop pixels
+    if rot:
+        P = crop.shape[0] // 2
+        crop = np.pad(crop, ((P, P), (P, P), (0, 0)))
+        crop = np.array(Image.fromarray(crop).rotate(rot, resample=Image.BICUBIC, center=(nxc + P, nyc + P)))
+        nxc, nyc = nxc + P, nyc + P
+    k = scale * HEAD_K
+    big = reduce(crop, k, pal, ink, dark=True, sharp=0.8)
+    ys, xs = np.nonzero(big[..., 3])
+    cy0, cx0 = (ys.min(), xs.min()) if len(ys) else (0, 0)
+    big = big[cy0:, cx0:]
     bh, bw = big.shape[:2]
-    # paste position: bottom on the neck line, scaled about the neck x
-    px = int(round(nx - (nx - x0) * HEAD_K))
-    py = y1 - bh
+    # paste position: the neck point lands on (nx, y1)
+    px = int(round(nx - nxc * k)) + cx0
+    py = int(round(y1 - nyc * k)) + cy0
     top = max(0, -py); left = max(0, -px); right = max(0, px + bw - sm.shape[1])
     out = np.zeros((sm.shape[0] + top, sm.shape[1] + left + right, 4), np.uint8)
     out[top:, left:left + sm.shape[1]] = sm
@@ -158,13 +185,58 @@ def head_pass(sm, hires, scale, pal, ink, rect, face=None):
     outline(out, ink)
     feats = None
     if face:  # map hi-res feature points through the head re-reduction; eye point = top-left of the 2x2 eye
-        k = scale * HEAD_K
-        mp = lambda X, Y: (px + (X - max(0, hx0)) * k, py + (Y - max(0, hy0)) * k)
+        import math
+        P0 = (crop.shape[0] - (hy1 - max(0, hy0))) // 2 if rot else 0
+        def mp(X, Y):
+            xc, yc = X - max(0, hx0) + P0, Y - max(0, hy0) + P0
+            if rot:
+                a = math.radians(rot); dx, dy = xc - nxc, yc - nyc
+                xc, yc = nxc + math.cos(a) * dx + math.sin(a) * dy, nyc - math.sin(a) * dx + math.cos(a) * dy
+            return (px - cx0 + xc * k, py - cy0 + yc * k)
         feats = dict(eyes=[(lambda q: (q[0] - 1, q[1] - 1))(mp(*e)) for e in face['eyes']], mouth=(lambda q: (q[0] - 1, q[1]))(mp(*face['mouth'])))
         feats = dict(eyes=[(int(round(x)), int(round(y))) for x, y in feats['eyes']],
                      mouth=tuple(int(round(v)) for v in feats['mouth']))
-        stamp_face(out, feats)
+        (stamp_side if len(feats['eyes']) == 1 else stamp_face)(out, feats)
     return out, left, top, feats
+
+
+# noisy heads (lunge, crouch): reuse the clean idle head (pose 1), rotated (deg, counter-clockwise) about the neck
+HEAD_FROM_IDLE = {('yomayu', 'boy'): {5: 6, 6: -10}, ('yomayu', 'girl'): {5: 6, 6: -10}}
+
+# hi-res face edits so the girl's face clears her hat and hair (cut-image pixels):
+#   ('lift', y_top, y_cut, dy, x0, x1): rows [y_top, y_cut) move up dy (the brim tilts back over the crown);
+#                                         the opened rows repeat row y_cut (forehead / hair)
+#   ('pull', y0, y1, x_hair, dx): rows [y0, y1) left of x_hair move left dx (hair and ear off the cheek);
+#                                  the opened columns repeat column x_hair (cheek)
+FACE_EDITS = {('yomayu', 'girl'): {
+    'front': [('lift', 100, 170, 20, 140, 360)],
+    1: [('pull', 120, 205, 205, 12)], 2: [('pull', 120, 205, 245, 12)],
+    3: [('pull', 120, 205, 185, 12)], 4: [('pull', 115, 200, 195, 12)]}}
+# side-view eye + mouth (pose cut pixels): the brim edge sits on the eye at game size, so the eye is drawn and the
+# row above it is trimmed to skin. Heads reused from pose 1 take pose 1's points.
+SIDE_FACES = {('yomayu', 'girl'): {1: dict(eyes=[(232, 142)], mouth=(245, 165)), 2: dict(eyes=[(295, 147)], mouth=(302, 170)),
+                                   3: dict(eyes=[(237, 150)], mouth=(255, 170)), 4: dict(eyes=[(235, 160)], mouth=(247, 182))}}
+
+
+def face_edit(a, edits):
+    a = a.copy()
+    for e in edits:
+        if e[0] == 'lift':
+            _, yt, yc, dy, x0, x1 = e
+            x1 = min(x1, a.shape[1])
+            blk = a[yt:yc, x0:x1].copy()
+            dst = a[yt - dy:yc - dy, x0:x1]
+            m = blk[..., 3] > 0
+            dst[m] = blk[m]
+            row = a[yc:yc + 1, x0:x1]
+            a[yc - dy:yc, x0:x1] = np.where(row[..., 3:4] > 0, row, a[yc - dy:yc, x0:x1])
+        else:
+            _, y0, y1, xh, dx = e
+            seg = a[y0:y1, dx:xh].copy()
+            a[y0:y1, 0:xh - dx] = seg
+            col = a[y0:y1, xh:xh + 1]
+            a[y0:y1, xh - dx:xh] = np.repeat(col, dx, 1)
+    return a
 
 
 INKS = {'sagiri': (38, 26, 40), 'rillkin': (40, 22, 18), 'iwabe': (44, 26, 22), 'yomayu': (36, 26, 44)}
@@ -192,6 +264,12 @@ def build(race, factor=FACTOR):
                 if pad > 0:
                     a = np.concatenate([a, np.zeros((pad,) + a.shape[1:], np.uint8)], 0)
                 pose_hi.append(a)
+        edits = FACE_EDITS.get((race, hero), {})
+        for k in range(len(pose_hi)):
+            if k + 1 in edits:
+                pose_hi[k] = face_edit(pose_hi[k], edits[k + 1])
+        if 'front' in edits:
+            hi[f'{hero}_front'] = face_edit(hi[f'{hero}_front'], edits['front'])
         pal = palette_for([raw[f'{hero}_front'], raw[f'{hero}_back']] + pose_hi[:1] + pose_hi[3:], 44)
         heads = HEADS.get((race, hero))
         if heads:  # face colours (iris amber, lash brown, cheek) get their own palette slots
@@ -222,7 +300,13 @@ def build(race, factor=FACTOR):
             for k, a in enumerate(pose_hi):
                 sm = reduce(a, ps, pal, INKS[race])
                 if heads:
-                    sm, _, _, _ = head_pass(sm, a, ps, pal, INKS[race], heads[k + 1])
+                    reuse = HEAD_FROM_IDLE.get((race, hero), {})
+                    sf = SIDE_FACES.get((race, hero), {})
+                    if k + 1 in reuse:
+                        sm, _, _, _ = head_pass(sm, a, ps, pal, INKS[race], heads[k + 1], face=sf.get(1),
+                                                src=(pose_hi[0], heads[1]), rot=reuse[k + 1])
+                    else:
+                        sm, _, _, _ = head_pass(sm, a, ps, pal, INKS[race], heads[k + 1], face=sf.get(k + 1))
                 # keep the ground row at the bottom (reduce rounds the height)
                 Image.fromarray(sm).save(os.path.join(HERE, 'small', f'pose_{race}_{hero}_{k + 1}.png'))
             json.dump({'scale': ps}, open(os.path.join(HERE, 'small', f'pose_{race}_{hero}.json'), 'w'))
