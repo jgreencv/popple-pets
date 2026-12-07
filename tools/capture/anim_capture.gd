@@ -19,6 +19,14 @@ extends "res://tests/shots/shots.gd"
 ## move | combo | ability (all = the three), into FRAMES_DIR/race-<race>-<class>-<reel>-<hero>/. The ability reel casts
 ## the race's active (RaceActions, equipped on F) twice with a target nearby, then the class's Q skill. The camera
 ## is raised and pulled back for the taller races (HeroVisual.body_scale).
+##
+## v0.7 environment reels: CAPTURE_PLACE picks where to film (PLACES below; default suiren_docks = the grass spot
+## above). Reel `walk` (race mode, one class per race) walks the hero along the place's path with real move / run
+## inputs while the game's own camera follows (CAPTURE_CAM=pan: a capture camera pans start -> end instead), then a
+## short attack burst; FRAMES_DIR/env-<place>-<race>-walk[-girl]/. In a dojo place the hall's own scripted walk-in
+## is filmed. Reel `survey` saves one frame per camera tile over the whole map (for planning paths).
+## CAPTURE_PATH="x,y;x,y,run;..." (world px, `run` = hold Shift on that leg) overrides the place's path.
+## Env frames carry info.fit = true: mkgif.py scales the full 960x540 frame to 640x360 instead of cropping.
 
 const CLASSES := {"sword": ["sword_master_sword", "sword-master-sword"], "spear": ["sword_master_spear", "sword-master-spear"],
 	"bow": ["sword_master_bow", "sword-master-bow"], "light": ["light_bearer", "light-bearer"], "tamer": ["beast_tamer", "beast-tamer"]}
@@ -43,6 +51,16 @@ var _pins: Array = []  ## [[wild, pos]]
 var _cam: Camera2D
 var hero: Node2D
 var _zmul := 1.0
+var place := "suiren_docks"  ## v0.7 env reels: CAPTURE_PLACE
+## v0.7 env reels: area = Game.area to load (suiren = the hand-built scene); path = [x, y, run?] waypoints in world
+## px, the first is the spawn; dojo = a dojo id (the hall scene is filmed instead of the world).
+const PLACES := {
+	"suiren_docks": {"area": "suiren", "path": [[1000, 820]]},
+	"suiren": {"area": "suiren", "path": [[700, 660], [1000, 660], [1630, 660, 1], [1630, 300, 1], [1300, 300]]},
+	"road_1_2": {"area": "road_1_2", "path": [[2860, 1072], [3150, 1072], [3600, 1072, 1], [3800, 1072], [4000, 1072, 1]]},
+	"dojo_tide": {"dojo": "tide"},
+}
+const RACE_FIRST_CLASS := {"hunfolk": "sword", "sagiri": "sword", "rillkin": "tamer", "iwabe": "light", "yomayu": "light"}
 
 
 func _initialize() -> void:
@@ -54,6 +72,13 @@ func _initialize() -> void:
 	var race_mode := want_races != ["hunfolk"]
 	var all_reels := ["move", "combo", "ability"] if race_mode else ["move", "combo", "dodge", "skills"]
 	want_reels = all_reels if a.size() < 4 or a[3] == "all" else Array(a[3].split(","))
+	if OS.get_environment("CAPTURE_PLACE") != "":
+		place = OS.get_environment("CAPTURE_PLACE")
+		if not PLACES.has(place):
+			push_error("anim_capture: unknown CAPTURE_PLACE %s (known: %s)" % [place, ", ".join(PLACES.keys())])
+			place = "suiren_docks"
+	if a.size() > 4 and a[4] == "all" and ("walk" in want_reels or "survey" in want_reels):
+		want_races = ["hunfolk"] + RACE_ORDER  # v0.7 env reels: every playable race, Hunfolk included
 	out = frames_dir
 	DirAccess.make_dir_recursive_absolute(frames_dir)
 	RenderingServer.frame_post_draw.connect(_grab)
@@ -153,6 +178,17 @@ func tapk(action: StringName, text: String, hold_s := 0.05) -> void:
 func _run() -> void:
 	var g := game()
 	await wait(0.3)
+	if "walk" in want_reels or "survey" in want_reels:  # v0.7 env reels: one class per race
+		for race in want_races:
+			for h in want_heroes:
+				if "survey" in want_reels:
+					await _survey(g, String(h), String(race))
+					break
+				await _env_walk(g, String(h), String(race))
+			if "survey" in want_reels:
+				break
+		quit()
+		return
 	for race in want_races:
 		for ck in ORDER:
 			if not (ck in want_classes) or (race != "hunfolk" and not (ck in (RACE_CLASSES.get(race, []) as Array))):
@@ -169,9 +205,11 @@ func _enter(g: Node, h: String, cls: String, race := "hunfolk") -> void:
 	g.hero_level = LEVEL
 	if cls == "beast_tamer" and g.party.team.size() < 2:  # its whistle needs followers: Fox Kit + Froggle
 		g.party.add(Popple.create(g.db.get_species(&"froggle"), 8))
-	g.world_pos = SPOT
+	var pl: Dictionary = PLACES[place]
+	g.world_pos = SPOT if place == "suiren_docks" else _path()[0]["at"]
 	g.has_world_pos = true
-	await goto(g.WORLD_SCENE)
+	g.v06_enter_area(String(pl.get("area", "suiren")))  # v0.7 env reels: the place's area (Suiren by default)
+	await goto(g.area_scene(g.area))
 	await wait(0.4)
 	var w: Node = current_scene
 	hero = hero_node()
@@ -438,3 +476,173 @@ func _ability_reel(name: String, info: Dictionary, start: Vector2) -> void:
 	_rec_stop()
 	if tgt == null:
 		print("[cap] %s: no target spawned" % name)
+
+
+# --- v0.7 environment reels -------------------------------------------------------------------------------------
+
+## The place's waypoints (CAPTURE_PATH overrides): [{at: Vector2, run: bool}].
+func _path() -> Array:
+	var raw: Array = []
+	var env := OS.get_environment("CAPTURE_PATH")
+	if env != "":
+		for leg in env.split(";", false):
+			var p := leg.split(",")
+			raw.append([float(p[0]), float(p[1]), 1 if p.size() > 2 and p[2].strip_edges() == "run" else 0])
+	else:
+		raw = PLACES[place].get("path", [[1000, 820]])
+	var out_p: Array = []
+	for r in raw:
+		out_p.append({"at": Vector2(float(r[0]), float(r[1])), "run": r.size() > 2 and int(r[2]) != 0})
+	return out_p
+
+
+func _env_info(race: String, h: String, cls: String) -> Dictionary:
+	var lt := root.get_node_or_null(^"Lighting")
+	return {"place": place, "race": race, "hero": h, "class": cls, "reel": "walk", "fit": true,
+		"mood": String(lt.call("mood")) if lt else "", "path": str(_path()) if not PLACES[place].has("dojo") else ""}
+
+
+## Walk the hero to `to` with the real move actions (diagonals = two actions), Shift held when `run`.
+## Gives up on a leg after `limit` s or when blocked for 0.6 s (logged), so a bad waypoint never hangs the run.
+func _walk_to(to: Vector2, run: bool, limit := 12.0) -> void:
+	var t := 0.0
+	var stuck := 0.0
+	var last := hero.global_position
+	var held: Array = []
+	if run:
+		Input.action_press(&"run")
+	while t < limit:
+		var d := to - hero.global_position
+		if d.length() < 6.0:
+			break
+		var want: Array = []
+		if absf(d.x) > 4.0:
+			want.append(&"move_right" if d.x > 0.0 else &"move_left")
+		if absf(d.y) > 4.0:
+			want.append(&"move_down" if d.y > 0.0 else &"move_up")
+		for k in held:
+			if not (k in want):
+				Input.action_release(k)
+		for k in want:
+			if not (k in held):
+				Input.action_press(k)
+		held = want
+		await physics_frame
+		var dt := 1.0 / 30.0
+		t += dt
+		stuck = stuck + dt if hero.global_position.distance_to(last) < 0.3 else 0.0
+		last = hero.global_position
+		if stuck > 0.6:
+			print("[cap] walk blocked at %s on the way to %s" % [hero.global_position, to])
+			break
+	for k in held:
+		Input.action_release(k)
+	if run:
+		Input.action_release(&"run")
+
+
+func _env_walk(g: Node, h: String, race: String) -> void:
+	var ck: String = RACE_FIRST_CLASS.get(race, "sword")
+	var cls: String = CLASSES[ck][0]
+	var name := "env-%s-%s-walk%s" % [place, race, "" if h == "boy" else "-" + h]
+	if PLACES[place].has("dojo"):
+		await _dojo_walk(g, h, race, cls, name)
+		return
+	await _enter(g, h, cls, race)
+	_cam.queue_free()  # the game's own camera follows the hero (CAPTURE_CAM=pan: a capture camera instead)
+	_cam = null
+	var gcam := current_scene.get("_cam") as Camera2D
+	gcam.make_current()
+	var cc := current_scene.get_node_or_null(^"CombatCam")
+	if cc and OS.get_environment("CAPTURE_ZOOM") != "":
+		cc.set("override_zoom", float(OS.get_environment("CAPTURE_ZOOM")))
+	_companions(true)
+	var path := _path()
+	_reset_hero(path[0]["at"])
+	if OS.get_environment("CAPTURE_CAM") == "pan":
+		_cam = Camera2D.new()
+		_cam.zoom = gcam.zoom
+		_cam.position = path[0]["at"]
+		current_scene.add_child(_cam)
+		_cam.make_current()
+		var tw := create_tween()
+		tw.tween_property(_cam, "position", path[path.size() - 1]["at"], 9.0).set_trans(Tween.TRANS_SINE)
+	await wait(0.6)
+	var info := _env_info(race, h, cls)
+	print("[cap] %s mood=%s" % [name, info["mood"]])
+	var who := "%s %s" % [race.capitalize(), {"sword": "Sword Master", "tamer": "Beast Tamer", "light": "Light Bearer"}.get(ck, ck)]
+	_rec_start(name, info)
+	cap(who)
+	await wait(0.6)
+	for i in range(1, path.size()):
+		cap("%s - %s" % [who, "Shift run" if path[i]["run"] else "walk"])
+		await _walk_to(path[i]["at"], path[i]["run"])
+	cap("%s - J x4" % who)
+	for i in 4:
+		await press(&"attack", 0.04)
+		await wait(0.12)
+	cap(who)
+	await wait(1.0)
+	_rec_stop()
+
+
+## The dojo hall (scenes/battle/dojo_entrance.tscn): the hall's own scripted walk-in of the hero, the master's lines
+## hidden with the rest of the UI. Ends before the team pick panel.
+func _dojo_walk(g: Node, h: String, race: String, cls: String, name: String) -> void:
+	await wait(0.2)
+	g.create_character(h, race, cls)
+	g.hero_level = LEVEL
+	g.dojo_run = null
+	g.enter_dojo(String(PLACES[place]["dojo"]))
+	await process_frame
+	_hide_ui()
+	var info := _env_info(race, h, cls)
+	info["scene"] = "dojo_entrance"
+	info["mood"] = "none (the hall is painted in code; no Lighting attach)"
+	print("[cap] %s (dojo hall %s)" % [name, PLACES[place]["dojo"]])
+	await wait(0.1)
+	_rec_start(name, info)
+	cap("%s - the hall's own walk-in" % race.capitalize())
+	await wait(4.5)
+	_rec_stop()
+	# then the first floor (the tactics battle board the hall leads to): dialogue skipped, the default team picked
+	await key(KEY_SPACE)
+	await wait(0.6)
+	await key(KEY_ENTER)
+	await wait(3.0)
+	info = info.duplicate()
+	info["scene"] = String(current_scene.name) if current_scene else "?"
+	info["mood"] = String(root.get_node(^"Lighting").call("mood")) if root.has_node(^"Lighting") else ""
+	print("[cap] %s floor 1 in %s" % [name, info["scene"]])
+	_rec_start(name.replace("-walk", "-floor1"), info)
+	cap("%s - dojo floor 1 (UI hidden)" % race.capitalize())
+	await wait(4.0)
+	_rec_stop()
+	g.dojo_run = null
+
+
+## One frame per camera tile over the whole map, at CAPTURE_ZOOM (default 0.25): FRAMES_DIR/survey-<place>/.
+func _survey(g: Node, h: String, race: String) -> void:
+	await _enter(g, h, CLASSES[RACE_FIRST_CLASS.get(race, "sword")][0], race)
+	var size: Vector2 = current_scene.get_meta(&"map_size", Vector2(1920, 1152))
+	var z := float(OS.get_environment("CAPTURE_ZOOM")) if OS.get_environment("CAPTURE_ZOOM") != "" else 0.25
+	_cam.zoom = Vector2(z, z)
+	var view := Vector2(480, 270) / z
+	var info := {"place": place, "map_size": str(size), "zoom": z, "fit": true, "tiles": []}
+	_rec_start("survey-" + place, info)
+	_rec = false
+	var y := view.y * 0.5
+	while y < size.y + view.y * 0.5 - 1.0:
+		var x := view.x * 0.5
+		while x < size.x + view.x * 0.5 - 1.0:
+			_cam.position = Vector2(x, y)
+			await wait(0.25)
+			_rec = true
+			_rec_k = 1
+			_caption = "%d,%d" % [int(x), int(y)]
+			await process_frame
+			await process_frame
+			_rec = false
+			x += view.x
+		y += view.y
+	_rec_stop()
