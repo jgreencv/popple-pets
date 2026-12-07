@@ -345,6 +345,7 @@ func _draw_slots() -> void:
 	# backing plate
 	if not touch:
 		_draw_tiles(c, x0, y0, keys, mounted, f, pulse)
+		_draw_dash_tile(c, Vector2(x0 - 10.0 - DASH_TILE, y0 + TILE - DASH_TILE), mounted, f)  # v0.6 live-combat
 	if mounted:
 		_draw_mount_chip(c, se, y0, f)
 	elif _combo_t > 0.0:
@@ -355,6 +356,29 @@ func _draw_slots() -> void:
 		c.draw_string(f, Vector2(x0 - 4, y0 - 22), "Banner %d" % int(ceil(Game.pet_buff_t)), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.LANTERN)
 	if Game.skill_buff_t > 0.0:
 		c.draw_string(f, Vector2(x0 + 40, y0 - 22), "Power up %d" % int(ceil(Game.skill_buff_t)), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.XP)
+
+
+# v0.6 live-combat (v0.6.1): the dash key's own tile, smaller than the skills, left of the strip.
+const DASH_TILE := 16.0
+
+
+func _draw_dash_tile(c: Control, pos: Vector2, mounted: bool, f: Font) -> void:
+	var sd := Game.skill(DashSlot.SLOT)
+	if sd == null or hero.skill_cd.size() <= DashSlot.SLOT:
+		return
+	var r := Rect2(pos, Vector2(DASH_TILE, DASH_TILE))
+	var cd: float = hero.skill_cd[DashSlot.SLOT]
+	var ready := cd <= 0.0 and not mounted
+	c.draw_rect(r.grow(3.0), Color(UITheme.INK, 0.72))
+	c.draw_rect(r, Color("2b2a55") if ready else Color("1c1830"))
+	SkillIcon.draw(c, sd.kind, r.get_center(), 5.0, sd.icon_color if ready else Color(sd.icon_color, 0.4))
+	if cd > 0.0:
+		_draw_sweep(c, r, clampf(cd / maxf(0.01, Game.dash_cooldown(sd)), 0.0, 1.0))
+	c.draw_rect(r, Color(UITheme.SP, 0.9) if ready else Color(UITheme.SP, 0.4), false, 1.0)
+	var kb := Rect2(r.position + Vector2(-3, -3), Vector2(8, 8))
+	c.draw_rect(kb, UITheme.INK)
+	c.draw_rect(kb, Color(UITheme.GOLD, 0.8), false, 1.0)
+	c.draw_string(f, kb.position + Vector2(4.0 - UITheme.text_width("R") / 2.0, 7), "R", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)
 
 
 func _draw_mount_chip(c: Control, se: Vector2, y0: float, f: Font) -> void:

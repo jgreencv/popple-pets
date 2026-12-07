@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_4322y"]
+
+[resource]
+script = ExtResource("1_4322y")
+reuses = "Rising Cut"
+icon_color = Color(0.85, 0.95, 1, 1)
+range_px = 56.0
+duration = 0.16
+range_max = 2
+battle_fx = "dash_slash"
+battle_effect = ""
+display_name = "Quick Dash"
+hero_class = ""
+slot = "R"
+description = "Every class can dart a few steps and clip whatever is in the way."
+power = 20
+cooldown = 3.0
+id = &"quick_dash"

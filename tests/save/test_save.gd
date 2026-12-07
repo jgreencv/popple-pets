@@ -29,7 +29,7 @@ func _ready() -> void:
 	gs.create_character("boy", "rillkin", "sword_master_spear")
 	var d2: Dictionary = gs.to_dict()
 	gs.from_dict(d2)
-	check(gs.hero_class == "sword_master_spear" and gs.race == "rillkin" and gs.path_id() == "sword_master" and gs.loadouts.current() == RaceClassDB.cls("sword_master_spear").skill_ids, "a v0.4b hero round-trips through a save")
+	check(gs.hero_class == "sword_master_spear" and gs.race == "rillkin" and gs.path_id() == "sword_master" and gs.loadouts.current() == gs.default_loadout(), "a v0.4b hero round-trips through a save")  # v0.6.1: the dash has its own key
 	_harvest_tests(gs)
 	_v06_story_save_tests(gs)
 	_v06_systems_tests(gs)
@@ -37,6 +37,7 @@ func _ready() -> void:
 	_v06_env_tests(gs)  # v0.6 environment
 	_nav_equipment_tests(gs)  # v0.6 nav
 	_complete_contract_tests(gs)  # integrator
+	_v061_dash_tests(gs)  # v0.6.1 live-combat
 	Game.from_dict(keep)
 	print("failures: %d" % failures)
 	get_tree().quit(1 if failures > 0 else 0)
@@ -276,3 +277,21 @@ func _complete_contract_tests(gs: Node) -> void:
 	check(gs.complete_contract(&"froggle", 3, false) == "", "a broken contract returns no place")
 	if n0 >= 0:
 		check(gs.party.members.size() == n0 + (1 if where == "party" else 0), "a broken contract adds no Popple")
+
+
+## v0.6.1 live-combat: the dash key. E goes back to a class skill; an old save's E dash drops out and refills.
+func _v061_dash_tests(gs: Node) -> void:
+	print("save tests (v0.6.1 dash key)")
+	gs.from_dict({"version": 6, "hero": "boy", "race": "hunfolk", "class": "blade_master", "hero_level": 1,
+		"loadouts": {"sets": [["bm_shogun_draw", "bm_red_line", "bm_banner_of_blades"]], "active": 0}})
+	var cur: Array = gs.loadouts.current()
+	check(gs.hero_class == "blade_master" and cur.size() == 3 and not cur.has(&"bm_red_line"), "old save: Red Line leaves E and E refills (%s)" % [cur])
+	check(gs.skill(DashSlot.SLOT) != null and gs.skill(DashSlot.SLOT).id == &"bm_red_line", "Red Line is on the dash key")
+	check(not gs.default_loadout().has(&"bm_red_line") and gs.default_loadout().size() == 3, "Blade Master's Q / E / F leave the dash out")
+	check(not gs.equip_skill(1, &"bm_red_line"), "the dash can't be equipped into Q / E / F")
+	var sd: SkillData = gs.skill(DashSlot.SLOT)
+	var cd1: float = gs.dash_cooldown(sd)
+	gs.hero_level = 2
+	check(gs.dash_cooldown(sd) < cd1, "one level up: a quicker dash cooldown (%.2f < %.2f)" % [gs.dash_cooldown(sd), cd1])
+	gs.from_dict({"version": 6, "hero": "girl", "race": "hunfolk", "class": "beast_tamer", "hero_level": 1})
+	check(gs.skill(DashSlot.SLOT) != null and gs.skill(DashSlot.SLOT).id == &"quick_dash", "a class without a dash skill gets Quick Dash")
