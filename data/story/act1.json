@@ -219,9 +219,18 @@
     ],
     "done_lines": [
       ["", "A thread of white light runs from your hand to the Froggle, and holds."],
-      ["", "Your first Light Contract. Froggle climbs onto your shoulder as if it has always sat there."],
+      ["", "Your first Light Contract. Froggle climbs onto your shoulder as if it has always sat there."]
+    ],
+    "fox_gift_lines": [
+      ["", "Footsteps on the planks. Suzu runs up the dock, out of breath, a little fox kit at her heels."],
+      ["SUZU", "{hero}! It IS you. You crossed over too!"],
+      ["SUZU", "And your first Light Contract already. I knew you'd be good at this."],
+      ["SUZU", "This one found me the moment I woke up. But it keeps looking down the docks, like it's waiting for someone."],
+      ["", "The Fox Kit sniffs your hand, then sits at your feet as if it has always belonged there."],
+      ["SUZU", "It was waiting for you. Take care of each other. I'm heading north to find Ollo and Bram. Come find us!"],
       ["", "A paper lantern bobs further along the dock. Someone is waiting there."]
-    ]
+    ],
+    "fox_gift_toast": "Fox Kit joined you: a gift from Suzu"
   },
   "suiren_chain": {
     "_doc": "Act 1 scene 1 quest chain (StoryAct1.STEPS mirrors this). 'spots' are the three look-around markers in Suiren; positions are in world pixels of scenes/world/suiren_docks.tscn.",

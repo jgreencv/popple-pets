@@ -865,6 +865,35 @@ func set_hero_name(n: String) -> void:
 
 
 ## A run that starts after the tutorial: Froggle already contracted and in the party, the opening flags set.
+# v06-story (v0.6.1): on the story path the hero starts with no Popple; Suzu gives the Fox Kit after the Froggle
+# contract (give_fox_gift). create_character still gives the fox, so quick starts, SKIP TUTORIAL and tests keep it.
+func story_start_without_fox() -> void:
+	if flags.has(StoryAct1.FOX_FLAG):
+		return
+	var keep: Array[Popple] = []
+	for p in party.members:
+		if String(p.species.id) != StoryAct1.FOX_SPECIES:
+			keep.append(p)
+	party.members = keep
+
+
+## Suzu's gift: adds the Fox Kit (at the hero's level, starter bond) once and sets act1_fox_gift. Returns true if it joined.
+func give_fox_gift() -> bool:
+	if flags.has(StoryAct1.FOX_FLAG):
+		return false
+	flags.append(StoryAct1.FOX_FLAG)
+	for p in party.members:
+		if String(p.species.id) == StoryAct1.FOX_SPECIES:
+			return false
+	if not db.has(StringName(StoryAct1.FOX_SPECIES)):
+		return false
+	var fox := Popple.create(db.get_species(StringName(StoryAct1.FOX_SPECIES)), maxi(Progression.start_level(), hero_level))
+	fox.bond = Contract.BOND["starter"]
+	party.add(fox)
+	mark_seen(StoryAct1.FOX_SPECIES)
+	return true
+
+
 func apply_tutorial_skip() -> void:
 	for f in StoryAct1.skip_flags():
 		if not flags.has(f):

@@ -172,10 +172,23 @@ func _on_contract(w: WildPopple, ok: bool, attempted: bool) -> void:
 		Game.flags.append(StoryAct1.FROGGLE_FLAG)
 	print("[popple] story flag %s (tutorial done)" % StoryAct1.FROGGLE_FLAG)
 	var lines := StoryScript.fill_lines(StoryAct1.tutorial().get("done_lines", []), Game.hero_name())
+	# v0.6.1: then Suzu runs up and gives you the Fox Kit (skipped if it already joined, e.g. older saves)
+	if not Game.flags.has(StoryAct1.FOX_FLAG):
+		lines.append_array(StoryScript.fill_lines(StoryAct1.tutorial().get("fox_gift_lines", []), Game.hero_name()))
 	if director:
 		director.say_when_free(lines, func() -> void:
+			_fox_gift()
 			completed.emit()
 			queue_free())
 	else:
 		completed.emit()
 		queue_free()
+
+
+## v0.6.1: Suzu's gift joins the party and follows you; the talk's SKIP still lands here, so it is never lost.
+func _fox_gift() -> void:
+	if Game.give_fox_gift():
+		Events.toast.emit(String(StoryAct1.tutorial().get("fox_gift_toast", "Fox Kit joined you")))
+		if world and world.has_method(&"respawn_companions"):
+			world.call(&"respawn_companions")
+		Events.levelups_ready.emit()  # the HUD refreshes its party line (and shows any queued cards)
