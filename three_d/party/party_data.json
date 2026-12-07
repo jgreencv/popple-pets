@@ -1,0 +1,417 @@
+{
+  "_note": "Party screen v0.1 data. REAL: species base stats (data/species/*.tres), Froggle evolutions + skills (data/evolutions.json), hero class skills / Move-Jump (data/races_classes.json, swordsman), hero learn levels (data/skill_progression.json), hero gear tier A (bible CHAR-gear-progression.md, Sword Master - Sword). PLACEHOLDER (marked _ph): natures, artifacts, quips, levels, HP, Bond, Popple Move/Jump, Fox Kit later skills.",
+  "natures_ph": {
+    "Steady": {
+      "lean": {
+        "grd": 5,
+        "spd": -5
+      },
+      "line": "Plants its feet and waits for the right moment."
+    },
+    "Curious": {
+      "lean": {
+        "spr": 5,
+        "grd": -5
+      },
+      "line": "Pokes at every puddle, then the next one too."
+    },
+    "Brave": {
+      "lean": {
+        "pwr": 5,
+        "spr": -5
+      },
+      "line": "First into the reeds, last to say it was scared."
+    },
+    "Gentle": {
+      "lean": {
+        "spr": 5,
+        "pwr": -5
+      },
+      "line": "Would rather heal a friend than bonk a foe."
+    },
+    "Restless": {
+      "lean": {
+        "spd": 5,
+        "grd": -5
+      },
+      "line": "Never sits still; hops in place when bored."
+    }
+  },
+  "categories": [
+    "Charm",
+    "Bead",
+    "Knot",
+    "Ward",
+    "Locket"
+  ],
+  "artifacts_ph": [
+    {
+      "id": "reed_charm",
+      "name": "Reed Charm",
+      "cat": "Charm",
+      "owned": 2,
+      "deltas": {
+        "spd": 4,
+        "spr": 2
+      },
+      "help": "Woven from canal reeds. Light on the back: +SPD, a little +SPR."
+    },
+    {
+      "id": "bell_charm",
+      "name": "Shrine Bell",
+      "cat": "Charm",
+      "owned": 1,
+      "deltas": {
+        "spr": 5,
+        "pwr": -2
+      },
+      "help": "A tiny bell that rings before danger. +SPR, slightly softer hits."
+    },
+    {
+      "id": "ember_bead",
+      "name": "Ember Bead",
+      "cat": "Bead",
+      "owned": 1,
+      "deltas": {
+        "pwr": 5,
+        "grd": -2
+      },
+      "help": "Warm to the touch. Fire Popples hit harder; guard dips a little."
+    },
+    {
+      "id": "dew_bead",
+      "name": "Dew Bead",
+      "cat": "Bead",
+      "owned": 3,
+      "deltas": {
+        "hp": 6
+      },
+      "help": "Holds one drop of morning dew. +HP."
+    },
+    {
+      "id": "tide_knot",
+      "name": "Tide Knot",
+      "cat": "Knot",
+      "owned": 1,
+      "deltas": {
+        "spr": 3,
+        "hp": 4
+      },
+      "help": "A sailor's knot from the lower canals. +SPR and +HP for Water types."
+    },
+    {
+      "id": "koi_knot",
+      "name": "Koi Knot",
+      "cat": "Knot",
+      "owned": 2,
+      "deltas": {
+        "spd": 2,
+        "move": 1
+      },
+      "help": "Red cord tied in a koi shape. +1 Move on the tactics grid."
+    },
+    {
+      "id": "stone_ward",
+      "name": "Stone Ward",
+      "cat": "Ward",
+      "owned": 1,
+      "deltas": {
+        "grd": 6,
+        "spd": -3
+      },
+      "help": "A smooth river stone. +GRD, but it is heavy: -SPD."
+    },
+    {
+      "id": "paper_ward",
+      "name": "Paper Ward",
+      "cat": "Ward",
+      "owned": 2,
+      "deltas": {
+        "grd": 3,
+        "jump": 1
+      },
+      "help": "A folded paper charm. +GRD and +1 Jump."
+    },
+    {
+      "id": "petal_locket",
+      "name": "Petal Locket",
+      "cat": "Locket",
+      "owned": 1,
+      "deltas": {
+        "spr": 4,
+        "hp": 3
+      },
+      "help": "Keeps a pressed lotus petal. Raises Bond gain after battles (later)."
+    },
+    {
+      "id": "moon_locket",
+      "name": "Moon Locket",
+      "cat": "Locket",
+      "owned": 1,
+      "deltas": {
+        "pwr": 3,
+        "spr": 3
+      },
+      "help": "Opens only at night. +POW and +SPR."
+    }
+  ],
+  "members": [
+    {
+      "id": "hero",
+      "kind": "hero",
+      "name": "Zeke",
+      "model": "hero",
+      "element": "Neutral",
+      "level": 8,
+      "hp": [
+        74,
+        80
+      ],
+      "quip_ph": "Zeke: \"Packs tied. Let's go.\"",
+      "sub": "Hunfolk  ·  Sword Master · Sword",
+      "class_path": "Swordsman  (now)  >  Tier B  ·  Lv 36  >  Tier C  ·  Lv 60",
+      "stats_ph": {
+        "hp": 80,
+        "pwr": 52,
+        "grd": 46,
+        "spr": 38,
+        "spd": 50,
+        "move": 4,
+        "jump": 2
+      },
+      "bands": [
+        {
+          "label": "Lv 1-5",
+          "from": 1,
+          "stage": "Class"
+        },
+        {
+          "label": "Lv 6-8",
+          "from": 6,
+          "stage": "Learned"
+        },
+        {
+          "label": "Lv 9+",
+          "from": 9,
+          "stage": "Learned"
+        }
+      ],
+      "skills": [
+        {
+          "name": "Lotus Cut",
+          "el": "Neutral",
+          "lv": 1,
+          "bond": 0
+        },
+        {
+          "name": "Koi Leap",
+          "el": "Neutral",
+          "lv": 1,
+          "bond": 0
+        },
+        {
+          "name": "Rally Cry",
+          "el": "Neutral",
+          "lv": 1,
+          "bond": 0
+        },
+        {
+          "name": "Rising Cut",
+          "el": "Neutral",
+          "lv": 6,
+          "bond": 0
+        },
+        {
+          "name": "Crescent Arc",
+          "el": "Neutral",
+          "lv": 9,
+          "bond": 0
+        }
+      ],
+      "gear": [
+        [
+          "Weapon",
+          "Crescent Dao"
+        ],
+        [
+          "Offhand",
+          "Lacquer Buckler"
+        ],
+        [
+          "Head",
+          "Madder Hachimaki"
+        ],
+        [
+          "Body",
+          "Pauldron Gambeson"
+        ],
+        [
+          "Legs",
+          "Patched Baggy Trousers"
+        ],
+        [
+          "Feet",
+          "Puddle Boots"
+        ],
+        [
+          "Charm",
+          "Koi Knot"
+        ]
+      ],
+      "path_name": "Sword Master"
+    },
+    {
+      "id": "froggle",
+      "kind": "popple",
+      "name": "Froggle",
+      "model": "froggle",
+      "element": "Water",
+      "level": 5,
+      "hp": [
+        50,
+        54
+      ],
+      "bond": 2,
+      "nature": "Gentle",
+      "quip_ph": "Froggle: \"Ready to splash!\"",
+      "base": {
+        "hp": 50,
+        "pwr": 40,
+        "grd": 38,
+        "spr": 55,
+        "spd": 62
+      },
+      "move_ph": 4,
+      "jump_ph": 3,
+      "bands": [
+        {
+          "label": "Lv 1-5",
+          "from": 1,
+          "stage": "Froggle"
+        },
+        {
+          "label": "Lv 6-17",
+          "from": 6,
+          "stage": "Nimbuffle"
+        },
+        {
+          "label": "Lv 18+",
+          "from": 18,
+          "stage": "Kumoroak"
+        }
+      ],
+      "skills": [
+        {
+          "name": "Tongue Snap",
+          "el": "Neutral",
+          "lv": 1,
+          "bond": 0
+        },
+        {
+          "name": "Drizzle Bop",
+          "el": "Water",
+          "lv": 1,
+          "bond": 0
+        },
+        {
+          "name": "Bubble Pop",
+          "el": "Water",
+          "lv": 4,
+          "bond": 1,
+          "_ph": "learn level"
+        },
+        {
+          "name": "Cloudburst",
+          "el": "Water",
+          "lv": 6,
+          "bond": 3
+        },
+        {
+          "name": "Monsoon Drum",
+          "el": "Water",
+          "lv": 18,
+          "bond": 5
+        }
+      ],
+      "artifacts": [
+        "tide_knot",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "foxkit",
+      "kind": "popple",
+      "name": "Fox Kit",
+      "model": "foxkit",
+      "element": "Fire",
+      "level": 6,
+      "hp": [
+        38,
+        46
+      ],
+      "bond": 3,
+      "nature": "Restless",
+      "quip_ph": "Fox Kit: \"Tail's lit. Point me at it.\"",
+      "base": {
+        "hp": 44,
+        "pwr": 46,
+        "grd": 36,
+        "spr": 50,
+        "spd": 60
+      },
+      "move_ph": 5,
+      "jump_ph": 2,
+      "bands": [
+        {
+          "label": "Lv 1-15",
+          "from": 1,
+          "stage": "Fox Kit"
+        },
+        {
+          "label": "Lv 16-31",
+          "from": 16,
+          "stage": "Stage 2"
+        },
+        {
+          "label": "Lv 32+",
+          "from": 32,
+          "stage": "Stage 3"
+        }
+      ],
+      "skills": [
+        {
+          "name": "Nip",
+          "el": "Neutral",
+          "lv": 1,
+          "bond": 0
+        },
+        {
+          "name": "Ember Breath",
+          "el": "Fire",
+          "lv": 1,
+          "bond": 0
+        },
+        {
+          "name": "Lantern Hop",
+          "el": "Fire",
+          "lv": 8,
+          "bond": 2,
+          "_ph": true
+        },
+        {
+          "name": "Foxfire Ring",
+          "el": "Fire",
+          "lv": 16,
+          "bond": 3,
+          "_ph": true
+        }
+      ],
+      "artifacts": [
+        "ember_bead",
+        "",
+        ""
+      ]
+    }
+  ]
+}

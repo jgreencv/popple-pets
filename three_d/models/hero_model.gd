@@ -380,6 +380,32 @@ func _sword(sword: Node3D) -> void:
 		C_BLADE_DARK, Vector3.ZERO, Vector3.ZERO, 0.3)
 
 
+## Secondary motion: the cape lags behind turns and speed changes (spring),
+## applied as a delta so it layers on top of poses and tweens.
+var _speed_s := 0.0
+var _prev_yaw := 0.0
+var _cape_v := Vector2.ZERO
+var _cape_x := Vector2.ZERO
+var _cape_applied := Vector2.ZERO
+
+
+func _cape_secondary(delta: float) -> void:
+	if delta <= 0.0:
+		return
+	var yaw := rotation.y
+	var dyaw := wrapf(yaw - _prev_yaw, -PI, PI) / delta
+	_prev_yaw = yaw
+	var target := Vector2(-0.18 * (_speed - _speed_s) * 4.0, clampf(-dyaw * 0.06, -0.5, 0.5))
+	var k := 60.0
+	var c := 9.0
+	_cape_v += (target - _cape_x) * k * delta - _cape_v * c * delta
+	_cape_x += _cape_v * delta
+	var d := _cape_x - _cape_applied
+	p.cape.rotation.x += d.x
+	p.cape.rotation.y += d.y
+	_cape_applied = _cape_x
+
+
 func apply_pose(pose: Dictionary) -> void:
 	for k in pose:
 		if k == "hips_pos":
@@ -401,7 +427,9 @@ func _process(delta: float) -> void:
 	if not _built:
 		return
 	_time += delta
-	var s := _speed
+	_cape_secondary(delta)
+	_speed_s = lerpf(_speed_s, _speed, 1.0 - exp(-8.0 * delta))
+	var s := _speed_s
 	_phase += delta * lerpf(5.5, 12.0, s) * (1.0 if s > 0.01 else 0.0)
 	if _action != "":
 		return
@@ -430,7 +458,7 @@ func _process(delta: float) -> void:
 		tgt.hips_pos = Vector3(0, HIPS_Y - 0.03 * s + absf(cos(_phase)) * lerpf(0.02, 0.06, s), 0)
 		tgt.cape = Vector3(-0.12 - 0.6 * s * s + sin(_phase * 2.0 - 1.0) * 0.06, sw * 0.05, 0)
 		tgt.sword = Vector3(-2.0 + 0.5 * s, 0, 0)
-	var w := 1.0 - exp(-14.0 * delta)
+	var w := 1.0 - exp(-10.0 * delta)
 	for k in tgt:
 		if k == "hips_pos":
 			p.hips.position = p.hips.position.lerp(tgt[k], w)
@@ -587,13 +615,26 @@ func _seq(action: String, keys: Array, hold := false) -> void:
 		pose.merge(keys[i][1], true)
 		var dur: float = keys[i][0]
 		var first := true
+		# per-key easing: anticipation eases in-out, the strike snaps (expo out),
+		# the last key settles slowly (follow-through) instead of popping back.
+		var last := i == keys.size() - 1 and keys.size() > 1
+		var tr := Tween.TRANS_CUBIC
+		var ea := Tween.EASE_IN_OUT
+		if i > 0 and not last:
+			tr = Tween.TRANS_EXPO
+			ea = Tween.EASE_OUT
+		elif last:
+			tr = Tween.TRANS_QUART
+			dur *= 1.2
 		for k in pose:
 			var node: Node3D = p.hips if k == "hips_pos" else p[k]
 			var prop := "position" if k == "hips_pos" else "rotation"
+			var tw: PropertyTweener
 			if first and i > 0:
-				_tween.chain().tween_property(node, prop, pose[k], dur)
+				tw = _tween.chain().tween_property(node, prop, pose[k], dur)
 			else:
-				_tween.tween_property(node, prop, pose[k], dur)
+				tw = _tween.tween_property(node, prop, pose[k], dur)
+			tw.set_trans(tr).set_ease(ea)
 			first = false
 	if not hold:
 		_tween.chain().tween_callback(_end_action)
