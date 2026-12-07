@@ -1,5 +1,6 @@
 """v063 step 3: cut-out puppet of a reduced concept figure + procedural weapons; composes one frame from pose params."""
 import math, os
+import json
 import numpy as np
 from PIL import Image, ImageDraw
 import morph as M
@@ -263,6 +264,11 @@ class Puppet:
         canvas[PADT:PADT + h, PADX:PADX + w] = src
         self.off = (PADX, PADT)
         o = self.off
+        fp = os.path.join(HERE, 'small', f'{race}_{hero}_face.json')
+        self.face = None
+        if view == 'front' and os.path.exists(fp):  # drawn eyes (reduce.py): lets idle blink
+            f = json.load(open(fp))
+            self.face = dict(eyes=[(x + o[0], y + o[1]) for x, y in f['eyes']], mouth=(f['mouth'][0] + o[0], f['mouth'][1] + o[1]))
         self.ground = PADT + h - 1
         op = canvas[..., 3] > 0
         base = canvas.copy()
@@ -404,6 +410,9 @@ class Puppet:
             over(frame, tl)
         hdx, hdy = p.get('head', (0, 0))
         hl = L['head']
+        if p.get('blink') and self.face:
+            from reduce import stamp_face
+            hl = hl.copy(); stamp_face(hl, self.face, blink=True)
         if p.get('head_rot'):
             hl = rotate_layer(hl, self.head_piv, p['head_rot'])
         over(frame, body_layer(hl, hdy, hdx))

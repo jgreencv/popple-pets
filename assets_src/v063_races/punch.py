@@ -3,6 +3,8 @@ sheets at half size, at dusk, next to bold flat sprites): more saturation and co
 outline, and the outline grown one pixel outward so it survives the half-size draw.
 
     python3 assets_src/v063_races/punch.py        (run once after build.py; refuses to run twice)
+    python3 assets_src/v063_races/punch.py yomayu (after `build.py yomayu` on an already punched folder: punches only
+                                                   the sheets build.py listed under manifest "unpunched" that match)
 """
 import glob
 import json
@@ -36,9 +38,25 @@ def punch(path):
     Image.fromarray(out, "RGBA").save(path, optimize=True)
 
 
-def main():
+def main(filters):
     mpath = os.path.join(ROOT, "manifest.json")
     man = json.load(open(mpath))
+    if filters:
+        todo = [f for f in man.get("unpunched", []) if any(k in f for k in filters)]
+        if not todo:
+            sys.exit("nothing unpunched matches %s: rebuild those sheets with build.py first" % filters)
+        for f in todo:
+            punch(os.path.join(ROOT, f))
+            print("punched", f)
+        left = [f for f in man["unpunched"] if f not in todo]
+        if left:
+            man["unpunched"] = left
+        else:
+            del man["unpunched"]
+        json.dump(man, open(mpath, "w"), indent=1)
+        return
+    if man.get("unpunched"):
+        sys.exit("some sheets are unpunched (%s): run punch.py with a filter" % man["unpunched"])
     if man.get("punched"):
         sys.exit("already punched: rebuild the sheets with build.py first")
     for p in sorted(glob.glob(os.path.join(ROOT, "*.png"))):
@@ -48,4 +66,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])

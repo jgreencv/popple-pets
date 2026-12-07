@@ -16,9 +16,10 @@ SHEETS = {
     'iwabe': ('r04-iwabe.png', 692, {
         'boy_front': ((20, 8, 530, 705), []), 'boy_back': ((535, 8, 950, 705), [(878, 585, 1005, 705)]),
         'girl_front': ((1145, 8, 1525, 705), []), 'girl_back': ((1575, 30, 1955, 705), [])}),
-    'yomayu': ('r05-yomayu.png', 757, {
-        'boy_front': ((20, 8, 475, 770), []), 'boy_back': ((485, 8, 890, 770), [(842, 645, 955, 770)]),
-        'girl_front': ((1145, 15, 1550, 770), []), 'girl_back': ((1565, 15, 1980, 770), [])}),
+    # v2 (owner: more whimsical / elfish): empty hands, lantern staff strapped on the back, tiptoe stance
+    'yomayu': ('r05-yomayu-v2.png', 757, {
+        'boy_front': ((12, 2, 445, 768), []), 'boy_back': ((450, 2, 885, 768), [(845, 680, 950, 770)]),
+        'girl_front': ((1130, 2, 1535, 768), []), 'girl_back': ((1550, 2, 1995, 768), [])}),
 }
 
 
@@ -78,5 +79,9 @@ def cut(race):
 
 
 if __name__ == '__main__':
-    allm = {r: cut(r) for r in SHEETS}
-    json.dump(allm, open(os.path.join(OUT, 'cuts.json'), 'w'), indent=1)
+    import sys
+    p = os.path.join(OUT, 'cuts.json')
+    allm = json.load(open(p)) if os.path.exists(p) else {}
+    for r in (sys.argv[1:] or SHEETS):
+        allm[r] = cut(r)
+    json.dump(allm, open(p, 'w'), indent=1)
