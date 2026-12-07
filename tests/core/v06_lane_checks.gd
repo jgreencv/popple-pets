@@ -261,6 +261,112 @@ static func run(check: Callable, db: SpeciesDB) -> void:
 			var sd2 := SkillDB.get_skill(sid)
 			kinds_ok = kinds_ok and sd2 != null and (sd2.battle_fx != "" or not (sd2.kind in RETARGETED.values()))
 	check.call(kinds_ok, "no class skill with a new kind is missing its battle presentation")
+	_race_sheet_checks(check)
+
+
+## v0.6.1 races: baked race sheets (tools/gen_race_sets.py -> data/visuals/v5_<hero>_<race>.tres) and the fallback
+## (no race .tres: the v5 Hunfolk sheet with the race tint + RaceTrait overlay). Passes with any subset of races baked.
+static func _race_sheet_checks(check: Callable) -> void:
+	print("v0.6.1 races: race sheets and fallback")
+	var baked: Array = []
+	for hero in ["boy", "girl"]:
+		var v5meta: Array = []
+		for suf in ["", "-action"]:
+			v5meta.append(JSON.parse_string(FileAccess.get_file_as_string("res://assets/sprites/v5/%s%s.json" % [hero, suf])))
+		var parts: Dictionary = ((HeroVisual.looks()["sets"] as Dictionary)["v5_" + hero] as Dictionary)["parts"]
+		for race in ["sagiri", "rillkin", "iwabe", "yomayu"]:
+			var sid := "v5_%s_%s" % [hero, race]
+			var path := HeroVisual.DIR + sid + ".tres"
+			var tag := "%s %s" % [hero, race]
+			# a save stores the race id only: it must resolve with the race sheet and without it (fallback)
+			var fb := _resolve_without(path, hero, race)
+			check.call(fb != null and String(fb.id) == "v5_" + hero and fb.tint_strength > 0.0 and not fb.traits_baked
+				and RaceTrait.shows_race(fb, hero, race) == RaceTrait.available("v5_" + hero, hero, race),
+				"%s: with no race sheet the hero falls back to v5_%s + race tint (+ trait overlay)" % [tag, hero])
+			if not ResourceLoader.exists(path):
+				continue
+			baked.append(sid)
+			var s := load(path) as SpriteSet
+			check.call(s != null and String(s.id) == sid and s.generation == "v5" and s.race == race and s.hero == hero and s.traits_baked
+				and s.sheets.size() == 2 and is_equal_approx(s.pixel_scale, 0.5) and s.height_px > 0, "%s: race set loads (v5, baked, 2 sheets)" % tag)
+			if s == null or s.sheets.size() != 2:
+				continue
+			var same := true
+			var pal := {}
+			var names: Array = []
+			for i in 2:
+				var m: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(s.sheets[i].get_basename() + ".json"))
+				var v: Dictionary = v5meta[i]
+				for k in ["columns", "rows", "directions", "mirror"]:
+					same = same and str(m.get(k)) == str(v.get(k))
+				same = same and (m["anims"] as Dictionary).keys() == (v["anims"] as Dictionary).keys()
+				for an in v["anims"]:
+					var a: Dictionary = m["anims"].get(an, {})
+					var b: Dictionary = v["anims"][an]
+					same = same and str(a.get("frames")) == str(b.get("frames")) and str(a.get("fps")) == str(b.get("fps")) \
+						and str(a.get("loop")) == str(b.get("loop")) and str(a.get("events")) == str(b.get("events"))
+					names.append(an)
+				for h in m.get("palette", []):
+					pal[String(h).to_lower()] = true
+			check.call(same, "%s: sheet json has the v5 anim names, frames, fps, loop, events, mirror" % tag)
+			var miss: Array = []
+			for part in parts:
+				for h in parts[part]:
+					if not pal.has(String(h).to_lower()):
+						miss.append(h)
+			check.call(miss.is_empty(), "%s: every clothing hex of v5_%s is in the race sheet palette %s" % [tag, hero, miss])
+			var ld := SheetLoader.load_sheets(Array(s.sheets))
+			var sf: SpriteFrames = ld["frames"]
+			check.call(sf.has_animation(&"idle_s") and sf.has_animation(&"roll_s") and (ld["events"] as Dictionary).has("roll_s")
+				and (ld["events"] as Dictionary).size() == _event_count(v5meta), "%s: move + action sheets merge on the feet (idle_s, roll_s, events kept)" % tag)
+			var sk := SocketOverlay.read_json(SocketOverlay.sockets_path(sid))
+			var sk_ok: bool = String(sk.get("kit_base", "")) == "v5_" + hero
+			for an in names:
+				sk_ok = sk_ok and (sk.get("anims", {}) as Dictionary).has(an)
+			check.call(sk_ok and bool(sk["anims"]["roll_s"].get("tumble", false)), "%s: sockets json covers every anim, kit_base v5_%s, roll tumbles" % [tag, hero])
+			var tiers_ok := true
+			for tier in 4:
+				var r := HeroVisual.resolve(hero, race, "sword_master_spear", "v5", tier)
+				tiers_ok = tiers_ok and r != null and String(r.id) == sid and r.tint_strength == 0.0 and not r.tint_skin_only \
+					and not r.palette_from.is_empty() and r.traits_baked and r.look_tier == maxi(tier, 1)
+			check.call(tiers_ok, "%s: resolve picks the race set at tiers 0-3, class swaps on, no tint" % tag)
+			var t3 := HeroVisual.resolve(hero, race, "light_bearer", "v5", 3)
+			check.call(t3.palette_from.size() > HeroVisual.resolve(hero, race, "light_bearer", "v5", 1).palette_from.size(), "%s: tier 3 swaps more colours than tier 1 (trim to gold)" % tag)
+			check.call(RaceTrait.shows_race(s, hero, race) and ClassKit.available(sid, hero, "sword_master_spear") and ClassKit.available(sid, hero, "light_bearer"),
+				"%s: race shown by the sheet (no trait overlay, no tag); class kits available" % tag)
+	print("  baked race sets: %s" % (", ".join(baked) if not baked.is_empty() else "none (all races on the tinted fallback)"))
+
+
+static func _event_count(metas: Array) -> int:
+	var n := 0
+	for m in metas:
+		for an in m["anims"]:
+			if (m["anims"][an] as Dictionary).has("events"):
+				n += 1
+	return n
+
+
+## HeroVisual.resolve as if `path` (a race .tres) did not exist; the caches are put back afterwards.
+static func _resolve_without(path: String, hero: String, race: String) -> SpriteSet:
+	var had: bool = HeroVisual._cache.has(path)
+	var old: Variant = HeroVisual._cache.get(path)
+	var t1 := path.replace(".tres", "_t1.tres")
+	var had_t1: bool = HeroVisual._cache.has(t1)
+	var old_t1: Variant = HeroVisual._cache.get(t1)
+	HeroVisual._cache[path] = null
+	HeroVisual._cache[t1] = null
+	HeroVisual._resolved.clear()
+	var out := HeroVisual.resolve(hero, race, "sword_master_sword", "v5", 1)
+	if had:
+		HeroVisual._cache[path] = old
+	else:
+		HeroVisual._cache.erase(path)
+	if had_t1:
+		HeroVisual._cache[t1] = old_t1
+	else:
+		HeroVisual._cache.erase(t1)
+	HeroVisual._resolved.clear()
+	return out
 
 
 ## Saddle Knight sits under Beast Tamer but also opens from Swordsman: a class counts as reached if any path gets there.

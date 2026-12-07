@@ -5,6 +5,11 @@ extends "res://tests/shots/shots.gd"
 ## look: both heroes x 5 races x the 5 start classes + blade_master + lumen_lancer at look tier 1, facing s, e, n;
 ##       then the same classes as Hunfolk at look tiers 2 and 3. One PNG each: look-<hero>-<race>-<class>-t<n>-<dir>.png
 ## fx  : every v06 SkillFX kind once, Bond Stack at 1 / 3 / 5, each race active through its real skill.
+## races (v0.6.1, run at 960x540 and 540x960): both heroes x 5 races: the creation screen on the race row, then
+##       for 2 classes x look tiers 1 and 3: world idle s / e / n, a walk, an attack, a skill and the Bag page;
+##       a roll, the dojo entrance and the tactics battle start at tier 1. races-<hero>-<race>-<what>.png;
+##       index entries are [x, y, kind, window px per sheet px]: kind "world" (feet), "ui" (the creation preview's
+##       feet), "face" (the Bag target list's hero face) or "page" (whole screen).
 ## Both write OUTDIR/<scenario>-index.json = {shot name: [hero x, hero y]} in window pixels, which
 ## assets_src/v06/contact_v06.py uses to crop the contact sheets.
 
@@ -22,8 +27,10 @@ func _run() -> void:
 		await _look(g)
 	elif scenario == "fx":
 		await _fx(g)
+	elif scenario == "races":
+		await _races(g)
 	else:
-		print("shots_v06: unknown scenario ", scenario, " (look | fx)")
+		print("shots_v06: unknown scenario ", scenario, " (look | fx | races)")
 	var f := FileAccess.open(out.path_join(scenario + "-index.json"), FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(index))
@@ -172,3 +179,140 @@ func _enter_keep(g: Node) -> Node2D:
 	await wait(0.5)
 	_calm()
 	return _hero()
+
+
+# ---------------------------------------------------------------- v0.6.1 races
+
+const RACE_LOOKS := [["sword_master_spear", 1], ["light_bearer", 1], ["sword_master_spear", 3], ["light_bearer", 3]]
+var race_report: Array = []
+
+
+## index entry for a world shot: feet in window px plus window px per sheet px (the camera zoom varies by area).
+func _race_mark(shot_name: String, n: Node2D) -> void:
+	var p := to_screen(n, n.global_position)
+	var vp := n.get_viewport()
+	var z := (vp.get_final_transform() * vp.get_canvas_transform()).get_scale().x
+	index[shot_name] = [p.x, p.y, "world", z * 0.5]
+
+
+func _ui_mark(shot_name: String, n: CanvasItem, p: Vector2) -> void:
+	var q := n.get_viewport().get_final_transform() * p
+	index[shot_name] = [q.x, q.y, "ui"]
+
+
+func _races(g: Node) -> void:
+	for hero in ["boy", "girl"]:
+		for race in RACES:
+			await _race_set(g, hero, race)
+	for l in race_report:
+		print("races: ", l)
+
+
+func _race_set(g: Node, hero: String, race: String) -> void:
+	var pre := "races-%s-%s" % [hero, race]
+	# creation screen with this race's row selected (the 2x preview is the race's own sheet)
+	await _enter(g, hero, race, "sword_master_spear", 1)
+	var layer := CanvasLayer.new()
+	layer.layer = 60
+	current_scene.add_child(layer)
+	var cp: Control = load("res://scripts/ui/creation.gd").new()  # loaded at run time: it needs the Layout autoload
+	layer.add_child(cp)
+	cp.begin(hero)
+	var races: Array = cp.get("_races")
+	for i in races.size():
+		if String(races[i].id) == race:
+			cp.set("sel", i)
+	cp.call("_refresh")
+	await wait(0.3)
+	var big := cp.get("_big") as AnimatedSprite2D
+	_ui_mark(pre + "-create", cp, big.global_position)
+	index[pre + "-create"].append(cp.get_viewport().get_final_transform().get_scale().x * big.scale.x)
+	await shot(pre + "-create")
+	var sv: SpriteSet = HeroVisual.resolve(hero, race, "sword_master_spear")
+	race_report.append("%s %s: set %s (baked %s, tint %.2f), creation preview sheets match %s" % [hero, race, sv.id, sv.traits_baked,
+		sv.tint_strength, big.get_meta(&"sheets", PackedStringArray()) == sv.sheets])
+	layer.queue_free()
+	await wait(0.1)
+	var first := true
+	for lk in RACE_LOOKS:
+		var cls := String(lk[0])
+		var tier := int(lk[1])
+		g.create_character(hero, race, cls)
+		g.hero_level = HeroVisual.look_tier_min_level(tier)
+		var h := _hero()
+		h.global_position = SPOT
+		h.setup(hero)
+		var tag := "%s-%s-t%d" % [pre, cls, tier]
+		await wait(0.2)
+		var look := h.get_node_or_null(^"HeroLook")
+		var visual: SpriteSet = h.get("visual")
+		race_report.append("%s: visual %s look_tier %d swaps %d trait_node %s kit_node %s tag %s" % [tag, visual.id, visual.look_tier,
+			visual.palette_from.size(), h.get_node_or_null(^"Sprite/RaceTrait") != null, h.get_node_or_null(^"Sprite/ClassKit") != null,
+			is_instance_valid(h.get("_tag")) and (h.get("_tag") as CanvasItem).visible])
+		for d in FACINGS:
+			h.facing = FACINGS[d]
+			h.call("_idle")
+			await wait(0.22)
+			_race_mark(tag + "-idle-" + d, h)
+			await shot(tag + "-idle-" + d)
+		Input.action_press(&"move_right")
+		await wait(0.25)
+		_race_mark(tag + "-walk", h)
+		await shot(tag + "-walk")
+		Input.action_release(&"move_right")
+		await wait(0.3)
+		h.global_position = SPOT
+		await press(&"attack")
+		await wait(0.1)
+		_race_mark(tag + "-attack", h)
+		await shot(tag + "-attack")
+		await wait(0.6)
+		h.global_position = SPOT
+		await press(&"skill_1")
+		await wait(0.15)
+		_race_mark(tag + "-skill", h)
+		await shot(tag + "-skill")
+		await wait(0.9)
+		if first:
+			h.global_position = SPOT
+			await press(&"dodge")
+			await wait(0.1)
+			_race_mark(tag + "-roll", h)
+			await shot(tag + "-roll")
+			await wait(0.6)
+		var m: Object = current_scene.get(&"menus")
+		if m != null:
+			# the Bag's Use target list: row 0 is the hero's face, cropped from the field sheet (SheetLoader.portrait)
+			g.bag.items["tea"] = 3
+			m.call(&"goto", "bag")
+			await wait(0.35)
+			await key(KEY_J)
+			await wait(0.3)
+			var pg: Object = m.call(&"current_page") if m.has_method(&"current_page") else m.get("_content")
+			var face := Vector2.ZERO
+			if pg != null and pg.has_method(&"row_rect") and String(pg.get("mode")) == "targets":
+				var rr: Rect2 = pg.call(&"row_rect", 0)
+				var q := (pg as Control).get_viewport().get_final_transform() * ((pg as Control).get_global_transform() * (rr.position + Vector2(14, 28)))
+				face = q
+			index[tag + "-bag"] = [face.x, face.y, "face" if face != Vector2.ZERO else "page"]
+			await shot(tag + "-bag")
+			m.call(&"close")
+			await wait(0.3)
+		first = false
+	# dojo entrance and the tactics battle start (Game.hero_sheets: no kit overlay there)
+	g.create_character(hero, race, "sword_master_spear")
+	for id in [&"ripplet", &"dipdot"]:
+		g.party.add(Popple.create(g.db.get_species(id), 5))
+	await goto(g.ENTRANCE_SCENE)
+	await wait(1.2)
+	index[pre + "-entrance"] = [0, 0, "page"]
+	await shot(pre + "-entrance")
+	await goto(g.BATTLE_SCENE)
+	var b: Node = current_scene
+	for i in 120:
+		if b.get("mode") == 1:
+			break
+		await wait(0.25)
+	await wait(0.3)
+	index[pre + "-battle"] = [0, 0, "page"]
+	await shot(pre + "-battle")

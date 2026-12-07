@@ -1,0 +1,277 @@
+{
+ "version": 1,
+ "sets": [
+  {
+   "id": "v5_boy_yomayu",
+   "hero": "boy",
+   "race": "yomayu",
+   "sheets": [
+    "boy-yomayu.png",
+    "boy-yomayu-action.png"
+   ],
+   "cells": [
+    [
+     80,
+     112
+    ],
+    [
+     128,
+     136
+    ]
+   ],
+   "anchors": [
+    [
+     40,
+     111
+    ],
+    [
+     64,
+     132
+    ]
+   ],
+   "target_height": 88,
+   "height_px": 44,
+   "sockets": "sockets/v5_boy_yomayu_sockets.json",
+   "traits_baked": true,
+   "status": "final"
+  },
+  {
+   "id": "v5_girl_yomayu",
+   "hero": "girl",
+   "race": "yomayu",
+   "sheets": [
+    "girl-yomayu.png",
+    "girl-yomayu-action.png"
+   ],
+   "cells": [
+    [
+     80,
+     112
+    ],
+    [
+     128,
+     136
+    ]
+   ],
+   "anchors": [
+    [
+     40,
+     111
+    ],
+    [
+     64,
+     132
+    ]
+   ],
+   "target_height": 88,
+   "height_px": 44,
+   "sockets": "sockets/v5_girl_yomayu_sockets.json",
+   "traits_baked": true,
+   "status": "final"
+  },
+  {
+   "id": "v5_boy_iwabe",
+   "hero": "boy",
+   "race": "iwabe",
+   "sheets": [
+    "boy-iwabe.png",
+    "boy-iwabe-action.png"
+   ],
+   "cells": [
+    [
+     96,
+     112
+    ],
+    [
+     144,
+     136
+    ]
+   ],
+   "anchors": [
+    [
+     48,
+     111
+    ],
+    [
+     72,
+     132
+    ]
+   ],
+   "target_height": 96,
+   "height_px": 48,
+   "sockets": "sockets/v5_boy_iwabe_sockets.json",
+   "traits_baked": true,
+   "status": "final"
+  },
+  {
+   "id": "v5_girl_iwabe",
+   "hero": "girl",
+   "race": "iwabe",
+   "sheets": [
+    "girl-iwabe.png",
+    "girl-iwabe-action.png"
+   ],
+   "cells": [
+    [
+     96,
+     112
+    ],
+    [
+     144,
+     136
+    ]
+   ],
+   "anchors": [
+    [
+     48,
+     111
+    ],
+    [
+     72,
+     132
+    ]
+   ],
+   "target_height": 96,
+   "height_px": 48,
+   "sockets": "sockets/v5_girl_iwabe_sockets.json",
+   "traits_baked": true,
+   "status": "final"
+  },
+  {
+   "id": "v5_boy_sagiri",
+   "hero": "boy",
+   "race": "sagiri",
+   "sheets": [
+    "boy-sagiri.png",
+    "boy-sagiri-action.png"
+   ],
+   "cells": [
+    [
+     64,
+     128
+    ],
+    [
+     112,
+     152
+    ]
+   ],
+   "anchors": [
+    [
+     32,
+     127
+    ],
+    [
+     56,
+     148
+    ]
+   ],
+   "target_height": 106,
+   "height_px": 53,
+   "sockets": "sockets/v5_boy_sagiri_sockets.json",
+   "traits_baked": true,
+   "status": "final"
+  },
+  {
+   "id": "v5_girl_sagiri",
+   "hero": "girl",
+   "race": "sagiri",
+   "sheets": [
+    "girl-sagiri.png",
+    "girl-sagiri-action.png"
+   ],
+   "cells": [
+    [
+     64,
+     128
+    ],
+    [
+     112,
+     152
+    ]
+   ],
+   "anchors": [
+    [
+     32,
+     127
+    ],
+    [
+     56,
+     148
+    ]
+   ],
+   "target_height": 106,
+   "height_px": 53,
+   "sockets": "sockets/v5_girl_sagiri_sockets.json",
+   "traits_baked": true,
+   "status": "final"
+  },
+  {
+   "id": "v5_boy_rillkin",
+   "hero": "boy",
+   "race": "rillkin",
+   "sheets": [
+    "boy-rillkin.png",
+    "boy-rillkin-action.png"
+   ],
+   "cells": [
+    [
+     64,
+     96
+    ],
+    [
+     112,
+     120
+    ]
+   ],
+   "anchors": [
+    [
+     32,
+     95
+    ],
+    [
+     56,
+     116
+    ]
+   ],
+   "target_height": 63,
+   "height_px": 32,
+   "sockets": "sockets/v5_boy_rillkin_sockets.json",
+   "traits_baked": true,
+   "status": "final"
+  },
+  {
+   "id": "v5_girl_rillkin",
+   "hero": "girl",
+   "race": "rillkin",
+   "sheets": [
+    "girl-rillkin.png",
+    "girl-rillkin-action.png"
+   ],
+   "cells": [
+    [
+     64,
+     96
+    ],
+    [
+     112,
+     120
+    ]
+   ],
+   "anchors": [
+    [
+     32,
+     95
+    ],
+    [
+     56,
+     116
+    ]
+   ],
+   "target_height": 63,
+   "height_px": 32,
+   "sockets": "sockets/v5_girl_rillkin_sockets.json",
+   "traits_baked": true,
+   "status": "final"
+  }
+ ]
+}

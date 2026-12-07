@@ -3,7 +3,8 @@ extends Node
 ## One seam that dresses a field hero (v06): `HeroLook.attach(hero)` from Hero.setup().
 ## It creates or refreshes
 ##   * the class colours at the hero's look tier (HeroVisual palette swap; a tier or class sheet if one exists),
-##   * ClassKit (path weapon and hero piece) and RaceTrait (race silhouette pieces) on the body sockets,
+##   * ClassKit (path weapon and hero piece) and RaceTrait (race silhouette pieces) on the body sockets
+##     (no RaceTrait on a v0.6.1 baked race sheet, SpriteSet.traits_baked: the sheet draws the race itself),
 ##   * a BondStackAura on every party Popple,
 ## and then watches for what changes them: hero level crossing a look tier, class change, race, Bond Stack.
 ## Reads only: Game.race, Game.hero_class, Game.hero_level, Game.tamer.stacks, Game.race_state (if it exists).
@@ -38,7 +39,7 @@ static func has_trait(p_hero: Node2D) -> bool:
 	var g := _game(p_hero)
 	if sv == null or g == null:
 		return false
-	return RaceTrait.available(String(sv.id), String(p_hero.get("hero_id")), String(g.get("race")))
+	return RaceTrait.shows_race(sv, String(p_hero.get("hero_id")), String(g.get("race")))
 
 
 static func _game(n: Node) -> Node:
@@ -102,7 +103,9 @@ func refresh(force: bool) -> void:
 		hero.set("visual", sv)
 	var set_id := String(sv.id) if sv != null else ""
 	# race trait first so the class kit stacks over it
-	if RaceTrait.available(set_id, hero_id, race):
+	# v0.6.1 races: a baked race sheet already draws the race, an overlay on top would double it
+	var baked := sv != null and sv.traits_baked
+	if not baked and RaceTrait.available(set_id, hero_id, race):
 		if _trait == null:
 			_trait = RaceTrait.new()
 			_trait.name = "RaceTrait"
@@ -123,7 +126,7 @@ func refresh(force: bool) -> void:
 		_kit = null
 	var tag: Variant = hero.get("_tag")
 	if tag is CanvasItem and is_instance_valid(tag):
-		(tag as CanvasItem).visible = _trait == null
+		(tag as CanvasItem).visible = _trait == null and not baked
 
 
 func _on_attacked(kind: String) -> void:

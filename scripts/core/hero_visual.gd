@@ -4,6 +4,13 @@ extends RefCounted
 ##   <gen>_<hero>_<race>_<class>.tres, <gen>_<hero>_<race>.tres, <gen>_<hero>_<class>.tres, <gen>_<hero>.tres
 ## and, when a look tier is given, each of those with a `_t<tier>` suffix before the plain file
 ## (v5_boy_t2.tres, v5_girl_blade_master_t3.tres ...). Real race, class or tier sheets drop in with no code change.
+## Paths are tried stem by stem (stem_t<tier>, then stem), so a race sheet always beats a non-race tier sheet.
+##
+## v0.6.1 races: a baked race set (v5_<hero>_<race>.tres, written by tools/gen_race_sets.py from
+## assets/sprites/v061; its `race` equals the race asked for, `traits_baked` true) is drawn as is: no race tint,
+## class colours still swapped (class_looks.json sets[<its id>].parts = the v5 clothing hexes it keeps), and
+## HeroLook adds no RaceTrait overlay. A race with no baked set falls back to the shared v5_<hero> sheet with the
+## skin tint + RaceTrait overlay below, exactly as in v0.6.
 ##
 ## Until those sheets exist the shared sheet is dressed by data (data/visuals/class_looks.json):
 ##   * class colours: a palette swap of the sheet's cape / sash / legs / trim colours (flash.gdshader swap_*),
@@ -155,11 +162,11 @@ static func resolve(hero: String, race_id: String = "hunfolk", class_id: String 
 	if class_id != "":
 		stems.append(base + "_" + class_id)
 	stems.append(base)
+	# v0.6.1 races: per stem (tier file, then plain), so v5_boy_sagiri beats v5_boy_t2
 	var paths: Array = []
-	if tier > 0:
-		for st in stems:
-			paths.append(String(st) + "_t%d.tres" % tier)
 	for st in stems:
+		if tier > 0:
+			paths.append(String(st) + "_t%d.tres" % tier)
 		paths.append(String(st) + ".tres")
 	for p in paths:
 		var s := _try(p)
@@ -167,6 +174,7 @@ static func resolve(hero: String, race_id: String = "hunfolk", class_id: String 
 			continue
 		var out := s
 		var rd := RaceClassDB.race(race_id)
+		# a set drawn for this race (a baked v0.6.1 race sheet, or Hunfolk's own) is never tinted
 		var tinted := (s.race == "" or s.race != race_id) and rd != null and rd.tint_strength > 0.0
 		# a sheet drawn for this class (or tier) keeps its own colours
 		var own_class := s.class_id != "" and s.class_id == class_id

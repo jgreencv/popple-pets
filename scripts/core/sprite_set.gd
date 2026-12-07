@@ -36,6 +36,9 @@ extends Resource
 @export var look_tier: int = 1
 ## Frame hints from the sheet JSON (hit_frame, iframes, release_frame), keyed by animation name.
 @export var events: Dictionary = {}
+## v0.6.1 races: true when the race's own look (plumes, tail, moss, antennae ...) is drawn into the sheets, so
+## HeroLook adds no RaceTrait overlay and the race tag stays hidden (tools/gen_race_sets.py sets it).
+@export var traits_baked: bool = false
 
 
 func anim(name: String) -> Array:

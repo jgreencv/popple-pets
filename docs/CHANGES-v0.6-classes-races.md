@@ -32,3 +32,11 @@ Branch `claude/project-thread-0hqhdq` (cut from `test` 9f06f66). Built by a team
 - `godot --headless --path . --script res://tests/core/test_core.gd`: failures 0 (86 new checks in `tests/core/v06_lane_checks.gd`).
 - `godot --headless --path . res://tests/save/test_save.tscn`: failures 0.
 - Screenshots: `xvfb-run -a godot --path . --resolution 960x540 --script res://tests/shots/shots_v06.gd -- OUTDIR look` (and `fx`).
+
+## Patch v0.6.1: race sheets as playable characters
+- **Real sheets per race.** `assets/sprites/v061/<hero>-<race>.png` (+ `-action`, json, sockets) for Sagiri, Rillkin, Iwabe and Yomayu, boy and girl, in the v5 frame layout. Built by `python3 assets_src/v061_races/build.py [race]` from the v5 frames (body reshape, race skin and hair ramps, parts drawn per facing). The build checks layout, hard alpha, clothing colours and the feet line, and drops a race that fails.
+- **Sizes.** Sagiri about 1.2x tall (106 px), Rillkin 0.72x (63 px, same proportions, not a big head), Iwabe broader with a straw and moss mantle, Yomayu with antennae, ruff and wing cloak. Cells grow per sheet; everything aligns on the feet.
+- **In the game.** `python3 tools/gen_race_sets.py` writes `data/visuals/v5_<hero>_<race>.tres` and sockets. `HeroVisual.resolve` picks them up, so the race shows in the world, battle, dojo, bag and the creation screen (the big preview got a hook in `creation.gd`, marked `# v0.6.1 races`). `SpriteSet.traits_baked` turns off the old trait overlay and tint. Class colours, kits and look tiers still apply (clothing colours are kept exact).
+- **Fallback.** A race with no sheet still uses the tint and trait overlay, so races can ship one at a time. Saves are unchanged.
+- **Stand-in still.** Costumes are the Hunfolk cut for every race; roll frames are recolours; kits are Hunfolk sized (too big on Rillkin); mounts show a Hunfolk rider; battle and creation show tier 1 colours; the Iwabe creation preview overlaps the race rows by about 8 px in portrait.
+- **Checks.** Core and save suites: failures 0. `shots_v06.gd -- OUTDIR races` at 960x540 and 540x960: 320 shots each, no script errors.

@@ -301,7 +301,8 @@ func _v03_tests(db: SpeciesDB) -> void:
 		and is_equal_approx(PoppleAffinity.resonance_rate(hun, Elements.Type.FIRE, Elements.Type.FIRE), 1.25), "race fast elements resonate x1.25 (Hunfolk: first contract's element)")
 	# hero visual seam
 	var sv := HeroVisual.resolve("boy", "rillkin", "tinker")
-	check(sv != null and sv.sheets.size() >= 1 and sv.tint_strength > 0.0, "HeroVisual: a non-Hunfolk hero gets the placeholder tint")
+	# v0.6.1 races: a baked race sheet (race == asked, no tint) or the v0.6 fallback (shared sheet + tint)
+	check(sv != null and sv.sheets.size() >= 1 and ((sv.race == "rillkin" and sv.traits_baked and sv.tint_strength == 0.0) or (String(sv.id) == "v5_boy" and sv.tint_strength > 0.0)), "HeroVisual: a non-Hunfolk hero gets its race sheet, or the placeholder tint")
 	check(HeroVisual.resolve("girl", "hunfolk", "wizard").tint_strength == 0.0, "HeroVisual: Hunfolk uses the drawn sheet as is")
 	# v5 art at the 960x540 base
 	var v5 := HeroVisual.resolve("boy", "hunfolk", "swordsman", "v5")
@@ -312,7 +313,8 @@ func _v03_tests(db: SpeciesDB) -> void:
 	check(int(ld["events"]["slash1_e"]["hit_frame"]) == 2 and int(ld["events"]["rising_s"]["hit_frame"]) == 3 and Array(ld["events"]["roll_s"]["iframes"]).map(func(x: Variant) -> int: return int(x)) == [1, 2, 3, 4], "v5 gameplay hints: slash hit frame 2, rising 3, roll i-frames 1-4")
 	var gl := SheetLoader.load_sheets(Array(HeroVisual.resolve("girl", "hunfolk", "wizard", "v5").sheets))
 	check(int(gl["events"]["throw_e"]["release_frame"]) == 2 and (gl["frames"] as SpriteFrames).has_animation(&"cast_s"), "v5 girl: throw releases on frame 2, cast present")
-	check(String(HeroVisual.resolve("boy", "iwabe", "", "v5").id) == "v5_boy" and HeroVisual.resolve("boy", "iwabe", "", "v5").tint_strength > 0.0, "v5: non-Hunfolk races reuse the Hunfolk sheet with their tint")
+	var iw := HeroVisual.resolve("boy", "iwabe", "", "v5")
+	check((String(iw.id) == "v5_boy_iwabe" and iw.race == "iwabe" and iw.tint_strength == 0.0) or (String(iw.id) == "v5_boy" and iw.tint_strength > 0.0), "v5: non-Hunfolk races use their own sheet (v0.6.1), or reuse the Hunfolk sheet with their tint")
 
 
 func _v04_tests(db: SpeciesDB) -> void:

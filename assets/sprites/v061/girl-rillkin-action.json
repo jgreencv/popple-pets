@@ -1,0 +1,1451 @@
+{
+ "image": "girl-rillkin-action.png",
+ "cell": [
+  112,
+  120
+ ],
+ "anchor": [
+  56,
+  116
+ ],
+ "columns": 6,
+ "rows": 20,
+ "target_height": 63,
+ "directions": [
+  "s",
+  "se",
+  "e",
+  "ne",
+  "n"
+ ],
+ "mirror": {
+  "sw": "se",
+  "w": "e",
+  "nw": "ne"
+ },
+ "anims": {
+  "roll_s": {
+   "row": 0,
+   "frames": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "grid_frames": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "count": 6,
+   "fps": 16,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "iframes": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "vfx": "dust (spawn at frames 1 and 5)"
+   }
+  },
+  "roll_se": {
+   "row": 1,
+   "frames": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "grid_frames": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "count": 6,
+   "fps": 16,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "iframes": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "vfx": "dust (spawn at frames 1 and 5)"
+   }
+  },
+  "roll_e": {
+   "row": 2,
+   "frames": [
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "grid_frames": [
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "count": 6,
+   "fps": 16,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "iframes": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "vfx": "dust (spawn at frames 1 and 5)"
+   }
+  },
+  "roll_ne": {
+   "row": 3,
+   "frames": [
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+   ],
+   "grid_frames": [
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+   ],
+   "count": 6,
+   "fps": 16,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "iframes": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "vfx": "dust (spawn at frames 1 and 5)"
+   }
+  },
+  "roll_n": {
+   "row": 4,
+   "frames": [
+    24,
+    25,
+    26,
+    27,
+    28,
+    29
+   ],
+   "grid_frames": [
+    24,
+    25,
+    26,
+    27,
+    28,
+    29
+   ],
+   "count": 6,
+   "fps": 16,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "iframes": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "vfx": "dust (spawn at frames 1 and 5)"
+   }
+  },
+  "hurt_s": {
+   "row": 5,
+   "frames": [
+    30,
+    31,
+    32
+   ],
+   "grid_frames": [
+    30,
+    31,
+    32
+   ],
+   "count": 3,
+   "fps": 10,
+   "loop": false,
+   "mode": "once"
+  },
+  "hurt_se": {
+   "row": 6,
+   "frames": [
+    33,
+    34,
+    35
+   ],
+   "grid_frames": [
+    36,
+    37,
+    38
+   ],
+   "count": 3,
+   "fps": 10,
+   "loop": false,
+   "mode": "once"
+  },
+  "hurt_e": {
+   "row": 7,
+   "frames": [
+    36,
+    37,
+    38
+   ],
+   "grid_frames": [
+    42,
+    43,
+    44
+   ],
+   "count": 3,
+   "fps": 10,
+   "loop": false,
+   "mode": "once"
+  },
+  "hurt_ne": {
+   "row": 8,
+   "frames": [
+    39,
+    40,
+    41
+   ],
+   "grid_frames": [
+    48,
+    49,
+    50
+   ],
+   "count": 3,
+   "fps": 10,
+   "loop": false,
+   "mode": "once"
+  },
+  "hurt_n": {
+   "row": 9,
+   "frames": [
+    42,
+    43,
+    44
+   ],
+   "grid_frames": [
+    54,
+    55,
+    56
+   ],
+   "count": 3,
+   "fps": 10,
+   "loop": false,
+   "mode": "once"
+  },
+  "cast_s": {
+   "row": 10,
+   "frames": [
+    45,
+    46,
+    47,
+    48,
+    49,
+    50
+   ],
+   "grid_frames": [
+    60,
+    61,
+    62,
+    63,
+    64,
+    65
+   ],
+   "count": 6,
+   "fps": 10,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "hold_frames": [
+     3,
+     4
+    ],
+    "note": "loop frames 3-4 while charging, then play throw"
+   }
+  },
+  "cast_se": {
+   "row": 11,
+   "frames": [
+    51,
+    52,
+    53,
+    54,
+    55,
+    56
+   ],
+   "grid_frames": [
+    66,
+    67,
+    68,
+    69,
+    70,
+    71
+   ],
+   "count": 6,
+   "fps": 10,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "hold_frames": [
+     3,
+     4
+    ],
+    "note": "loop frames 3-4 while charging, then play throw"
+   }
+  },
+  "cast_e": {
+   "row": 12,
+   "frames": [
+    57,
+    58,
+    59,
+    60,
+    61,
+    62
+   ],
+   "grid_frames": [
+    72,
+    73,
+    74,
+    75,
+    76,
+    77
+   ],
+   "count": 6,
+   "fps": 10,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "hold_frames": [
+     3,
+     4
+    ],
+    "note": "loop frames 3-4 while charging, then play throw"
+   }
+  },
+  "cast_ne": {
+   "row": 13,
+   "frames": [
+    63,
+    64,
+    65,
+    66,
+    67,
+    68
+   ],
+   "grid_frames": [
+    78,
+    79,
+    80,
+    81,
+    82,
+    83
+   ],
+   "count": 6,
+   "fps": 10,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "hold_frames": [
+     3,
+     4
+    ],
+    "note": "loop frames 3-4 while charging, then play throw"
+   }
+  },
+  "cast_n": {
+   "row": 14,
+   "frames": [
+    69,
+    70,
+    71,
+    72,
+    73,
+    74
+   ],
+   "grid_frames": [
+    84,
+    85,
+    86,
+    87,
+    88,
+    89
+   ],
+   "count": 6,
+   "fps": 10,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "hold_frames": [
+     3,
+     4
+    ],
+    "note": "loop frames 3-4 while charging, then play throw"
+   }
+  },
+  "throw_s": {
+   "row": 15,
+   "frames": [
+    75,
+    76,
+    77,
+    78,
+    79,
+    80
+   ],
+   "grid_frames": [
+    90,
+    91,
+    92,
+    93,
+    94,
+    95
+   ],
+   "count": 6,
+   "fps": 14,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "release_frame": 2,
+    "vfx": "orb",
+    "spawn_offset_note": "spawn the orb at the lantern, ~40 px above the feet, in the facing direction"
+   }
+  },
+  "throw_se": {
+   "row": 16,
+   "frames": [
+    81,
+    82,
+    83,
+    84,
+    85,
+    86
+   ],
+   "grid_frames": [
+    96,
+    97,
+    98,
+    99,
+    100,
+    101
+   ],
+   "count": 6,
+   "fps": 14,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "release_frame": 2,
+    "vfx": "orb",
+    "spawn_offset_note": "spawn the orb at the lantern, ~40 px above the feet, in the facing direction"
+   }
+  },
+  "throw_e": {
+   "row": 17,
+   "frames": [
+    87,
+    88,
+    89,
+    90,
+    91,
+    92
+   ],
+   "grid_frames": [
+    102,
+    103,
+    104,
+    105,
+    106,
+    107
+   ],
+   "count": 6,
+   "fps": 14,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "release_frame": 2,
+    "vfx": "orb",
+    "spawn_offset_note": "spawn the orb at the lantern, ~40 px above the feet, in the facing direction"
+   }
+  },
+  "throw_ne": {
+   "row": 18,
+   "frames": [
+    93,
+    94,
+    95,
+    96,
+    97,
+    98
+   ],
+   "grid_frames": [
+    108,
+    109,
+    110,
+    111,
+    112,
+    113
+   ],
+   "count": 6,
+   "fps": 14,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "release_frame": 2,
+    "vfx": "orb",
+    "spawn_offset_note": "spawn the orb at the lantern, ~40 px above the feet, in the facing direction"
+   }
+  },
+  "throw_n": {
+   "row": 19,
+   "frames": [
+    99,
+    100,
+    101,
+    102,
+    103,
+    104
+   ],
+   "grid_frames": [
+    114,
+    115,
+    116,
+    117,
+    118,
+    119
+   ],
+   "count": 6,
+   "fps": 14,
+   "loop": false,
+   "mode": "once",
+   "events": {
+    "release_frame": 2,
+    "vfx": "orb",
+    "spawn_offset_note": "spawn the orb at the lantern, ~40 px above the feet, in the facing direction"
+   }
+  }
+ },
+ "frames": [
+  {
+   "anim": "roll_s",
+   "i": 0,
+   "x": 0,
+   "y": 0,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "roll_s",
+   "i": 1,
+   "x": 112,
+   "y": 0,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "roll_s",
+   "i": 2,
+   "x": 224,
+   "y": 0,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "roll_s",
+   "i": 3,
+   "x": 336,
+   "y": 0,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "roll_s",
+   "i": 4,
+   "x": 448,
+   "y": 0,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "roll_s",
+   "i": 5,
+   "x": 560,
+   "y": 0,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "roll_se",
+   "i": 0,
+   "x": 0,
+   "y": 120,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "roll_se",
+   "i": 1,
+   "x": 112,
+   "y": 120,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "roll_se",
+   "i": 2,
+   "x": 224,
+   "y": 120,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "roll_se",
+   "i": 3,
+   "x": 336,
+   "y": 120,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "roll_se",
+   "i": 4,
+   "x": 448,
+   "y": 120,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "roll_se",
+   "i": 5,
+   "x": 560,
+   "y": 120,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "roll_e",
+   "i": 0,
+   "x": 0,
+   "y": 240,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "roll_e",
+   "i": 1,
+   "x": 112,
+   "y": 240,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "roll_e",
+   "i": 2,
+   "x": 224,
+   "y": 240,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "roll_e",
+   "i": 3,
+   "x": 336,
+   "y": 240,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "roll_e",
+   "i": 4,
+   "x": 448,
+   "y": 240,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "roll_e",
+   "i": 5,
+   "x": 560,
+   "y": 240,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "roll_ne",
+   "i": 0,
+   "x": 0,
+   "y": 360,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "roll_ne",
+   "i": 1,
+   "x": 112,
+   "y": 360,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "roll_ne",
+   "i": 2,
+   "x": 224,
+   "y": 360,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "roll_ne",
+   "i": 3,
+   "x": 336,
+   "y": 360,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "roll_ne",
+   "i": 4,
+   "x": 448,
+   "y": 360,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "roll_ne",
+   "i": 5,
+   "x": 560,
+   "y": 360,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "roll_n",
+   "i": 0,
+   "x": 0,
+   "y": 480,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "roll_n",
+   "i": 1,
+   "x": 112,
+   "y": 480,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "roll_n",
+   "i": 2,
+   "x": 224,
+   "y": 480,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "roll_n",
+   "i": 3,
+   "x": 336,
+   "y": 480,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "roll_n",
+   "i": 4,
+   "x": 448,
+   "y": 480,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "roll_n",
+   "i": 5,
+   "x": 560,
+   "y": 480,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "hurt_s",
+   "i": 0,
+   "x": 0,
+   "y": 600,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "hurt_s",
+   "i": 1,
+   "x": 112,
+   "y": 600,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "hurt_s",
+   "i": 2,
+   "x": 224,
+   "y": 600,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "hurt_se",
+   "i": 0,
+   "x": 0,
+   "y": 720,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "hurt_se",
+   "i": 1,
+   "x": 112,
+   "y": 720,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "hurt_se",
+   "i": 2,
+   "x": 224,
+   "y": 720,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "hurt_e",
+   "i": 0,
+   "x": 0,
+   "y": 840,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "hurt_e",
+   "i": 1,
+   "x": 112,
+   "y": 840,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "hurt_e",
+   "i": 2,
+   "x": 224,
+   "y": 840,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "hurt_ne",
+   "i": 0,
+   "x": 0,
+   "y": 960,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "hurt_ne",
+   "i": 1,
+   "x": 112,
+   "y": 960,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "hurt_ne",
+   "i": 2,
+   "x": 224,
+   "y": 960,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "hurt_n",
+   "i": 0,
+   "x": 0,
+   "y": 1080,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "hurt_n",
+   "i": 1,
+   "x": 112,
+   "y": 1080,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "hurt_n",
+   "i": 2,
+   "x": 224,
+   "y": 1080,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "cast_s",
+   "i": 0,
+   "x": 0,
+   "y": 1200,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "cast_s",
+   "i": 1,
+   "x": 112,
+   "y": 1200,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "cast_s",
+   "i": 2,
+   "x": 224,
+   "y": 1200,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "cast_s",
+   "i": 3,
+   "x": 336,
+   "y": 1200,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "cast_s",
+   "i": 4,
+   "x": 448,
+   "y": 1200,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "cast_s",
+   "i": 5,
+   "x": 560,
+   "y": 1200,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "cast_se",
+   "i": 0,
+   "x": 0,
+   "y": 1320,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "cast_se",
+   "i": 1,
+   "x": 112,
+   "y": 1320,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "cast_se",
+   "i": 2,
+   "x": 224,
+   "y": 1320,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "cast_se",
+   "i": 3,
+   "x": 336,
+   "y": 1320,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "cast_se",
+   "i": 4,
+   "x": 448,
+   "y": 1320,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "cast_se",
+   "i": 5,
+   "x": 560,
+   "y": 1320,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "cast_e",
+   "i": 0,
+   "x": 0,
+   "y": 1440,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "cast_e",
+   "i": 1,
+   "x": 112,
+   "y": 1440,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "cast_e",
+   "i": 2,
+   "x": 224,
+   "y": 1440,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "cast_e",
+   "i": 3,
+   "x": 336,
+   "y": 1440,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "cast_e",
+   "i": 4,
+   "x": 448,
+   "y": 1440,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "cast_e",
+   "i": 5,
+   "x": 560,
+   "y": 1440,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "cast_ne",
+   "i": 0,
+   "x": 0,
+   "y": 1560,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "cast_ne",
+   "i": 1,
+   "x": 112,
+   "y": 1560,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "cast_ne",
+   "i": 2,
+   "x": 224,
+   "y": 1560,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "cast_ne",
+   "i": 3,
+   "x": 336,
+   "y": 1560,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "cast_ne",
+   "i": 4,
+   "x": 448,
+   "y": 1560,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "cast_ne",
+   "i": 5,
+   "x": 560,
+   "y": 1560,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "cast_n",
+   "i": 0,
+   "x": 0,
+   "y": 1680,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "cast_n",
+   "i": 1,
+   "x": 112,
+   "y": 1680,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "cast_n",
+   "i": 2,
+   "x": 224,
+   "y": 1680,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "cast_n",
+   "i": 3,
+   "x": 336,
+   "y": 1680,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "cast_n",
+   "i": 4,
+   "x": 448,
+   "y": 1680,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "cast_n",
+   "i": 5,
+   "x": 560,
+   "y": 1680,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "throw_s",
+   "i": 0,
+   "x": 0,
+   "y": 1800,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "throw_s",
+   "i": 1,
+   "x": 112,
+   "y": 1800,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "throw_s",
+   "i": 2,
+   "x": 224,
+   "y": 1800,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "throw_s",
+   "i": 3,
+   "x": 336,
+   "y": 1800,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "throw_s",
+   "i": 4,
+   "x": 448,
+   "y": 1800,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "throw_s",
+   "i": 5,
+   "x": 560,
+   "y": 1800,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "throw_se",
+   "i": 0,
+   "x": 0,
+   "y": 1920,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "throw_se",
+   "i": 1,
+   "x": 112,
+   "y": 1920,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "throw_se",
+   "i": 2,
+   "x": 224,
+   "y": 1920,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "throw_se",
+   "i": 3,
+   "x": 336,
+   "y": 1920,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "throw_se",
+   "i": 4,
+   "x": 448,
+   "y": 1920,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "throw_se",
+   "i": 5,
+   "x": 560,
+   "y": 1920,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "throw_e",
+   "i": 0,
+   "x": 0,
+   "y": 2040,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "throw_e",
+   "i": 1,
+   "x": 112,
+   "y": 2040,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "throw_e",
+   "i": 2,
+   "x": 224,
+   "y": 2040,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "throw_e",
+   "i": 3,
+   "x": 336,
+   "y": 2040,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "throw_e",
+   "i": 4,
+   "x": 448,
+   "y": 2040,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "throw_e",
+   "i": 5,
+   "x": 560,
+   "y": 2040,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "throw_ne",
+   "i": 0,
+   "x": 0,
+   "y": 2160,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "throw_ne",
+   "i": 1,
+   "x": 112,
+   "y": 2160,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "throw_ne",
+   "i": 2,
+   "x": 224,
+   "y": 2160,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "throw_ne",
+   "i": 3,
+   "x": 336,
+   "y": 2160,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "throw_ne",
+   "i": 4,
+   "x": 448,
+   "y": 2160,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "throw_ne",
+   "i": 5,
+   "x": 560,
+   "y": 2160,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "throw_n",
+   "i": 0,
+   "x": 0,
+   "y": 2280,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "throw_n",
+   "i": 1,
+   "x": 112,
+   "y": 2280,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "throw_n",
+   "i": 2,
+   "x": 224,
+   "y": 2280,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "throw_n",
+   "i": 3,
+   "x": 336,
+   "y": 2280,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "throw_n",
+   "i": 4,
+   "x": 448,
+   "y": 2280,
+   "w": 112,
+   "h": 120
+  },
+  {
+   "anim": "throw_n",
+   "i": 5,
+   "x": 560,
+   "y": 2280,
+   "w": 112,
+   "h": 120
+  }
+ ],
+ "palette": [
+  "#10090b",
+  "#221624",
+  "#2a1a1a",
+  "#2b1929",
+  "#36221d",
+  "#3a1f1a",
+  "#4a2f22",
+  "#4e2632",
+  "#4e2e48",
+  "#562d24",
+  "#565158",
+  "#6a3426",
+  "#725e4d",
+  "#733537",
+  "#7a5238",
+  "#7c3f59",
+  "#7c5962",
+  "#874e36",
+  "#97463b",
+  "#9a5636",
+  "#a3744f",
+  "#a6726e",
+  "#a8495f",
+  "#a9835b",
+  "#b0573a",
+  "#c6a49b",
+  "#c97f50",
+  "#c9b08c",
+  "#d56c35",
+  "#d98a7a",
+  "#db947d",
+  "#e36862",
+  "#e59434",
+  "#e67a8d",
+  "#e9a35e",
+  "#ecb57e",
+  "#edc2a5",
+  "#eea7b0",
+  "#f1dfc0",
+  "#f5c859",
+  "#f5e3ce",
+  "#f6dd9f"
+ ],
+ "anchor_note": "anchor = [x, y] in every cell = the feet centre on the ground. In Godot set AnimatedSprite2D.centered = false and offset = -anchor; the node position is then the feet. Directions missing from the list = play the \"mirror\" row with flip_h = true.",
+ "ids_note": "anims[k].frames index the frames[] rect list (use for AtlasTexture regions); anims[k].grid_frames are row*columns+col (use for hframes/vframes)."
+}
