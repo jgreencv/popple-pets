@@ -147,7 +147,7 @@ static func _scroll(sh: Object, g: Node, m: Object, portrait: bool, tag: String)
 	var card := -1
 	for i in rows.size():
 		var sd: SkillData = rows[i]["skill"]
-		if not bool(rows[i].get("locked", false)) and not g.get("skill_progress").can_evolve(sd.id, int(g.get("hero_level"))) and i > 0:
+		if not bool(rows[i].get("locked", false)) and not g.get("skill_progress").can_evolve(sd.id, int(g.get("hero_level"))) and i > 0 and (g.call(&"slot_skills") as Array).has(sd.id):  # v0.6.1: the dash lives on its own key, not Q/E/F
 			card = i
 			break
 	if card < 0:
