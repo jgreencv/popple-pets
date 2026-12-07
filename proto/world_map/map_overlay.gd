@@ -165,7 +165,8 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([hp + Vector2(0, -6), hp + Vector2(4, 3), hp + Vector2(0, 1), hp + Vector2(-4, 3)]), CREAM)
 		draw_polyline(PackedVector2Array([hp + Vector2(0, -6), hp + Vector2(4, 3), hp + Vector2(0, 1), hp + Vector2(-4, 3), hp + Vector2(0, -6)]), INK, 1.0)
 	if z < 0.92:
-		var rr: float = main.terrain_mat.get_shader_parameter("ring_radii").y
+		var rv = main.terrain_mat.get_shader_parameter("ring_radii")  # null on the first frame, before the main scene sets it
+		var rr: float = (rv as Vector3).y if rv != null else 16.0
 		for c in [["N", Vector3(0, 0, -1)], ["E", Vector3(1, 0, 0)], ["S", Vector3(0, 0, 1)], ["W", Vector3(-1, 0, 0)]]:
 			var wp: Vector3 = pp + c[1] * rr * 1.9
 			var q = proj([wp.x, main.ground_h(Vector2(wp.x, wp.z) / main.world_size * 100.0), wp.z])
