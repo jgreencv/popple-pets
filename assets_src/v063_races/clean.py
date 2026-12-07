@@ -18,13 +18,14 @@ SPEC = {
                ([(62, 178), (62, 745)], 9)],
         boxes=[(28, 755, 78, 852)],
         protect=[(0, 420), (105, 405), (105, 470), (0, 478)], item=None),
-    'yomayu_boy_front': dict(lines=[], boxes=[], protect=None, item='lantern', fill='up',
-        poly=[(215, 468), (290, 468), (296, 500), (316, 510), (316, 645), (273, 648), (273, 706), (244, 706),
-              (244, 648), (199, 645), (199, 505), (211, 498)]),
-    'yomayu_girl_front': dict(lines=[], boxes=[], protect=None, item='lantern', fill='up',
-        clip=[(112, 430), (300, 430), (300, 700), (20, 700), (20, 625)],
-        poly=[(45, 424), (101, 424), (110, 455), (126, 470), (126, 601), (92, 606), (92, 676), (60, 676),
-              (60, 606), (19, 601), (19, 470), (40, 455)]),
+    # Yomayu v2: hands are empty in front; the lantern staff is strapped across the back. Take it off the back
+    # views (the rig draws the staff itself) and keep the lantern as the item that hangs from the staff tip.
+    'yomayu_boy_back': dict(lines=[([(388, 226), (206, 532)], 42), ([(330, 300), (348, 345)], 16)], boxes=[], protect=None,
+        item='lantern', fill='clone',
+        poly=[(318, 290), (345, 290), (366, 345), (366, 460), (348, 470), (346, 502), (316, 502), (314, 470), (294, 460), (294, 350)]),
+    'yomayu_girl_back': dict(lines=[([(382, 268), (210, 548)], 50), ([(335, 330), (352, 360)], 16)], boxes=[], protect=None,
+        item='lantern', fill='clone',
+        poly=[(328, 330), (350, 330), (378, 362), (378, 470), (362, 482), (362, 532), (322, 532), (320, 482), (298, 470), (298, 365)]),
     'iwabe_boy_front': dict(lines=[], boxes=[], protect=None, item='gourd', fill='up',
         poly=[(300, 494), (356, 494), (366, 540), (383, 580), (381, 640), (351, 673), (299, 673), (271, 640),
               (267, 590), (284, 545), (294, 520)]),
@@ -73,6 +74,22 @@ def mean_fill(rgba, todo):
     return np.clip(rgba, 0, 255).astype(np.uint8)
 
 
+def clone_fill(rgba, todo, offs=(44, -44, 70, -70, 96, -96, 130, -130)):
+    """clone-stamp: each hole pixel takes the cloth pixel a fixed horizontal step away (keeps the cloak texture)."""
+    rgba = rgba.copy()
+    known = (rgba[..., 3] > 0) & ~todo
+    todo = todo.copy()
+    for dx in offs:
+        take = todo & M.shift(known, 0, dx)
+        if take.any():
+            sh = np.stack([M.shift(rgba[..., c], 0, dx, 0) for c in range(4)], 2)
+            rgba[take] = sh[take]
+            todo &= ~take
+    if todo.any():
+        rgba = mean_fill(rgba, todo)
+    return rgba
+
+
 def interior(remaining, removed, reach=150):
     """removed pixels sandwiched left+right by the remaining silhouette within `reach` px."""
     H, W = remaining.shape
@@ -106,17 +123,39 @@ def clean(name):
         rem &= ~((np.array(pm) > 0) & skin)
     item = None
     if sp['item']:
-        item = np.zeros_like(arr); item[rem] = arr[rem]
-        Image.fromarray(item).save(os.path.join(HERE, 'cut', name.replace('_front', '') + '_' + sp['item'] + '.png'))
+        im_m = rem
+        if sp.get('poly') and sp.get('fill') == 'clone':  # item = the polygon part only (not the staff line)
+            ip = Image.new('L', (W, H), 0); ImageDraw.Draw(ip).polygon(sp['poly'], fill=255)
+            im_m = rem & (np.array(ip) > 0)
+            rgb = arr[..., :3].astype(int)
+            im_m &= (rgb[..., 0] - rgb[..., 2] > 40) & (rgb[..., 1] > rgb[..., 2] + 30)  # brass and glow only, not the cloak around it
+            lab, n = M.label(im_m); sz = M.sizes(lab, n)
+            big = int(np.argmax(sz[1:])) + 1
+            gx = np.nonzero((lab == big).any(0))[0]
+            keep = []
+            for i in range(1, n + 1):
+                xs_i = np.nonzero((lab == i).any(0))[0]
+                if sz[i] >= 40 and gx.min() + 8 <= (xs_i.min() + xs_i.max()) / 2 <= gx.max() - 8:
+                    keep.append(i)
+            im_m &= np.isin(lab, keep)
+            im_m = M.fill_holes(M.closing(im_m, 2)) & rem
+        item = np.zeros_like(arr); item[im_m] = arr[im_m]
+        if sp.get('fill') == 'clone':
+            ys, xs = np.nonzero(im_m)
+            item = item[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        Image.fromarray(item).save(os.path.join(HERE, 'cut', name.replace('_front', '').replace('_back', '') + '_' + sp['item'] + '.png'))
     remaining = (arr[..., 3] > 0) & ~rem
     fillm = interior(remaining, rem)
     out = arr.copy(); out[rem] = 0
-    order = {'up': ((-1, 0), (0, 1), (0, -1), (1, 0), 'strict'), 'side': ((0, 1), (0, -1), (1, 0), (-1, 0))}[sp.get('fill', 'side')]
+    order = {'up': ((-1, 0), (0, 1), (0, -1), (1, 0), 'strict'), 'side': ((0, 1), (0, -1), (1, 0), (-1, 0))}.get(sp.get('fill', 'side'))
     if sp.get('clip'):
         cm = Image.new('L', (W, H), 0); ImageDraw.Draw(cm).polygon(sp['clip'], fill=255)
         fillm &= np.array(cm) > 0
     if sp.get('fill') == 'up':
         out = mean_fill(out, fillm)
+    elif sp.get('fill') == 'clone':
+        fillm = rem.copy()  # a strap across the back: everything it covered was inside the figure
+        out = clone_fill(out, fillm)
     else:
         out = fill_from_neighbours(out, fillm, order)
     # stray bits of the removed prop left outside the body: drop components lying mostly in the prop zone
@@ -130,5 +169,11 @@ def clean(name):
 
 
 if __name__ == '__main__':
+    import sys
     for k in SPEC:
-        clean(k)
+        if not sys.argv[1:] or any(k.startswith(a) for a in sys.argv[1:]):
+            clean(k)
+    if not sys.argv[1:] or 'yomayu' in sys.argv[1:]:
+        # v2 fronts carry nothing: the clean front is the cut itself (keeps reduce.py's lookup simple)
+        for h in ('boy', 'girl'):
+            Image.open(os.path.join(HERE, 'cut', f'yomayu_{h}_front.png')).save(os.path.join(HERE, 'cut', f'yomayu_{h}_front_clean.png'))

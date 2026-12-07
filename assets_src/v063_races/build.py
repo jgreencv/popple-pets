@@ -81,15 +81,19 @@ def extents(frames):
     return l, r, t
 
 
-def cell_for(ext):
+MARGIN = {'yomayu': 3}  # punch.py grows the outline 1 px: rebuilt sets keep >= 2 px of empty margin after it
+
+
+def cell_for(ext, race=None):
     l, r, t = ext
-    half = max(l, r) + 2
+    m = MARGIN.get(race, 2)
+    half = max(l, r) + m
     cw = int(math.ceil(2 * half / 4.0) * 4)
-    ch = int(math.ceil((t + 4) / 4.0) * 4)
-    return [cw, ch], [cw // 2, ch - 2]
+    ch = int(math.ceil((t + 2 * m) / 4.0) * 4)
+    return [cw, ch], [cw // 2, ch - m]
 
 
-def to_cell(fr, ax, ay, cell, anchor):
+def to_cell(fr, ax, ay, cell, anchor, m=2):
     cw, ch = cell
     out = np.zeros((ch, cw, 4), np.uint8)
     x0, y0 = ax - anchor[0], ay - anchor[1]
@@ -101,6 +105,8 @@ def to_cell(fr, ax, ay, cell, anchor):
     assert (fr[..., 3] > 0).sum() == (out[..., 3] > 0).sum(), 'frame cut by cell'
     a = out[..., 3] > 0
     assert not (a[0].any() or a[-1].any() or a[:, 0].any() or a[:, -1].any()), 'opaque pixel on cell border'
+    if m > 2:
+        assert not (a[:m - 1].any() or a[1 - m:].any() or a[:, :m - 1].any() or a[:, 1 - m:].any()), 'margin under %d px' % (m - 1)
     return out
 
 
@@ -147,7 +153,7 @@ def build_race(race):
     cells = {}
     for sheet in ('loco', 'action'):
         allf = [f for k, v in renders.items() if k[2] == sheet for f in v]
-        cells[sheet] = cell_for(extents(allf))
+        cells[sheet] = cell_for(extents(allf), race)
     scale = json.load(open(os.path.join(HERE, 'small', f'{race}_scale.json')))
     entries = []
     for hero in HEROES:
@@ -159,7 +165,7 @@ def build_race(race):
                 rows = []
                 for anim in anim_list(kind, sheet):
                     for d in DIRS:
-                        frs = [to_cell(fr, ax, ay, cell, anchor) for fr, ax, ay in renders[(hero, kind, sheet, anim, d)]]
+                        frs = [to_cell(fr, ax, ay, cell, anchor, MARGIN.get(race, 2)) for fr, ax, ay in renders[(hero, kind, sheet, anim, d)]]
                         rows.append((f'{anim}_{d}', frs))
                 name = f'{hero}-{race}-{kind}' + ('' if sheet == 'loco' else '-action')
                 th = pup(race, hero, 'front').h
@@ -176,7 +182,9 @@ def build_race(race):
                 'figure_height_px': pup(race, hero, 'front').h,
                 'anims': sorted({k.rsplit('_', 1)[0] for k in info['loco']['anims']}) + sorted({k.rsplit('_', 1)[0] for k in info['action']['anims']}, key=lambda x: (ACTION_BASE + A.ATTACKS[kind]).index(x)),
                 'scale_factor': scale['factor'],
-                'scale_note': f"figure = {scale['factor']}x the race height relative to a 78 px Hunfolk figure; render Hunfolk at {scale['factor']}x to match",
+                'scale_note': f"figure = {scale['factor']}x the race height relative to a 78 px Hunfolk figure; render Hunfolk at {scale['factor']}x to match"
+                              + ("; v2 art: head drawn 1.3x larger than the body scale (elfish face reads), eyes hand-placed, s idle blinks"
+                                 if race == 'yomayu' else ''),
                 'status': 'review',
             })
     return entries, cells
@@ -189,6 +197,9 @@ def main(races):
     for race in races:
         entries, cells = build_race(race)
         man['sets'] = [s for s in man['sets'] if s['race'] != race] + entries
+        if man.get('punched'):  # the other races stay punched; punch.py <race> finishes these sheets
+            fresh = sorted({e['sheet'][:-5] + '.png' for e in entries} | {e['action'][:-5] + '.png' for e in entries})
+            man['unpunched'] = sorted(set(man.get('unpunched', [])) | set(fresh))
         print(race, 'cells', cells)
     man['sets'].sort(key=lambda s: (s['race'], s['weapon'], s['hero']))
     man['directions'] = DIRS

@@ -39,7 +39,8 @@ def held(c, ang, **kw):
 
 def idle(c):
     bob = [0, 0, 1, 1]; sw = [0, 1, 1, 0]
-    return [(dict(body_dy=bob[i], sway=sw[i] * c.f, tail=sw[i] * c.f), sheathed(c)) for i in range(4)]
+    blink = [0, 0, 0, 1]  # only drawn where the view has stamped eyes (Yomayu v2 front)
+    return [(dict(body_dy=bob[i], sway=sw[i] * c.f, tail=sw[i] * c.f, blink=blink[i]), sheathed(c)) for i in range(4)]
 
 
 def walk(c):

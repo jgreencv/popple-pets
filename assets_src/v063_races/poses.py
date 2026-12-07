@@ -8,14 +8,13 @@ SRC = '/mnt/project-files/popple-pets/bible/character/art/races/poses/'
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'cut')
 FILES = {'sagiri': 'p02', 'rillkin': 'p03', 'iwabe': 'p04', 'yomayu': 'p05'}
+VARIANT = {'yomayu': '-v2'}  # Yomayu v2 sheets (owner: more whimsical / elfish), staff on the back, no loose orbs
 K = 2688 / 2000.0
 # effect erasers in 2000-wide display coords: ('circle', cx, cy, r, mode) / ('box', x0, y0, x1, y1, mode)
 # mode 'all' = every pixel, 'fx' = pale / bluish / glow pixels only (keeps wood, skin, cloth)
 ERASE = {
     ('iwabe', 'boy'): {4: [('circle', 1158, 370, 40, 'fx')], 5: [('box', 1482, 450, 1630, 560, 'fx'), ('circle', 1592, 498, 34, 'all')]},
     ('iwabe', 'girl'): {4: [('circle', 1181, 338, 26, 'fx')], 5: [('box', 1545, 400, 1650, 490, 'all')]},
-    ('yomayu', 'boy'): {5: [('box', 1655, 360, 1790, 420, 'all')]},
-    ('yomayu', 'girl'): {5: [('box', 1625, 385, 1725, 440, 'all')]},
 }
 
 
@@ -30,17 +29,21 @@ def fx_pixels(rgb):
 
 
 def cut(race, hero):
-    im = np.array(Image.open(f'{SRC}{FILES[race]}-{race}-{hero}.png').convert('RGB')).astype(int)
+    im = np.array(Image.open(f'{SRC}{FILES[race]}-{race}{VARIANT.get(race, "")}-{hero}.png').convert('RGB')).astype(int)
     H, W, _ = im.shape
     bgc = np.median(np.concatenate([im[0], im[-1], im[:, 0], im[:, -1]]), axis=0)
     d = np.abs(im - bgc).sum(2)
     fg = d > 36
+    # thin baseline rule under the figures (v2 sheets): rows that run nearly the full sheet width; boots stop on it
+    rule = fg.mean(1) > 0.85
+    if rule.any():
+        fg[M.dilate(rule[:, None], 1, diag=False)[:, 0]] = False
     filled = M.fill_holes(fg)
     holes = filled & ~fg
     lab, n = M.label(holes)
     sz = M.sizes(lab, n)
     dsum = np.bincount(lab.ravel(), weights=d.ravel(), minlength=n + 1)
-    fg = filled & ~np.isin(lab, [i for i in range(1, n + 1) if sz[i] > 80 and dsum[i] / sz[i] < 16])
+    fg = filled & ~np.isin(lab, [i for i in range(1, n + 1) if sz[i] > (1500 if race in VARIANT else 80) and dsum[i] / sz[i] < 16])
     # effects
     yy, xx = np.mgrid[0:H, 0:W]
     lab, n = M.label(fg)

@@ -408,21 +408,21 @@
    "action": "boy-yomayu-staff-action.json",
    "cell": [
     72,
-    108
+    112
    ],
    "anchor": [
     36,
-    106
+    109
    ],
    "action_cell": [
-    124,
+    152,
     120
    ],
    "action_anchor": [
-    62,
-    118
+    76,
+    117
    ],
-   "figure_height_px": 98,
+   "figure_height_px": 105,
    "anims": [
     "idle",
     "run",
@@ -435,7 +435,7 @@
     "throw"
    ],
    "scale_factor": 1.25,
-   "scale_note": "figure = 1.25x the race height relative to a 78 px Hunfolk figure; render Hunfolk at 1.25x to match",
+   "scale_note": "figure = 1.25x the race height relative to a 78 px Hunfolk figure; render Hunfolk at 1.25x to match; v2 art: head drawn 1.3x larger than the body scale (elfish face reads), eyes hand-placed, s idle blinks",
    "status": "review"
   },
   {
@@ -447,21 +447,21 @@
    "action": "girl-yomayu-staff-action.json",
    "cell": [
     72,
-    108
+    112
    ],
    "anchor": [
     36,
-    106
+    109
    ],
    "action_cell": [
-    124,
+    152,
     120
    ],
    "action_anchor": [
-    62,
-    118
+    76,
+    117
    ],
-   "figure_height_px": 97,
+   "figure_height_px": 105,
    "anims": [
     "idle",
     "run",
@@ -474,7 +474,7 @@
     "throw"
    ],
    "scale_factor": 1.25,
-   "scale_note": "figure = 1.25x the race height relative to a 78 px Hunfolk figure; render Hunfolk at 1.25x to match",
+   "scale_note": "figure = 1.25x the race height relative to a 78 px Hunfolk figure; render Hunfolk at 1.25x to match; v2 art: head drawn 1.3x larger than the body scale (elfish face reads), eyes hand-placed, s idle blinks",
    "status": "review"
   }
  ],
