@@ -79,6 +79,60 @@
    },
    "glow": false
   },
+  "early_dusk": {
+   "_doc": "WORLD-lighting-bible 10: first fights of an evening, Sugimine and Sunset Cedar Road edges (lanterns just lit)",
+   "ambient": "#d6aaa2",
+   "key": {
+    "color": "#ffb36a",
+    "energy": 0.38,
+    "dir": [
+     -0.85,
+     0.3
+    ],
+    "z": 0.4
+   },
+   "lift": [
+    1.08,
+    1.08,
+    1.05
+   ],
+   "light_scale": 0.7,
+   "shadow": {
+    "dir": [
+     0.6,
+     0.25
+    ],
+    "alpha": 0.32
+   },
+   "glow": false
+  },
+  "blue_hour": {
+   "_doc": "WORLD-lighting-bible 10: cool after-glow, M1.8 North Gate build-up, Act 5 roads, the minutes before night",
+   "ambient": "#7779bd",
+   "key": {
+    "color": "#c4b8ff",
+    "energy": 0.3,
+    "dir": [
+     -0.5,
+     0.6
+    ],
+    "z": 0.6
+   },
+   "lift": [
+    1.25,
+    1.25,
+    1.2
+   ],
+   "light_scale": 1.15,
+   "shadow": {
+    "dir": [
+     0.5,
+     0.3
+    ],
+    "alpha": 0.27
+   },
+   "glow": false
+  },
   "night": {
    "ambient": "#6b70b3",
    "key": {
