@@ -407,6 +407,42 @@ func toggle_atlas(progress: float) -> void:
 	_atlas_dot.position = pos - Vector2(4, 4)
 
 
+var _acard: PanelContainer
+
+
+## 3D Atlas card: selected town + map keys. Empty dict hides it.
+func atlas_card(info: Dictionary) -> void:
+	if _acard:
+		_acard.queue_free()
+		_acard = null
+	_hints.visible = info.is_empty()
+	if info.is_empty():
+		return
+	_acard = PanelContainer.new()
+	_acard.add_theme_stylebox_override("panel", _panel(8, 0.94))
+	_acard.anchor_left = 0.5
+	_acard.anchor_right = 0.5
+	_acard.anchor_top = 1.0
+	_acard.anchor_bottom = 1.0
+	_acard.offset_left = -170
+	_acard.offset_right = 170
+	_acard.offset_top = -78
+	_acard.offset_bottom = -14
+	get_child(0).add_child(_acard)
+	var v := VBoxContainer.new()
+	_acard.add_child(v)
+	v.add_child(_label("Atlas  ·  Hunto   %d / %d" % [info.index + 1, info.count], 8, Color("a07a3a"), true))
+	var nm := _label(info.name, 18)
+	nm.add_theme_font_override("font", SERIF)
+	v.add_child(nm)
+	var lv: Array = info.level
+	var sub := ("Town  ·  Lv %d-%d" % [lv[0], lv[1]]) if lv.size() > 1 else "Town"
+	v.add_child(_label(sub, 9, INK_SOFT))
+	v.add_child(_hint_row(["A", "D"], "Choose town     ") )
+	v.get_child(3).add_child(_key("M"))
+	v.get_child(3).add_child(_label("Close", 9))
+
+
 func atlas_open() -> bool:
 	return _atlas.visible
 
