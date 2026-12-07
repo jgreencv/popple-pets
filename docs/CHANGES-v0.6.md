@@ -117,7 +117,7 @@ v0.6 went to production on Dec 6, 2026 (PR 4 merged, `main` dc22fe8). https://po
 | # | Note | Lane | Status |
 |---|------|------|--------|
 | 1 | Light Contract is optional: a weakened Popple shows a "ready" cue; the player can contract, walk away, or finish it (it faints and respawns). Froggle in the opening too. | Live combat (mechanic), story (Froggle script) | In progress |
-| 2 | The hero does not start with the fox. The female friend gives it as a gift after the first flag quest. | Story | In progress |
+| 2 | The hero does not start with the fox. The female friend gives it as a gift after the first flag quest. | Story | On test (1df55e8): Suzu gives the Fox Kit right after the Froggle contract |
 | 3 | Race sheets drawn and placed in the game as playable characters. | Class paths and races | In progress |
 | 4 | Dash is its own skill on its own hotkey for every class (off E), shown on screen a bit smaller than the other abilities; its cooldown gets shorter as the hero levels. | Live combat | In progress |
 
