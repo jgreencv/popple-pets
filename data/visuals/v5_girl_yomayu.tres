@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpriteSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/sprite_set.gd" id="1_ss"]
+
+[resource]
+script = ExtResource("1_ss")
+id = &"v5_girl_yomayu"
+generation = "v5"
+hero = "girl"
+race = "yomayu"
+sheets = PackedStringArray("res://assets/sprites/v061/girl-yomayu.png", "res://assets/sprites/v061/girl-yomayu-action.png")
+cells = Array[Vector2i]([Vector2i(80, 112), Vector2i(128, 136)])
+height_px = 44
+pixel_scale = 0.5
+anims = {"slash": ["throw"], "orb": ["throw"], "cast": ["cast", "throw"], "hurt": ["hurt"], "roll": ["roll"]}
+traits_baked = true

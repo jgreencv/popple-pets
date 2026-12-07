@@ -158,6 +158,12 @@ func _refresh() -> void:
 	var rid := String(_races[sel].id) if step == "race" else String(_race.id)
 	var cid := _row_class(sel)
 	var sv := _sheet_for(rid, cid)
+	# v0.6.1 races
+	if sv != null and _big != null and _big.get_meta(&"sheets", PackedStringArray()) != sv.sheets:
+		HeroVisual.apply_to(_big, sv)
+		_big.scale *= 2.0
+		_big.set_meta(&"sheets", sv.sheets)
+	# end v0.6.1 races
 	HeroVisual.apply_tint(_big_mat, sv)
 	SheetLoader.play_dir(_big, ["walk"], "s")
 	queue_redraw()
@@ -371,7 +377,7 @@ func _draw_race_detail(rd: RaceData, dp: Rect2) -> void:
 	_wrap("RESONATES FAST: " + ", ".join(fast), Vector2(x, y), _dw, UITheme.MUTED, 2)
 	if rd.flexible:
 		_note("STORY HEROES: ANY CLASS, LOWER BASE OUTPUT", dp, UITheme.LANTERN)
-	elif rd.tint_strength > 0.0:
+	elif rd.tint_strength > 0.0 and not _sheet_for(String(rd.id)).traits_baked:  # v0.6.1 races: no note on a race's own sheet
 		_note("PLACEHOLDER LOOK: RECOLOURED HERO", dp, UITheme.MUTED)
 
 
