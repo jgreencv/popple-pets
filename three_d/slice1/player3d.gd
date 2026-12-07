@@ -28,6 +28,7 @@ var move_in := Vector2.ZERO  # x right, y down-screen (+z)
 var sprint_held := false
 var invuln := 0.0
 var _burst := 0.0
+var _hv := Vector3.ZERO
 var _burst_v := Vector3.ZERO
 var _lock := 0.0
 var _chain := 0
@@ -82,9 +83,14 @@ func _physics_process(delta: float) -> void:
 	if _lock > 0.0:
 		spd *= 0.15
 	var hv := dir * spd
+	# eased accel/decel: no instant starts and stops (After the Wind feel)
+	var rate := 13.0 if dir.length() > 0.1 else 10.0
+	_hv = _hv.lerp(hv, 1.0 - exp(-rate * delta))
+	hv = _hv
 	if _burst > 0.0:
 		_burst -= delta
 		hv = _burst_v
+		_hv = _burst_v * 0.5
 	velocity.x = hv.x
 	velocity.z = hv.z
 	if is_on_floor():
@@ -95,9 +101,11 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= GRAVITY * delta
 	move_and_slide()
 	if dir.length() > 0.1 and _lock <= 0.0:
-		facing = facing.slerp(dir.normalized(), 1.0 - exp(-16.0 * delta)).normalized()
+		facing = facing.slerp(dir.normalized(), 1.0 - exp(-11.0 * delta)).normalized()
 	model.rotation.y = atan2(-facing.x, -facing.z)
-	model.set_move(0.0 if dir.length() < 0.1 or _burst > 0.0 else (1.0 if sprinting else 0.45))
+	var hs := Vector2(_hv.x, _hv.z).length()
+	var s01 := 0.45 * hs / WALK if hs <= WALK else 0.45 + 0.55 * (hs - WALK) / (SPRINT - WALK)
+	model.set_move(0.0 if hs < 0.35 or _burst > 0.0 else clampf(s01, 0.0, 1.0))
 
 
 # ---------------------------------------------------------------- verbs

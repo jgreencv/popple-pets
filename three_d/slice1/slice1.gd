@@ -34,6 +34,7 @@ var area := "suiren"
 var quest_step := 0
 var demo := false
 var _cam_pull := 1.0
+var _cam_lead := Vector3.ZERO
 var _combat_t := 0.0
 var _gate_pos := Vector3(0, 0, 21.5)
 
@@ -79,6 +80,17 @@ func _env() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = 0.6
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	# soft painterly finish: gentle bloom on highlights, slightly lifted and desaturated
+	env.glow_enabled = true
+	env.glow_intensity = 0.2
+	env.glow_strength = 0.9
+	env.glow_bloom = 0.08
+	env.glow_hdr_threshold = 1.0
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	env.adjustment_enabled = true
+	env.adjustment_brightness = 0.98
+	env.adjustment_contrast = 1.04
+	env.adjustment_saturation = 0.97
 	# fog off: GL Compatibility fog washed the whole frame out; depth comes from the far hills instead
 	env.fog_enabled = false
 	env.fog_light_color = Color("efe2ea")
@@ -92,6 +104,8 @@ func _env() -> void:
 	sun.rotation_degrees = Vector3(-52, -38, 0)
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 45.0
+	sun.shadow_blur = 1.6
+	sun.shadow_opacity = 0.82
 	add_child(sun)
 	cam = Camera3D.new()
 	cam.fov = 38.0
@@ -568,8 +582,11 @@ func _physics_process(delta: float) -> void:
 	hud.set_mode("combat" if _combat_t > 0.0 else "explore")
 	var pull := 1.12 if _combat_t > 0.0 else 1.0
 	_cam_pull = lerpf(_cam_pull, pull, 1.0 - exp(-2.0 * delta))
-	var want := player.global_position * Vector3(1, 0, 1) + CAM_OFFSET * _cam_pull + Vector3(0, player.global_position.y * 0.5, 0)
-	cam.global_position = cam.global_position.lerp(want, 1.0 - exp(-6.0 * delta))
+	# soft follow with a little look-ahead in the move direction (glides, never snaps)
+	var lead := Vector3(player.velocity.x, 0, player.velocity.z) * 0.22
+	_cam_lead = _cam_lead.lerp(lead, 1.0 - exp(-2.5 * delta))
+	var want := player.global_position * Vector3(1, 0, 1) + _cam_lead + CAM_OFFSET * _cam_pull + Vector3(0, player.global_position.y * 0.5, 0)
+	cam.global_position = cam.global_position.lerp(want, 1.0 - exp(-4.0 * delta))
 	cam.look_at(cam.global_position - CAM_OFFSET + Vector3(0, 0.6, 0))
 
 
