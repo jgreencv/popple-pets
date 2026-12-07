@@ -187,8 +187,13 @@ func _confirm() -> void:
 			step = "path"
 			sel = 0
 			# start on the race's strongest path
+			# v0.6.3 race lock: land on the first path this race can take, the strong one if there is one
 			for i in RaceClassDB.PATH_ORDER.size():
-				if ClassRules.path_affinity(_race, RaceClassDB.PATH_ORDER[i]) == "strong":
+				if ClassRules.path_open(_race, RaceClassDB.PATH_ORDER[i]):
+					sel = i
+					break
+			for i in RaceClassDB.PATH_ORDER.size():
+				if ClassRules.path_open(_race, RaceClassDB.PATH_ORDER[i]) and ClassRules.path_affinity(_race, RaceClassDB.PATH_ORDER[i]) == "strong":
 					sel = i
 					break
 			_refresh()
@@ -200,6 +205,8 @@ func _confirm() -> void:
 				if _race.flexible:
 					sel = maxi(0, _classes.find(HeroClass.for_hero(hero)))
 				_refresh()
+				return
+			if not ClassRules.path_open(_race, RaceClassDB.PATH_ORDER[sel]):  # v0.6.3 race lock
 				return
 			_path = RaceClassDB.PATH_ORDER[sel]
 			if RaceClassDB.WEAPONS.has(_path):
@@ -358,7 +365,7 @@ func _draw_race_list() -> void:
 		draw_rect(Rect2(r.position + Vector2(7, 8), Vector2(14, 14)), sw)
 		draw_rect(Rect2(r.position + Vector2(7, 8), Vector2(14, 2)), sw.lightened(0.35))
 		_t(rd.display_name, r.position + Vector2(30, 5), UITheme.GOLD if on else UITheme.PAPER)
-		var tag := "ANY CLASS" if rd.flexible else "%d CLASSES" % rd.class_affinities.size()
+		var tag: String = "ANY CLASS" if rd.flexible else {"sagiri": "SWORD MASTER", "rillkin": "BEAST TAMER, MECHANIC", "iwabe": "LIGHT BEARER", "yomayu": "LIGHT BEARER"}.get(String(rd.id), "%d CLASSES" % rd.class_affinities.size())  # v0.6.3 race lock
 		_t(tag, r.position + Vector2(30, 16), UITheme.MUTED)
 
 
@@ -379,6 +386,13 @@ func _draw_race_detail(rd: RaceData, dp: Rect2) -> void:
 	else:
 		for id in ClassRules.valid_classes(rd):
 			names.append(RaceClassDB.class_name_of(id) + (" (S)" if rd.affinity(id) == "strong" else ""))
+	# v0.6.3 race lock: the card names the starting classes this race can take
+	names = PackedStringArray()
+	for p in RaceClassDB.PATH_ORDER:
+		if ClassRules.path_open(rd, p):
+			names.append(RaceClassDB.path_name(p))
+	if rd.id == &"rillkin":
+		names.append("Mechanic (coming)")
 	y = _wrap("CLASSES: " + ", ".join(names), Vector2(x, y), _dw, UITheme.PAPER, 3) + 4
 	var fast: PackedStringArray = []
 	if rd.resonance_first_contract:
@@ -437,6 +451,8 @@ func _draw_path_list() -> void:
 		_t(label, r.position + Vector2(30, 5), UITheme.GOLD if on else UITheme.PAPER)
 		var aff := ClassRules.path_affinity(_race, cd.path)
 		var sub := "%d BRANCHES" % (RaceClassDB.classes_in_path(cd.path).size() - (3 if cd.path == "sword_master" else 1)) if step == "path" else String(WEAPON_TAGS.get(cd.weapon, ""))
+		if step == "path" and not ClassRules.path_open(_race, cd.path):  # v0.6.3 race lock
+			sub = "NOT FOR %s" % _race.display_name.to_upper()
 		_t(sub, r.position + Vector2(30, 16), UITheme.MUTED)
 		if aff == "strong":
 			_pip(r.position + Vector2(r.size.x - 10, 15))

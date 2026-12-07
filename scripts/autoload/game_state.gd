@@ -223,7 +223,8 @@ func default_class(h: String, r: String) -> String:
 	if r == "hunfolk":
 		return HeroClass.for_hero(h)
 	var rd := RaceClassDB.race(r)
-	if rd and not rd.start_classes.is_empty():
+	# v0.6.3 race x class lock: the old start class may sit on a path the race can no longer take
+	if rd and not rd.start_classes.is_empty() and ClassRules.can_take(rd, rd.start_classes[0]):
 		return rd.start_classes[0]
 	var valid := ClassRules.valid_classes(rd)
 	return valid[0] if not valid.is_empty() else "swordsman"

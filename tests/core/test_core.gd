@@ -452,13 +452,16 @@ func _v04b_tests(db: SpeciesDB) -> void:
 	var sag := RaceClassDB.race("sagiri")
 	# three starting paths, open to every race
 	check(RaceClassDB.PATH_ORDER == ["sword_master", "light_bearer", "beast_tamer"], "three starting paths: Sword Master, Light Bearer, Beast Tamer")
+	# v0.6.3 race x class lock (Jerome, Dec 7): Hunfolk all three; Sagiri Sword Master; Rillkin Beast Tamer
+	# (+ Mechanic, in design); Iwabe and Yomayu Light Bearer.
+	var want := {"hunfolk": ["sword_master", "light_bearer", "beast_tamer"], "sagiri": ["sword_master"], "rillkin": ["beast_tamer"], "iwabe": ["light_bearer"], "yomayu": ["light_bearer"]}
 	var open := true
 	for r in RaceClassDB.races():
 		for p in RaceClassDB.PATH_ORDER:
-			open = open and ClassRules.can_take(r, RaceClassDB.PATH_START[p])
+			open = open and ClassRules.can_take(r, RaceClassDB.PATH_START[p]) == (want[String(r.id)] as Array).has(p)
 		for w in RaceClassDB.WEAPONS["sword_master"]:
-			open = open and ClassRules.can_take(r, w[1])
-	check(open, "every race can start on every path (and every Sword Master weapon)")
+			open = open and ClassRules.can_take(r, w[1]) == (want[String(r.id)] as Array).has("sword_master")
+	check(open and ClassRules.path_open(ril, "mechanic") and not ClassRules.path_open(sag, "mechanic"), "race x class lock: Hunfolk all, Sagiri Sword Master, Rillkin Beast Tamer (+ Mechanic), Iwabe and Yomayu Light Bearer")
 	check(RaceClassDB.WEAPONS["sword_master"].map(func(w: Array) -> String: return w[0]) == ["sword", "spear", "bow"], "Sword Master picks a main weapon: sword, spear or bow")
 	check(RaceClassDB.cls("sword_master_spear").skill_ids.has(&"sm_javelin_toss") and RaceClassDB.cls("sword_master_sword").skill_ids.has(&"sm_javelin_toss"), "sword and spear carry the javelin attachment")
 	check(RaceClassDB.class_name_of("sword_master_bow") == "Sword Master (Bow)" and RaceClassDB.class_name_of("light_bearer") == "Light Bearer", "class names: Sword Master (Bow), Light Bearer")
@@ -473,7 +476,7 @@ func _v04b_tests(db: SpeciesDB) -> void:
 	check(RaceClassDB.cls("lumen_lancer").path == "light_bearer" and RaceClassDB.cls("lumen_lancer").skill_ids.has(&"ll_twin_lumen_spears"), "Lumen Lancer: Light Bearer's twin light spears branch")
 	# path affinity from the race's strong classes
 	check(ClassRules.path_affinity(ril, "sword_master") == "strong" and ClassRules.path_affinity(iwa, "beast_tamer") == "normal" and ClassRules.path_affinity(ril, "light_bearer") == "flex", "path affinity: Rillkin strong on Sword Master, Iwabe normal on Beast Tamer, Rillkin flex on Light Bearer")
-	check(is_equal_approx(ClassRules.output(ril, "sword_master_sword"), 1.10) and is_equal_approx(ClassRules.output(ril, "light_bearer"), 0.90), "path output: strong 1.10, off-path 0.90")
+	check(is_equal_approx(ClassRules.output(sag, "sword_master_sword"), 1.10) and ClassRules.output(ril, "light_bearer") == 0.0, "path output: strong 1.10, a locked path 0")
 	check(is_equal_approx(ClassRules.output(hun, "beast_tamer"), 1.0) and is_equal_approx(ClassRules.output(sag, "sword_master_bow"), 1.10), "Hunfolk on their path 1.00; Sagiri (strong Archer) on Sword Master 1.10")
 	check(ClassRules.valid_classes(iwa).has("light_bearer") and not ClassRules.can_take(iwa, "wizard"), "a locked race can take any path but still not a locked branch")
 	# Beast Tamer stacks

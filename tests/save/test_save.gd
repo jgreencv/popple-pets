@@ -26,10 +26,10 @@ func _ready() -> void:
 	check(d.has("dream_seen"), "save v6 writes the Pale Keep visits seen")
 	gs.from_dict({"version": 4, "hero": "boy", "race": "hunfolk", "class": "no_such_class"})
 	check(gs.hero_class == "swordsman", "an unknown class falls back to the hero's v0.2 class")
-	gs.create_character("boy", "rillkin", "sword_master_spear")
+	gs.create_character("boy", "sagiri", "sword_master_spear")
 	var d2: Dictionary = gs.to_dict()
 	gs.from_dict(d2)
-	check(gs.hero_class == "sword_master_spear" and gs.race == "rillkin" and gs.path_id() == "sword_master" and gs.loadouts.current() == gs.default_loadout(), "a v0.4b hero round-trips through a save")  # v0.6.1: the dash has its own key
+	check(gs.hero_class == "sword_master_spear" and gs.race == "sagiri" and gs.path_id() == "sword_master" and gs.loadouts.current() == gs.default_loadout(), "a v0.4b hero round-trips through a save")  # v0.6.1: the dash has its own key
 	_harvest_tests(gs)
 	_v06_story_save_tests(gs)
 	_v06_systems_tests(gs)
