@@ -28,3 +28,8 @@ node_modules/
 tests/web/screens/
 .cache/
 .claude/
+
+# Tripo GLB textures that Godot extracts on import (rebuilt from the .glb)
+three_d/models/tripo/*_Color_*
+three_d/models/tripo/*_NormalGL_*
+three_d/models/tripo/*_ORM_*
