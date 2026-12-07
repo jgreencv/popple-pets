@@ -37,7 +37,7 @@ var stats: Stats
 var attack_move: MoveData
 var touch_vector := Vector2.ZERO  ## set by the touch overlay
 var input_locked := false  ## menus / contract readout
-var skill_cd: Array[float] = [0.0, 0.0, 0.0]
+var skill_cd: Array[float] = [0.0, 0.0, 0.0, 0.0]  ## Q / E / F, then the v0.6.1 dash key (DashSlot.SLOT)
 
 var _sprite: AnimatedSprite2D
 var _mat: ShaderMaterial
@@ -267,7 +267,7 @@ func _physics_process(delta: float) -> void:
 	aura_t = maxf(0.0, aura_t - delta)
 	_heavy_t = maxf(0.0, _heavy_t - delta)
 	_iframes = maxf(0.0, _iframes - delta)
-	for i in 3:
+	for i in skill_cd.size():
 		skill_cd[i] = maxf(0.0, skill_cd[i] - delta)
 	_flash = maxf(0.0, _flash - delta * 7.0)
 	_mat.set_shader_parameter(&"flash", _flash)
@@ -298,6 +298,8 @@ func _physics_process(delta: float) -> void:
 				cast_skill(1)
 			elif Input.is_action_just_pressed(&"skill_3"):
 				cast_skill(2)
+			elif Input.is_action_just_pressed(DashSlot.ACTION):  # v0.6.1 live-combat: the dash key
+				cast_skill(DashSlot.SLOT)
 			elif _buf_skill >= 0 and Combo.buffered(_buf_skill_t, _now):
 				var bs := _buf_skill
 				_buf_skill = -1
@@ -668,6 +670,8 @@ func _update_kit_attack(delta: float) -> void:
 		for k in 3:
 			if Input.is_action_just_pressed(StringName("skill_%d" % (k + 1))):
 				slot = k
+		if Input.is_action_just_pressed(DashSlot.ACTION):  # v0.6.1: the dash cancels a chain like a skill
+			slot = DashSlot.SLOT
 		if slot < 0 and _buf_skill >= 0 and Combo.buffered(_buf_skill_t, _now):
 			slot = _buf_skill
 		if slot >= 0 and Game.skill(slot) != null and skill_cd[slot] <= 0.0:
@@ -757,6 +761,16 @@ func hit_area(center: Vector2, rx: float, ry: float, mv: MoveData, kind: String,
 			_light_hit(en.global_position + Vector2(0, -8), 1.6 if heavy else (1.2 if int(info.get("step", 0)) >= 2 else 1.0))
 			landed_hit.emit(en, info)
 			n += 1
+	# v0.6.1 live-combat: a calm wild Popple can be finished off instead of contracted (WildPopple.finish_off)
+	for e in get_tree().get_nodes_in_group(CalmChoice.GROUP):
+		var cw := e as Node2D
+		if cw == null or _hit_done.has(cw) or not cw.has_method(&"finish_off"):
+			continue
+		var cd := cw.global_position - center
+		if (cd.x * cd.x) / (rx * rx) + (cd.y * cd.y) / (ry * ry) <= 1.0:
+			_hit_done[cw] = true
+			if cw.call(&"finish_off", global_position):
+				n += 1
 	if n > 0 and f != 1.0:
 		Game.focus_mult = 1.0
 		Events.toast.emit("Still Water: critical!")
@@ -844,7 +858,7 @@ func cast_skill(slot: int) -> void:
 		_:  # v0.6: the new path / branch kinds and the race actives (scripts/actors/skill_kinds_v06.gd)
 			ok = SkillKindsV06.cast(self, sd)
 	if ok:
-		var cdn := Game.skill_cooldown(sd)
+		var cdn := Game.dash_cooldown(sd) if slot == DashSlot.SLOT else Game.skill_cooldown(sd)
 		skill_cd[slot] = cdn
 		Events.skill_used.emit(slot, cdn)
 		Game.on_skill_used(sd)
@@ -1363,8 +1377,9 @@ func _read_combat_presses(delta: float) -> void:
 				_charged_strike(p)
 	if Input.is_action_just_pressed(&"dodge"):
 		_set_pending(combo.feed("dodge", _now))
-	for i in 3:
-		if Input.is_action_just_pressed(StringName("skill_%d" % (i + 1))):
+	for i in 4:
+		var act := DashSlot.ACTION if i == DashSlot.SLOT else StringName("skill_%d" % (i + 1))
+		if Input.is_action_just_pressed(act):
 			_set_pending(combo.feed("skill", _now))
 			if _state != "move":
 				_buf_skill = i
@@ -1741,7 +1756,8 @@ func _mounted_process(delta: float) -> void:
 		mount_id = ""
 		return
 	if not input_locked and (Input.is_action_just_pressed(&"attack") or Input.is_action_just_pressed(&"skill_1") \
-			or Input.is_action_just_pressed(&"skill_2") or Input.is_action_just_pressed(&"skill_3") or Input.is_action_just_pressed(&"dodge")):
+			or Input.is_action_just_pressed(&"skill_2") or Input.is_action_just_pressed(&"skill_3") or Input.is_action_just_pressed(&"dodge") \
+			or Input.is_action_just_pressed(DashSlot.ACTION)):
 		if not _told_no_fight:
 			_told_no_fight = true
 			Events.toast.emit("Dismount to fight (M)")

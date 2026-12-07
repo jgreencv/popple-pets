@@ -85,7 +85,7 @@ func run(p_s) -> void:
 			p.set_physics_process(false)  # hold them still around the hero for the measurement
 	await s.wait(1.2)
 	print("big fight zoom %.3f big %.2f threats %d" % [cam.zoom.x, float(cc.get("big")), int(cc.get("threats_near"))])
-	if tag == "port":
+	if tag == "port" or Game.wants_touch():  # the phone floor follows the touch UI, not the aspect
 		check(cam.zoom.x > 0.44 and cam.zoom.x < 0.5, "phone: a big fight stays at the 0.45 floor (%.3f)" % cam.zoom.x)
 	else:
 		check(cam.zoom.x < 0.38, "big fight (6 enemies) pulls back to ~0.35 (%.3f)" % cam.zoom.x)
