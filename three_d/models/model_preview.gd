@@ -1,17 +1,24 @@
 extends Node3D
-## Greybox preview: hero + three Popples on a soft field. Optional user arg: -- --pose=<action|walk|run>
+## Model preview: hero + three Popples on a soft field.
+## Optional user args: -- --pose=<action|walk|run>  --close (hero + Froggle close-up)  --cam=<back|frog>
 
 var hero: PP3DHero
 var pops: Array[PP3DPopple] = []
 var _t := 0.0
 var _pose := ""
 var _step := 0
+var _close := false
+var _cam_override := ""
 
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--pose="):
 			_pose = a.substr(7)
+		elif a == "--close":
+			_close = true
+		elif a.begins_with("--cam="):
+			_cam_override = a.substr(6)
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	var sky := Sky.new()
@@ -65,6 +72,18 @@ func _ready() -> void:
 	cam.fov = 40.0
 	add_child(cam)
 	cam.look_at_from_position(Vector3(1.4, 1.9, 3.6), Vector3(0.2, 0.55, 0.0))
+	if _close:
+		# Close-up on the hero + Froggle (static idle, no demo cycle).
+		cam.fov = 34.0
+		cam.look_at_from_position(Vector3(0.3, 1.15, 3.3), Vector3(-0.4, 0.72, 0.25))
+	if _cam_override == "back":
+		cam.look_at_from_position(Vector3(-2.2, 1.3, -2.2), Vector3(-0.5, 0.75, 0.2))
+	elif _cam_override == "head":
+		cam.fov = 22.0
+		cam.look_at_from_position(Vector3(-0.3, 1.6, 0.9), Vector3(-0.72, 1.45, 0.0))
+	elif _cam_override == "frog":
+		cam.fov = 30.0
+		cam.look_at_from_position(Vector3(0.35, 0.4, 1.25), Vector3(-0.05, 0.08, 0.55))
 	cam.current = true
 
 	if _pose == "walk":
@@ -80,7 +99,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if _pose != "":
+	if _pose != "" or _close or _cam_override != "":
 		return
 	_t += delta
 	# Demo cycle: idle -> attack combo -> walk -> sprint -> contract -> heavy
