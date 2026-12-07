@@ -100,3 +100,12 @@ Light Bearer only.
   (Yomayu girl, day): mean |diff| vs the sheet 23/34/41 -> 5/1/2 (0..255), saturation 0.65 -> 0.44 (sheet 0.43).
 - **Projectiles.** Arrows and orbs from final race art sink from the hand to the target's body centre.
 - **Not done.** Mount riders still use the v061 rider sheets (the v063 art has no seated pose).
+
+### v0.6.3 follow-up: readability and download size (integrator review, Dec 7)
+- Race art read pale beside the Hunfolk hero at dusk. `assets_src/v063_races/punch.py` is now the last build
+  step: more saturation and contrast, a near-black plum outline grown one pixel outward so it survives the
+  half-size draw. `HeroVisual.race_lit_params` gives final race art a brighter light response.
+- Removed from the build: the v0.6.1 race sheets and their sets (`assets/sprites/v061/{boy,girl}-*`,
+  `data/visuals/v5_<hero>_<race>.tres`) and the v0.6.2 race x weapon drafts (`assets/sprites/v062/*-<race>*`).
+  About 14 MB of sprites. Kept: `assets/sprites/v061/mounts` (race riders still use them) and the ten Hunfolk
+  weapon sets. A race with no final art would fall back to the tinted Hunfolk sheet; all four races have final art.

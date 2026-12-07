@@ -258,7 +258,7 @@ static func race_lit_params(lt: Node) -> Dictionary:
 	var key: Color = (cur["key_color"] as Color) * float(cur["key_energy"])
 	var k := (key.r * lift.x) * 0.299 + (key.g * lift.y) * 0.587 + (key.b * lift.z) * 0.114
 	var kk := clampf(0.05 / maxf(k, 0.01), 0.05, 0.4)
-	return {"gain": kk / 0.9, "lit_min": 0.8, "bands": 4.0, "rim": 0.3, "boost": 1.3}
+	return {"gain": kk / 0.9 * 1.3, "lit_min": 0.9, "bands": 4.0, "rim": 0.45, "boost": 1.8}  # brighter: race art read ghosted beside the Hunfolk hero at dusk
 
 
 ## v0.6.1 races: the ridden sheet (mount + seated rider) for a race, from data/visuals/race_riders.json

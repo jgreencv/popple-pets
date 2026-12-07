@@ -491,5 +491,6 @@
   "nw": "ne"
  },
  "method": "Figures cut from bible/character/art/races/r0x-*.png, box-filtered to game size, snapped to a 40-colour palette from the concept, 1 px outline, animated as cut-out puppets (legs/head/arm/tail layers) with procedural weapons. Source: assets_src/v063_races/.",
- "limits": "se reuses the e (side view) rows; ne reuses the n back art (mirrored where it faces left); s and n attacks are puppet-made from the concept front/back art; e attacks use the pose-sheet keys."
+ "limits": "se reuses the e (side view) rows; ne reuses the n back art (mirrored where it faces left); s and n attacks are puppet-made from the concept front/back art; e attacks use the pose-sheet keys.",
+ "punched": true
 }
