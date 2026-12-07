@@ -39,6 +39,13 @@ extends Resource
 ## v0.6.1 races: true when the race's own look (plumes, tail, moss, antennae ...) is drawn into the sheets, so
 ## HeroLook adds no RaceTrait overlay and the race tag stays hidden (tools/gen_race_sets.py sets it).
 @export var traits_baked: bool = false
+## v0.6.2 class weapons: the weapon this set draws (sword | spear | bow | staff | knife; "" = not a weapon set).
+## A weapon set draws the weapon on the back in idle / walk / run and in the hands in its action rows (draw, ready,
+## the weapon's attack chain), so ClassKit hides its carried-weapon overlay and WeaponState runs sheathed / armed.
+## Written by tools/gen_weapon_sets.py from assets/sprites/v062/manifest.json.
+@export var weapon: String = ""
+## "final" | "draft" | "stand-in" (the art manifest) or "placeholder" (gen_weapon_sets.py --placeholder fixture).
+@export var weapon_status: String = ""
 
 
 func anim(name: String) -> Array:

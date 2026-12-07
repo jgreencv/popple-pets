@@ -3,6 +3,8 @@ extends Node
 ## One seam that dresses a field hero (v06): `HeroLook.attach(hero)` from Hero.setup().
 ## It creates or refreshes
 ##   * the class colours at the hero's look tier (HeroVisual palette swap; a tier or class sheet if one exists),
+##   * v0.6.2: the class's weapon set (HeroVisual picks it; WeaponState.resync re-picks the attack kit; ClassKit
+##     drops its carried-weapon overlay for it),
 ##   * ClassKit (path weapon and hero piece) and RaceTrait (race silhouette pieces) on the body sockets
 ##     (no RaceTrait on a v0.6.1 baked race sheet, SpriteSet.traits_baked: the sheet draws the race itself),
 ##   * a BondStackAura on every party Popple,
@@ -101,6 +103,7 @@ func refresh(force: bool) -> void:
 		elif body.material is ShaderMaterial:
 			HeroVisual.apply_tint(body.material as ShaderMaterial, sv)
 		hero.set("visual", sv)
+		WeaponState.resync(hero)  # v0.6.2 class weapons: a new weapon set (or none) re-picks the attack kit
 	var set_id := String(sv.id) if sv != null else ""
 	# race trait first so the class kit stacks over it
 	# v0.6.1 races: a baked race sheet already draws the race, an overlay on top would double it
@@ -120,7 +123,7 @@ func refresh(force: bool) -> void:
 			_kit.name = "ClassKit"
 			_kit.hero_node = hero
 			body.add_child(_kit)
-		_kit.show_class(body, set_id, hero_id, cls, tier)
+		_kit.show_class(body, set_id, hero_id, cls, tier, sv != null and sv.weapon != "")
 	elif _kit != null:
 		_kit.queue_free()
 		_kit = null

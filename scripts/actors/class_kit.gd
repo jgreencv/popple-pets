@@ -10,6 +10,11 @@ extends SocketOverlay
 ##
 ## STOPGAP: for weapons the sheet does not draw (spear, bow, light spears, knife) the body still plays the
 ## sheet's swing; on Hero.attacked this node adds the matching SkillFX so the hit reads as that weapon.
+##
+## v0.6.2 class weapons: when the hero wears a weapon set (SpriteSet.weapon, the sheet draws the weapon on the back
+## and in the hands) the carried-weapon layers (WeaponSets.is_weapon_layer: the floating spear, the side bow, the
+## boy's lantern staff, the knife or scabbard at the hip) are dropped and the swing stopgap above is off. Every other
+## piece (mantle, pauldron, quiver, sash, pouch, plume, motes ...) stays.
 
 const ATLAS := "res://data/visuals/class_kits.json"
 
@@ -17,6 +22,7 @@ var look: Dictionary = {}
 var stacks := 0  ## Bond Stack count, pushed in by HeroLook (the kit never reads the Game autoload itself)
 var hero_node: Node2D
 var _fx: Node2D
+var weapon_set := false  ## v0.6.2: the body sheet draws the weapon (no weapon overlay, no swing stopgap)
 
 
 static func available(set_id: String, hero: String, class_id: String) -> bool:
@@ -26,12 +32,29 @@ static func available(set_id: String, hero: String, class_id: String) -> bool:
 	return kit is Dictionary and (kit as Dictionary).has(hero)
 
 
-func show_class(p_body: AnimatedSprite2D, set_id: String, hero: String, class_id: String, p_tier: int) -> void:
+func show_class(p_body: AnimatedSprite2D, set_id: String, hero: String, class_id: String, p_tier: int, p_weapon_set := false) -> void:
 	look = HeroVisual.class_look(class_id, p_tier)
 	var carry: Variant = HeroVisual.looks().get("carry_anims")
 	if carry is Array:
 		carry_anims = carry
+	weapon_set = p_weapon_set
 	bind(p_body, set_id, hero, ATLAS, String(look["kit"]), p_tier)
+	if weapon_set:
+		_drop_weapon_layers(String(look["kit"]), hero)
+
+
+## v0.6.2 class weapons: remove the carried weapon from this hero's layers (the weapon set draws it).
+func _drop_weapon_layers(kit_id: String, hero: String) -> void:
+	var out := {}
+	for d in layer_data:
+		var keep: Array = []
+		for e in (layer_data[d] as Array):
+			if not WeaponSets.is_weapon_layer(kit_id, hero, e):
+				keep.append(e)
+		out[d] = keep
+	layer_data = out
+	_key = ""
+	_sync()
 	if _fx == null:
 		_fx = Node2D.new()
 		_fx.name = "ClassFx"
@@ -45,6 +68,8 @@ func show_class(p_body: AnimatedSprite2D, set_id: String, hero: String, class_id
 ## Hero.attacked: add the weapon's own swing effect (see STOPGAP above).
 func on_attacked(_kind: String) -> void:
 	var swing := String(look.get("swing", ""))
+	if weapon_set:
+		return  # v0.6.2: the weapon set animates the real weapon
 	if swing == "" or hero_node == null or not is_instance_valid(hero_node):
 		return
 	var d: Vector2 = hero_node.call("facing8") if hero_node.has_method("facing8") else Vector2.RIGHT

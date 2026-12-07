@@ -12,6 +12,11 @@ extends RefCounted
 ## HeroLook adds no RaceTrait overlay. A race with no baked set falls back to the shared v5_<hero> sheet with the
 ## skin tint + RaceTrait overlay below, exactly as in v0.6.
 ##
+## v0.6.2 class weapons: a class with a weapon (WeaponSets.weapon_for, data/visuals/class_weapons.json) resolves to
+## its weapon set v5_<hero>_w_<weapon>.tres (tools/gen_weapon_sets.py from assets/sprites/v062) right after a
+## <race>_<class> sheet; a non-Hunfolk race only to a v5_<hero>_<race>_w_<weapon>.tres drawn for it (else it keeps
+## its race sheet + ClassKit overlay). No weapon set file = exactly the lookup below.
+##
 ## Until those sheets exist the shared sheet is dressed by data (data/visuals/class_looks.json):
 ##   * class colours: a palette swap of the sheet's cape / sash / legs / trim colours (flash.gdshader swap_*),
 ##   * race: the RaceData tint on the skin colours only (so class colours stay true); a set with no skin list
@@ -161,6 +166,14 @@ static func resolve(hero: String, race_id: String = "hunfolk", class_id: String 
 	var stems: Array = []
 	if class_id != "":
 		stems.append(base + "_" + race_id + "_" + class_id)
+	# v0.6.2 class weapons: the class's weapon set (v5_<hero>_w_<weapon>, tools/gen_weapon_sets.py) for Hunfolk; a
+	# non-Hunfolk race only gets one drawn for it (v5_<hero>_<race>_w_<weapon>), else it keeps its race sheet + kit.
+	var wkey := WeaponSets.weapon_for(class_id) if class_id != "" else ""
+	if wkey != "":
+		if race_id != "" and race_id != "hunfolk":
+			stems.append(DIR + WeaponSets.set_stem(generation, hero, wkey, race_id))
+		else:
+			stems.append(DIR + WeaponSets.set_stem(generation, hero, wkey))
 	stems.append(base + "_" + race_id)
 	if class_id != "":
 		stems.append(base + "_" + class_id)
