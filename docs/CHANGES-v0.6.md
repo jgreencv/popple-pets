@@ -108,3 +108,17 @@ Per-lane detail lives in `docs/changes/v06-*.md` and `docs/CHANGES-v0.6-classes-
 - Shots with no failures or script errors: `nav`, `nav_toast` (portrait), `env`, `env_touch` (portrait),
   `story_walk`, `harvest`, `dojo`, `lc_world`, `lc_mobile` (portrait), `lighting`, `lighting_audit`.
 - Local web export opened in a browser with 0 console errors (run on af012ad, Dec 5).
+
+## Released
+v0.6 went to production on Dec 6, 2026 (PR 4 merged, `main` dc22fe8). https://popple-pets.vercel.app
+
+## Patch v0.6.1 (Jerome's patch notes, Dec 6, 10:03 PM ET; verbatim in the project ledger FEEDBACK.md)
+
+| # | Note | Lane | Status |
+|---|------|------|--------|
+| 1 | Light Contract is optional: a weakened Popple shows a "ready" cue; the player can contract, walk away, or finish it (it faints and respawns). Froggle in the opening too. | Live combat (mechanic), story (Froggle script) | In progress |
+| 2 | The hero does not start with the fox. The female friend gives it as a gift after the first flag quest. | Story | In progress |
+| 3 | Race sheets drawn and placed in the game as playable characters. | Class paths and races | In progress |
+| 4 | Dash is its own skill on its own hotkey for every class (off E), shown on screen a bit smaller than the other abilities; its cooldown gets shorter as the hero levels. | Live combat | In progress |
+
+Each row is marked "On test" with its commit when it is merged and checked.
