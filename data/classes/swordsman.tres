@@ -51,3 +51,5 @@ looks = {
 "hunfolk": "Hero piece: the teal lacquer pauldron (v0.1) with a madder hachimaki. Evolves into Banner Knight (pauldron grows into a cuirass, koi banners) or Saddle Knight (split riding coat, hat-helm).",
 "rillkin": "Hero piece: a small lacquer shoulder plate shaped like a river-turtle shell, headband tied between the ears, short broad dao. Evolves into Wave Duelist (fin hood, long sash tails, twin blades)."
 }
+path = "sword_master"
+tier = "branch"

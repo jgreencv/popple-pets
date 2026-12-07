@@ -1,0 +1,200 @@
+{
+  "title": "Popple Pets v0.6 live action combat: the world reacting (camera, telegraphs, hit reactions, Hollows, party assist). Numbers to tune.",
+  "camera": {
+    "note": "zoom < 1 shows more world (0.75 = 640x360 world px in landscape). areas.<area_id> overrides default key by key; a world root meta 'combat_camera' (Dictionary) overrides both. The zoom is clamped so the view never exceeds the map. Big fights (big_fight_count or more threats within big_fight_radius, or any boss: group 'boss', meta boss, or is_boss) pull back to big_fight_zoom; on touch devices neither combat zoom goes under phone_min_combat_zoom (Jerome, Dec 6: combat 0.45, big fights 0.35, phone floor 0.45).",
+    "default": {
+      "explore_zoom": 0.75,
+      "combat_zoom": 0.45,
+      "big_fight_zoom": 0.35,
+      "big_fight_count": 6,
+      "big_fight_radius": 200.0,
+      "phone_min_combat_zoom": 0.45,
+      "ease_out": 0.6,
+      "ease_back": 1.2,
+      "look_ahead": 24.0,
+      "look_ahead_idle": 0.5,
+      "look_ahead_rate": 3.0,
+      "pull_max": 48.0,
+      "pull_radius": 160.0,
+      "engage_radius": 160.0,
+      "calm_down": 2.5,
+      "pull_rate": 2.5,
+      "min_zoom": 0.3,
+      "max_zoom": 1.25,
+      "kick_return": 18.0,
+      "kick_max": 10.0
+    },
+    "areas": {
+      "suiren": {}
+    }
+  },
+  "telegraph": {
+    "note": "Every enemy attack shows a ground shape at least windup seconds before it can deal damage. Only a target inside the shape can be hit.",
+    "min_windup": 0.3,
+    "wild_lunge": {
+      "windup": 0.35,
+      "dash_time": 0.18,
+      "dash_speed": 170.0,
+      "recovery": 0.5,
+      "width": 22.0,
+      "reach_pad": 12.0,
+      "contact": 14.0,
+      "squash": [
+        1.18,
+        0.78
+      ]
+    },
+    "grunt_cleave": {
+      "windup": 0.45,
+      "active": 0.12,
+      "recovery": 0.6,
+      "radius": 38.0,
+      "angle": 110.0,
+      "range": 30.0,
+      "cooldown": 1.6,
+      "power": 40
+    },
+    "grunt_bind_shot": {
+      "windup": 0.7,
+      "speed": 110.0,
+      "length": 150.0,
+      "width": 12.0,
+      "contact": 7.0,
+      "recovery": 0.5,
+      "min_range": 56.0,
+      "max_range": 140.0,
+      "cooldown": 3.2,
+      "power": 30
+    }
+  },
+  "reactions": {
+    "note": "Read from the hero's hit_ctx when present (knock px, stagger s, heavy, launch); else the fallbacks below.",
+    "knock_slash": 20.0,
+    "knock_other": 8.0,
+    "knock_decel": 500.0,
+    "stagger_light": 0.18,
+    "stagger_heavy": 0.55,
+    "heavy_mult": 1.5,
+    "launch_height": 16.0,
+    "launch_time": 0.5,
+    "freeze_light": 2,
+    "freeze_heavy": 4,
+    "tilt": 0.28
+  },
+  "grunt": {
+    "name": "Hollow",
+    "sheets": [
+      "res://assets/sprites/v5/boy.png",
+      "res://assets/sprites/v5/boy-action.png"
+    ],
+    "scale": 0.5,
+    "tint": "6a5490",
+    "recolor": 0.9,
+    "level": 5,
+    "stats": [
+      70,
+      46,
+      36,
+      30,
+      40
+    ],
+    "field_hp_mult": 0.6,
+    "poise_hits": 2,
+    "walk": 42.0,
+    "chase": 58.0,
+    "sight": 150.0,
+    "leash": 320.0,
+    "xp_trainer": true
+  },
+  "encounters": {
+    "hollow_patrol": [
+      {
+        "kind": "grunt",
+        "offset": [
+          -18,
+          0
+        ]
+      },
+      {
+        "kind": "grunt",
+        "offset": [
+          18,
+          10
+        ]
+      }
+    ],
+    "test_pack": [
+      {
+        "kind": "wild",
+        "species": "ripplet",
+        "offset": [
+          -30,
+          0
+        ]
+      },
+      {
+        "kind": "wild",
+        "species": "ripplet",
+        "offset": [
+          30,
+          0
+        ]
+      },
+      {
+        "kind": "wild",
+        "species": "dipdot",
+        "offset": [
+          0,
+          26
+        ]
+      }
+    ],
+    "arena_mix": [
+      {
+        "kind": "grunt",
+        "offset": [
+          0,
+          -20
+        ]
+      },
+      {
+        "kind": "wild",
+        "species": "ripplet",
+        "offset": [
+          -34,
+          16
+        ]
+      },
+      {
+        "kind": "wild",
+        "species": "dipdot",
+        "offset": [
+          34,
+          16
+        ]
+      }
+    ]
+  },
+  "combat_space": {
+    "note": "Areas may place a Marker2D in group combat_space (meta radius, encounter). Without one, these defaults per area are used.",
+    "default": {
+      "suiren": [
+        1180,
+        700,
+        120
+      ]
+    }
+  },
+  "assist": {
+    "note": "While an enemy is within engage_radius of the hero, each follower auto-attacks every interval * (slow_at_zero .. fast_at_max by bond) seconds. A heavy or launch hit calls the nearest free follower for a follow-up.",
+    "engage_radius": 140.0,
+    "interval": 2.5,
+    "slow_at_zero": 1.4,
+    "fast_at_max": 0.8,
+    "first_delay": 0.5,
+    "stagger_per_follower": 0.45,
+    "follow_up_cd": 1.5,
+    "hop_time": 0.24,
+    "hop_height": 8.0
+  }
+}

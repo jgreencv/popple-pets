@@ -24,16 +24,16 @@ tags = PackedStringArray()
 
 [sub_resource type="Resource" id="Resource_j8aby"]
 script = ExtResource("2_nyoxf")
-id = &"gale_wing"
-display_name = "Gale Wing"
+id = &"crane_gale"
+display_name = "Crane Gale"
 element = 5
 kind = 1
-power = 70
-range_cells = 2
-cooldown = 2
-field_range_px = 88.0
+power = 76
+range_cells = 3
+cooldown = 3
+field_range_px = 112.0
 tags = PackedStringArray()
-description = "a wing gust that pushes a whole row back one tile"
+description = "Wingbeats send a gale down a line and push every foe back."
 
 [sub_resource type="Resource" id="Resource_b3weq"]
 script = ExtResource("3_id2we")
@@ -47,9 +47,9 @@ script = ExtResource("3_id2we")
 stage = 2
 species_id = &"stiltwing"
 display_name = "Stiltwing"
-min_level = 16
+min_level = 11
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("walked_kirimori")
 note = "Taller, longer-legged grey-brown juvenile; thin wind ribbons at the wingtips"
 
 [sub_resource type="Resource" id="Resource_xxt85"]
@@ -57,12 +57,37 @@ script = ExtResource("3_id2we")
 stage = 3
 species_id = &"kazetsuru"
 display_name = "Kazetsuru"
-min_level = 32
+min_level = 21
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("walked_town_8")
 note = "Tall white adult with black neck and red crown; flowing wind ribbons from the wingtips"
 
 [sub_resource type="Resource" id="Resource_itfye"]
+script = ExtResource("2_nyoxf")
+id = &"gale_wing"
+display_name = "Gale Wing"
+element = 5
+kind = 1
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "a wing gust that pushes a whole row back one tile"
+
+[sub_resource type="Resource" id="Resource_ttkdw"]
+script = ExtResource("2_nyoxf")
+id = &"stilt_kick"
+display_name = "Stilt Kick"
+element = 5
+kind = 1
+power = 58
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "A long-legged kick that reaches two tiles."
+
+[sub_resource type="Resource" id="Resource_cfiqu"]
 script = ExtResource("4_g6dfj")
 id = &"mount"
 display_name = "Mount"
@@ -78,8 +103,9 @@ role = 1
 base_stats = SubResource("Resource_yw0hc")
 basic_move = SubResource("Resource_p3m0k")
 combat_skill = SubResource("Resource_j8aby")
-field_skill = SubResource("Resource_itfye")
+extra_moves = Array[ExtResource("2_nyoxf")]([SubResource("Resource_itfye"), SubResource("Resource_ttkdw")])
+field_skill = SubResource("Resource_cfiqu")
 evolution = Array[ExtResource("3_id2we")]([SubResource("Resource_b3weq"), SubResource("Resource_wpprd"), SubResource("Resource_xxt85")])
-height_px = 30
+height_px = 36
 habitat = "Marsh flats, rice fields and river deltas"
 description = "Red-crowned crane · Wind. Trait: Wind ribbons that trail from the wingtips. Tall white adult with black neck and red crown; flowing wind ribbons from the wingtips Habitat: Marsh flats, rice fields and river deltas"

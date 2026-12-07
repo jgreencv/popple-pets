@@ -57,3 +57,5 @@ looks = {
 "sagiri": "Hero piece: a quiver fletched with heron feathers and a cape folded like a closed wing. Evolves into Reedlancer (split wing-mantle, giant reed spear, taller stilts).",
 "yomayu": "Hero piece: a glowing amber lantern-quiver at the hip, the wing cloak cut short. No advanced class for Yomayu in v0.3."
 }
+path = "sword_master"
+tier = "branch"

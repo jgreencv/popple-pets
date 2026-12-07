@@ -1,0 +1,110 @@
+# Popple Pets v0.6: what is in the test build and what is left
+
+Updated Dec 6, 2026 (evening, ET). Test build: `test` at 27009b9, https://popple-pets-git-test-cv-family.vercel.app.
+Production moves when PR 4 (`test` into `main`) is merged; `main` is 146 commits behind `test`.
+
+Every lane branch is merged into `test`. Checked Dec 6: each of the seven lane branches has zero commits that are
+not in `test`. Checks on 27009b9: core tests failures 0, save tests failures 0, shots scenarios clean (see the end).
+
+Per-lane detail lives in `docs/changes/v06-*.md` and `docs/CHANGES-v0.6-classes-races.md`. This file is the summary.
+
+## In the test build
+
+### Story (Act 1), branch pysf07
+- The new opening: light cutscene, choose and name yourself (Zeke / Mika by default), home town with friends
+  showing "Popple", log in, that night, the Pale Keep, the Suiren docks. Every scene and the whole tutorial skip.
+- Froggle contract tutorial, the first Hollows run-in, the road-open card.
+- All 10 towns: an arrival beat per town, a goal line per town, dojo before and after scenes, Pale Keep visits,
+  Ren's barge, the Lantern Hall and the skyship ticket, the act close.
+- `story_walk` test walks Suiren to town 10 through the real exits.
+
+### World (10 Hunto towns), branch podho3
+- 10 towns and 9 roads as data, a tap travel map with crane and river routes, 14 harvest nodes, vistas.
+- Road gates: Suiren's gate opens after the Hollows; the Frost Mist Temple badge opens towns 4 to 7; the Storm
+  Kiln Court badge opens towns 8 to 10.
+- Fixes on Dec 5 and 6: stone lanterns light up, Sagihara arrival is clear of the watchtower, the area banner
+  waits for a level-up card, map names no longer clip in portrait.
+
+### Dojo combat (turn-based), branch c87xus
+- Four dojos, each with floors before the master: Ember Tide Dojo (fire, Suiren), Frost Mist Temple (ice,
+  Kirimori), Storm Kiln Court (lightning, Hanyao), Rootstone Lantern Dojo (leaf and earth, town 10).
+- Action and move points, height, terrain per element, boss phases, contracts inside a battle.
+- Battle contracts and field contracts share one rule (`Game.complete_contract`).
+
+### Live action combat, branch x5lum1
+- Attack chains with lunges, cancels, input buffer, aim assist, perfect dodge, telegraphs, Hollow grunts, Popple
+  auto-assist.
+- Camera (Jerome's choice, Dec 6): fights at zoom 0.45, 6 or more enemies or a boss pull back to 0.35, phones
+  stay at 0.45, exploring stays at 0.75.
+
+### Menus and navigation, branch xfnyo0
+- Six-section hub: Hero, Popples, Bag, Scroll, Harvest, System. Equipment showcase with the three hero looks
+  (Lv 1, 36, 60).
+- Journey and Dojos pages for all 10 towns, a Map chapter in the Scroll, harvest nodes open the site's crew
+  picker in one tap.
+- HUD: hint card under the goal chip, toasts move under a level-up card, touch labels on the contract panel.
+
+### Lighting, branch u40ahx
+- Passes 1 to 6: lit home town and bedroom, per-town tint, light budgets for phones, a halo fallback for lights
+  cut by the budget, combat hit flashes and spell lights.
+
+### Class paths and races, branch 0hqhdq
+- Races with class affinities, class kits and colours on the hero, look tiers A / B / C, Resonance Gear starter
+  state.
+
+### Systems and music (integrator lane)
+- Levels from Lv 1, evolutions for the first 25 Popples (data and ceremony), harvest and market, contract window.
+- Region music for Hunto, title footer "MAKE BELIEVE V0.6".
+
+## Left to do, by lane
+
+### Needs Jerome
+- Dojo elements: confirm leaf and earth share the fourth dojo (five elements were named for four dojos).
+- Names: the 7 working town names (Ashibe, Sugimine, Kanaoka, Nagawa, Ishikiri, Sagihara, Tomoshibi), the dojo
+  names and the masters. The data still has two names for the Suiren master (Old Nami in the story, Kaito in older
+  dojo text); the other three are Abbess Mifuyu, Kilnmaster Hibana, Warden Iwane.
+- Ren's look (A or B) and the Lantern Keeper's name (Lume is the proposal).
+- Combat reference screenshots and videos (Dofus, Final Fantasy Tactics) for the dojo lane.
+- PR 3 (base model spec, Dec 4, two files) was never merged: merge or close.
+- Merge PR 4 to put v0.6 on production.
+
+### Art
+- 68 of 75 evolved forms use tinted stand-in sprites. Fox Kit has no designed stage 2 or 3.
+- Hero class sheets: the sword and staff are still drawn into the base sheets; lunge, thrust and javelin are code
+  motion over the slash and cast rows. Race height and width need real sheets.
+- Town landmarks and most props are stand-ins. Dojo terrain is procedural and masters use the trainer sheet.
+
+### Story
+- Later slices past the Act 1 close. Friends and Hollows use stand-ins after the design sheets.
+
+### World
+- Suiren is still the small hand-built scene (60 x 36), so its fight arenas are small.
+- Sagihara and Heron Fen Road read emptier than the other areas.
+- Walking is the only way between towns that are not on a crane or river route.
+
+### Dojo combat
+- One hand-played run per dojo. Dojos 3 and 4 are tuned on auto-battle and assume second-stage Popples.
+- Line attacks hit foes only (no ally damage yet).
+
+### Live combat
+- Enemy reactions to hits (stagger, launch, knock-back by hit type). Bind Shot only deals damage.
+- A hurt row and field scale for wild Popples.
+
+### Menus
+- No screen yet for changing class or for the race and Popple greeting rules.
+- Creation, title and battle show tier 1 hero colours.
+
+### Lighting
+- Real phone check: iPhone Safari frame rate on the low and medium tiers, first-cast shader hitch.
+- Companion and wild Popple carry lights sit outside the light budget.
+
+### Systems, music, tests
+- `tests/web/smoke.js` still follows the pre-v0.6 flow and needs a rewrite for the new opening.
+- Music stutter on slow phones is not measured. Loops are 36 to 62 seconds.
+- Not started from the Dec 5 direction: regions 2 and 3, co-op and the Tower Dojo, PvP.
+
+## Checks on 27009b9
+- `test_core.gd` failures 0; `test_save.tscn` failures 0.
+- Shots with no failures or script errors: `nav`, `nav_toast` (portrait), `env`, `env_touch` (portrait),
+  `story_walk`, `harvest`, `dojo`, `lc_world`, `lc_mobile` (portrait), `lighting`, `lighting_audit`.
+- Local web export opened in a browser with 0 console errors (run on af012ad, Dec 5).

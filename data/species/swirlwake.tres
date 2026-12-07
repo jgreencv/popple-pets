@@ -24,16 +24,16 @@ tags = PackedStringArray()
 
 [sub_resource type="Resource" id="Resource_mwmu6"]
 script = ExtResource("2_03ddn")
-id = &"whirl_slap"
-display_name = "Whirl Slap"
+id = &"riptide_ribbon"
+display_name = "Riptide Ribbon"
 element = 1
 kind = 1
-power = 70
-range_cells = 2
-cooldown = 2
-field_range_px = 88.0
+power = 76
+range_cells = 3
+cooldown = 3
+field_range_px = 112.0
 tags = PackedStringArray()
-description = "a spinning tail strike that pulls the target one tile closer"
+description = "The water ribbon lashes out in a line and drags every foe it touches."
 
 [sub_resource type="Resource" id="Resource_8ktya"]
 script = ExtResource("3_ph61x")
@@ -47,9 +47,9 @@ script = ExtResource("3_ph61x")
 stage = 2
 species_id = &"eddywhisk"
 display_name = "Eddywhisk"
-min_level = 16
+min_level = 8
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("calmed_5")
 note = "Longer, sleeker body; a small swirl curls round the tail tip"
 
 [sub_resource type="Resource" id="Resource_5o5us"]
@@ -57,12 +57,37 @@ script = ExtResource("3_ph61x")
 stage = 3
 species_id = &"swirlwake"
 display_name = "Swirlwake"
-min_level = 32
+min_level = 18
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("gift_silver_eel")
 note = "Adult otter; a clear water ribbon circles the tail"
 
 [sub_resource type="Resource" id="Resource_ge6gc"]
+script = ExtResource("2_03ddn")
+id = &"whirl_slap"
+display_name = "Whirl Slap"
+element = 1
+kind = 1
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "a spinning tail strike that pulls the target one tile closer"
+
+[sub_resource type="Resource" id="Resource_opr3o"]
+script = ExtResource("2_03ddn")
+id = &"eddy_spin"
+display_name = "Eddy Spin"
+element = 1
+kind = 1
+power = 58
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "A spinning swirl that pulls the target one tile and turns it around."
+
+[sub_resource type="Resource" id="Resource_uu5we"]
 script = ExtResource("4_l6nkr")
 id = &"fishing"
 display_name = "Fishing"
@@ -78,8 +103,9 @@ role = 1
 base_stats = SubResource("Resource_2o2yu")
 basic_move = SubResource("Resource_q3k0y")
 combat_skill = SubResource("Resource_mwmu6")
-field_skill = SubResource("Resource_ge6gc")
+extra_moves = Array[ExtResource("2_03ddn")]([SubResource("Resource_ge6gc"), SubResource("Resource_opr3o")])
+field_skill = SubResource("Resource_uu5we")
 evolution = Array[ExtResource("3_ph61x")]([SubResource("Resource_8ktya"), SubResource("Resource_gjoc2"), SubResource("Resource_5o5us")])
-height_px = 30
+height_px = 24
 habitat = "Town canals, river mouths and dock pilings"
 description = "Eurasian river otter · Water. Trait: A water swirl at the tail. Adult otter; a clear water ribbon circles the tail Habitat: Town canals, river mouths and dock pilings"

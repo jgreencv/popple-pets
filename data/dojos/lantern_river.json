@@ -1,0 +1,216 @@
+{
+  "_doc": [
+    "Schema: DOJO-COMBAT-v0.6 section 5. Cells are [x, y], x = column from the left, y = row from the back.",
+    "master.lines: 'win' plays when the player beats the master, 'lose' when the player loses, 'rematch' when the badge is already held.",
+    "stages[].tip (optional, new): one plain hint about the floor's key decision; safe to ignore or show under the floor name in the hall.",
+    "spawns.player: the first cell is the hero's; the rest fill in pick order.",
+    "units[].owner is the owning trainer's full 'name' (the 5.1 example used a short form).",
+    "Stone Lanterns (trainer floor): the rootstone rises are timed with the existing 'hazards' field: S -> {every 3, first 3} means every rootstone rises +1 on rounds 3 and 6 (one-round warning glow), never above level 3. Boss floors keep using 'raise' events at the phase breaks.",
+    "Rumblin is the second partner: kind 'popple' with the new optional flag 'partner': true (exactly one 'boss' per stage stays true). 'or': 'partner_down' fires phase 3 when the boss or any partner unit is knocked out.",
+    "buff target 'partners' (new) = the boss plus every unit with 'partner': true. buff 'brace': true = the unit gains Brace at the start of each of its turns for the rest of the fight.",
+    "Iwane's Ren line (intro) is optional [TBD: story farm]."
+  ],
+  "id": "lantern_river",
+  "kind": "dojo",
+  "name": "Rootstone Lantern Dojo",
+  "elements": ["plant", "earth"],
+  "town": "town_10",
+  "level": 20,
+  "team_max": 4,
+  "floor": {"heal": 0.5, "revive": 0.4},
+  "backdrop": "res://assets/backdrops/sf10-cliff-480.png",
+  "tint": "9ccf6a",
+  "master": {
+    "name": "Warden Iwane",
+    "title": "Warden of the Rootstone Garden",
+    "class": "monk",
+    "sheet": "trainer",
+    "lines": {
+      "intro": ["One student of mine would not wait for a yes. He leads the Hollow Accord now.", "Show me you are not Ren."],
+      "win": ["Roots hold because the stone lets them.", "Go on, past Hunto. He will be waiting, and so will we."],
+      "lose": ["The garden grows back. So will you."],
+      "rematch": ["The lanterns are lit for you again."]
+    }
+  },
+  "story": {
+    "pre": "One student of mine would not wait for a yes. He leads the Hollow Accord now. Show me you are not Ren.",
+    "post": "Roots hold because the stone lets them. Go on, past Hunto; he will be waiting, and so will we."
+  },
+  "reward": {"badge": "lantern_river", "petals": 30, "xp_bonus": 60, "items": {"tea": 2}},
+  "stages": [
+    {
+      "id": "f1",
+      "name": "Lantern Bank",
+      "kind": "trainer",
+      "intro": "Gardener Ume tends the far bank. One arched bridge crosses the lantern river.",
+      "tip": "The river blocks feet, not sight. Hold the bridge or trade shots across the water; thorn brush slows you but shields you.",
+      "map": {
+        "height": [
+          "001000111",
+          "000000011",
+          "000010001",
+          "000000011",
+          "001000111"
+        ],
+        "terrain": [
+          "..#._.t..",
+          ".t.._.t..",
+          ".........",
+          ".t.._....",
+          "..#._.t.."
+        ]
+      },
+      "spawns": {"player": [[1, 2], [0, 1], [0, 3], [1, 0], [1, 4], [0, 2], [0, 0]]},
+      "units": [
+        {"kind": "trainer", "name": "Gardener Ume", "class": "wizard", "level": 18, "cell": [8, 0]},
+        {"kind": "popple", "species": "pandle", "level": 18, "cell": [6, 2], "owner": "Gardener Ume"},
+        {"kind": "popple", "species": "mossbit", "level": 18, "cell": [7, 3], "owner": "Gardener Ume"}
+      ],
+      "hazards": {},
+      "phases": [],
+      "reward": {"petals": 5, "xp_bonus": 20, "items": {"tea": 1}}
+    },
+    {
+      "id": "f2",
+      "name": "Terrace Garden",
+      "kind": "trainer",
+      "intro": "Mason Gen sits on the top terrace, where the moss grows.",
+      "tip": "Enemies on the top terrace heal on the moss every turn. Take the high ground fast; the middle stair is thorny, the side stairs are open.",
+      "map": {
+        "height": [
+          "0001112222",
+          "0001112222",
+          "0001112222",
+          "0001112222",
+          "0001112222"
+        ],
+        "terrain": [
+          "...#...m..",
+          "......#...",
+          "...t.....#",
+          "......#...",
+          "...#...m.."
+        ]
+      },
+      "spawns": {"player": [[1, 2], [0, 1], [0, 3], [1, 0], [1, 4], [0, 2], [0, 0]]},
+      "units": [
+        {"kind": "trainer", "name": "Mason Gen", "class": "monk", "level": 19, "cell": [8, 2]},
+        {"kind": "popple", "species": "sproutle", "level": 19, "cell": [7, 0], "hp_mult": 0.8, "owner": "Mason Gen"},
+        {"kind": "popple", "species": "pebblub", "level": 19, "cell": [7, 4], "hp_mult": 0.8, "owner": "Mason Gen"},
+        {"kind": "popple", "species": "mudlet", "level": 19, "cell": [6, 2], "owner": "Mason Gen"},
+        {"kind": "wild", "species": "mossbit", "level": 19, "cell": [4, 0], "appears": {"round": 2}}
+      ],
+      "hazards": {},
+      "phases": [],
+      "reward": {"petals": 5, "xp_bonus": 20, "items": {"tea": 1}}
+    },
+    {
+      "id": "f3",
+      "name": "Stone Lanterns",
+      "kind": "trainer",
+      "intro": "Lampwright Rei: When the lanterns wake, the garden changes shape.",
+      "tip": "The rootstones rise on rounds 3 and 6, cutting sight lines and making perches. Plan where you will stand when they do.",
+      "map": {
+        "height": [
+          "0000011111",
+          "0000001111",
+          "0000000112",
+          "0000000112",
+          "0000001111",
+          "0000011111"
+        ],
+        "terrain": [
+          "...t......",
+          "..S...S.m.",
+          "....S.....",
+          ".....S....",
+          "..S...S.m.",
+          "...t......"
+        ]
+      },
+      "spawns": {"player": [[1, 2], [0, 1], [0, 3], [1, 0], [1, 4], [0, 2], [0, 0]]},
+      "units": [
+        {"kind": "trainer", "name": "Lampwright Rei", "class": "swordsman", "level": 20, "cell": [9, 2]},
+        {"kind": "popple", "species": "pandleaf", "level": 20, "cell": [8, 1], "hp_mult": 0.85, "owner": "Lampwright Rei"},
+        {"kind": "popple", "species": "rumblin", "level": 20, "cell": [7, 3], "hp_mult": 0.85, "owner": "Lampwright Rei"},
+        {"kind": "wild", "species": "scalbie", "level": 19, "cell": [4, 0], "appears": {"round": 3}}
+      ],
+      "hazards": {"S": {"every": 3, "first": 3}},
+      "phases": [],
+      "reward": {"petals": 5, "xp_bonus": 20, "items": {"tea": 1}}
+    },
+    {
+      "id": "boss",
+      "name": "The Rootstone Garden",
+      "kind": "boss",
+      "intro": "Warden Iwane plants his staff. Pandleaf and Rumblin step out beside him.",
+      "tip": "Two partners: drop one and the other gets stronger. Fire beats the leaf half, Water beats the stone half.",
+      "map": {
+        "height": [
+          "0000100011",
+          "0001100011",
+          "0000000012",
+          "0000000012",
+          "0001100011",
+          "0000100011"
+        ],
+        "terrain": [
+          "..t._.t.m.",
+          ".S.._..S..",
+          "..t....t..",
+          "..t....t..",
+          ".S.._..S..",
+          "..t._.t.m."
+        ]
+      },
+      "spawns": {"player": [[1, 2], [0, 1], [0, 3], [1, 0], [1, 4], [0, 2], [0, 0]]},
+      "units": [
+        {
+          "kind": "trainer",
+          "name": "Warden Iwane",
+          "class": "monk",
+          "level": 22,
+          "cell": [9, 2],
+          "master": true,
+          "hp_mult": 1.15
+        },
+        {"kind": "boss", "species": "pandleaf", "level": 22, "cell": [8, 1], "hp_mult": 1.5, "owner": "Warden Iwane"},
+        {
+          "kind": "popple",
+          "species": "rumblin",
+          "level": 22,
+          "cell": [8, 4],
+          "hp_mult": 1.2,
+          "partner": true,
+          "owner": "Warden Iwane"
+        }
+      ],
+      "hazards": {},
+      "phases": [
+        {
+          "hp_below": 0.66,
+          "name": "Roots wake",
+          "say": "Iwane: Wake, roots.",
+          "events": [
+            {"type": "raise", "terrain": "S", "by": 1},
+            {"type": "set_terrain", "cells": [[3, 2], [3, 3], [6, 2], [6, 3]], "to": "t"},
+            {
+              "type": "summon",
+              "units": [
+                {"species": "mossbit", "level": 20, "cell": [8, 0]}
+              ]
+            },
+            {"type": "buff", "target": "boss", "leash": false}
+          ]
+        },
+        {
+          "hp_below": 0.33,
+          "or": "partner_down",
+          "name": "Stone answers",
+          "say": "Iwane: The stone answers!",
+          "events": [{"type": "raise", "terrain": "S", "by": 1}, {"type": "buff", "target": "partners", "ap": 1, "brace": true}]
+        }
+      ]
+    }
+  ]
+}

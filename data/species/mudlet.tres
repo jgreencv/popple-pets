@@ -45,9 +45,9 @@ script = ExtResource("3_fsvdy")
 stage = 2
 species_id = &"clayhorn"
 display_name = "Clayhorn"
-min_level = 16
+min_level = 12
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("practised")
 note = "Bigger, heavier body; short horns ringed with stone bands"
 
 [sub_resource type="Resource" id="Resource_nd7ws"]
@@ -55,9 +55,9 @@ script = ExtResource("3_fsvdy")
 stage = 3
 species_id = &"paddyhorn"
 display_name = "Paddyhorn"
-min_level = 32
+min_level = 21
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("seal_lantern")
 note = "Large adult; wide swept horns ringed with smooth grey stone"
 
 [sub_resource type="Resource" id="Resource_gtstu"]
@@ -77,6 +77,6 @@ basic_move = SubResource("Resource_clww5")
 combat_skill = SubResource("Resource_0r5tv")
 field_skill = SubResource("Resource_gtstu")
 evolution = Array[ExtResource("3_fsvdy")]([SubResource("Resource_3eimq"), SubResource("Resource_r8gq4"), SubResource("Resource_nd7ws")])
-height_px = 15
+height_px = 18
 habitat = "Rice paddies and river flats around the water town"
 description = "Asian water buffalo · Earth. Trait: Stone bands that ring the horns. Calf; tiny horn buds crusted with a little stone Habitat: Rice paddies and river flats around the water town"

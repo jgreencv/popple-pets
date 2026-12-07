@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_etbjw"]
+
+[resource]
+script = ExtResource("1_etbjw")
+icon_color = Color(0.6039216, 0.83137256, 0.95686275, 1)
+cooldown = 2.5
+power = 58
+battle_power = 58
+range_min = 2
+range_max = 2
+battle_cd = 1
+battle_effect = ""
+display_name = "Long Reach"
+hero_class = "sword_master_spear"
+slot = "Q"
+element = 0
+id = &"sm_spear_long_reach"
+kind = "thrust"
+reuses = ""
+range_px = 64.0
+duration = 0.0
+battle_fx = "dash_slash"
+description = "A fast spear thrust in a long narrow line. You hold your ground."

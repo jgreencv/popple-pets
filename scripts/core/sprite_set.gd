@@ -25,6 +25,15 @@ extends Resource
 ## Placeholder recolour (flash.gdshader recolor) when this set is drawn for a race it was not drawn for.
 @export var tint: Color = Color.WHITE
 @export var tint_strength: float = 0.0
+## v06 class colours (flash.gdshader swap_from / swap_to): exact sheet colours and what they become. Filled by
+## HeroVisual.resolve from data/visuals/class_looks.json; at most HeroVisual.MAX_SWAPS pairs.
+@export var palette_from: PackedColorArray = PackedColorArray()
+@export var palette_to: PackedColorArray = PackedColorArray()
+## True when the race tint was applied to the skin colours only (through the palette swap), so the whole-sprite
+## recolour stays off and the class colours stay true.
+@export var tint_skin_only: bool = false
+## The look tier this set was resolved for (HeroVisual.look_tier): 1 clean-up, 2 adventure refit, 3 hero-forward.
+@export var look_tier: int = 1
 ## Frame hints from the sheet JSON (hit_frame, iframes, release_frame), keyed by animation name.
 @export var events: Dictionary = {}
 

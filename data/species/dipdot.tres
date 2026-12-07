@@ -46,9 +46,9 @@ script = ExtResource("3_77u87")
 stage = 2
 species_id = &"dippity"
 display_name = "Dippity"
-min_level = 16
+min_level = 8
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("practised")
 note = "Slimmer, longer-billed young bird; a short water stream trails from the beak"
 
 [sub_resource type="Resource" id="Resource_xxel5"]
@@ -56,9 +56,9 @@ script = ExtResource("3_77u87")
 stage = 3
 species_id = &"riverdart"
 display_name = "Riverdart"
-min_level = 32
+min_level = 19
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("seal_mist")
 note = "Adult kingfisher; a slender water spear shimmers along the bill"
 
 [sub_resource type="Resource" id="Resource_nebml"]
@@ -79,7 +79,7 @@ basic_move = SubResource("Resource_uafxg")
 combat_skill = SubResource("Resource_0qv36")
 field_skill = SubResource("Resource_nebml")
 evolution = Array[ExtResource("3_77u87")]([SubResource("Resource_jyh0j"), SubResource("Resource_p8gr4"), SubResource("Resource_xxel5")])
-sprite_sheet = "res://assets/sprites/v4/p03-dipdot.png"
-height_px = 15
+sprite_sheet = "res://assets/sprites/v6/p03-dipdot.png"
+height_px = 11
 habitat = "Riverbanks, mill races and willow-lined streams"
 description = "Common kingfisher · Water. Trait: A bead of water at the beak tip that grows into a short water lance. Fluffy chick with a single water bead on its beak tip Habitat: Riverbanks, mill races and willow-lined streams"

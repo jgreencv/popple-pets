@@ -24,16 +24,16 @@ tags = PackedStringArray()
 
 [sub_resource type="Resource" id="Resource_2csml"]
 script = ExtResource("2_eh1ru")
-id = &"drift_strike"
-display_name = "Drift Strike"
+id = &"glide_cut"
+display_name = "Glide Cut"
 element = 5
 kind = 1
-power = 55
+power = 58
 range_cells = 2
 cooldown = 2
 field_range_px = 88.0
 tags = PackedStringArray()
-description = "glides over one tile and strikes from behind"
+description = "Glides over one tile and cuts the target behind it."
 
 [sub_resource type="Resource" id="Resource_flg3w"]
 script = ExtResource("3_cwdak")
@@ -47,9 +47,9 @@ script = ExtResource("3_cwdak")
 stage = 2
 species_id = &"driftmo"
 display_name = "Driftmo"
-min_level = 16
+min_level = 11
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("calmed_5")
 note = "Wider gliding membrane; a small wind swirl beneath it"
 
 [sub_resource type="Resource" id="Resource_lpi75"]
@@ -57,12 +57,24 @@ script = ExtResource("3_cwdak")
 stage = 3
 species_id = &"kazamomo"
 display_name = "Kazamomo"
-min_level = 32
+min_level = 20
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("gift_berries")
 note = "Broad gliding membrane; a gentle wind current swirls under it"
 
 [sub_resource type="Resource" id="Resource_efe41"]
+script = ExtResource("2_eh1ru")
+id = &"drift_strike"
+display_name = "Drift Strike"
+element = 5
+kind = 1
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "glides over one tile and strikes from behind"
+
+[sub_resource type="Resource" id="Resource_a0rmn"]
 script = ExtResource("4_evw7c")
 id = &"harvesting"
 display_name = "Harvesting"
@@ -78,8 +90,9 @@ role = 1
 base_stats = SubResource("Resource_utev2")
 basic_move = SubResource("Resource_8vp5w")
 combat_skill = SubResource("Resource_2csml")
-field_skill = SubResource("Resource_efe41")
+extra_moves = Array[ExtResource("2_eh1ru")]([SubResource("Resource_efe41")])
+field_skill = SubResource("Resource_a0rmn")
 evolution = Array[ExtResource("3_cwdak")]([SubResource("Resource_flg3w"), SubResource("Resource_ub012"), SubResource("Resource_lpi75")])
-height_px = 22
+height_px = 27
 habitat = "Tall cedar and beech forests"
 description = "Japanese dwarf flying squirrel · Wind. Trait: A small wind current under the gliding membrane (proportion shift: the membrane gets wider). Wider gliding membrane; a small wind swirl beneath it Habitat: Tall cedar and beech forests"

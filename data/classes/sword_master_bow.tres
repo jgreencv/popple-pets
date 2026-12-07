@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="ClassData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/move_data.gd" id="1_uj0l1"]
+[ext_resource type="Script" path="res://scripts/core/stats.gd" id="2_xrves"]
+[ext_resource type="Script" path="res://scripts/core/class_data.gd" id="3_6o8rf"]
+
+[sub_resource type="Resource" id="Resource_7acyf"]
+script = ExtResource("1_uj0l1")
+id = &"orb"
+display_name = "Orb"
+kind = 1
+power = 34
+range_cells = 3
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_10evu"]
+script = ExtResource("2_xrves")
+hp = 42
+pwr = 48
+grd = 34
+spr = 36
+spd = 58
+
+[resource]
+script = ExtResource("3_6o8rf")
+grid_text = "Range 4-6, +1 range per height step. Move 4, Jump 2."
+popples_harvest = "Popples on fishing and scouting jobs bring rarer catches and reveal wild Popples on the map (knowledge for Light Contracts)."
+popples_fight = "Focus! costs 0 Rally against a marked target. Wind Popples get +1 range."
+base_stats = SubResource("Resource_10evu")
+main_stats = PackedStringArray("pwr", "spd")
+attack_move = SubResource("Resource_7acyf")
+attack_style = "orb"
+color = Color(0.8117647, 0.9098039, 0.8784314, 1)
+starter_set_name = "Marsh Watcher"
+starter_pieces = PackedStringArray("Reed Longbow", "Feather Quiver", "Wader\'s Hood", "Wing-Fold Cape Coat", "Wading Wraps", "Reed Sandals", "Spotter\'s Bead")
+attunement = {
+"lightning": ["a copper bowstring", "the quiver crackles, spark-tipped arrows", "a hedgehog-spine crest of tiny lightning rods on the hood"],
+"wind": ["ribbon fletching", "the wing cape grows long ribbon tails", "wind-ribbon streamers on the bow tips; arrows leave ribbon trails"]
+}
+display_name = "Sword Master"
+house = "Bow"
+tier = "path"
+path = "sword_master"
+weapon = "bow"
+unlock = "start choice (path)"
+field_text = "Tools of war, your choice of main weapon. Bow: piercing shots, a rolling shot, and a short sword for close calls."
+equipment = "Main weapon bow; short sword; quiver; light armor."
+from_classes = PackedStringArray()
+races = {}
+skill_ids = Array[StringName]([&"sm_bow_draw_shot", &"sm_bow_roll_shot", &"sm_bow_close_draw"])
+id = &"sword_master_bow"
+starter_race_variants = {}
+looks = {}

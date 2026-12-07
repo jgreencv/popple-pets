@@ -24,16 +24,16 @@ tags = PackedStringArray()
 
 [sub_resource type="Resource" id="Resource_hye3y"]
 script = ExtResource("2_btooq")
-id = &"gale_wing"
-display_name = "Gale Wing"
+id = &"stilt_kick"
+display_name = "Stilt Kick"
 element = 5
 kind = 1
-power = 55
+power = 58
 range_cells = 2
 cooldown = 2
 field_range_px = 88.0
 tags = PackedStringArray()
-description = "a wing gust that pushes a whole row back one tile"
+description = "A long-legged kick that reaches two tiles."
 
 [sub_resource type="Resource" id="Resource_b3weq"]
 script = ExtResource("3_41l8v")
@@ -47,9 +47,9 @@ script = ExtResource("3_41l8v")
 stage = 2
 species_id = &"stiltwing"
 display_name = "Stiltwing"
-min_level = 16
+min_level = 11
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("walked_kirimori")
 note = "Taller, longer-legged grey-brown juvenile; thin wind ribbons at the wingtips"
 
 [sub_resource type="Resource" id="Resource_xxt85"]
@@ -57,12 +57,24 @@ script = ExtResource("3_41l8v")
 stage = 3
 species_id = &"kazetsuru"
 display_name = "Kazetsuru"
-min_level = 32
+min_level = 21
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("walked_town_8")
 note = "Tall white adult with black neck and red crown; flowing wind ribbons from the wingtips"
 
 [sub_resource type="Resource" id="Resource_d2ohp"]
+script = ExtResource("2_btooq")
+id = &"gale_wing"
+display_name = "Gale Wing"
+element = 5
+kind = 1
+range_cells = 2
+cooldown = 2
+field_range_px = 88.0
+tags = PackedStringArray()
+description = "a wing gust that pushes a whole row back one tile"
+
+[sub_resource type="Resource" id="Resource_0myjt"]
 script = ExtResource("4_o6385")
 id = &"mount"
 display_name = "Mount"
@@ -78,8 +90,9 @@ role = 1
 base_stats = SubResource("Resource_3udd1")
 basic_move = SubResource("Resource_fpjcd")
 combat_skill = SubResource("Resource_hye3y")
-field_skill = SubResource("Resource_d2ohp")
+extra_moves = Array[ExtResource("2_btooq")]([SubResource("Resource_d2ohp")])
+field_skill = SubResource("Resource_0myjt")
 evolution = Array[ExtResource("3_41l8v")]([SubResource("Resource_b3weq"), SubResource("Resource_wpprd"), SubResource("Resource_xxt85")])
-height_px = 22
+height_px = 27
 habitat = "Marsh flats, rice fields and river deltas"
 description = "Red-crowned crane · Wind. Trait: Wind ribbons that trail from the wingtips. Taller, longer-legged grey-brown juvenile; thin wind ribbons at the wingtips Habitat: Marsh flats, rice fields and river deltas"

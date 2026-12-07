@@ -92,10 +92,26 @@ static func load_sheet(png_path: String) -> Dictionary:
 	return load_sheets([png_path])
 
 
+## Node scale that draws a sheet at its native pixels: sheets made for the 960x540 base (v6 Popples and mounts,
+## "native_resolution": [960, 540] in the JSON) draw at 0.5 in the game's 480x270 world units; older sheets at 1.
+## v0.4 decision: v6 Popples draw at native pixels (crisp, the art lane's size ratio to the v5 hero) rather than
+## being scaled up to the v4 world size. POPPLE_SCALE_OVERRIDE > 0 would force another node scale for them.
+const POPPLE_SCALE_OVERRIDE := 0.0
+
+
+static func sheet_scale(meta: Dictionary) -> float:
+	var nr: Variant = meta.get("native_resolution")
+	if nr is Array and (nr as Array).size() >= 1 and float(nr[0]) >= 960.0:
+		return POPPLE_SCALE_OVERRIDE if POPPLE_SCALE_OVERRIDE > 0.0 else 0.5
+	return 1.0
+
+
 static func apply_to(sprite: AnimatedSprite2D, paths: Variant) -> Dictionary:
 	var list: Array = paths if paths is Array else [paths]
 	var d := load_sheets(list)
 	sprite.sprite_frames = d["frames"]
+	var k := sheet_scale(d["meta"])
+	sprite.scale = Vector2(k, k)
 	sprite.centered = false
 	sprite.offset = -d["anchor"]
 	sprite.set_meta(&"mirror", d["mirror"])
@@ -177,9 +193,16 @@ static func portrait(paths: Variant, height_px: int) -> Texture2D:
 	var f: Dictionary = meta["frames"][int(meta["anims"][anim]["frames"][0])]
 	var ax := float(meta["anchor"][0])
 	var ay := float(meta["anchor"][1])
-	var h := minf(20.0, float(height_px) + 1.0)
-	var top := clampf(ay - (height_px + 1.0), 0.0, float(meta["cell"][1]) - h)
+	var k := 1.0 / sheet_scale(meta)  # sheet pixels per world unit
+	var h := minf(20.0, float(height_px) + 1.0) * k
+	var top := clampf(ay - (height_px + 1.0) * k, 0.0, float(meta["cell"][1]) - h)
 	var at := AtlasTexture.new()
 	at.atlas = load(list[0])
-	at.region = Rect2(f["x"] + ax - 11.0, f["y"] + top, 22.0, h)
+	at.region = Rect2(f["x"] + ax - 11.0 * k, f["y"] + top, 22.0 * k, h)
+	at.set_meta(&"px_scale", 1.0 / k)
 	return at
+
+
+## World-unit size to draw a portrait at (native pixels for 960x540 sheets).
+static func portrait_size(tex: Texture2D) -> Vector2:
+	return tex.get_size() * float(tex.get_meta(&"px_scale", 1.0))

@@ -1,0 +1,69 @@
+{
+  "_doc": "v0.6 nav (NAV-SPEC section 7): tier B and C equipment per starting path. Tier A pieces are generated from each class's starter_pieces and add no stats. Granted at the tier level (HeroLook) and equipped only if the slot still holds a lower tier. Placeholder original names [TBD: design lane]. Bonuses are deliberately small; tell the integrator before changing them (dojo and live-action combat balance against Game.hero_stats()).",
+  "tiers": {
+    "b": {"tier": 1, "level": 36, "ilvl": 36, "rarity": 2},
+    "c": {"tier": 2, "level": 60, "ilvl": 60, "rarity": 3}
+  },
+  "paths": {
+    "sword_master": {
+      "b": {
+        "weapon": {"name": "Tidewake Blade", "stats": {"pwr": 4}},
+        "offhand": {"name": "Riverplate Guard", "stats": {"grd": 3}},
+        "head": {"name": "Wayfarer Band", "stats": {"spr": 2}},
+        "body": {"name": "Refit Lamellar Coat", "stats": {"hp": 8, "grd": 2}},
+        "legs": {"name": "Ridge Hakama", "stats": {"grd": 2, "spd": 1}},
+        "feet": {"name": "Ferry-Step Boots", "stats": {"spd": 3}},
+        "charm": {"name": "Koi Lantern Knot", "stats": {"spr": 2, "hp": 4}}
+      },
+      "c": {
+        "weapon": {"name": "Dawnbreak Edge", "stats": {"pwr": 8}},
+        "offhand": {"name": "Gatewarden Guard", "stats": {"grd": 6}},
+        "head": {"name": "Crested Hero Band", "stats": {"spr": 4, "grd": 1}},
+        "body": {"name": "Lantern-Lacquer Mail", "stats": {"hp": 16, "grd": 4}},
+        "legs": {"name": "Stormline Hakama", "stats": {"grd": 3, "spd": 2}},
+        "feet": {"name": "Skystep Greaves", "stats": {"spd": 6}},
+        "charm": {"name": "Hearthflame Knot", "stats": {"spr": 4, "hp": 8}}
+      }
+    },
+    "light_bearer": {
+      "b": {
+        "weapon": {"name": "Glowreed Staff", "stats": {"pwr": 3, "spr": 1}},
+        "offhand": {"name": "Paper Lamp Charm", "stats": {"spr": 3}},
+        "head": {"name": "Moth-Wing Hood", "stats": {"spr": 2}},
+        "body": {"name": "Refit Lantern Robe", "stats": {"hp": 6, "spr": 2}},
+        "legs": {"name": "Dusk Sash Skirt", "stats": {"grd": 1, "spd": 2}},
+        "feet": {"name": "Quiet Path Slippers", "stats": {"spd": 3}},
+        "charm": {"name": "Firefly Bead", "stats": {"spr": 2, "hp": 4}}
+      },
+      "c": {
+        "weapon": {"name": "Daystar Staff", "stats": {"pwr": 6, "spr": 2}},
+        "offhand": {"name": "Hundred-Lamp Ward", "stats": {"spr": 6}},
+        "head": {"name": "Aurora Circlet", "stats": {"spr": 4, "grd": 1}},
+        "body": {"name": "Radiant Vestment", "stats": {"hp": 12, "spr": 4}},
+        "legs": {"name": "Starfall Skirt", "stats": {"grd": 2, "spd": 3}},
+        "feet": {"name": "Glide-Light Slippers", "stats": {"spd": 6}},
+        "charm": {"name": "Sunseed Bead", "stats": {"spr": 4, "hp": 8}}
+      }
+    },
+    "beast_tamer": {
+      "b": {
+        "weapon": {"name": "Herder's Bell Crook", "stats": {"pwr": 3, "spr": 1}},
+        "offhand": {"name": "Deep Treat Satchel", "stats": {"spr": 2, "hp": 4}},
+        "head": {"name": "Trail Straw Hat", "stats": {"spr": 2}},
+        "body": {"name": "Refit Keeper Coat", "stats": {"hp": 8, "grd": 2}},
+        "legs": {"name": "Meadow Trousers", "stats": {"grd": 1, "spd": 2}},
+        "feet": {"name": "Burrow Boots", "stats": {"spd": 3}},
+        "charm": {"name": "Twin Cocoon Bell", "stats": {"spr": 3}}
+      },
+      "c": {
+        "weapon": {"name": "Grovecall Crook", "stats": {"pwr": 6, "spr": 2}},
+        "offhand": {"name": "Feast Satchel", "stats": {"spr": 4, "hp": 8}},
+        "head": {"name": "Canopy Crown Hat", "stats": {"spr": 4, "grd": 1}},
+        "body": {"name": "Wildheart Mantle", "stats": {"hp": 16, "grd": 4}},
+        "legs": {"name": "Pathfinder Trousers", "stats": {"grd": 2, "spd": 3}},
+        "feet": {"name": "Stampede Boots", "stats": {"spd": 6}},
+        "charm": {"name": "Moonmoth Bell", "stats": {"spr": 6}}
+      }
+    }
+  }
+}

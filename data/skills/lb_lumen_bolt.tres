@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/skill_data.gd" id="1_4pelp"]
+
+[resource]
+script = ExtResource("1_4pelp")
+kind = "ember_orb"
+reuses = "Ember Orb"
+move_kind = 1
+cooldown = 3.5
+power = 60
+range_px = 110.0
+amount = 26.0
+battle_power = 58
+range_min = 2
+range_max = 4
+battle_fx = "ember_orb"
+battle_effect = ""
+display_name = "Lumen Bolt"
+hero_class = "light_bearer"
+slot = "Q"
+element = 8
+icon_color = Color(1, 0.94, 0.7, 1)
+description = "A bolt of condensed light particles."
+id = &"lb_lumen_bolt"

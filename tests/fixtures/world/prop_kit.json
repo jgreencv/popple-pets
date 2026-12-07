@@ -1,0 +1,532 @@
+{
+ "_doc": "Test fixture prop kit (DEV). Mirrors the PLAN 3.4 schema; not game data.",
+ "props": {
+  "house_red": {
+   "src": {
+    "atlas": "res://assets/tiles/hunto-town1-tiles-32.png",
+    "rect": [
+     256,
+     96,
+     128,
+     128
+    ]
+   },
+   "foot": [
+    104,
+    40
+   ],
+   "solid": true,
+   "tint": "roof"
+  },
+  "house_teal": {
+   "src": {
+    "atlas": "res://assets/tiles/hunto-town1-tiles-32.png",
+    "rect": [
+     128,
+     96,
+     128,
+     128
+    ]
+   },
+   "foot": [
+    104,
+    40
+   ],
+   "solid": true,
+   "tint": "roof"
+  },
+  "house_stilt_teal": {
+   "src": {
+    "atlas": "res://assets/tiles/hunto-town1-tiles-32.png",
+    "rect": [
+     0,
+     96,
+     128,
+     144
+    ]
+   },
+   "foot": [
+    104,
+    40
+   ],
+   "solid": true
+  },
+  "tree_cherry": {
+   "src": {
+    "atlas": "res://assets/tiles/hunto-town1-tiles-32.png",
+    "rect": [
+     384,
+     96,
+     64,
+     96
+    ]
+   },
+   "foot": [
+    14,
+    8
+   ],
+   "solid": true
+  },
+  "tree_willow": {
+   "src": {
+    "atlas": "res://assets/tiles/hunto-town1-tiles-32.png",
+    "rect": [
+     448,
+     96,
+     64,
+     96
+    ]
+   },
+   "foot": [
+    14,
+    8
+   ],
+   "solid": true
+  },
+  "lantern_post": {
+   "src": {
+    "atlas": "res://assets/tiles/hunto-town1-tiles-32.png",
+    "rect": [
+     0,
+     240,
+     32,
+     64
+    ]
+   },
+   "foot": [
+    8,
+    6
+   ],
+   "solid": true,
+   "light": {
+    "at": [
+     4,
+     -50
+    ],
+    "energy": 1.15,
+    "scale": 0.9,
+    "color": "#ffb466"
+   }
+  },
+  "stone_lantern": {
+   "src": {
+    "atlas": "res://assets/tiles/hunto-town1-tiles-32.png",
+    "rect": [
+     32,
+     240,
+     32,
+     64
+    ]
+   },
+   "foot": [
+    12,
+    8
+   ],
+   "solid": true,
+   "light": {
+    "at": [
+     0,
+     -36
+    ],
+    "energy": 0.9,
+    "scale": 0.9,
+    "color": "#ffb466"
+   }
+  },
+  "red_lantern": {
+   "src": {
+    "atlas": "res://assets/tiles/hunto-town1-tiles-32.png",
+    "rect": [
+     160,
+     64,
+     32,
+     32
+    ]
+   },
+   "foot": [
+    0,
+    0
+   ],
+   "solid": false,
+   "light": {
+    "at": [
+     0,
+     -16
+    ],
+    "energy": 0.6,
+    "scale": 0.7,
+    "color": "#ff8a5a"
+   }
+  },
+  "crate": {
+   "src": {
+    "atlas": "res://assets/tiles/hunto-town1-tiles-32.png",
+    "rect": [
+     64,
+     64,
+     32,
+     32
+    ]
+   },
+   "foot": [
+    28,
+    14
+   ],
+   "solid": true
+  },
+  "fence": {
+   "src": {
+    "atlas": "res://assets/tiles/hunto-town1-tiles-32.png",
+    "rect": [
+     96,
+     64,
+     32,
+     32
+    ]
+   },
+   "foot": [
+    32,
+    8
+   ],
+   "solid": true
+  },
+  "bamboo": {
+   "src": {
+    "atlas": "res://assets/tiles/hunto-town1-tiles-32.png",
+    "rect": [
+     64,
+     240,
+     32,
+     64
+    ]
+   },
+   "foot": [
+    10,
+    6
+   ],
+   "solid": true
+  },
+  "boat": {
+   "src": {
+    "atlas": "res://assets/tiles/hunto-town1-tiles-32.png",
+    "rect": [
+     288,
+     64,
+     64,
+     32
+    ]
+   },
+   "foot": [
+    0,
+    0
+   ],
+   "solid": false
+  },
+  "cedar_giant": {
+   "standin": {
+    "shape": "tree",
+    "size": [
+     96,
+     256
+    ],
+    "colors": [
+     "#3f6a5a",
+     "#24443e",
+     "#6a4030"
+    ]
+   },
+   "foot": [
+    22,
+    10
+   ],
+   "solid": true,
+   "class": "colossal"
+  },
+  "pine": {
+   "standin": {
+    "shape": "tree",
+    "size": [
+     40,
+     96
+    ],
+    "colors": [
+     "#4a7a5a",
+     "#2c4a40",
+     "#5a3a2a"
+    ]
+   },
+   "foot": [
+    10,
+    6
+   ],
+   "solid": true
+  },
+  "shrub": {
+   "standin": {
+    "shape": "tree",
+    "size": [
+     30,
+     26
+    ],
+    "colors": [
+     "#5a8a5a",
+     "#3a5a44",
+     "#5a3a2a"
+    ]
+   },
+   "foot": [
+    0,
+    0
+   ],
+   "solid": false
+  },
+  "tea_bush": {
+   "standin": {
+    "shape": "tree",
+    "size": [
+     26,
+     20
+    ],
+    "colors": [
+     "#7aa860",
+     "#4a7448",
+     "#5a3a2a"
+    ]
+   },
+   "foot": [
+    0,
+    0
+   ],
+   "solid": false
+  },
+  "pagoda": {
+   "standin": {
+    "shape": "tower",
+    "size": [
+     136,
+     300
+    ],
+    "colors": [
+     "#c85a4a",
+     "#efe0c8",
+     "#5a3428"
+    ]
+   },
+   "foot": [
+    96,
+    36
+   ],
+   "solid": true,
+   "class": "colossal",
+   "tint": "roof",
+   "light": {
+    "at": [
+     0,
+     -60
+    ],
+    "energy": 1.0,
+    "scale": 1.4,
+    "color": "#ffcf8a"
+   }
+  },
+  "house_tea": {
+   "standin": {
+    "shape": "house",
+    "size": [
+     112,
+     96
+    ],
+    "colors": [
+     "#4a7a8a",
+     "#efe0c8",
+     "#6a4030"
+    ]
+   },
+   "foot": [
+    100,
+    34
+   ],
+   "solid": true,
+   "tint": "roof"
+  },
+  "rock_big": {
+   "standin": {
+    "shape": "rock",
+    "size": [
+     80,
+     56
+    ],
+    "colors": [
+     "#7a7488"
+    ]
+   },
+   "foot": [
+    64,
+    18
+   ],
+   "solid": true
+  },
+  "rock_small": {
+   "standin": {
+    "shape": "rock",
+    "size": [
+     28,
+     18
+    ],
+    "colors": [
+     "#8a8498"
+    ]
+   },
+   "foot": [
+    0,
+    0
+   ],
+   "solid": false
+  },
+  "mine_mouth": {
+   "standin": {
+    "shape": "arch",
+    "size": [
+     96,
+     80
+    ],
+    "colors": [
+     "#5a4a52",
+     "#1e1418",
+     "#6a4030"
+    ]
+   },
+   "foot": [
+    90,
+    16
+   ],
+   "solid": true,
+   "interact": "harvest"
+  },
+  "road_gate": {
+   "standin": {
+    "shape": "gate",
+    "size": [
+     96,
+     84
+    ],
+    "colors": [
+     "#c84a3a",
+     "#2a1a1a"
+    ]
+   },
+   "foot": [
+    0,
+    0
+   ],
+   "solid": false
+  },
+  "wall_stone": {
+   "standin": {
+    "shape": "wall",
+    "size": [
+     64,
+     30
+    ],
+    "colors": [
+     "#8a8698"
+    ]
+   },
+   "foot": [
+    64,
+    12
+   ],
+   "solid": true
+  },
+  "woodpile": {
+   "standin": {
+    "shape": "pile",
+    "size": [
+     48,
+     30
+    ],
+    "colors": [
+     "#8a6040",
+     "#d0a070"
+    ]
+   },
+   "foot": [
+    44,
+    10
+   ],
+   "solid": true
+  },
+  "sign_post": {
+   "standin": {
+    "shape": "post",
+    "size": [
+     28,
+     40
+    ],
+    "colors": [
+     "#6a4030",
+     "#c8a070"
+    ]
+   },
+   "foot": [
+    6,
+    4
+   ],
+   "solid": true,
+   "interact": "sign"
+  },
+  "skiff": {
+   "standin": {
+    "shape": "boat",
+    "size": [
+     56,
+     24
+    ],
+    "colors": [
+     "#7a4a32",
+     "#c8a070"
+    ]
+   },
+   "foot": [
+    0,
+    0
+   ],
+   "solid": false
+  },
+  "deck_platform": {
+   "standin": {
+    "shape": "deck",
+    "size": [
+     64,
+     36
+    ],
+    "colors": [
+     "#8a5a3a",
+     "#3a2420"
+    ]
+   },
+   "foot": [
+    0,
+    0
+   ],
+   "solid": false
+  },
+  "crate_stack": {
+   "standin": {
+    "shape": "box",
+    "size": [
+     30,
+     30
+    ],
+    "colors": [
+     "#a07a52"
+    ]
+   },
+   "foot": [
+    26,
+    12
+   ],
+   "solid": true
+  }
+ }
+}

@@ -45,9 +45,9 @@ script = ExtResource("3_4yigt")
 stage = 2
 species_id = &"spikelet"
 display_name = "Spikelet"
-min_level = 16
+min_level = 12
 min_bond_tier = 3
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("walked_town_5")
 note = "Yearling with spike antlers; spots glow softly"
 
 [sub_resource type="Resource" id="Resource_dtkv5"]
@@ -55,9 +55,9 @@ script = ExtResource("3_4yigt")
 stage = 3
 species_id = &"hoshika"
 display_name = "Hoshika"
-min_level = 32
+min_level = 21
 min_bond_tier = 5
-required_flags = PackedStringArray()
+required_flags = PackedStringArray("gift_fireflies")
 note = "Stag with branched antlers; spots glow gently like fireflies at dusk"
 
 [sub_resource type="Resource" id="Resource_2vyl7"]
@@ -78,6 +78,6 @@ basic_move = SubResource("Resource_mq2g8")
 combat_skill = SubResource("Resource_lc7rn")
 field_skill = SubResource("Resource_2vyl7")
 evolution = Array[ExtResource("3_4yigt")]([SubResource("Resource_7t6by"), SubResource("Resource_f78ey"), SubResource("Resource_dtkv5")])
-height_px = 15
+height_px = 18
 habitat = "Forest glades and temple deer parks"
 description = "Sika deer · Light. Trait: White spots that glow softly like fireflies. Spotted fawn; its spots glow very faintly Habitat: Forest glades and temple deer parks"
