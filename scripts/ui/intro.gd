@@ -228,6 +228,7 @@ func _on_created(h: String, r: String, c: String) -> void:
 		print("[popple] intro done: tutorial skipped, to the Suiren docks")
 		Game.goto_scene(Game.WORLD_SCENE)
 	else:
+		Game.story_start_without_fox()  # v0.6.1: Suzu gives the Fox Kit after the Froggle contract
 		print("[popple] intro done: to the home town")
 		Game.goto_scene(StoryAct1.HOME_SCENE, false)
 

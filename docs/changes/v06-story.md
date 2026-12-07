@@ -209,3 +209,9 @@ covers the scene's own SKIP >, so the talk SKIP sits on top of it as before.
 - Environment: town_9 (Sagihara) spawns the hero behind the pagoda (hidden in the arrival shot).
 - Shots: a `SceneTree` script must not name `StoryTalk` (or other classes that use the autoloads) as a type: it
   compiles before the autoloads and the class stays broken for the run (`play_dojo` then failed in the shots only).
+
+## Patch v0.6.1 (note 2): the Fox Kit is a gift
+- The story path (New Game without SKIP TUTORIAL) wakes on the Suiren docks with no Popple: `Game.story_start_without_fox()` runs when creation ends. You weaken the Froggle yourself.
+- Beat chosen: right after the Froggle Light Contract (the first goal of the Suiren chain), Suzu, the friend who explained Light Contracts in the home town, runs up the dock with a Fox Kit that "was waiting for you", gives it to you and heads north to find Ollo and Bram (so the later watchtower reunion still reads). Lines: act1.json `tutorial.fox_gift_lines` / `fox_gift_toast`. `Game.give_fox_gift()` adds it once and sets `act1_fox_gift`; the talk's SKIP still grants it.
+- `create_character` still gives the fox, so SKIP TUTORIAL, quick starts and other farms' tests keep it. `StoryAct1.skip_flags()` now includes `act1_fox_gift`, so SKIP TUTORIAL and old saves (which keep their fox) count the gift as given.
+- Tests: save tests for the empty start, the one-time gift, save/load, skip and old saves; the froggle shots check the fox joins after the contract.

@@ -96,6 +96,7 @@ func _v06_story_save_tests(gs: Node) -> void:
 	check(gs.flags.has(StoryAct1.FROGGLE_FLAG) and gs.flags.has(StoryAct1.SKIPPED_FLAG), "v0.5 save: the Froggle tutorial counts as done")
 	check(StoryAct1.current(gs.flags) == "mount" and not StoryAct1.road_open(gs.flags), "v0.5 save: the goal line goes on from the mount step")
 	check(gs.party.members.size() == 2, "v0.5 save: the party is unchanged")
+	check(gs.flags.has(StoryAct1.FOX_FLAG), "v0.5 save: keeps its Fox Kit and counts Suzu's gift as given")
 	# a v0.5 save that had already opened scene 2: the road stays open
 	gs.from_dict({"version": 6, "hero": "girl", "flags": ["act1_talked", "act1_mounted", "act1_scene2_open"], "dojos": ["tide"]})
 	check(gs.hero_name() == "Mika" and StoryAct1.road_open(gs.flags) and StoryAct1.current(gs.flags) == "" and StoryAct1.goal_line(gs.flags) == "", "v0.5 save with scene 2 open: road open, no goal line")
@@ -110,6 +111,14 @@ func _v06_story_save_tests(gs: Node) -> void:
 	check(gs.hero_name() == "Nova" and StoryAct1.in_tutorial(gs.flags) and StoryAct1.current(gs.flags) == "froggle", "a v0.6 save mid-tutorial loads as it was")
 	gs.set_hero_name("Mika")
 	check(String(gs.to_dict()["hero_name"]) == "" and gs.hero_name() == "Mika", "typing the default name stores no custom name")
+	# v0.6.1: the story path starts with no Popple; Suzu's gift adds the Fox Kit once
+	gs.create_character("girl", "hunfolk", "wizard")
+	gs.story_start_without_fox()
+	check(gs.party.members.is_empty(), "v0.6.1: the story path wakes with no Popple")
+	check(gs.give_fox_gift() and not gs.give_fox_gift(), "v0.6.1: Suzu's Fox Kit joins once")
+	check(gs.party.members.size() == 1 and String(gs.party.members[0].species.id) == "foxkit" and gs.flags.has(StoryAct1.FOX_FLAG), "v0.6.1: the gift is the Fox Kit and sets act1_fox_gift")
+	gs.from_dict(JSON.parse_string(JSON.stringify(gs.to_dict())))
+	check(gs.party.members.size() == 1 and gs.flags.has(StoryAct1.FOX_FLAG), "v0.6.1: the gift survives save and load")
 	# the tutorial skip: Froggle contracted, the opening flags set
 	gs.create_character("boy", "hunfolk", "swordsman")
 	gs.apply_tutorial_skip()
@@ -117,6 +126,10 @@ func _v06_story_save_tests(gs: Node) -> void:
 	for p in gs.party.members:
 		fr = fr or String(p.species.id) == "froggle"
 	check(fr and not StoryAct1.in_tutorial(gs.flags) and StoryAct1.current(gs.flags) == "talk", "skip the tutorial: Froggle in the party, next goal the Lantern Keeper")
+	var fox_kept := false
+	for p in gs.party.members:
+		fox_kept = fox_kept or String(p.species.id) == "foxkit"
+	check(fox_kept and gs.flags.has(StoryAct1.FOX_FLAG), "v0.6.1: skip the tutorial keeps the Fox Kit (gift counted as given)")
 ## v0.6 systems lane: new-run levels, evolution triggers through Game, the level-up card entries, old saves.
 func _v06_systems_tests(gs: Node) -> void:
 	print("save tests (v0.6 systems)")

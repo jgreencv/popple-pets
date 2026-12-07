@@ -1682,6 +1682,8 @@ func _ceremony(g: Node, mobile: bool) -> void:
 # v06-story: the world beats
 func _fresh_docks(g: Node, flags: Array) -> void:
 	g.call("create_character", "boy", "hunfolk", "swordsman")
+	if not flags.has("act1_froggle"):
+		g.call("story_start_without_fox")  # v0.6.1: the story path wakes with no Popple; Suzu brings the fox
 	var f: PackedStringArray = g.get("flags")
 	for x in flags:
 		f.append(x)
@@ -1804,6 +1806,10 @@ func _froggle(g: Node, touch: bool) -> void:
 	check_dream((g.get("flags") as PackedStringArray).has("act1_froggle"), "the contract sets act1_froggle")
 	await shot(pre + "06-done-lines")
 	await _close_talk(st, touch)
+	var has_fox := false
+	for p in g.get("party").members:
+		has_fox = has_fox or String(p.species.id) == "foxkit"
+	check_dream(has_fox and (g.get("flags") as PackedStringArray).has("act1_fox_gift"), "v0.6.1: Suzu's Fox Kit joins after the Froggle contract")
 	await wait(0.4)
 	await shot(pre + "07-goal-keeper")
 	if touch:
