@@ -3,7 +3,7 @@
 Clips for the World Bible and marketing come from Godot, not from an image generator, so they show what the game
 really looks like.
 
-    GODOT=/path/to/godot tools/capture/film.sh OUT_DIR [classes] [heroes] [reels]
+    GODOT=/path/to/godot tools/capture/film.sh OUT_DIR [classes] [heroes] [reels] [races]
 
 - `anim_capture.gd` boots the real game (real World scene, real Hero, real sprite sheets, real skills), parks a
   fixed camera, hides the HUD, presses the real input actions from a scripted shot list and saves every 2nd frame
@@ -11,6 +11,12 @@ really looks like.
 - `mkgif.py` turns each reel's frames into a captioned 640x360 GIF (under 4 MB), an MP4 (`--mp4`) and a contact
   strip (`--strip`). The caption names the input being pressed; it is added by the tool and is not game UI.
 - Output names: `class-<class>-<move|combo|dodge|skills>-<boy|girl>.gif/.mp4`.
+- Races (v0.6.3): the 5th argument films the race art instead of Hunfolk: `hunfolk` (default, the class reels),
+  `all` (Sagiri, Rillkin, Iwabe, Yomayu) or a comma list. Only the classes the race may take are filmed (Sagiri
+  sword / spear / bow, Rillkin tamer, Iwabe and Yomayu light); reels `move`, `combo`, `ability` (`all` = the three).
+  `ability` casts the race's active (Still Watch, Slipstream, Stone Root, Rekindle; equipped on F) twice next to a
+  training target, then the class's Q skill. Names: `race-<race>-<class>-<move|combo|ability>-<boy|girl>.gif/.mp4`.
+  Every race, class and hero (36 reels): `film.sh OUT all all all all`.
 
 ## Adding shots
 A reel is a short function in `anim_capture.gd` that calls `_rec_start(name, info)`, drives the game with the
@@ -19,5 +25,9 @@ dojo fight) add a reel that goes to that scene, places the camera with `_cam`, a
 and MP4 step does not change. Set-up (place, time of day, level, pinned training targets) is at the top of the file.
 
 ## Limits today
-- Hunfolk only; race clips wait for the rebuilt race sheets.
+- Race reels default to move, combo and ability; `dodge` and `skills` can still be named in the reels argument.
 - One place (Suiren docks grass at dusk). The place and time of day are constants, not yet arguments.
+
+## Look options
+`CAPTURE_MOOD=day CAPTURE_ZOOM=1.6 tools/capture/film.sh ...` films in another lighting mood (ids in
+data/lighting.json: dawn, day, dusk, night) and with a closer camera. Default is the game's own dusk and zoom.

@@ -6,6 +6,17 @@
                                                      # has no real set yet (tests/fixtures/v062, from the v5 sheets)
     python3 tools/gen_weapon_sets.py --clean         # delete tests/fixtures/v062, then the real-only pass
 
+v0.6.3 race sprites: assets/sprites/v063/manifest.json (the race x weapon sets cut from the concept art) is read
+FIRST, so for a (hero, race, weapon) it has, its set wins over a v062 race draft. A v063 set is final art:
+  * SpriteSet.art_final = true: HeroVisual draws it as is (no class palette swap, no race tint, no look-tier
+    variant) and HeroLook adds no ClassKit / RaceTrait overlay, so no sockets file and no class_looks entry;
+  * cells / anchors per sheet from its json (Sagiri 68x140 + 256x160 ...), pixel_scale 0.5 (native pixels: the
+    art is 1.25x the Hunfolk scale on purpose, it is not scaled down), height_px = target_height x 44 / 78
+    (the v5 Hunfolk ratio, so name / HP / FX offsets keep their place on the taller and smaller bodies);
+  * no v5 action sheet fallback (a missing anim falls back to the set's own rows in Hero._anim);
+  * class_weapons.json "race_weapons" {race: {weapons, default}}: the weapons a race has v063 sets for, and the
+    one a class with no set of the race's maps to (HeroVisual.resolve, WeaponSets.race_weapon).
+
 Reads <src>/manifest.json ({"sets": [{hero, weapon, sheet, action, status, anims, weapon_baked, race?}]}; sheet /
 action are file names in <src>, each with a .json beside it in the v5 shape). For every listed set whose files exist
 and whose action sheet has the contract's rows:
@@ -35,6 +46,11 @@ FIX = os.path.join(ROOT, "tests", "fixtures", "v062")
 HEROES = ["boy", "girl"]
 WEAPONS = ["sword", "spear", "bow", "staff", "knife"]
 WSET = re.compile(r"^v5_(boy|girl)(_[a-z]+)?_w_(sword|spear|bow|staff|knife)$")
+V063 = os.path.join(ROOT, "assets", "sprites", "v063")
+# v0.6.3 race sprites: the weapon a class with no v063 set of the race maps to (sagiri: sword unless bow / spear)
+RACE_DEFAULT = {"sagiri": "sword", "rillkin": "knife", "iwabe": "staff", "yomayu": "staff"}
+HUNFOLK_FIGURE = 78.0  # v5 Hunfolk figure height (px) ...
+HUNFOLK_HEIGHT_PX = 44  # ... and its SpriteSet.height_px
 
 # ClassData.weapon -> weapon key
 FIELD = {"sword": "sword", "spear": "spear", "bow": "bow", "light": "staff", "knife": "knife"}
@@ -211,9 +227,11 @@ def sockets_for(e, src, hero, race, meta_rows):
     return sk
 
 
-def tres_text(sid, e, src, hero, race, sheets, cells, height_px, traits_baked):
+def tres_text(sid, e, src, hero, race, sheets, cells, height_px, traits_baked, art_final=False):
     anims = dict(ANIMS[e["weapon"]])
     anims.update({"hurt": ["hurt"], "roll": ["roll"]})
+    if art_final:  # v0.6.3: every gameplay name ends on a row the set has (no v5 fallback sheet behind it)
+        anims = {k: v + ["ready", "idle"] for k, v in anims.items()}
     sh = ", ".join('"res://%s"' % rel(s) for s in sheets)
     ce = ", ".join("Vector2i(%d, %d)" % (c[0], c[1]) for c in cells)
     an = "{" + ", ".join('"%s": [%s]' % (k, ", ".join('"%s"' % x for x in v)) for k, v in anims.items()) + "}"
@@ -236,8 +254,7 @@ def tres_text(sid, e, src, hero, race, sheets, cells, height_px, traits_baked):
         "traits_baked = %s" % ("true" if traits_baked else "false"),
         f'weapon = "{e["weapon"]}"',
         f'weapon_status = "{e.get("status", "draft")}"',
-        "",
-    ])
+    ] + (["art_final = true", f'art_version = "{e.get("_version", "")}"'] if art_final else []) + [""])
 
 
 def race_height(hero, race):
@@ -275,6 +292,18 @@ def build(sources):
             mv, ac = sheet_meta(mv_p), sheet_meta(ac_p)
             sheets = [mv_p, ac_p]
             cells = [mv["cell"], ac["cell"]]
+            final = bool(e.get("_final")) and race != "hunfolk"
+            if final:  # v0.6.3 race sprites: final art, drawn as is (see the module doc)
+                hpx = int(round(float(mv.get("target_height", HUNFOLK_FIGURE)) * HUNFOLK_HEIGHT_PX / HUNFOLK_FIGURE))
+                changed |= write_if_changed(os.path.join(VIS, sid + ".tres"),
+                                            tres_text(sid, e, src, hero, race, sheets, cells, hpx, True, True))
+                keep.add(sid)
+                sets.pop(sid, None)
+                report.setdefault(hero, {})[f"{race}:{weapon}"] = {"status": e.get("status", "review"), "source": rel(src),
+                                                                    "id": sid, "no_rows": [r for r in WANT if not has_row(ac, r)],
+                                                                    "art_final": True}
+                print(f"  {sid}: final art ({e.get('status', 'review')}) from {rel(src)}, height_px {hpx}")
+                continue
             if not any(has_row(ac, r) for r in ("attack", "slash1", "throw")):
                 fb = os.path.join(ROOT, "assets", "sprites", "v5", f"{hero}-action.png")
                 sheets.append(fb)
@@ -293,9 +322,10 @@ def build(sources):
                 "status": st, "source": rel(src), "id": sid, "no_rows": missing_want}
             print(f"  {sid}: {st} from {rel(src)}" + (f" (no {', '.join(missing_want)} rows)" if missing_want else ""))
     # remove weapon sets that are no longer built
+    finals = {r["id"] for h in report.values() for r in h.values() if r.get("art_final")}
     for fn in sorted(os.listdir(VIS)):
         stem = fn[:-5] if fn.endswith(".tres") else (fn[:-13] if fn.endswith("_sockets.json") else "")
-        if stem and WSET.match(stem) and stem not in keep:
+        if stem and WSET.match(stem) and (stem not in keep or (stem in finals and fn.endswith("_sockets.json"))):
             os.remove(os.path.join(VIS, fn))
             print(f"  removed {fn}")
             changed = True
@@ -311,11 +341,29 @@ def build(sources):
         "classes": class_weapons(),
         "kits": KITS,
         "kit_weapon_layers": KIT_WEAPON_LAYERS,
+        "race_weapons": race_weapons(report),
         "sets": report,
     }
     changed |= write_if_changed(WEAPONS_JSON, json.dumps(cw, indent=1) + "\n")
     print(f"weapon sets: {len(keep)} built{' (files changed)' if changed else ''}")
     return report
+
+
+def race_weapons(report):
+    """v0.6.3 race sprites: {race: {weapons: [...], default: w}} over the final (v063) sets built for BOTH heroes."""
+    per = {}
+    for hero, rows in report.items():
+        for key, r in rows.items():
+            if r.get("art_final") and ":" in key:
+                race, w = key.split(":")
+                per.setdefault(race, {}).setdefault(w, set()).add(hero)
+    out = {}
+    for race in sorted(per):
+        ws = [w for w in WEAPONS if per[race].get(w) == set(HEROES)]
+        if ws:
+            d = RACE_DEFAULT.get(race, ws[0])
+            out[race] = {"weapons": ws, "default": d if d in ws else ws[0]}
+    return out
 
 
 # ---------------------------------------------------------------- placeholder fixtures (v5 sheets, renamed rows)
@@ -444,6 +492,9 @@ def main():
         shutil.rmtree(FIX)
         print(f"removed {rel(FIX)}")
     sources = [(src, real)]
+    # v0.6.3 race sprites: the v063 race sets first (they win over a v062 race draft of the same hero/race/weapon)
+    if os.path.isdir(V063) and os.path.abspath(src) != V063:
+        sources.insert(0, (V063, [dict(e, _final=True, _version="v063") for e in read_manifest(V063)]))
     if a.placeholder:
         ok = {(e.get("hero"), e.get("weapon")) for e in real if not e.get("race") and not check_set(e, src)}
         if os.path.isdir(FIX):

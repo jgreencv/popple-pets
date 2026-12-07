@@ -71,13 +71,77 @@
    ]
   }
  },
+ "race_weapons": {
+  "iwabe": {
+   "weapons": [
+    "staff"
+   ],
+   "default": "staff"
+  },
+  "rillkin": {
+   "weapons": [
+    "knife"
+   ],
+   "default": "knife"
+  },
+  "sagiri": {
+   "weapons": [
+    "sword",
+    "spear",
+    "bow"
+   ],
+   "default": "sword"
+  },
+  "yomayu": {
+   "weapons": [
+    "staff"
+   ],
+   "default": "staff"
+  }
+ },
  "sets": {
   "boy": {
-   "spear": {
-    "status": "draft",
-    "source": "assets/sprites/v062",
-    "id": "v5_boy_w_spear",
-    "no_rows": []
+   "iwabe:staff": {
+    "status": "review",
+    "source": "assets/sprites/v063",
+    "id": "v5_boy_iwabe_w_staff",
+    "no_rows": [],
+    "art_final": true
+   },
+   "rillkin:knife": {
+    "status": "review",
+    "source": "assets/sprites/v063",
+    "id": "v5_boy_rillkin_w_knife",
+    "no_rows": [],
+    "art_final": true
+   },
+   "sagiri:bow": {
+    "status": "review",
+    "source": "assets/sprites/v063",
+    "id": "v5_boy_sagiri_w_bow",
+    "no_rows": [],
+    "art_final": true
+   },
+   "sagiri:spear": {
+    "status": "review",
+    "source": "assets/sprites/v063",
+    "id": "v5_boy_sagiri_w_spear",
+    "no_rows": [],
+    "art_final": true
+   },
+   "sagiri:sword": {
+    "status": "review",
+    "source": "assets/sprites/v063",
+    "id": "v5_boy_sagiri_w_sword",
+    "no_rows": [],
+    "art_final": true
+   },
+   "yomayu:staff": {
+    "status": "review",
+    "source": "assets/sprites/v063",
+    "id": "v5_boy_yomayu_w_staff",
+    "no_rows": [],
+    "art_final": true
    },
    "bow": {
     "status": "draft",
@@ -85,16 +149,22 @@
     "id": "v5_boy_w_bow",
     "no_rows": []
    },
-   "staff": {
-    "status": "draft",
-    "source": "assets/sprites/v062",
-    "id": "v5_boy_w_staff",
-    "no_rows": []
-   },
    "knife": {
     "status": "draft",
     "source": "assets/sprites/v062",
     "id": "v5_boy_w_knife",
+    "no_rows": []
+   },
+   "spear": {
+    "status": "draft",
+    "source": "assets/sprites/v062",
+    "id": "v5_boy_w_spear",
+    "no_rows": []
+   },
+   "staff": {
+    "status": "draft",
+    "source": "assets/sprites/v062",
+    "id": "v5_boy_w_staff",
     "no_rows": []
    },
    "sword": {
@@ -105,10 +175,52 @@
    }
   },
   "girl": {
-   "sword": {
+   "iwabe:staff": {
+    "status": "review",
+    "source": "assets/sprites/v063",
+    "id": "v5_girl_iwabe_w_staff",
+    "no_rows": [],
+    "art_final": true
+   },
+   "rillkin:knife": {
+    "status": "review",
+    "source": "assets/sprites/v063",
+    "id": "v5_girl_rillkin_w_knife",
+    "no_rows": [],
+    "art_final": true
+   },
+   "sagiri:bow": {
+    "status": "review",
+    "source": "assets/sprites/v063",
+    "id": "v5_girl_sagiri_w_bow",
+    "no_rows": [],
+    "art_final": true
+   },
+   "sagiri:spear": {
+    "status": "review",
+    "source": "assets/sprites/v063",
+    "id": "v5_girl_sagiri_w_spear",
+    "no_rows": [],
+    "art_final": true
+   },
+   "sagiri:sword": {
+    "status": "review",
+    "source": "assets/sprites/v063",
+    "id": "v5_girl_sagiri_w_sword",
+    "no_rows": [],
+    "art_final": true
+   },
+   "yomayu:staff": {
+    "status": "review",
+    "source": "assets/sprites/v063",
+    "id": "v5_girl_yomayu_w_staff",
+    "no_rows": [],
+    "art_final": true
+   },
+   "bow": {
     "status": "draft",
     "source": "assets/sprites/v062",
-    "id": "v5_girl_w_sword",
+    "id": "v5_girl_w_bow",
     "no_rows": []
    },
    "knife": {
@@ -123,16 +235,16 @@
     "id": "v5_girl_w_spear",
     "no_rows": []
    },
-   "bow": {
-    "status": "draft",
-    "source": "assets/sprites/v062",
-    "id": "v5_girl_w_bow",
-    "no_rows": []
-   },
    "staff": {
     "status": "stand-in",
     "source": "assets/sprites/v062",
     "id": "v5_girl_w_staff",
+    "no_rows": []
+   },
+   "sword": {
+    "status": "draft",
+    "source": "assets/sprites/v062",
+    "id": "v5_girl_w_sword",
     "no_rows": []
    }
   }

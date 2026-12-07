@@ -17,6 +17,11 @@ extends RefCounted
 ## <race>_<class> sheet; a non-Hunfolk race only to a v5_<hero>_<race>_w_<weapon>.tres drawn for it (else it keeps
 ## its race sheet + ClassKit overlay). No weapon set file = exactly the lookup below.
 ##
+## v0.6.3 race sprites: a non-Hunfolk race with final art (v5_<hero>_<race>_w_<weapon>.tres, SpriteSet.art_final,
+## tools/gen_weapon_sets.py from assets/sprites/v063) resolves to it before anything else, for every class and tier:
+## the weapon is WeaponSets.race_weapon(race, class) (the class's own weapon if the race has it, else the race's
+## default), and the set is returned as is (no palette swap, no tint, no tier variant). race_art() is that lookup.
+##
 ## Until those sheets exist the shared sheet is dressed by data (data/visuals/class_looks.json):
 ##   * class colours: a palette swap of the sheet's cape / sash / legs / trim colours (flash.gdshader swap_*),
 ##   * race: the RaceData tint on the skin colours only (so class colours stay true); a set with no skin list
@@ -162,6 +167,12 @@ static func resolve(hero: String, race_id: String = "hunfolk", class_id: String 
 	var key := "%s|%s|%s|%s|%d" % [hero, race_id, class_id, generation, tier]
 	if _resolved.has(key):
 		return _resolved[key]
+	# v0.6.3 race sprites: the race's final art wins over the v061 race sheet, class sheets and overlays
+	var art := race_art(hero, race_id, class_id, generation)
+	if art != null:
+		_resolved[key] = art
+		return art
+	# end v0.6.3 race sprites
 	var base := DIR + generation + "_" + hero
 	var stems: Array = []
 	if class_id != "":
@@ -211,6 +222,45 @@ static func resolve(hero: String, race_id: String = "hunfolk", class_id: String 
 	return null
 
 
+## v0.6.3 race sprites: the final art set (SpriteSet.art_final) of a non-Hunfolk race for this hero and class, or
+## null (Hunfolk, a race with no v063 sets, a missing file).
+static func race_art(hero: String, race_id: String, class_id: String = "", generation: String = GENERATION) -> SpriteSet:
+	if race_id == "" or race_id == "hunfolk":
+		return null
+	var w := WeaponSets.race_weapon(race_id, class_id)
+	if w == "":
+		return null
+	var s := _try(DIR + WeaponSets.set_stem(generation, hero, w, race_id) + ".tres")
+	return s if s != null and s.art_final else null
+
+
+## v0.6.3 race sprites: how much taller (or smaller) than the Hunfolk body this set stands (height_px / 44), for the
+## shadow, the arrow / orb launch height and FX origins. 1.0 for every set that is not final race art, so Hunfolk
+## and the old sets are untouched.
+static func body_scale(s: SpriteSet) -> float:
+	if s == null or not s.art_final:
+		return 1.0
+	return float(s.height_px) / 44.0
+
+
+## v0.6.3 race sprites: lit_sprite.gdshader parameters for final race art under the Lighting autoload's current mood.
+## The shared actor defaults (gain 1.6, boost 2.6, rim 0.8) were tuned for the v5 sheets; on final art they wash the
+## sprite out (measured with tools/capture/color_probe.gd: day mean |diff| 27/255 against the sheet, dusk 37). Here
+## the key light may add at most ~5% brightness (gain sized from the mood's key), so the ambient and lift carry the
+## mood as a tint; shading stays gentle (lit_min 0.8) and point lights are halved. {} without Lighting or a mood.
+static func race_lit_params(lt: Node) -> Dictionary:
+	if lt == null:
+		return {}
+	var cur: Variant = lt.get("_cur")
+	if not (cur is Dictionary) or not (cur as Dictionary).has("ambient"):
+		return {}
+	var lift: Vector3 = (cur as Dictionary).get("lift", Vector3.ONE)
+	var key: Color = (cur["key_color"] as Color) * float(cur["key_energy"])
+	var k := (key.r * lift.x) * 0.299 + (key.g * lift.y) * 0.587 + (key.b * lift.z) * 0.114
+	var kk := clampf(0.05 / maxf(k, 0.01), 0.05, 0.4)
+	return {"gain": kk / 0.9, "lit_min": 0.8, "bands": 4.0, "rim": 0.3, "boost": 1.3}
+
+
 ## v0.6.1 races: the ridden sheet (mount + seated rider) for a race, from data/visuals/race_riders.json
 ## ({mount: {hero: {race: "res://assets/sprites/v061/mounts/<mount>-ride-<hero>-<race>.png"}}}, written by
 ## tools/gen_race_sets.py from Worker A's manifest "riders"). Returns `fallback` (the Hunfolk rider from
@@ -248,6 +298,8 @@ static func apply_tint(mat: ShaderMaterial, s: SpriteSet) -> void:
 	mat.set_shader_parameter(&"swap_count", n)
 	mat.set_shader_parameter(&"swap_from", from)
 	mat.set_shader_parameter(&"swap_to", to)
+	# v0.6.3 race sprites: final race art is drawn with its sheet colours (no squared texture, see flash.gdshader)
+	mat.set_shader_parameter(&"tex_once", 1.0 if s.art_final else 0.0)
 
 
 ## Load a set into an AnimatedSprite2D: frames, native-pixel scale, and (if it has a flash.gdshader material)
