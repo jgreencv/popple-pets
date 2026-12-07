@@ -28,3 +28,9 @@ node_modules/
 tests/web/screens/
 .cache/
 .claude/
+
+# 3D lane: textures Godot extracts from the Tripo test GLBs on import (regenerated locally)
+three_d/models/tripo/*.jpg
+three_d/models/tripo/*.png
+three_d/models/tripo/*.jpg.import
+three_d/models/tripo/*.png.import
