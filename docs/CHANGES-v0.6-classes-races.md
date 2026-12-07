@@ -40,3 +40,11 @@ Branch `claude/project-thread-0hqhdq` (cut from `test` 9f06f66). Built by a team
 - **Fallback.** A race with no sheet still uses the tint and trait overlay, so races can ship one at a time. Saves are unchanged.
 - **Stand-in still.** Costumes are the Hunfolk cut for every race; roll frames are recolours; kits are Hunfolk sized (too big on Rillkin); mounts show a Hunfolk rider; battle and creation show tier 1 colours; the Iwabe creation preview overlaps the race rows by about 8 px in portrait.
 - **Checks.** Core and save suites: failures 0. `shots_v06.gd -- OUTDIR races` at 960x540 and 540x960: 320 shots each, no script errors.
+
+## Patch v0.6.1, slice 2: roll frames, first costume cuts, race riders
+- **Roll frames per race** (`assets_src/v061_races/roll.py`, `roll_pose.json`): race-sized, race parts follow the roll; no size pop between roll and idle.
+- **Costume cuts kept:** Sagiri obi with a knot and trim hems; Rillkin fur dome (no headband) with a woven basket pack (boy) and a net bag (girl); headband tails cut on Yomayu and Iwabe boys; brim reshaped on Yomayu and Iwabe girls. Each cut has a switch in `assets_src/v061_races/cuts.py`.
+- **Costume cuts tried and switched off** (read as flat boxes): Yomayu robe panels, Iwabe hakama for both heroes. Full race outfits need drawn art, not this reshaping pipeline.
+- **Race riders on mounts:** 24 sheets in `assets/sprites/v061/mounts/` (4 races x 2 heroes x Akarima, Whalesy, Kazetsuru), listed in `data/visuals/race_riders.json`, resolved by `HeroVisual.rider_sheet()` from one marked block in `scripts/actors/mount.gd`; falls back to the Hunfolk rider. Draft quality: head, skin, hair and race parts change; the body and seat stay as painted. The Rillkin rider is human sized (stand-in). Riders show no class colours (true for Hunfolk too).
+- **Creation screen, portrait:** the big preview no longer overlaps the race rows or the title for the larger races (`creation.gd`, marked block).
+- **Checks:** core and save suites failures 0; `shots_v06.gd` `races` and `races_create` at 960x540 and 540x960, 510 shots each, no script errors.

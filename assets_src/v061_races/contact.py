@@ -142,6 +142,23 @@ def swaps(race, out):
         sheet.save(os.path.join(out, "swap-%s-%s.png" % (race, hero)))
 
 
+def rolls(race, out):
+    """roll-<race>-<hero>.png: per facing, the 6 v5 roll frames then the 6 race frames, 3x, feet line."""
+    for hero in C.HEROES:
+        js, img = load(os.path.join(C.OUT, "%s-%s-action.json" % (hero, race)))
+        vjs, vimg = load(os.path.join(C.V5, hero + "-action.json"))
+        W, H = js["cell"]
+        sc = 3
+        sheet = Image.new("RGBA", (12 * W * sc + 12, 5 * H * sc), (70, 68, 78, 255))
+        for r, d in enumerate(js["directions"]):
+            a = "roll_" + d
+            for i in range(6):
+                ref = fit(cell_of(vjs, vimg, a, i), vjs["anchor"], (W, H), js["anchor"])
+                sheet.paste(tile(ref, sc, js["anchor"]), (i * W * sc, r * H * sc))
+                sheet.paste(tile(cell_of(js, img, a, i), sc, js["anchor"]), ((6 + i) * W * sc + 12, r * H * sc))
+        sheet.save(os.path.join(out, "roll-%s-%s.png" % (race, hero)))
+
+
 def silhouettes(out):
     races = [r for r in ["yomayu", "iwabe", "sagiri", "rillkin"]
              if os.path.exists(os.path.join(C.OUT, "girl-%s.json" % r))]
@@ -183,6 +200,7 @@ def main(argv):
     for hero in C.HEROES:
         anim_sheets(race, hero, out, scale)
     contact(race, out)
+    rolls(race, out)
     swaps(race, out)
     silhouettes(out)
     print("contact sheets in", out)

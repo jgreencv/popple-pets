@@ -15,6 +15,7 @@ headband ribbons; girl: two long), heron grey skin, white hair.
 import numpy as np
 
 import common as C
+import cuts
 
 RACE = "sagiri"
 STATUS = "final"
@@ -116,6 +117,18 @@ def boot_blobs(arr, ay, cut):
         else:
             boots.append(c)
     return boots, thin
+
+
+def only_boot(b, arr, hero):
+    """keep only the boot itself: cloth hexes (a crouched cape hem touching the ground), skin (a hand on the
+    ground) and ink not touching boot leather rise with the body instead of staying behind."""
+    # the boy's boots are shaded with cape hexes, so only skin (a hand) is excluded for him
+    keys = ("cape", "sash", "trim") if hero == "girl" else ()
+    cloth = C.color_mask(arr, sum((C.PARTS[hero][k] for k in keys), [])) | C.color_mask(arr, SKIN_R)
+    lum = arr[:, :, :3].astype(int).sum(axis=2)
+    dark = lum < 120
+    core = b & ~cloth & ~dark
+    return core | (b & dark & C.dilate(core, 2, diag=True))
 
 
 def pick_row(stack, ay, lo, hi, target):
@@ -263,6 +276,7 @@ def draw_shins(arr, f, anchor, boot_masks, src_arr):
         top = ys.min()
         btx = xs[ys <= top + 1].mean()
         hx = hem_x(src_arr, ay, cut, btx)
+        hx = btx + max(-3.0, min(3.0, hx - btx))  # a shin never leans more than 3 px over its 8-11 rows
         y_top = (cut - SHIN - 3)  # starts inside the raised hem (drawn under the body)
         y_bot = min(top + 2, ys.max() - 1) - ay  # ends inside the boot top, never below the boot
         n = max(1, y_bot - y_top)
@@ -405,6 +419,8 @@ def frame(f):
     src_arr = stack[:, :, :4].copy()
     boots, thin = boot_blobs(src_arr, ay, cut)
     boots = sorted(boots, key=lambda b: -int(b.sum()))[:2]
+    if f.anim.startswith("roll_"):  # crouched roll frames: the cape hem and hands touch the ground too
+        boots = [b for b in (only_boot(b, src_arr, f.hero) for b in boots) if b.sum() >= 8]
     bm = np.zeros(stack.shape[:2], bool)
     for b in boots:
         bm |= b
@@ -424,6 +440,8 @@ def frame(f):
         masks.append(g[1])
     C.under(arr, boot_lay)
     arr = draw_shins(arr, f, anchor, masks, src_arr)
+    if not f.anim.startswith("roll_"):
+        costume(arr, f, anchor, skin, body[:, :, 5] > 0)
     eye_stripes(arr, f, anchor, skin)
     pl = plumes(arr.shape[:2], anchor, f, None)
     if f.dir in ("ne", "n") or f.hero == "boy":
@@ -431,6 +449,24 @@ def frame(f):
     else:
         C.under(arr, pl)
     return arr, socks(f)
+
+
+def costume(arr, f, anchor, skin, hair):
+    """costume cut (closed wing): boy headband tails off, obi (4 rows, knot left hip), trim hem where the
+    trousers meet the shin wraps; girl kasa brim narrowed, obi (5 rows), trim hem where the robe meets the
+    wraps. Cape reshaping from the plan is not done (see report)."""
+    g = cuts.shim(f, socks(f))
+    ax, ay = anchor
+    p = C.PARTS[f.hero]
+    hy = int(ay + g.s["hip"][1])
+    if f.hero == "boy":
+        cuts.cut_headband_tails(arr, g, anchor, hair, INK)
+        cuts.obi(arr, g, anchor, skin, p["sash"], 4)
+        cuts.hem_over(arr, WRAP, p["trim"][0], hy + 2, ay - 8, exclude=skin, darks=C.DARKS["boy"] + [INK])
+    else:
+        # brim narrowing (cuts.narrow_brim_wide, 5 px) tried and dropped: it left a stepped, broken brim edge in ne/n
+        # girl obi (5 rows at `hip`) tried and dropped: her hip socket sits mid-skirt, the band cut it in two
+        cuts.hem_over(arr, WRAP, p["trim"][1], hy + 2, ay - 8, exclude=skin, darks=C.DARKS["girl"] + [INK])
 
 
 def socks(f):

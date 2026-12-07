@@ -21,6 +21,7 @@ var _race: RaceData
 var _sprites: Array[AnimatedSprite2D] = []
 var _big: AnimatedSprite2D
 var _big_mat: ShaderMaterial
+var _big_up := 100.0  # v0.6.1 races: the 2x preview's height above its feet (height_px * 2 + 12), for portrait placement
 var _dw := 236.0  ## detail text width (left of the preview sprite in landscape)
 var _dw2 := 266.0  ## full detail width
 ## v0.5: a guide line per step (the Pale Keep passes Lyra's lines, StoryAct1.GUIDE); it replaces the crumbs row.
@@ -84,7 +85,10 @@ func _place_big() -> void:
 		return
 	if Layout.is_portrait():
 		var last := _row_rect(maxi(0, _rows() - 1))
-		_big.position = Vector2(Layout.size().x - 40, minf(last.end.y, 44 + 5 * 30) - 2)
+		# v0.6.1 races: 2 px more room on the right, and the feet low enough that a tall race's head stays below y 40
+		var base := minf(last.end.y, 44 + 5 * 30) - 2
+		_big.position = Vector2(Layout.size().x - 42, maxf(base, 40.0 + _big_up))
+		# end v0.6.1 races
 	else:
 		_big.position = Vector2(432, 232)
 
@@ -93,6 +97,9 @@ func _detail_rect() -> Rect2:
 	if Layout.is_portrait():
 		var vs := Layout.size()
 		var top := _row_rect(_rows() - 1).end.y + 8
+		# v0.6.1 races: the card starts below the preview's feet when the preview was pushed down
+		top = maxf(top, (_big.position.y + 2.0 + 8.0) if _big else 0.0)
+		# end v0.6.1 races
 		return Rect2(8, top, vs.x - 16, vs.y - top - 42)
 	return Rect2(176, 44, 288, 196)
 
@@ -124,7 +131,7 @@ func _next_rect() -> Rect2:
 
 func _row_rect(i: int) -> Rect2:
 	if Layout.is_portrait():
-		var w := Layout.size().x - 24 - 64  # the preview sprite stands to the right
+		var w := Layout.size().x - 24 - 76  # the preview sprite stands to the right (v0.6.1 races: 76, was 64, for wide races)
 		if step == "class":
 			return Rect2(20, 46 + i * 16, w - 8, 15)
 		return Rect2(12, 44 + i * 30, w, 27)
@@ -151,6 +158,16 @@ func _row_class(i: int) -> String:
 
 func _refresh() -> void:
 	sel = clampi(sel, 0, maxi(0, _rows() - 1))
+	# v0.6.1 races: load the row's sheet before placing the preview (its height decides the portrait spot)
+	var rid0 := String(_races[sel].id) if step == "race" else String(_race.id)
+	var sv0 := _sheet_for(rid0, _row_class(sel))
+	if sv0 != null:
+		_big_up = float(sv0.height_px) * 2.0 + 12.0
+	if sv0 != null and _big != null and _big.get_meta(&"sheets", PackedStringArray()) != sv0.sheets:
+		HeroVisual.apply_to(_big, sv0)
+		_big.scale *= 2.0
+		_big.set_meta(&"sheets", sv0.sheets)
+	# end v0.6.1 races
 	_place_big()
 	for i in _sprites.size():
 		_sprites[i].visible = step == "race"
@@ -158,12 +175,6 @@ func _refresh() -> void:
 	var rid := String(_races[sel].id) if step == "race" else String(_race.id)
 	var cid := _row_class(sel)
 	var sv := _sheet_for(rid, cid)
-	# v0.6.1 races
-	if sv != null and _big != null and _big.get_meta(&"sheets", PackedStringArray()) != sv.sheets:
-		HeroVisual.apply_to(_big, sv)
-		_big.scale *= 2.0
-		_big.set_meta(&"sheets", sv.sheets)
-	# end v0.6.1 races
 	HeroVisual.apply_tint(_big_mat, sv)
 	SheetLoader.play_dir(_big, ["walk"], "s")
 	queue_redraw()

@@ -9,6 +9,7 @@ behind the body in s/se/e and over the cape hem in ne/n, with a 2-frame sway.
 import numpy as np
 
 import common as C
+import cuts
 
 RACE = "rillkin"
 STATUS = "final"
@@ -22,11 +23,12 @@ CREAM = ["#c9b08c", "#f1dfc0"]
 NOSE = "#2a1a1a"
 TAIL = ["#3a1f1a", "#6a3426", "#9a5636"]  # darker, redder than the fur so it parts from the trousers
 EAR_IN = "#d98a7a"
+STRAW = ["#8a6a3a", "#c9a05a", "#e8cf8a"]  # basket pack / net bag (race piece)
 INK = "#221624"  # v5 plum ink (in both palettes)
 
 
 def ramp_hexes(hero):
-    return FUR + CREAM + [NOSE, EAR_IN] + TAIL
+    return FUR + CREAM + [NOSE, EAR_IN] + TAIL + STRAW
 
 
 # ------------------------------------------------------------------------------------------- downsample
@@ -208,6 +210,83 @@ def tail(cv, f):
         cv.px(x - side * 0.0, y - int(round(r)) + 1, TAIL[2])
 
 
+def fur_dome(arr, f, anchor):
+    """boy: headband gone. Tails cut (cuts.cut_headband_tails); the band across the head (cape hexes, plate in
+    trim/metal) recoloured to the fur ramp by brightness, so the crown reads as one fur dome."""
+    if f.s.get("neck") is None or f.s.get("crown") is None:
+        return
+    g = cuts.shim(f, socks(f))
+    ax, ay = anchor
+    H, W = arr.shape[:2]
+    hair = C.color_mask(arr, FUR)
+    cuts.cut_headband_tails(arr, g, anchor, hair, INK, half=9)
+    cx = int(ax + g.s["crown"][0])
+    ny = int(ay + g.s["neck"][1])
+    p = C.PARTS["boy"]
+    band_hex = p["cape"] + p["trim"] + p.get("metal", [])
+    zone = C.box((H, W), cx - 10, 0, cx + 11, ny - 1)
+    m = C.color_mask(arr, band_hex) & zone
+    if not m.any():
+        return
+    lum = arr[:, :, 0].astype(int) * 3 + arr[:, :, 1].astype(int) * 6 + arr[:, :, 2].astype(int)
+    lv = lum[m]
+    lo, hi = np.percentile(lv, 33), np.percentile(lv, 75)
+    for y, x in zip(*np.nonzero(m)):
+        v = lum[y, x]
+        arr[y, x] = C.rgba(FUR[0] if v <= lo else (FUR[1] if v <= hi else FUR[2]))
+
+
+def _weave(cv, cx, cy, rx, ry):
+    """a round woven basket: light rim ring, alternating rows of light/mid weave, dark lower edge."""
+    cv.ell(cx, cy, rx, ry, STRAW[1])
+    for yy in range(-ry + 1, ry):
+        for xx in range(-rx + 1, rx):
+            if (xx / max(1.0, rx)) ** 2 + (yy / max(1.0, ry)) ** 2 > 0.75:
+                continue
+            if (yy + (xx // 2)) % 2 == 0:
+                cv.px(cx + xx, cy + yy, STRAW[2])
+    for xx in range(-rx + 1, rx):
+        cv.px(cx + xx, cy + ry - 1, STRAW[0])
+    for xx in range(-rx + 2, rx - 1):
+        cv.px(cx + xx, cy - ry + 1, STRAW[2])
+
+
+def gear(arr, f, anchor):
+    """race gear: boy round basket pack on `back` (back views full, side half behind the shoulder, front a
+    rim each side); girl net bag hanging from the `off` hand (front/side only)."""
+    d = f.dir
+    if f.hero == "boy":
+        bk = sc(f.s.get("back")) if f.s.get("back") else None
+        if bk is None:
+            return
+        cv = C.Canvas(arr.shape, anchor)
+        bx, by = bk[0], bk[1] + 4
+        if d == "e":
+            bx -= 4
+        elif d == "se":
+            bx -= 2
+        _weave(cv, bx, by, 5, 5)
+        lay = C.outlined(cv.arr(), INK)
+        if d in ("n", "ne"):
+            C.over(arr, lay)
+        else:
+            C.under(arr, lay)
+    else:
+        if d not in ("s", "se", "e") or not f.s.get("off"):
+            return
+        o = sc(f.s["off"])
+        cv = C.Canvas(arr.shape, anchor)
+        bx, by = o[0], o[1] + 5
+        cv.ell(bx, by, 3, 4, STRAW[1])
+        for yy in range(-3, 4):
+            for xx in range(-2, 3):
+                if (xx + yy) % 2 == 0:
+                    cv.px(bx + xx, by + yy, STRAW[0])
+        cv.px(bx, by - 4, STRAW[2])
+        cv.px(bx, by - 5, STRAW[2])
+        C.over(arr, C.outlined(cv.arr(), INK))
+
+
 def eyes(arr, f, anchor):
     """re-stamp the face: the scale merges the eyes into the bangs. Open the cream face 2 rows up under the
     fur fringe, then two 1x2 dark eyes on that row (one in e)."""
@@ -267,6 +346,8 @@ def frame(f):
     _BL[id(f)] = C.bottom_y(arr)  # the recolour never changes alpha: same as the scaled v5 silhouette
     if f.tumble:
         return arr, socks(f)
+    if f.hero == "boy":
+        fur_dome(arr, f, anchor)
     eyes(arr, f, anchor)
     nose(arr, f, anchor)
     back = C.Canvas(arr.shape, anchor)
@@ -278,6 +359,7 @@ def frame(f):
         for x0, y0, side in ge:
             draw_ear(fr, x0, y0, side, f.dir in ("s", "se", "e"))
         C.over(arr, C.outlined(fr.arr(), INK))
+    gear(arr, f, anchor)
     tl = C.Canvas(arr.shape, anchor)
     tail(tl, f)
     tlay = C.outlined(tl.arr(), INK)

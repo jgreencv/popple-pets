@@ -8,6 +8,8 @@ extends "res://tests/shots/shots.gd"
 ## races (v0.6.1, run at 960x540 and 540x960): both heroes x 5 races: the creation screen on the race row, then
 ##       for 2 classes x look tiers 1 and 3: world idle s / e / n, a walk, an attack, a skill and the Bag page;
 ##       a roll, the dojo entrance and the tactics battle start at tier 1. races-<hero>-<race>-<what>.png;
+##       slice 2: the creation weapon step (short list), roll frames f0 / f2 / f5 in s and e, and the race riding
+##       akarima / whalesy / kazetsuru (+ kazetsuru flying) in s, e, n. `races_create` = only the creation shots.
 ##       index entries are [x, y, kind, window px per sheet px]: kind "world" (feet), "ui" (the creation preview's
 ##       feet), "face" (the Bag target list's hero face) or "page" (whole screen).
 ## Both write OUTDIR/<scenario>-index.json = {shot name: [hero x, hero y]} in window pixels, which
@@ -29,6 +31,8 @@ func _run() -> void:
 		await _fx(g)
 	elif scenario == "races":
 		await _races(g)
+	elif scenario == "races_create":
+		await _races(g, true)
 	else:
 		print("shots_v06: unknown scenario ", scenario, " (look | fx | races)")
 	var f := FileAccess.open(out.path_join(scenario + "-index.json"), FileAccess.WRITE)
@@ -200,39 +204,22 @@ func _ui_mark(shot_name: String, n: CanvasItem, p: Vector2) -> void:
 	index[shot_name] = [q.x, q.y, "ui"]
 
 
-func _races(g: Node) -> void:
+func _races(g: Node, create_only := false) -> void:
 	for hero in ["boy", "girl"]:
 		for race in RACES:
-			await _race_set(g, hero, race)
+			if create_only:
+				await _enter(g, hero, race, "sword_master_spear", 1)
+				await _race_create(hero, race, "races-%s-%s" % [hero, race])
+			else:
+				await _race_set(g, hero, race)
 	for l in race_report:
 		print("races: ", l)
 
 
 func _race_set(g: Node, hero: String, race: String) -> void:
 	var pre := "races-%s-%s" % [hero, race]
-	# creation screen with this race's row selected (the 2x preview is the race's own sheet)
 	await _enter(g, hero, race, "sword_master_spear", 1)
-	var layer := CanvasLayer.new()
-	layer.layer = 60
-	current_scene.add_child(layer)
-	var cp: Control = load("res://scripts/ui/creation.gd").new()  # loaded at run time: it needs the Layout autoload
-	layer.add_child(cp)
-	cp.begin(hero)
-	var races: Array = cp.get("_races")
-	for i in races.size():
-		if String(races[i].id) == race:
-			cp.set("sel", i)
-	cp.call("_refresh")
-	await wait(0.3)
-	var big := cp.get("_big") as AnimatedSprite2D
-	_ui_mark(pre + "-create", cp, big.global_position)
-	index[pre + "-create"].append(cp.get_viewport().get_final_transform().get_scale().x * big.scale.x)
-	await shot(pre + "-create")
-	var sv: SpriteSet = HeroVisual.resolve(hero, race, "sword_master_spear")
-	race_report.append("%s %s: set %s (baked %s, tint %.2f), creation preview sheets match %s" % [hero, race, sv.id, sv.traits_baked,
-		sv.tint_strength, big.get_meta(&"sheets", PackedStringArray()) == sv.sheets])
-	layer.queue_free()
-	await wait(0.1)
+	await _race_create(hero, race, pre)
 	var first := true
 	for lk in RACE_LOOKS:
 		var cls := String(lk[0])
@@ -299,6 +286,15 @@ func _race_set(g: Node, hero: String, race: String) -> void:
 			m.call(&"close")
 			await wait(0.3)
 		first = false
+	# v0.6.1 slice 2: roll frames and the three mounts (tier 1, first class)
+	g.create_character(hero, race, String(RACE_LOOKS[0][0]))
+	g.hero_level = 1
+	var hr := _hero()
+	hr.global_position = SPOT
+	hr.setup(hero)
+	await wait(0.2)
+	await _race_rolls(hr, pre)
+	await _race_mounts(g, hr, hero, race, pre)
 	# dojo entrance and the tactics battle start (Game.hero_sheets: no kit overlay there)
 	g.create_character(hero, race, "sword_master_spear")
 	for id in [&"ripplet", &"dipdot"]:
@@ -316,3 +312,92 @@ func _race_set(g: Node, hero: String, race: String) -> void:
 	await wait(0.3)
 	index[pre + "-battle"] = [0, 0, "page"]
 	await shot(pre + "-battle")
+
+## Creation screen with this race's row selected, then the Sword Master weapon step (a short list: the preview
+## sits lower). The 2x preview is the race's own sheet. Writes <pre>-create and <pre>-create-weapon.
+func _race_create(hero: String, race: String, pre: String) -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 60
+	current_scene.add_child(layer)
+	var cp: Control = load("res://scripts/ui/creation.gd").new()  # loaded at run time: it needs the Layout autoload
+	layer.add_child(cp)
+	cp.begin(hero)
+	var races: Array = cp.get("_races")
+	for i in races.size():
+		if String(races[i].id) == race:
+			cp.set("sel", i)
+	for step in ["race", "weapon"]:
+		var name := pre + ("-create" if step == "race" else "-create-weapon")
+		if step == "weapon":
+			cp.set("_race", races[int(cp.get("sel"))])
+			cp.set("_path", "sword_master")
+			cp.set("step", "weapon")
+			cp.set("sel", 1)
+		cp.call("_refresh")
+		await wait(0.3)
+		var big := cp.get("_big") as AnimatedSprite2D
+		_ui_mark(name, cp, big.global_position)
+		index[name].append(cp.get_viewport().get_final_transform().get_scale().x * big.scale.x)
+		await shot(name)
+		# preview box (UI units) against the rows and the title: left / top edge of the sprite's used rect
+		var last: Rect2 = cp.call("_row_rect", int(cp.call("_rows")) - 1)
+		race_report.append("%s: preview feet %s, up %.0f, rows end x %.0f, last row end y %.0f, card top %.0f" % [name, big.position,
+			float(cp.get("_big_up") if cp.get("_big_up") != null else -1), last.end.x, last.end.y, (cp.call("_detail_rect") as Rect2).position.y])
+	var sv: SpriteSet = HeroVisual.resolve(hero, race, "sword_master_spear")
+	race_report.append("%s %s: set %s (baked %s, tint %.2f), creation preview sheets match %s" % [hero, race, sv.id, sv.traits_baked,
+		sv.tint_strength, (cp.get("_big") as AnimatedSprite2D).get_meta(&"sheets", PackedStringArray()) == HeroVisual.resolve(hero, race, "sword_master_sword").sheets])
+	layer.queue_free()
+	await wait(0.1)
+
+
+## v0.6.1 slice 2: roll frames f0 / f2 / f5 facing s and e, held still (the hero's own processing paused so the
+## frame stays; the overlays keep running and must hide on the tumbling row).
+func _race_rolls(h: Node2D, pre: String) -> void:
+	var spr := h.get("_sprite") as AnimatedSprite2D
+	var anim_node := h.get_node_or_null(^"Anim")
+	h.set_process(false)
+	h.set_physics_process(false)
+	if anim_node:
+		anim_node.set_process(false)
+		anim_node.set_physics_process(false)
+	for d in ["s", "e"]:
+		for f in [0, 2, 5]:
+			spr.flip_h = false
+			spr.play(StringName("roll_" + d))
+			spr.stop()
+			spr.animation = StringName("roll_" + d)
+			spr.frame = f
+			await wait(0.12)
+			var name := "%s-roll-%s-f%d" % [pre, d, f]
+			_race_mark(name, h)
+			await shot(name)
+	h.set_process(true)
+	h.set_physics_process(true)
+	if anim_node:
+		anim_node.set_process(true)
+		anim_node.set_physics_process(true)
+	h.call("_idle")
+
+
+## v0.6.1 slice 2: the race riding each mount (Mount.rider_sheet -> HeroVisual.rider_sheet), facing s, e and n;
+## Kazetsuru also airborne (fly rows). The hero sprite hides as when really mounted.
+func _race_mounts(_g: Node, h: Node2D, hero: String, race: String, pre: String) -> void:
+	h.visible = false
+	for id in ["akarima", "whalesy", "kazetsuru"]:
+		var m: Node2D = load("res://scripts/actors/mount.gd").call(&"make", id, hero)  # run time: Mount needs the Game autoload
+		m.position = SPOT
+		h.get_parent().add_child(m)
+		m.call(&"set_ridden", true)
+		var fallback := String((MountRules.info(id).get("ridden", {}) as Dictionary).get(hero, ""))
+		race_report.append("%s-mount-%s: rider %s (race sheet %s)" % [pre, id, m.get("_sheet"), String(m.get("_sheet")) != fallback])
+		for fly in ([false, true] if id == "kazetsuru" else [false]):
+			m.call(&"set_airborne", fly)
+			for d in FACINGS:
+				m.call(&"play_state", false, FACINGS[d])
+				await wait(0.25)
+				var name := "%s-mount-%s%s-%s" % [pre, id, "-fly" if fly else "", d]
+				_race_mark(name, m)
+				await shot(name)
+		m.queue_free()
+		await wait(0.05)
+	h.visible = true
