@@ -198,8 +198,8 @@
       },
       {
         "id": "offer",
-        "keys": "It is calm now! Press Space (or click it) to offer a Light Contract before the ring runs out.",
-        "touch": "It is calm now! Tap ACT, or tap the Froggle, to offer a Light Contract before the ring runs out."
+        "keys": "It is calm now! Press Space (or click it) to offer a Light Contract before the ring runs out. Or walk away; it will be back.",
+        "touch": "It is calm now! Tap ACT, or tap the Froggle, to offer a Light Contract before the ring runs out. Or walk away; it will be back."
       },
       {
         "id": "confirm",
