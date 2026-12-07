@@ -40,5 +40,66 @@
    "sm_sword_iron_lunge": {"trail": true, "cancel_tail": true, "kick_px": 2.0},
    "sm_javelin_toss": {"windup_squash": 0.16, "kick_px": 2.0}
   }
+ },
+ "note_v062": "v0.6.2 class weapons (scripts/actors/weapon_state.gd, scripts/core/weapon_sets.gd): the chains of the weapon sets (data/visuals/class_weapons.json maps class -> weapon -> key here). Used only while the hero wears a weapon set (SpriteSet.weapon); without one every class keeps the kit it had. Extra step fields: w = melee (the kit hit ellipse) | line (a long narrow hit along the aim: line_px long, line_r wide; hit_frames [-1, -1] turns the ellipse off) | arrow (a real arrow at the sheet's release_frame, arrow_speed px/s, arrow_range px) | aim (hold J to keep aiming on the sheet's hold_frames; letting go fires the next step) | whistle (sends the party Popples at the target through the companion attack call); w_frames [from, to] overrides the sheet frames those use; trail false = no sword trail; fx = a SkillFX kind on the hit frame (fx_r1 its length). style orb = the hero's old orb attack, untouched.",
+ "sword_master_spear": {
+  "buffer": 0.25,
+  "combo_window": 0.45,
+  "dodge_px": 46.0,
+  "assist": {"deg": 20.0, "deg_touch": 35.0, "reach": 60.0, "cone_deg": 55.0, "stop_px": 24.0},
+  "perfect": {"window": 0.14, "slowmo": 0.25, "slowmo_scale": 0.3, "reward_time": 1.5, "power": 1.6},
+  "steps": [
+   {"anim": "thrust1", "speed": 1.1, "lunge_px": 7.0, "lunge_time": 0.1, "lunge_delay": 0.03, "hit_frames": [-1, -1], "w": "line", "line_px": 42.0, "line_r": 8.0,
+    "power": 1.0, "knock_px": 16.0, "stagger": 0.2, "launch": false, "hit_stop": "light", "kick_px": 1.0, "trail": false, "fx": "spear_thrust", "fx_r1": 46.0,
+    "chain_from": 0.24, "dodge_from": 0.06, "move_from": 0.32, "skill_from": 0.18},
+   {"anim": "thrust2", "speed": 1.15, "lunge_px": 9.0, "lunge_time": 0.1, "lunge_delay": 0.03, "hit_frames": [-1, -1], "w": "line", "line_px": 46.0, "line_r": 8.0,
+    "power": 1.1, "knock_px": 18.0, "stagger": 0.22, "launch": false, "hit_stop": "light", "kick_px": 1.5, "trail": false, "fx": "spear_thrust", "fx_r1": 50.0,
+    "chain_from": 0.24, "dodge_from": 0.06, "move_from": 0.32, "skill_from": 0.18},
+   {"anim": "sweep", "speed": 1.2, "lunge_px": 4.0, "lunge_time": 0.12, "lunge_delay": 0.04, "w": "melee", "reach": 14.0, "rx": 34.0, "ry": 22.0,
+    "power": 1.4, "knock_px": 26.0, "stagger": 0.36, "launch": false, "hit_stop": "heavy", "kick_px": 2.5, "arc": [1.6, -1.6],
+    "chain_from": -1, "dodge_from": 0.06, "move_from": 0.34, "skill_from": "hit"}
+  ]
+ },
+ "sword_master_bow": {
+  "buffer": 0.3,
+  "combo_window": 0.5,
+  "dodge_px": 46.0,
+  "assist": {"deg": 30.0, "deg_touch": 45.0, "reach": 170.0, "cone_deg": 45.0, "stop_px": 0.0},
+  "perfect": {"window": 0.14, "slowmo": 0.25, "slowmo_scale": 0.3, "reward_time": 1.5, "power": 1.6},
+  "steps": [
+   {"anim": "aim", "speed": 1.0, "lunge_px": 0.0, "hit_frames": [-1, -1], "w": "aim", "trail": false,
+    "power": 1.0, "knock_px": 0.0, "stagger": 0.0, "launch": false, "hit_stop": "light", "kick_px": 0.0,
+    "chain_from": 0.1, "dodge_from": 0.0, "move_from": -1, "skill_from": 0.0},
+   {"anim": "fire", "speed": 1.0, "lunge_px": 0.0, "hit_frames": [-1, -1], "w": "arrow", "arrow_speed": 330.0, "arrow_range": 190.0, "trail": false,
+    "power": 1.0, "knock_px": 12.0, "stagger": 0.18, "launch": false, "hit_stop": "light", "kick_px": 1.0,
+    "chain_from": 0.16, "dodge_from": 0.05, "move_from": 0.26, "skill_from": 0.1},
+   {"anim": "fire2", "speed": 1.15, "lunge_px": 0.0, "hit_frames": [-1, -1], "w": "arrow", "arrow_speed": 360.0, "arrow_range": 190.0, "trail": false,
+    "power": 0.9, "knock_px": 12.0, "stagger": 0.18, "launch": false, "hit_stop": "light", "kick_px": 1.0,
+    "chain_from": -1, "dodge_from": 0.05, "move_from": 0.24, "skill_from": 0.1}
+  ]
+ },
+ "light_bearer": {
+  "style": "orb",
+  "note": "The Light Bearer keeps the girl's cast / throw orb attack exactly as it is (hero.gd orb path, one throw and one light orb per press, released on the throw row's release_frame); with a staff weapon set the boy plays the same throw rows. dodge_px / perfect apply to its roll like default_slash.",
+  "dodge_px": 46.0,
+  "perfect": {"window": 0.14, "slowmo": 0.25, "slowmo_scale": 0.3, "reward_time": 1.5, "power": 1.6}
+ },
+ "beast_tamer": {
+  "buffer": 0.25,
+  "combo_window": 0.45,
+  "dodge_px": 46.0,
+  "assist": {"deg": 25.0, "deg_touch": 40.0, "reach": 44.0, "cone_deg": 70.0, "stop_px": 10.0},
+  "perfect": {"window": 0.14, "slowmo": 0.25, "slowmo_scale": 0.3, "reward_time": 1.5, "power": 1.6},
+  "steps": [
+   {"anim": "stab1", "speed": 1.2, "lunge_px": 7.0, "lunge_time": 0.08, "lunge_delay": 0.02, "w": "melee", "reach": 15.0, "rx": 19.0, "ry": 14.0,
+    "power": 0.9, "knock_px": 12.0, "stagger": 0.16, "launch": false, "hit_stop": "light", "kick_px": 0.0, "trail": false, "fx": "spear_thrust", "fx_r1": 22.0,
+    "chain_from": 0.18, "dodge_from": 0.05, "move_from": 0.26, "skill_from": "hit"},
+   {"anim": "stab2", "speed": 1.25, "lunge_px": 9.0, "lunge_time": 0.08, "lunge_delay": 0.02, "w": "melee", "reach": 15.0, "rx": 19.0, "ry": 14.0,
+    "power": 1.0, "knock_px": 14.0, "stagger": 0.18, "launch": false, "hit_stop": "light", "kick_px": 1.0, "trail": false, "fx": "spear_thrust", "fx_r1": 26.0,
+    "chain_from": 0.18, "dodge_from": 0.05, "move_from": 0.26, "skill_from": "hit"},
+   {"anim": "whistle", "speed": 1.0, "lunge_px": 0.0, "hit_frames": [-1, -1], "w": "whistle", "whistle_reach": 200.0, "trail": false,
+    "power": 0.0, "knock_px": 0.0, "stagger": 0.0, "launch": false, "hit_stop": "light", "kick_px": 0.0,
+    "chain_from": -1, "dodge_from": 0.05, "move_from": 0.3, "skill_from": 0.1}
+  ]
  }
 }

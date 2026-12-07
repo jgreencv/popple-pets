@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""v0.6.2 animation capture, step 2: frames -> captioned GIFs (bible/anim/MANIFEST.md method).
+
+    python3 tools/capture/mkgif.py FRAMES_DIR OUT_DIR [--strip] [--only NAME_SUBSTR]
+
+FRAMES_DIR holds one folder per reel from tools/capture/anim_capture.gd (f00000.png ..., captions.json, info.json).
+Each reel: the 960x540 frames cropped to the centre 640x360 (the fixed capture camera sits on the hero's start), a
+dark caption bottom-left naming the input just pressed (added here, not game UI), then ffmpeg palettegen /
+paletteuse at 15 fps. A GIF over 4 MB is redone with fewer colours, then with every 2nd frame dropped from the tail.
+--strip also writes OUT_DIR/strips/<reel>.png: every Nth frame in a grid (for checking a reel by eye).
+Prints one line per GIF: name, frames, seconds, bytes, and the weapon set the reel used (info.json).
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+from PIL import Image, ImageDraw, ImageFont
+
+W, H = 640, 360
+MAX_BYTES = 4 * 1024 * 1024
+FPS = 15
+
+
+def font(size):
+    for p in ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf"):
+        if os.path.isfile(p):
+            return ImageFont.truetype(p, size)
+    return ImageFont.load_default()
+
+
+FONT = font(15)
+
+
+def caption_at(caps, i):
+    text = ""
+    for n, t in caps:
+        if n <= i:
+            text = t
+        else:
+            break
+    return text
+
+
+def frame(path, text):
+    im = Image.open(path).convert("RGB")
+    x0 = (im.width - W) // 2
+    y0 = (im.height - H) // 2
+    im = im.crop((x0, y0, x0 + W, y0 + H))
+    if text:
+        d = ImageDraw.Draw(im, "RGBA")
+        tw = d.textlength(text, font=FONT)
+        d.rectangle((8, H - 32, 8 + tw + 14, H - 8), fill=(16, 12, 24, 200))
+        d.text((15, H - 29), text, font=FONT, fill=(255, 244, 214, 255))
+    return im
+
+
+def encode(src_pattern, out, colors):
+    pal = out + ".palette.png"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(FPS), "-i", src_pattern,
+                    "-vf", f"palettegen=max_colors={colors}:stats_mode=diff", pal], check=True)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(FPS), "-i", src_pattern, "-i", pal,
+                    "-lavfi", "paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle", "-loop", "0", out], check=True)
+    os.remove(pal)
+    return os.path.getsize(out)
+
+
+def strip(frames, out, cols=6, every=None):
+    every = every or max(1, len(frames) // 24)
+    pick = frames[::every]
+    tw, th = W // 2, H // 2
+    rows = (len(pick) + cols - 1) // cols
+    sheet = Image.new("RGB", (cols * tw, rows * th), (0, 0, 0))
+    d = ImageDraw.Draw(sheet)
+    for k, (i, im) in enumerate(pick):
+        sheet.paste(im.resize((tw, th), Image.NEAREST), ((k % cols) * tw, (k // cols) * th))
+        d.text(((k % cols) * tw + 4, (k // cols) * th + 2), f"#{i}", fill=(255, 255, 0))
+    sheet.save(out)
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    only = ""
+    if "--only" in sys.argv:
+        only = sys.argv[sys.argv.index("--only") + 1]
+        args = [a for a in args if a != only]
+    src, dst = args[0], args[1]
+    os.makedirs(dst, exist_ok=True)
+    if "--strip" in sys.argv:
+        os.makedirs(os.path.join(dst, "strips"), exist_ok=True)
+    for name in sorted(os.listdir(src)):
+        rd = os.path.join(src, name)
+        if not os.path.isdir(rd) or (only and only not in name):
+            continue
+        files = sorted(f for f in os.listdir(rd) if f.startswith("f") and f.endswith(".png"))
+        if not files:
+            continue
+        caps = json.load(open(os.path.join(rd, "captions.json"))) if os.path.isfile(os.path.join(rd, "captions.json")) else []
+        info = json.load(open(os.path.join(rd, "info.json"))) if os.path.isfile(os.path.join(rd, "info.json")) else {}
+        tmp = tempfile.mkdtemp(prefix="mkgif-")
+        ims = []
+        for i, f in enumerate(files):
+            im = frame(os.path.join(rd, f), caption_at(caps, i))
+            im.save(os.path.join(tmp, f"g{i:05d}.png"))
+            if "--strip" in sys.argv:
+                ims.append((i, im))
+        out = os.path.join(dst, name + ".gif")
+        n = len(files)
+        size = 0
+        for colors in (256, 128, 64):
+            size = encode(os.path.join(tmp, "g%05d.png"), out, colors)
+            if size <= MAX_BYTES:
+                break
+        while size > MAX_BYTES and n > 30:
+            n -= 15
+            for f in os.listdir(tmp):
+                if int(f[1:6]) >= n:
+                    os.remove(os.path.join(tmp, f))
+            size = encode(os.path.join(tmp, "g%05d.png"), out, 64)
+        if "--strip" in sys.argv:
+            strip(ims, os.path.join(dst, "strips", name + ".png"))
+        shutil.rmtree(tmp)
+        print(f"{name}.gif  {n} fr  {n / FPS:.1f} s  {size / 1048576:.2f} MB  set={info.get('set', '?')} "
+              f"weapon={info.get('weapon', '') or '-'} status={info.get('status', '') or '-'}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,183 @@
+{
+ "version": 1,
+ "sets": [
+  {
+   "hero": "boy",
+   "weapon": "spear",
+   "sheet": "boy-spear.json",
+   "action": "boy-spear-action.json",
+   "status": "draft",
+   "anims": [
+    "roll",
+    "hurt",
+    "draw",
+    "ready",
+    "thrust1",
+    "thrust2",
+    "sweep"
+   ],
+   "weapon_baked": true,
+   "notes": "procedural re-pose of v5 idle/slash bodies; roll is the v5 roll (spear not drawn while tumbling); the v5 hip sword is still baked into the locomotion, roll and hurt frames"
+  },
+  {
+   "hero": "boy",
+   "weapon": "bow",
+   "sheet": "boy-bow.json",
+   "action": "boy-bow-action.json",
+   "status": "draft",
+   "anims": [
+    "roll",
+    "hurt",
+    "draw",
+    "ready",
+    "aim",
+    "fire",
+    "fire2"
+   ],
+   "weapon_baked": true,
+   "notes": "procedural re-pose of v5 idle/slash bodies; roll is the v5 roll (bow not drawn while tumbling); the v5 hip sword is still baked into the locomotion, roll and hurt frames"
+  },
+  {
+   "hero": "girl",
+   "weapon": "sword",
+   "sheet": "girl-sword.json",
+   "action": "girl-sword-action.json",
+   "status": "draft",
+   "anims": [
+    "roll",
+    "hurt",
+    "draw",
+    "ready",
+    "slash1",
+    "slash2",
+    "rising"
+   ],
+   "weapon_baked": true,
+   "notes": "lantern staff erased procedurally (leftover specks possible), re-posed sword arm; roll is the v5 roll with the staff still drawn (tumble frames are not erased)"
+  },
+  {
+   "hero": "boy",
+   "weapon": "staff",
+   "sheet": "boy-staff.json",
+   "action": "boy-staff-action.json",
+   "status": "draft",
+   "anims": [
+    "roll",
+    "hurt",
+    "draw",
+    "ready",
+    "cast",
+    "throw"
+   ],
+   "weapon_baked": true,
+   "notes": "Light Bearer lantern staff (original design, own ramps); procedural re-pose of v5 idle/slash bodies; roll is the v5 roll (staff not drawn while tumbling); the v5 hip sword is still baked into the locomotion, roll and hurt frames"
+  },
+  {
+   "hero": "boy",
+   "weapon": "knife",
+   "sheet": "boy-knife.json",
+   "action": "boy-knife-action.json",
+   "status": "draft",
+   "anims": [
+    "roll",
+    "hurt",
+    "draw",
+    "ready",
+    "stab1",
+    "stab2",
+    "whistle"
+   ],
+   "weapon_baked": true,
+   "notes": "Beast Tamer look: teal charm sash + charm cord, reverse-grip knife; procedural re-pose of v5 idle/slash bodies; roll is the v5 roll; the v5 hip sword is still baked into locomotion, roll, hurt"
+  },
+  {
+   "hero": "girl",
+   "weapon": "knife",
+   "sheet": "girl-knife.json",
+   "action": "girl-knife-action.json",
+   "status": "draft",
+   "anims": [
+    "roll",
+    "hurt",
+    "draw",
+    "ready",
+    "stab1",
+    "stab2",
+    "whistle"
+   ],
+   "weapon_baked": true,
+   "notes": "Beast Tamer look on the girl: lantern staff erased procedurally (leftover specks possible), run rows reuse the walk cycle, roll is the v5 roll with the staff"
+  },
+  {
+   "hero": "girl",
+   "weapon": "spear",
+   "sheet": "girl-spear.json",
+   "action": "girl-spear-action.json",
+   "status": "draft",
+   "anims": [
+    "roll",
+    "hurt",
+    "draw",
+    "ready",
+    "thrust1",
+    "thrust2",
+    "sweep"
+   ],
+   "weapon_baked": true,
+   "notes": "procedural re-pose of the v5 girl (lantern staff erased procedurally, leftover specks possible, both arms re-posed); run rows reuse the walk cycle; roll is the v5 roll with the staff"
+  },
+  {
+   "hero": "girl",
+   "weapon": "bow",
+   "sheet": "girl-bow.json",
+   "action": "girl-bow-action.json",
+   "status": "draft",
+   "anims": [
+    "roll",
+    "hurt",
+    "draw",
+    "ready",
+    "aim",
+    "fire",
+    "fire2"
+   ],
+   "weapon_baked": true,
+   "notes": "procedural re-pose of the v5 girl (lantern staff erased procedurally, leftover specks possible, both arms re-posed); run rows reuse the walk cycle; roll is the v5 roll with the staff"
+  },
+  {
+   "hero": "boy",
+   "weapon": "sword",
+   "sheet": "boy-sword.json",
+   "action": "boy-sword-action.json",
+   "status": "draft",
+   "anims": [
+    "roll",
+    "hurt",
+    "draw",
+    "ready",
+    "slash1",
+    "slash2",
+    "rising"
+   ],
+   "weapon_baked": true,
+   "notes": "v5 boy re-export (hip sword, v5 slash rows) + procedural draw / ready"
+  },
+  {
+   "hero": "girl",
+   "weapon": "staff",
+   "sheet": "girl-staff.json",
+   "action": "girl-staff-action.json",
+   "status": "stand-in",
+   "anims": [
+    "roll",
+    "hurt",
+    "draw",
+    "ready",
+    "cast",
+    "throw"
+   ],
+   "weapon_baked": true,
+   "notes": "v5 girl re-export (staff held, not on the back); draw / ready are stand-ins built from v5 throw + cast frames; cast / throw are the v5 rows"
+  }
+ ]
+}

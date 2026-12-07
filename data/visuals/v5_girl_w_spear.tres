@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SpriteSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/sprite_set.gd" id="1_ss"]
+
+[resource]
+script = ExtResource("1_ss")
+id = &"v5_girl_w_spear"
+generation = "v5"
+hero = "girl"
+race = "hunfolk"
+sheets = PackedStringArray("res://assets/sprites/v062/girl-spear.png", "res://assets/sprites/v062/girl-spear-action.png", "res://assets/sprites/v5/girl-action.png")
+cells = Array[Vector2i]([Vector2i(64, 96), Vector2i(112, 120), Vector2i(112, 120)])
+height_px = 44
+pixel_scale = 0.5
+anims = {"slash": ["thrust1"], "combo2": ["thrust2"], "combo3": ["sweep"], "orb": ["thrust1"], "cast": ["sweep"], "hurt": ["hurt"], "roll": ["roll"]}
+traits_baked = false
+weapon = "spear"
+weapon_status = "draft"

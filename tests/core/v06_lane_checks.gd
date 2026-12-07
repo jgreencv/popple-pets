@@ -263,6 +263,7 @@ static func run(check: Callable, db: SpeciesDB) -> void:
 	check.call(kinds_ok, "no class skill with a new kind is missing its battle presentation")
 	_race_sheet_checks(check)
 	_race_rider_checks(check)
+	_weapon_set_checks(check)
 
 
 ## v0.6.1 races: baked race sheets (tools/gen_race_sets.py -> data/visuals/v5_<hero>_<race>.tres) and the fallback
@@ -419,3 +420,57 @@ static func _race_rider_checks(check: Callable) -> void:
 				var r := HeroVisual.resolve(hero, race, "light_bearer", "v5", tier)
 				ok = ok and r != null and (r.race == race or String(r.id) == "v5_" + hero) and r.look_tier == maxi(tier, 1)
 	check.call(ok, "every race still resolves a sprite set at look tiers 0-3")
+
+
+## v0.6.2 class weapons: class -> weapon -> kit (data/visuals/class_weapons.json, data/action_kits.json) and the
+## weapon sets tools/gen_weapon_sets.py built (data/visuals/v5_<hero>_w_<weapon>.tres). Passes with any subset built.
+static func _weapon_set_checks(check: Callable) -> void:
+	print("v0.6.2 class weapons: weapon sets, kits, fallback")
+	check.call(WeaponSets.weapon_for("sword_master_spear") == "spear" and WeaponSets.weapon_for("sword_master_bow") == "bow"
+		and WeaponSets.weapon_for("light_bearer") == "staff" and WeaponSets.weapon_for("beast_tamer") == "knife"
+		and WeaponSets.weapon_for("sword_master_sword") == "sword" and WeaponSets.weapon_for("no_such_class") == "",
+		"class_weapons.json: the start classes map to their weapon, an unknown class to none")
+	var need := {"spear": ["thrust1", "thrust2", "sweep"], "bow": ["aim", "fire", "fire2"], "knife": ["stab1", "stab2", "whistle"]}
+	for w in need:
+		var k := WeaponSets.kit(w)
+		var anims: Array = []
+		for st in k.get("steps", []):
+			anims.append(String(st.get("anim", "")))
+		check.call(anims == need[w] and WeaponSets.is_weapon_kit(k), "action kit for %s: %s" % [w, str(anims)])
+	check.call(WeaponSets.orb_style("staff") and WeaponSets.kit("sword") == ActionKit.data()["sword_master_sword"],
+		"staff keeps the orb attack; sword uses the unchanged sword_master_sword kit")
+	check.call(not WeaponSets.is_weapon_kit(ActionKit.data()["sword_master_sword"]) and not WeaponSets.is_weapon_kit(ActionKit.data()["default_slash"]),
+		"the v0.6 kits are not weapon kits (a class without a weapon set falls back to them)")
+	var lay := SocketOverlay.read_json(ClassKit.ATLAS)
+	var held_spear := false
+	var kept := true
+	for e in ((lay.get("kits", {}) as Dictionary).get("sm_spear", {}) as Dictionary).get("boy", {}).get("s", []):
+		if bool(e.get("held", false)):
+			held_spear = WeaponSets.is_weapon_layer("sm_spear", "boy", e)
+		elif WeaponSets.is_weapon_layer("sm_spear", "boy", e):
+			kept = false
+	check.call(held_spear and kept, "ClassKit: only the carried spear is a weapon layer (plume, quiver, mantle stay)")
+	var built: Array = []
+	for hero in ["boy", "girl"]:
+		for w in ["sword", "spear", "bow", "staff", "knife"]:
+			var sid := WeaponSets.set_stem("v5", hero, w)
+			var path := HeroVisual.DIR + sid + ".tres"
+			if not ResourceLoader.exists(path):
+				continue
+			built.append("%s(%s)" % [sid, (load(path) as SpriteSet).weapon_status])
+			var s := load(path) as SpriteSet
+			var ld := SheetLoader.load_sheets(Array(s.sheets))
+			var sf: SpriteFrames = ld["frames"]
+			var ok: bool = s.weapon == w and s.hero == hero and sf.has_animation(&"idle_s") and sf.has_animation(&"walk_e") and sf.has_animation(&"roll_s")
+			for an in (need.get(w, []) as Array):
+				ok = ok and sf.has_animation(StringName(an + "_e"))
+			check.call(ok, "%s: loads, weapon %s, move + roll + chain rows merge" % [sid, w])
+			var sk := SocketOverlay.read_json(SocketOverlay.sockets_path(sid))
+			check.call(String(sk.get("kit_base", "")) == "v5_" + hero and (sk.get("anims", {}) as Dictionary).has("idle_s"), "%s: sockets (kit_base v5_%s)" % [sid, hero])
+			var cls: String = {"sword": "sword_master_sword", "spear": "sword_master_spear", "bow": "sword_master_bow", "staff": "light_bearer", "knife": "beast_tamer"}[w]
+			var r := HeroVisual.resolve(hero, "hunfolk", cls, "v5", 1)
+			check.call(r != null and String(r.id) == sid and r.weapon == w and r.tint_strength == 0.0, "%s: Hunfolk %s resolves to it" % [sid, cls])
+			var race_r := HeroVisual.resolve(hero, "rillkin", cls, "v5", 1)
+			check.call(race_r != null and race_r.weapon == "", "%s: a non-Hunfolk race keeps its race sheet + kit overlay (no race variant)" % sid)
+	print("  weapon sets: %s" % (", ".join(built) if not built.is_empty() else "none (every class on today's look and attack)"))
+

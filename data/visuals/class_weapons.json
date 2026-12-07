@@ -1,0 +1,140 @@
+{
+ "_doc": "v0.6.2 class weapons (scripts/core/weapon_sets.gd). Written by tools/gen_weapon_sets.py: do not edit by hand. classes = class id -> weapon key (ClassData.weapon, then the tool's BRANCH table; a class not listed keeps today's look and attack). kits = weapon -> data/action_kits.json key. kit_weapon_layers = the ClassKit layers that are the carried weapon (hidden when a weapon set draws it). sets = what the last run built (status final | draft | stand-in from the art manifest, placeholder from fixtures).",
+ "classes": {
+  "archer": "bow",
+  "banner_knight": "spear",
+  "beast_tamer": "knife",
+  "blade_master": "sword",
+  "ink_sage": "staff",
+  "lantern_warden": "staff",
+  "light_bearer": "staff",
+  "reedlancer": "spear",
+  "storm_caller": "staff",
+  "sword_master_bow": "bow",
+  "sword_master_spear": "spear",
+  "sword_master_sword": "sword",
+  "swordsman": "sword",
+  "tender": "knife",
+  "wave_duelist": "sword",
+  "wizard": "staff"
+ },
+ "kits": {
+  "sword": "sword_master_sword",
+  "spear": "sword_master_spear",
+  "bow": "sword_master_bow",
+  "staff": "light_bearer",
+  "knife": "beast_tamer"
+ },
+ "kit_weapon_layers": {
+  "sm_sword": {
+   "girl": [
+    {
+     "tier": 1,
+     "follow": "hip"
+    }
+   ]
+  },
+  "sm_spear": {
+   "any": [
+    {
+     "held": true
+    }
+   ]
+  },
+  "sm_bow": {
+   "any": [
+    {
+     "held": true
+    }
+   ]
+  },
+  "light_bearer": {
+   "any": [
+    {
+     "held": true
+    }
+   ]
+  },
+  "beast_tamer": {
+   "any": [
+    {
+     "tier": 1
+    }
+   ]
+  },
+  "blade_master": {
+   "any": [
+    {
+     "tier": 1,
+     "follow": "hip"
+    }
+   ]
+  }
+ },
+ "sets": {
+  "boy": {
+   "spear": {
+    "status": "draft",
+    "source": "assets/sprites/v062",
+    "id": "v5_boy_w_spear",
+    "no_rows": []
+   },
+   "bow": {
+    "status": "draft",
+    "source": "assets/sprites/v062",
+    "id": "v5_boy_w_bow",
+    "no_rows": []
+   },
+   "staff": {
+    "status": "draft",
+    "source": "assets/sprites/v062",
+    "id": "v5_boy_w_staff",
+    "no_rows": []
+   },
+   "knife": {
+    "status": "draft",
+    "source": "assets/sprites/v062",
+    "id": "v5_boy_w_knife",
+    "no_rows": []
+   },
+   "sword": {
+    "status": "draft",
+    "source": "assets/sprites/v062",
+    "id": "v5_boy_w_sword",
+    "no_rows": []
+   }
+  },
+  "girl": {
+   "sword": {
+    "status": "draft",
+    "source": "assets/sprites/v062",
+    "id": "v5_girl_w_sword",
+    "no_rows": []
+   },
+   "knife": {
+    "status": "draft",
+    "source": "assets/sprites/v062",
+    "id": "v5_girl_w_knife",
+    "no_rows": []
+   },
+   "spear": {
+    "status": "draft",
+    "source": "assets/sprites/v062",
+    "id": "v5_girl_w_spear",
+    "no_rows": []
+   },
+   "bow": {
+    "status": "draft",
+    "source": "assets/sprites/v062",
+    "id": "v5_girl_w_bow",
+    "no_rows": []
+   },
+   "staff": {
+    "status": "stand-in",
+    "source": "assets/sprites/v062",
+    "id": "v5_girl_w_staff",
+    "no_rows": []
+   }
+  }
+ }
+}

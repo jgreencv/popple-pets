@@ -116,6 +116,9 @@ var _hit_feel: Dictionary = {}  ## the feel of the hits hit_area is about to lan
 var _heavy_t := 0.0  ## perfect dodge reward: the next swing within this time is a guaranteed heavy hit
 var _perfect_done := false
 var _dash_tail_cancel := false
+# v0.6.2 class weapons
+var _wstate: WeaponState  ## sheathed / armed + weapon steps (scripts/actors/weapon_state.gd); no-op without a weapon set
+# end v0.6.2 class weapons
 
 
 func _ready() -> void:
@@ -161,6 +164,9 @@ func setup(id: String) -> void:
 	var cd := Game.class_data()
 	attack_style = cd.attack_style if cd else ("slash" if id == "boy" else "orb")
 	kit = ActionKit.kit_for(Game.hero_class, attack_style)
+	# v0.6.2 class weapons
+	kit = WeaponState.attach(self, kit)
+	# end v0.6.2 class weapons
 	_abuf.window = ActionKit.num(kit, "buffer", 0.2)
 	stats = Game.hero_stats()
 	attack_move = Game.attack_move()
@@ -352,6 +358,10 @@ func _dir() -> String:
 
 func _idle() -> void:
 	_sprite.speed_scale = 1.0
+	# v0.6.2 class weapons
+	if _wstate != null and _wstate.play_idle(_sprite, _dir()):
+		return
+	# end v0.6.2 class weapons
 	if not SheetLoader.play_dir(_sprite, ["idle"], _dir()):
 		SheetLoader.play_dir(_sprite, ["walk"], _dir())
 		_sprite.stop()
@@ -459,6 +469,10 @@ func _start_attack(chain := false) -> void:
 		_pending = {}
 		_dash_strike()
 		return
+	# v0.6.2 class weapons
+	if _wstate != null and _wstate.intercept_attack():
+		return
+	# end v0.6.2 class weapons
 	if not kit.is_empty():
 		_start_kit_attack(chain or _combo_t > 0.0)
 		return
@@ -601,6 +615,11 @@ func _start_kit_attack(chain_alive: bool) -> void:
 		anim.anticipation()
 		anim.stretch_along(_swing_dir, 0.08 + 0.005 * _lunge_len, 0.14, float(st.get("lunge_delay", 0.03)))
 		anim.set_swing(_swing_dir, 1.0)
+	# v0.6.2 class weapons
+	if not bool(st.get("trail", true)):
+		attacked.emit(attack_style)
+		return
+	# end v0.6.2 class weapons
 	var arc: Array = st.get("arc", [-1.1, 1.0])
 	var swing_time := maxf(0.06, float(_tm["hit_t"]) + 1.0 / float(_tm["rate"]) - float(st.get("lunge_delay", 0.03)))
 	SwordTrail.arc(get_parent(), self, Vector2(_swing_dir.x, _swing_dir.y * DEPTH_SCALE), {"a0": float(arc[0]) * float(hface if absf(_swing_dir.x) > 0.3 else 1),
@@ -643,6 +662,10 @@ func _update_kit_attack(delta: float) -> void:
 	# sword arc sprite and the hit window
 	var fi := ActionKit.frame_at(_tm, t)
 	var hf := int(_tm["hit_from"])
+	# v0.6.2 class weapons
+	if _wstate != null and _wstate.kit_step(_step, fi, delta):
+		_slash_vfx = true
+	# end v0.6.2 class weapons
 	if not _slash_vfx and fi >= hf - 1:
 		_slash_vfx = true
 		if _has_vfx_slash():
