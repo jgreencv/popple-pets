@@ -138,3 +138,7 @@ Also on test since v0.6.1 was logged: races slice 2 (cf5c41e: roll frames, race 
 | Race and class lock at creation: Hunfolk all three starting classes; Sagiri Sword Master; Rillkin Beast Tamer (Mechanic when it exists); Iwabe Light Bearer; Yomayu Light Bearer. A save with a now closed class loads as the race's default class. | Class paths | On test (7176428) |
 | Race sprite redesign (clearer in pixel form) and race GIFs | Class paths | On test (5232ff6), art status "review": 12 race sets cut from the concept and pose sheets. Readability pass and sprite trim merged (cd52d1c): more contrast, saturation and outline; web download now 29 MB (was 17 MB before the race and weapon sets). Open: Sagiri and Yomayu still read a little paler than the Hunfolk hero at dusk, mount riders are still the older drafts, race actions have no body pose |
 | Mechanic class for Rillkin | Class paths | Not built |
+
+## Branch and PR state (Dec 7, 4 PM ET)
+
+Every lane branch has zero commits outside `test`: class paths 0hqhdq, story pysf07, towns podho3, dojo c87xus, menus xfnyo0, lighting u40ahx, live combat x5lum1, and the old v0.2 and v0.3 branches. PR 3 (base model system spec: `data/visuals/base_models.json`, `docs/base-model-system.md`, not yet read by the game) is merged into `test` and closed, so no PR is open. Branches are kept. Production (`main`) stays on v0.6 until Jerome releases; `test` holds patches v0.6.1 to v0.6.3 on top.
