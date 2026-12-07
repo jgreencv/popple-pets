@@ -16,6 +16,10 @@ json, class_looks entry), so the game falls back to v5_<hero> + race tint + Race
 --placeholder writes tests/fixtures/v061/ (sheets padded into the PLAN-races section 2 cells, scaled per race
 with nearest-neighbour so heights / widths / sockets move like the real ones, skin hexes moved to the race ramp,
 clothing hexes untouched) and then runs the normal pass with --src tests/fixtures/v061.
+
+v0.6.1 slice 2: also writes data/visuals/race_riders.json from the manifest "riders" list (race ridden sheets
+under <src>/mounts/; HeroVisual.rider_sheet). --placeholder-riders keeps the race sets from --src and takes the
+riders from fixture copies of the v6 Hunfolk ridden sheets (tests/fixtures/v061/mounts; delete them afterwards).
 """
 import argparse
 import json
@@ -169,6 +173,69 @@ def build_sets(src_dir):
     return sorted(keep)
 
 
+# ---------------------------------------------------------------- race riders (PLAN-races-2 section 3)
+
+MOUNTS = ["akarima", "whalesy", "kazetsuru"]
+RIDERS = os.path.join(VIS, "race_riders.json")
+
+
+def build_riders(src_dir):
+    """data/visuals/race_riders.json = {mount: {hero: {race: res path}}} for every manifest rider whose png + json
+    exist (HeroVisual.rider_sheet falls back to the Hunfolk rider for anything not listed). Always written."""
+    man_path = os.path.join(src_dir, "manifest.json")
+    entries = json.load(open(man_path)).get("riders", []) if os.path.isfile(man_path) else []
+    out = {}
+    for e in entries:
+        m, h, r, sheet = e.get("mount"), e.get("hero"), e.get("race"), e.get("sheet", "")
+        if m not in MOUNTS or h not in HEROES or r not in RACES:
+            print(f"skip rider {e}: unknown mount / hero / race")
+            continue
+        png = os.path.join(src_dir, sheet)
+        if not (os.path.isfile(png) and os.path.isfile(os.path.splitext(png)[0] + ".json")):
+            print(f"skip rider {m}/{h}/{r}: missing {rel(png)} or its json")
+            continue
+        out.setdefault(m, {}).setdefault(h, {})[r] = "res://" + rel(png)
+    text = json.dumps(out, indent=1, sort_keys=True) + "\n"
+    changed = write_if_changed(RIDERS, text)
+    n = sum(len(x) for hs in out.values() for x in hs.values())
+    print(f"{'wrote' if changed else 'same '} race_riders.json: {n} rider sheets ({rel(src_dir)})")
+    return out
+
+
+def placeholder_riders(out_dir):
+    """Fixture riders: the v6 Hunfolk ridden sheets copied under race names with the rider's skin hexes moved to
+    the race ramp (so a race rider is visibly different), json copied with image/palette updated."""
+    import numpy as np
+    from PIL import Image
+    v6 = os.path.join(ROOT, "assets", "sprites", "v6")
+    os.makedirs(os.path.join(out_dir, "mounts"), exist_ok=True)
+    skins = {h: json.load(open(LOOKS))["sets"][f"v5_{h}"]["skin"] for h in HEROES}
+    man_path = os.path.join(out_dir, "manifest.json")
+    man = json.load(open(man_path)) if os.path.isfile(man_path) else {"version": 1, "sets": []}
+    man["riders"] = []
+    for m in MOUNTS:
+        for h in HEROES:
+            meta = json.load(open(os.path.join(v6, f"{m}-ride-{h}.json")))
+            img = np.array(Image.open(os.path.join(v6, f"{m}-ride-{h}.png")).convert("RGBA"))
+            for r in RACES:
+                out = img.copy()
+                ramp = SKIN_RAMP[r]
+                for i, hx in enumerate(skins[h]):
+                    a = tuple(int(hx[k:k + 2], 16) for k in (1, 3, 5))
+                    b = tuple(int(ramp[i + len(ramp) - len(skins[h])][k:k + 2], 16) for k in (1, 3, 5))
+                    mk = (out[:, :, 0] == a[0]) & (out[:, :, 1] == a[1]) & (out[:, :, 2] == a[2]) & (out[:, :, 3] > 0)
+                    out[mk, 0:3] = b
+                name = f"mounts/{m}-ride-{h}-{r}"
+                Image.fromarray(out).save(os.path.join(out_dir, name + ".png"))
+                mm = dict(meta)
+                mm["image"] = os.path.basename(name) + ".png"
+                mm["placeholder"] = "gen_race_sets.py --placeholder-riders"
+                json.dump(mm, open(os.path.join(out_dir, name + ".json"), "w"), indent=1)
+                man["riders"].append({"mount": m, "hero": h, "race": r, "sheet": name + ".png", "status": "placeholder"})
+    json.dump(man, open(man_path, "w"), indent=1)
+    print(f"placeholder riders: {rel(out_dir)}/mounts ({len(man['riders'])} sheets)")
+
+
 # ---------------------------------------------------------------- placeholder fixtures
 
 def _hex(c):
@@ -249,12 +316,20 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", default="assets/sprites/v061")
     ap.add_argument("--placeholder", action="store_true")
+    ap.add_argument("--placeholder-riders", action="store_true",
+                    help="race sets from --src, riders from fixture copies of the v6 ridden sheets (tests/fixtures/v061)")
     a = ap.parse_args()
     src = os.path.join(ROOT, a.src)
+    rider_src = src
     if a.placeholder:
         src = os.path.join(ROOT, "tests", "fixtures", "v061")
         placeholder(src)
+        rider_src = src
+    if a.placeholder_riders:
+        rider_src = os.path.join(ROOT, "tests", "fixtures", "v061")
+        placeholder_riders(rider_src)
     build_sets(src)
+    build_riders(rider_src)
 
 
 if __name__ == "__main__":

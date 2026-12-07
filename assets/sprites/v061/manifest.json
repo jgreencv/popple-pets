@@ -273,5 +273,175 @@
    "traits_baked": true,
    "status": "final"
   }
+ ],
+ "riders": [
+  {
+   "mount": "akarima",
+   "hero": "boy",
+   "race": "sagiri",
+   "sheet": "mounts/akarima-ride-boy-sagiri.png",
+   "status": "draft"
+  },
+  {
+   "mount": "akarima",
+   "hero": "boy",
+   "race": "rillkin",
+   "sheet": "mounts/akarima-ride-boy-rillkin.png",
+   "status": "stand-in"
+  },
+  {
+   "mount": "akarima",
+   "hero": "boy",
+   "race": "iwabe",
+   "sheet": "mounts/akarima-ride-boy-iwabe.png",
+   "status": "draft"
+  },
+  {
+   "mount": "akarima",
+   "hero": "boy",
+   "race": "yomayu",
+   "sheet": "mounts/akarima-ride-boy-yomayu.png",
+   "status": "draft"
+  },
+  {
+   "mount": "akarima",
+   "hero": "girl",
+   "race": "sagiri",
+   "sheet": "mounts/akarima-ride-girl-sagiri.png",
+   "status": "draft"
+  },
+  {
+   "mount": "akarima",
+   "hero": "girl",
+   "race": "rillkin",
+   "sheet": "mounts/akarima-ride-girl-rillkin.png",
+   "status": "stand-in"
+  },
+  {
+   "mount": "akarima",
+   "hero": "girl",
+   "race": "iwabe",
+   "sheet": "mounts/akarima-ride-girl-iwabe.png",
+   "status": "draft"
+  },
+  {
+   "mount": "akarima",
+   "hero": "girl",
+   "race": "yomayu",
+   "sheet": "mounts/akarima-ride-girl-yomayu.png",
+   "status": "draft"
+  },
+  {
+   "mount": "whalesy",
+   "hero": "boy",
+   "race": "sagiri",
+   "sheet": "mounts/whalesy-ride-boy-sagiri.png",
+   "status": "draft"
+  },
+  {
+   "mount": "whalesy",
+   "hero": "boy",
+   "race": "rillkin",
+   "sheet": "mounts/whalesy-ride-boy-rillkin.png",
+   "status": "stand-in"
+  },
+  {
+   "mount": "whalesy",
+   "hero": "boy",
+   "race": "iwabe",
+   "sheet": "mounts/whalesy-ride-boy-iwabe.png",
+   "status": "draft"
+  },
+  {
+   "mount": "whalesy",
+   "hero": "boy",
+   "race": "yomayu",
+   "sheet": "mounts/whalesy-ride-boy-yomayu.png",
+   "status": "draft"
+  },
+  {
+   "mount": "whalesy",
+   "hero": "girl",
+   "race": "sagiri",
+   "sheet": "mounts/whalesy-ride-girl-sagiri.png",
+   "status": "draft"
+  },
+  {
+   "mount": "whalesy",
+   "hero": "girl",
+   "race": "rillkin",
+   "sheet": "mounts/whalesy-ride-girl-rillkin.png",
+   "status": "stand-in"
+  },
+  {
+   "mount": "whalesy",
+   "hero": "girl",
+   "race": "iwabe",
+   "sheet": "mounts/whalesy-ride-girl-iwabe.png",
+   "status": "draft"
+  },
+  {
+   "mount": "whalesy",
+   "hero": "girl",
+   "race": "yomayu",
+   "sheet": "mounts/whalesy-ride-girl-yomayu.png",
+   "status": "draft"
+  },
+  {
+   "mount": "kazetsuru",
+   "hero": "boy",
+   "race": "sagiri",
+   "sheet": "mounts/kazetsuru-ride-boy-sagiri.png",
+   "status": "draft"
+  },
+  {
+   "mount": "kazetsuru",
+   "hero": "boy",
+   "race": "rillkin",
+   "sheet": "mounts/kazetsuru-ride-boy-rillkin.png",
+   "status": "stand-in"
+  },
+  {
+   "mount": "kazetsuru",
+   "hero": "boy",
+   "race": "iwabe",
+   "sheet": "mounts/kazetsuru-ride-boy-iwabe.png",
+   "status": "draft"
+  },
+  {
+   "mount": "kazetsuru",
+   "hero": "boy",
+   "race": "yomayu",
+   "sheet": "mounts/kazetsuru-ride-boy-yomayu.png",
+   "status": "draft"
+  },
+  {
+   "mount": "kazetsuru",
+   "hero": "girl",
+   "race": "sagiri",
+   "sheet": "mounts/kazetsuru-ride-girl-sagiri.png",
+   "status": "draft"
+  },
+  {
+   "mount": "kazetsuru",
+   "hero": "girl",
+   "race": "rillkin",
+   "sheet": "mounts/kazetsuru-ride-girl-rillkin.png",
+   "status": "stand-in"
+  },
+  {
+   "mount": "kazetsuru",
+   "hero": "girl",
+   "race": "iwabe",
+   "sheet": "mounts/kazetsuru-ride-girl-iwabe.png",
+   "status": "draft"
+  },
+  {
+   "mount": "kazetsuru",
+   "hero": "girl",
+   "race": "yomayu",
+   "sheet": "mounts/kazetsuru-ride-girl-yomayu.png",
+   "status": "draft"
+  }
  ]
 }

@@ -13,6 +13,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import common as C  # noqa: E402
+import roll  # noqa: E402
 
 ORDER = ["yomayu", "iwabe", "sagiri", "rillkin"]
 
@@ -27,7 +28,7 @@ def build(race, hero):
         cell, anchor = mod.CELLS[kind]
         arrs = []
         for f in frames:
-            a, s = mod.frame(f)
+            a, s = roll.frame(mod, f) if f.anim.startswith("roll_") else mod.frame(f)
             assert a.shape[:2] == (cell[1], cell[0]), (race, f.anim, a.shape)
             a[a[:, :, 3] < 255] = 0
             arrs.append(a)

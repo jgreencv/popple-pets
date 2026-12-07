@@ -262,6 +262,7 @@ static func run(check: Callable, db: SpeciesDB) -> void:
 			kinds_ok = kinds_ok and sd2 != null and (sd2.battle_fx != "" or not (sd2.kind in RETARGETED.values()))
 	check.call(kinds_ok, "no class skill with a new kind is missing its battle presentation")
 	_race_sheet_checks(check)
+	_race_rider_checks(check)
 
 
 ## v0.6.1 races: baked race sheets (tools/gen_race_sets.py -> data/visuals/v5_<hero>_<race>.tres) and the fallback
@@ -375,3 +376,46 @@ static func _reached_elsewhere(id: String) -> bool:
 		if ClassPaths.reachable(p).has(id):
 			return true
 	return false
+
+
+## v0.6.1 slice 2: race riders on mounts (data/visuals/race_riders.json -> HeroVisual.rider_sheet; Mount.rider_sheet
+## falls back to the Hunfolk rider of data/mounts.json). Passes with any subset of rider sheets present.
+static func _race_rider_checks(check: Callable) -> void:
+	print("v0.6.1 races: riders on mounts")
+	var riders: Variant = JSON.parse_string(FileAccess.get_file_as_string(HeroVisual.RIDERS_PATH)) if FileAccess.file_exists(HeroVisual.RIDERS_PATH) else {}
+	check.call(riders is Dictionary, "race_riders.json parses (written by tools/gen_race_sets.py)")
+	var found: Array = []
+	for mount in ["akarima", "whalesy", "kazetsuru"]:
+		for hero in ["boy", "girl"]:
+			var hun := String((MountRules.info(mount).get("ridden", {}) as Dictionary).get(hero, ""))
+			check.call(hun != "" and ResourceLoader.exists(hun), "%s %s: the Hunfolk rider sheet exists (%s)" % [mount, hero, hun])
+			check.call(HeroVisual.rider_sheet(mount, hero, "hunfolk", hun) == hun and HeroVisual.rider_sheet(mount, hero, "nobody", hun) == hun
+				and HeroVisual.rider_sheet("no_such_mount", hero, "sagiri", hun) == hun, "%s %s: Hunfolk, unknown races and unknown mounts get the Hunfolk rider" % [mount, hero])
+			var v6: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(hun.get_basename() + ".json"))
+			for race in ["sagiri", "rillkin", "iwabe", "yomayu"]:
+				var p := HeroVisual.rider_sheet(mount, hero, race, hun)
+				var listed := String(((riders as Dictionary).get(mount, {}) as Dictionary).get(hero, {}).get(race, "")) if riders is Dictionary else ""
+				if p == hun:
+					check.call(listed == "" or not ResourceLoader.exists(listed), "%s %s %s: no race rider sheet, falls back to the Hunfolk rider" % [mount, hero, race])
+					continue
+				found.append("%s/%s/%s" % [mount, hero, race])
+				var m: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(p.get_basename() + ".json"))
+				var same: bool = (m.get("anims", {}) as Dictionary).keys() == (v6["anims"] as Dictionary).keys()
+				for an in v6["anims"]:
+					same = same and str((m["anims"].get(an, {}) as Dictionary).get("frames")) == str(v6["anims"][an].get("frames")) \
+						and str(m["anims"].get(an, {}).get("fps")) == str(v6["anims"][an].get("fps"))
+				same = same and str(m.get("mirror")) == str(v6.get("mirror")) and str(m.get("native_resolution")) == str(v6.get("native_resolution"))
+				var ra_ok: bool = m.get("rider_anchor") is Dictionary and (m["rider_anchor"] as Dictionary).keys() == (v6["rider_anchor"] as Dictionary).keys()
+				check.call(same and ra_ok and int(m["cell"][0]) == int(v6["cell"][0]) and int(m["cell"][1]) >= int(v6["cell"][1]),
+					"%s %s %s: race rider json keeps the v6 anims, fps, mirror, rider_anchor, native_resolution (cell padded on top only)" % [mount, hero, race])
+				var ld := SheetLoader.load_sheets([p])
+				check.call((ld["frames"] as SpriteFrames).has_animation(&"idle_s") or (ld["frames"] as SpriteFrames).has_animation(&"walk_s"), "%s %s %s: race rider sheet loads" % [mount, hero, race])
+	print("  race rider sheets: %s" % (", ".join(found) if not found.is_empty() else "none (all races ride as the Hunfolk rider)"))
+	# race sets keep resolving for tiers 0-3 next to the riders
+	var ok := true
+	for hero in ["boy", "girl"]:
+		for race in ["sagiri", "rillkin", "iwabe", "yomayu"]:
+			for tier in 4:
+				var r := HeroVisual.resolve(hero, race, "light_bearer", "v5", tier)
+				ok = ok and r != null and (r.race == race or String(r.id) == "v5_" + hero) and r.look_tier == maxi(tier, 1)
+	check.call(ok, "every race still resolves a sprite set at look tiers 0-3")

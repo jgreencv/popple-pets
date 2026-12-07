@@ -8,6 +8,7 @@ wings. Girl: long curled antennae through the kasa, scalloped hem, lavender wing
 import numpy as np
 
 import common as C
+import cuts
 
 RACE = "yomayu"
 STATUS = "final"
@@ -234,14 +235,37 @@ def frame(f):
     if f.tumble:
         return arr, socks(f)
     shape = arr.shape[:2]
+    # costume cut (lantern): boy headband tails off + ankle under-robe; girl brim -3 px a side, robe hem down to
+    # 4 px above the ground with a small bell flare; both capelets (the wing covers the back below back+6)
+    sb = C.bottom_y(f.src) - f.src_anchor[1]  # feet px of the lowest v5 pixel (airborne frames: above -1)
+    if f.hero == "boy":
+        if cuts.on(RACE, "boy", "tails"):
+            cuts.cut_headband_tails(arr, f, anchor, hair, INK)
+        if cuts.on(RACE, "boy", "robe"):  # off: a flat rectangle hiding the legs (slice 2 review)
+            cuts.legs_robe(arr, f, anchor, skin, sb - 4, stripe=True, ink=INK)
+    else:
+        if cuts.on(RACE, "girl", "brim"):
+            cuts.narrow_brim(arr, f, anchor, hair, skin, 3)
+        # robe hem: a new robe panel (cape hexes, trim-hex hem) from the hip down to 4 px above the ground,
+        # flaring wider than the hips; staff, hands and sash stay on top
+        g = C.PARTS["girl"]
+        if cuts.on(RACE, "girl", "robe"):  # off: a flat rectangle hiding the legs (slice 2 review)
+          cuts.robe_panel(arr, f, anchor, skin, sb - 4, g["cape"][1:], g["trim"][1:], ink=INK, top_inset=1,
+                        top_feet_y=f.s["hip"][1] + 4, only_over=g["cape"] + g["legs"] + g["trim"] + C.SKIN["girl"])
     body = arr[:, :, 3] > 0
     # wing cloak
     wl = wing_layer(shape, anchor, f, f.hero)
     if wl is not None:
         wl = C.outlined(wl, INK)
-        if f.dir in ("s", "se", "e") or f.hero == "girl":
-            # girl: the long cape and hair already cover the back; the wing shows around and below them
+        if f.dir in ("s", "se", "e"):
             C.under(arr, wl)
+        elif f.hero == "girl":
+            # capelet: the wing covers the long robe below back+6; hair, hands and the staff stay on top
+            C.under(arr, wl)
+            cover = C.box(shape, int(ax + f.s["hip_l"][0]) - 2, int(ay + f.s["back"][1]) + 7,
+                          int(ax + f.s["hip_r"][0]) + 3, shape[0])
+            cover &= ~(hair | skin)
+            C.over(arr, wl, cover)
         else:
             # back views: lobes behind the silhouette, and over the back only below the class cape hem and
             # inside the hips (arms, staff and sword outside stay on top)

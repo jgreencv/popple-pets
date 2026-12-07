@@ -1,0 +1,23 @@
+{
+ "_note": "riders.py overrides. <mount>: {<dir>: [dx0, dx1, dy0, dy1]} = rider band box relative to the rider anchor. head: {mount: {hero: {anim or dir: [cx, cy, crown]}}} relative to the rider anchor, where face detection picks the wrong cluster (checked by eye on riders contact sheets).",
+ "head": {
+  "kazetsuru": {
+   "girl": {
+    "walk_s": [
+     0,
+     29
+    ],
+    "walk_e": [
+     7,
+     25
+    ]
+   },
+   "boy": {
+    "fly_e": [
+     10,
+     18
+    ]
+   }
+  }
+ }
+}

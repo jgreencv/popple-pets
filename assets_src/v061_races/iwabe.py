@@ -13,6 +13,7 @@ tuft with a fern sprig, boy moss beard (s/se/e), girl looped moss braids + white
 import numpy as np
 
 import common as C
+import cuts
 
 RACE = "iwabe"
 STATUS = "final"
@@ -409,6 +410,38 @@ def frame(f):
     shape = arr.shape[:2]
     # geta under every foot blob
     blobs = foot_blobs(arr, ay, min(-14, C.bottom_y(arr) - ay - 10))
+    # costume cut (mound): boy headband tails off + wide hakama (legs hexes, 3 pleats, trim hem band, hem 6 px
+    # past the legs a side) to the ankle; girl kasa flattened (cone 6 rows shorter, brim 4 px wider a side) and
+    # a hakama skirt (cape hexes, trim hem) to 3 px above the ground. Feet show 3 px, geta below.
+    g = cuts.shim(f, socks(f))
+    fb = C.bottom_y(arr) - ay  # feet px of the boots' soles (before the geta)
+    if f.hero == "boy":
+        if cuts.on(RACE, "boy", "tails"):
+            cuts.cut_headband_tails(arr, g, anchor, hair, INK, half=16, shallow=True)
+        lg = C.PARTS["boy"]["legs"]
+        # mid-shin, not the ankle: an ankle-length panel is one rigid wedge that hides every stride (tried)
+        hb = int(round(g.s["hip"][1] + 0.62 * (fb - g.s["hip"][1])))
+        if cuts.on(RACE, "boy", "hakama"):
+            cuts.robe_panel(arr, g, anchor, skin, hb, lg, [C.PARTS["boy"]["trim"][0], lg[0]], ink=INK,
+                            top_inset=2, hem_pad=2, split=True, hakama=True)
+    else:
+        gp = C.PARTS["girl"]
+        browns = ["#874e36", "#562d24", "#733537", "#36221d", "#b0573a", "#97463b", "#e59434", "#4e2632"]
+        bm = C.color_mask(arr, browns)
+        staff = np.zeros_like(bm)
+        for c in C.components(bm):
+            ys = np.nonzero(c.any(axis=1))[0]
+            xs = np.nonzero(c.any(axis=0))[0]
+            if ys.max() - ys.min() >= 14 and (ys.max() - ys.min()) >= 3 * (xs.max() - xs.min() + 1):
+                staff |= C.dilate(c, 1)  # tall and thin: the staff (boots share its browns)
+        # cone flattening (cuts.flatten_cone) tried and dropped: the curled tip cut 6 rows reads as a broken hat
+        if cuts.on(RACE, "girl", "brim"):
+            cuts.widen_brim(arr, g, anchor, hair, skin, 4, ink=INK)
+        hb = int(round(g.s["hip"][1] + 0.78 * (fb - g.s["hip"][1])))  # calf: feet stride under it (ankle tried)
+        if cuts.on(RACE, "girl", "hakama"):  # off: a flat maroon box (slice 2 review)
+          cuts.robe_panel(arr, g, anchor, skin, hb, gp["cape"][1:], gp["trim"][1:], ink=INK, top_inset=0,
+                        top_feet_y=g.s["hip"][1] + 2, only_over=[h for h in C.palette_of(arr) if h.lower() not in gp["sash"]],
+                        hem_pad=2, protect=staff)
     arr = draw_geta(arr, blobs, anchor)
     # face / beard / cracks
     cracks(arr, f, anchor, skin)

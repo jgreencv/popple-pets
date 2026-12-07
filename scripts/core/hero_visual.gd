@@ -34,6 +34,9 @@ static var _cache: Dictionary = {}
 static var _resolved: Dictionary = {}
 static var _looks: Dictionary = {}
 static var _looks_loaded := false
+const RIDERS_PATH := "res://data/visuals/race_riders.json"
+static var _riders: Dictionary = {}
+static var _riders_loaded := false
 
 
 ## The look tier (1..3) a hero of this level wears.
@@ -193,6 +196,26 @@ static func resolve(hero: String, race_id: String = "hunfolk", class_id: String 
 		return out
 	push_warning("HeroVisual: no sprite set for %s/%s/%s" % [generation, hero, race_id])
 	return null
+
+
+## v0.6.1 races: the ridden sheet (mount + seated rider) for a race, from data/visuals/race_riders.json
+## ({mount: {hero: {race: "res://assets/sprites/v061/mounts/<mount>-ride-<hero>-<race>.png"}}}, written by
+## tools/gen_race_sets.py from Worker A's manifest "riders"). Returns `fallback` (the Hunfolk rider from
+## data/mounts.json) when the race has no entry or its sheet / json is missing. Mount.rider_sheet() calls this.
+static func rider_sheet(mount_id: String, hero: String, race_id: String, fallback: String) -> String:
+	if not _riders_loaded:
+		_riders_loaded = true
+		_riders = {}
+		if FileAccess.file_exists(RIDERS_PATH):
+			var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(RIDERS_PATH))
+			if d is Dictionary:
+				_riders = d
+	var m: Variant = _riders.get(mount_id)
+	var h: Variant = (m as Dictionary).get(hero) if m is Dictionary else null
+	var path := String((h as Dictionary).get(race_id, "")) if h is Dictionary else ""
+	if path == "" or not ResourceLoader.exists(path) or not FileAccess.file_exists(path.get_basename() + ".json"):
+		return fallback
+	return path
 
 
 ## Apply a set's race tint and class colour swaps to a sprite that uses flash.gdshader.
