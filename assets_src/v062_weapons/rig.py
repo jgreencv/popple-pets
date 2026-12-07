@@ -57,6 +57,8 @@ ARM_MASKS = {
     },
 }
 
+ROBE = {"girl": ("#4e2e48", "#7c3f59")}  # her cape hexes (clothing-exact) for the robe under a re-posed arm
+
 # the girl's other arm (the lantern-staff arm, screen-left in s / se) for sets that re-pose both arms
 ARM_MASKS_OFF = {
     "girl": {
@@ -89,7 +91,7 @@ def clean_src(f):
             _clean[key] = f.src
         else:
             hand = (f.src_anchor[0] + o[0], f.src_anchor[1] + o[1])
-            _clean[key] = girl_erase.erase_staff(f.src, f.dir, f.src_anchor, hand)
+            _clean[key] = despeck(girl_erase.erase_staff(f.src, f.dir, f.src_anchor, hand))
     return _clean[key]
 
 
@@ -124,12 +126,12 @@ def base_body(hero, d, i=0, src=None, cell=W.ACT_CELL, anchor=W.ACT_ANCHOR, keep
             flat |= poly_mask(cell, anchor, pts, ds[0], ds[1])
     out = W.erase(arr, clear, fill | flat)
     if flat.any():
-        out = _flatten(out, flat & (arr[:, :, 3] > 0))
+        out = _flatten(out, flat & (arr[:, :, 3] > 0), robe=ROBE.get(hero))
     out = W.reink_orphans(out)
     return out, f
 
 
-def _flatten(a, region, ink=W.INK):
+def _flatten(a, region, ink=W.INK, robe=None):
     """repaint region with the dominant colour of the body pixels around it (the robe in the arm's shadow);
     silhouette edges inked."""
     out = a.copy()
@@ -143,6 +145,12 @@ def _flatten(a, region, ink=W.INK):
         vals, counts = np.unique(cols, axis=0, return_counts=True)
         out[comp, :3] = vals[counts.argmax()]
         out[comp, 3] = 255
+        if robe:  # girl: the robe under the arm in her cape purples, darker toward the silhouette
+            out[comp] = W.rgba(robe[1])
+            al = (out[:, :, 3] > 0) & ~comp | comp
+            near = comp & C.dilate(~al, 1)  # 1 px: a 2 px band read as a dark patch on the narrow s/se panels
+            out[near] = W.rgba(robe[0])
+            out[comp & (C.dilate(~(comp | (a[:, :, 3] > 0)), 1))] = W.rgba(ink)
     al = out[:, :, 3] > 0
     edge = region & C.dilate(~al)
     out[edge] = W.rgba(ink)
@@ -503,6 +511,18 @@ def strap(cell, anchor, p, q, w=2):
     return lay.a
 
 
+def despeck(a, maxpx=4):
+    """drop small detached specks (erase leftovers): opaque 4-connected bits of <= maxpx pixels that carry no
+    weapon / gear colour."""
+    al = a[:, :, 3] > 0
+    gear = C.color_mask(a, W.GEAR_HEXES)
+    out = a.copy()
+    for comp in C.components(al)[1:]:
+        if comp.sum() <= maxpx and not (comp & gear).any():
+            out[comp] = 0
+    return out
+
+
 def compose(body, parts):
     """parts: list of (z, rgba array); body has z 0. Higher z paints later."""
     out = np.zeros_like(body)
@@ -565,7 +585,8 @@ def render(hero, d, pose, cell=W.ACT_CELL, anchor=W.ACT_ANCHOR):
             parts.append((wp.get("z", 0.5), spear(cell, anchor, wp["p0"], wp["p1"])))
         else:
             parts.append((wp.get("z", 0.5), WEAPONS[wp["kind"]](cell, anchor, wp)))
-    return compose(body, parts)
+    out = compose(body, parts)
+    return despeck(out) if hero == "girl" else out
 
 
 # ------------------------------------------------------------------ long-weapon helper

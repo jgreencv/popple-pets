@@ -44,6 +44,7 @@ def _axis(n_dst, a_dst, a_src, n_src):
 
 
 _AX = {}
+THIN = False  # build_sets.py (weapon sets): keep thin protrusions (blades, shafts) the majority vote drops
 _CREAM = {tuple(C.rgb(c)) for c in CREAM}
 
 
@@ -78,6 +79,27 @@ def downsample(src, src_anchor, cell, anchor):
             best = max(counts.items(), key=lambda kv: (kv[1][0], kv[0] in _CREAM, -kv[1][1]))[0]
             out[Y, X, :3] = best
             out[Y, X, 3] = 255
+    if THIN:
+        body = C.dilate(out[:, :, 3] > 0, 2, diag=True)
+        for Y in range(H):
+            yy = ys[Y]
+            if not yy:
+                continue
+            for X in range(W):
+                xx = xs[X]
+                if not xx or body[Y, X]:
+                    continue
+                o = [(y, x) for y in yy for x in xx if op[y, x]]
+                if not o:
+                    continue
+                # a pixel the vote dropped, away from the body: a thin weapon line; darkest-majority colour
+                counts = {}
+                for y, x in o:
+                    k = tuple(src[y, x, :3])
+                    counts[k] = counts.get(k, 0) + 1
+                best = max(counts.items(), key=lambda kv: (kv[1], -(kv[0][0] * 3 + kv[0][1] * 6 + kv[0][2])))[0]
+                out[Y, X, :3] = best
+                out[Y, X, 3] = 255
     return out
 
 
