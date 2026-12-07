@@ -17,7 +17,7 @@ The 3D build lives in the same Godot 4.7 project as the pixel build (GL Compatib
 | L | partner Popple assist |
 | C | Light Contract a fainted Popple (needs bond: stand still beside it while it is calm) |
 | E | Harvest a fainted Popple (needs the life skill) |
-| M | Atlas |
+| M | Atlas (3D Hunto map; A/D picks a town) |
 
 **Demo capture:** `godot --path . res://three_d/slice1/slice1.tscn --write-movie out.avi --fixed-fps 30 -- --demo` plays the scripted run (town, gate, Atlas, bond with Froggle, spar, Light Contract, Mudlet notices you, charge, assist, harvest).
 

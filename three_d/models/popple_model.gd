@@ -1,12 +1,14 @@
 class_name PP3DPopple
 extends Node3D
-## Procedural greybox Popples (near-real animals, light stylisation). Faces -Z.
+## Procedural Popples (near-real animals, light stylisation). Faces -Z.
+## Froggle is a lofted low-poly model (mesh_kit.gd); Mudlet / Fox Kit are still primitive greybox.
 ## Call build(species) once (or set `species` before _ready).
 
 signal action_finished(action: String)
 
 const HEIGHTS := {"froggle": 0.22, "mudlet": 0.75, "foxkit": 0.35}
 const T = preload("res://three_d/models/toon.gd")
+const K = preload("res://three_d/models/meshes/mesh_kit.gd")
 
 @export var species := ""
 
@@ -63,38 +65,99 @@ func _eye(parent: Node3D, pos: Vector3, r: float, col := Color("2e2630")) -> voi
 
 
 func _build_froggle(body: Node3D) -> void:
+	# Japanese tree frog, sitting: lofted body + flat wide head, no neck, folded hind legs.
 	side_w = 0.08
-	var green := Color("8cc97a")
-	var dark_green := Color("74b366")
-	var cream := Color("f4eccb")
-	T.add(body, T.sphere(0.085), green, Vector3(0, 0.085, 0.01), Vector3(1.0, 0.82, 1.18), Vector3(0.25, 0, 0))
-	T.add(body, T.sphere(0.075), cream, Vector3(0, 0.068, -0.025), Vector3(0.92, 0.72, 1.08), Vector3(0.25, 0, 0))
-	var head := T.pivot(body, "Head", Vector3(0, 0.12, -0.06))
+	var green := Color("97d083")
+	var green_d := Color("82bf70")
+	var cream := Color("f7f0d4")
+	var pad := Color("bfe09c")
+	var up := Vector3.UP
+	# body: rump -> shoulders (ry+ = back, ry- = belly)
+	_lp(body, K.tube(PackedVector3Array([Vector3(0, 0.042, 0.078), Vector3(0, 0.058, 0.048), Vector3(0, 0.078, 0.0),
+		Vector3(0, 0.094, -0.04), Vector3(0, 0.1, -0.068)]),
+		[Vector3(0.03, 0.022, 0.02), Vector3(0.06, 0.04, 0.036), Vector3(0.074, 0.045, 0.046),
+		Vector3(0.077, 0.04, 0.046), Vector3(0.068, 0.034, 0.04)], 9, up, 2.1, 0.012, 0.0), green)
+	# cream belly peeking out underneath and at the chest
+	_lp(body, K.tube(PackedVector3Array([Vector3(0, 0.04, 0.05), Vector3(0, 0.066, 0.0), Vector3(0, 0.084, -0.045),
+		Vector3(0, 0.09, -0.07)]),
+		[Vector3(0.045, 0.02, 0.028), Vector3(0.062, 0.025, 0.044), Vector3(0.062, 0.022, 0.046),
+		Vector3(0.05, 0.02, 0.036)], 8, up, 2.0, 0.01, 0.006), cream, Vector3(0, -0.004, 0))
+	# head: wide, flat, blends into the shoulders
+	var head := T.pivot(body, "Head", Vector3(0, 0.108, -0.058))
 	p.head = head
-	T.add(head, T.sphere(0.07), green, Vector3(0, 0.0, -0.01), Vector3(1.2, 0.78, 1.0))
-	T.add(head, T.sphere(0.06), cream, Vector3(0, -0.022, -0.02), Vector3(1.15, 0.6, 1.0))
+	_lp(head, K.tube(PackedVector3Array([Vector3(0, -0.014, 0.035), Vector3(0, -0.006, -0.008),
+		Vector3(0, -0.009, -0.048), Vector3(0, -0.015, -0.074), Vector3(0, -0.019, -0.087)]),
+		[Vector3(0.066, 0.03, 0.034), Vector3(0.08, 0.034, 0.036), Vector3(0.072, 0.027, 0.03),
+		Vector3(0.05, 0.019, 0.022), Vector3(0.024, 0.011, 0.012)], 9, up, 2.25, 0.0, 0.006), green)
+	# throat
+	_lp(head, K.tube(PackedVector3Array([Vector3(0, -0.03, 0.02), Vector3(0, -0.026, -0.02), Vector3(0, -0.028, -0.055),
+		Vector3(0, -0.03, -0.075)]),
+		[Vector3(0.058, 0.012, 0.024), Vector3(0.066, 0.014, 0.028), Vector3(0.058, 0.012, 0.022),
+		Vector3(0.036, 0.01, 0.014)], 8, up, 2.2, 0.0, 0.006), cream)
+	# gentle smile line along the jaw
+	var mouth := PackedVector3Array()
+	for i in 7:
+		var a := lerpf(-1.25, 1.25, float(i) / 6.0)
+		mouth.append(Vector3(sin(a) * 0.072 * (1.0 - 0.12 * cos(a)), -0.021 + 0.004 * absf(sin(a)),
+			-0.012 - cos(a) * 0.075))
+	var mr: Array = []
+	for i in 7:
+		mr.append(Vector2(0.0028, 0.0028))
+	_lp(head, K.tube(mouth, mr, 3, up, 2.0, 0.0, 0.0), Color("6aa35c"), Vector3.ZERO, 0.0)
 	for sx in [1.0, -1.0]:
-		T.add(head, T.sphere(0.034), green, Vector3(0.048 * sx, 0.04, -0.015))
-		_eye(head, Vector3(0.054 * sx, 0.046, -0.03), 0.026)
-		T.add(head, T.sphere(0.02), Color("a9d8ea"), Vector3(0.074 * sx, -0.005, -0.03),
-			Vector3(0.35, 0.6, 1.0), Vector3.ZERO, 0.2)
-	# front legs
+		# eye bulge + eye (gold iris, big dark pupil, highlight) on top of the head
+		_lp(head, K.ball(0.03, 8, 4, Vector3(1.0, 0.85, 1.0)), green, Vector3(0.046 * sx, 0.02, -0.022))
+		var e := T.pivot(head, "Eye", Vector3(0.05 * sx, 0.03, -0.028))
+		var outd := Vector3(0.5 * sx, 0.32, -0.8).normalized()
+		_lp(e, K.ball(0.025, 8, 5), Color("d9bf78"), Vector3.ZERO, 0.0)
+		_lp(e, K.ball(0.0225, 8, 5, Vector3(1.0, 0.92, 1.0)), Color("3a2f33"), outd * 0.0048, 0.0)
+		_lp(e, K.ball(0.0062, 5, 3), Color("fffaf0"), outd * 0.024 + Vector3(0.004 * sx, 0.006, 0.0), 0.0)
+		eyes.append(e)
+		# faint water-blue cheek mark (tympanum area)
+		_lp(head, K.ball(0.016, 6, 3, Vector3(0.3, 0.75, 1.15)), Color("b3dbe8"), Vector3(0.074 * sx, -0.008, 0.004),
+			0.2)
+		# nostrils
+		_lp(head, K.ball(0.0035, 4, 3), Color("5e8f52"), Vector3(0.013 * sx, -0.004, -0.086), 0.0)
+	# front arms with splayed fingers and round pads
 	for sx in [1.0, -1.0]:
 		var k := "leg_fr" if sx > 0 else "leg_fl"
-		var leg := T.pivot(body, k, Vector3(0.05 * sx, 0.06, -0.07))
+		var leg := T.pivot(body, k, Vector3(0.048 * sx, 0.055, -0.068))
 		p[k] = leg
-		T.add(leg, T.capsule(0.014, 0.07), green, Vector3(0, -0.03, 0))
-		T.add(leg, T.sphere(0.016), dark_green, Vector3(0.006 * sx, -0.058, -0.01), Vector3(1.3, 0.5, 1.3))
-	# hind legs (folded)
+		_lp(leg, K.tube(PackedVector3Array([Vector3(0, 0.01, 0.006), Vector3(0.008 * sx, -0.022, -0.006),
+			Vector3(0.018 * sx, -0.048, -0.036)]), [Vector2(0.016, 0.015), Vector2(0.012, 0.011), Vector2(0.009, 0.008)],
+			6, Vector3.BACK, 2.0, 0.004, 0.003), green)
+		_digits(leg, Vector3(0.018 * sx, -0.051, -0.038), [-0.3, 0.35, 0.95], sx, 0.016, green, pad)
+	# hind legs folded along the flanks: thigh forward, shin back, long foot forward
 	for sx in [1.0, -1.0]:
 		var k := "leg_hr" if sx > 0 else "leg_hl"
 		var leg := T.pivot(body, k, Vector3(0.07 * sx, 0.05, 0.05))
 		p[k] = leg
-		T.add(leg, T.capsule(0.028, 0.11), green, Vector3(0.01 * sx, -0.005, -0.02), Vector3.ONE,
-			Vector3(PI * 0.5 - 0.2, 0, 0))
-		T.add(leg, T.capsule(0.016, 0.09), dark_green, Vector3(0.025 * sx, -0.035, -0.02), Vector3.ONE,
-			Vector3(PI * 0.5, 0, 0))
-		T.add(leg, T.sphere(0.02), dark_green, Vector3(0.03 * sx, -0.045, -0.075), Vector3(1.4, 0.4, 1.4))
+		_lp(leg, K.tube(PackedVector3Array([Vector3(-0.008 * sx, 0.004, 0.012), Vector3(0.016 * sx, -0.004, -0.035),
+			Vector3(0.032 * sx, -0.02, -0.072)]), [Vector3(0.028, 0.028, 0.022), Vector3(0.025, 0.024, 0.02),
+			Vector3(0.016, 0.015, 0.013)], 6, up, 2.0, 0.008, 0.008), green)
+		_lp(leg, K.tube(PackedVector3Array([Vector3(0.036 * sx, -0.022, -0.074), Vector3(0.044 * sx, -0.03, -0.025),
+			Vector3(0.036 * sx, -0.038, 0.03)]), [Vector2(0.014, 0.013), Vector2(0.013, 0.012), Vector2(0.01, 0.01)],
+			5, up, 2.0, 0.006, 0.006), green)
+		_lp(leg, K.tube(PackedVector3Array([Vector3(0.034 * sx, -0.042, 0.03), Vector3(0.05 * sx, -0.045, -0.01),
+			Vector3(0.064 * sx, -0.047, -0.045)]), [Vector2(0.011, 0.006), Vector2(0.012, 0.0055), Vector2(0.012, 0.005)],
+			6, up, 2.0, 0.004, 0.0), green_d)
+		_digits(leg, Vector3(0.064 * sx, -0.047, -0.045), [-0.5, -0.05, 0.4, 0.85], sx, 0.026, green_d, pad)
+
+
+## Low-poly mesh part (froggle helper).
+func _lp(parent: Node3D, mesh: Mesh, col: Color, pos := Vector3.ZERO, rim := 0.35) -> MeshInstance3D:
+	return T.add(parent, mesh, col, pos, Vector3.ONE, Vector3.ZERO, rim)
+
+
+## Splayed toes with round pads; angles fan out from -Z toward the outside (sx).
+func _digits(parent: Node3D, base: Vector3, angles: Array, sx: float, length: float, col: Color,
+		pad_col: Color) -> void:
+	for a in angles:
+		var d := Vector3(sin(a) * sx, 0, -cos(a))
+		var tip := base + d * length + Vector3(0, -0.001, 0)
+		_lp(parent, K.tube(PackedVector3Array([base, tip]), [Vector2(0.0042, 0.003), Vector2(0.0032, 0.0024)], 4,
+			Vector3.UP, 2.0, 0.0, 0.0, false, false), col)
+		_lp(parent, K.ball(0.0058, 5, 3, Vector3(1.0, 0.7, 1.0)), pad_col, tip + d * 0.002)
 
 
 func _build_mudlet(body: Node3D) -> void:

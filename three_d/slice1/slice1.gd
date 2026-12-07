@@ -24,6 +24,8 @@ const CAM_OFFSET := Vector3(0, 14.0, 9.4)
 const LIFE_SKILLS := {"Gathering": 1}
 
 var player: PP3DPlayer
+var atlas: PP3DAtlas
+var sun: DirectionalLight3D
 var hud: PP3DHud
 var cam: Camera3D
 var popples: Array[PP3DWildPopple] = []
@@ -51,6 +53,10 @@ func _ready() -> void:
 	hud.cam = cam
 	player.chain_changed.connect(hud.show_combo)
 	player.charge_changed.connect(hud.show_charge)
+	atlas = PP3DAtlas.new()
+	atlas.position = Vector3(-100, -600, -100)
+	add_child(atlas)
+	atlas.selection_changed.connect(hud.atlas_card)
 	await get_tree().process_frame
 	hud.area_title("Suiren", "Hunto  ·  Town of Canals")
 	if demo:
@@ -80,7 +86,7 @@ func _env() -> void:
 	env.fog_sky_affect = 0.2
 	we.environment = env
 	add_child(we)
-	var sun := DirectionalLight3D.new()
+	sun = DirectionalLight3D.new()
 	sun.light_color = Color("ffe6c4")
 	sun.light_energy = 0.95
 	sun.rotation_degrees = Vector3(-52, -38, 0)
@@ -502,7 +508,21 @@ func _verb_down(k: int) -> void:
 		KEY_C: try_contract()
 		KEY_E: try_harvest()
 		KEY_L: _assist()
-		KEY_M: hud.toggle_atlas(_progress())
+		KEY_M: _toggle_atlas()
+		KEY_A, KEY_LEFT: if atlas.visible: atlas.cycle(-1)
+		KEY_D, KEY_RIGHT: if atlas.visible: atlas.cycle(1)
+
+
+func _toggle_atlas() -> void:
+	if atlas.visible:
+		atlas.close()
+		cam.current = true
+		sun.visible = true
+		hud.atlas_card({})
+	else:
+		player.move_in = Vector2.ZERO
+		sun.visible = false
+		atlas.open(_progress())
 
 
 func _assist() -> void:
@@ -518,7 +538,9 @@ func _progress() -> float:
 
 
 func _physics_process(delta: float) -> void:
-	if not demo:
+	if not demo and atlas.visible:
+		player.move_in = Vector2.ZERO
+	elif not demo:
 		var v := Vector2(
 			float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),
 			float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
@@ -573,7 +595,7 @@ func _process(_delta: float) -> void:
 			prompts.append([top, "E", ("Harvest %s" % p.harvest_item) if can_h else ("Harvest  ·  needs %s Lv %d" % [p.harvest_skill, p.harvest_need]), can_h])
 	if player.global_position.distance_to(_gate_pos) < 4.0:
 		prompts.append([_gate_pos + Vector3(0, 1.5, 0), "↑", "Depart for Reedmarsh Causeway  ·  Afternoon", true])
-	hud.draw_world(plates, prompts)
+	hud.draw_world([] if atlas.visible else plates, [] if atlas.visible else prompts)
 
 
 # ================================================================ demo autopilot (clip capture)
@@ -626,9 +648,13 @@ func _run_demo() -> void:
 	await _wait(0.8)
 	await _follow_road(12.0)
 	await _wait(1.2)
-	hud.toggle_atlas(_progress())
-	await _wait(2.2)
-	hud.toggle_atlas(_progress())
+	_toggle_atlas()
+	await _wait(2.4)
+	atlas.cycle(1)
+	await _wait(2.0)
+	atlas.cycle(1)
+	await _wait(1.8)
+	_toggle_atlas()
 	await _wait(0.4)
 	await _follow_road(2.0, true)
 	player.jump()
@@ -637,8 +663,13 @@ func _run_demo() -> void:
 	player.dash()
 	await _wait(0.3)
 	var frog: PP3DWildPopple = popples[0]
-	await _walk_to(frog.global_position + Vector3(-1.4, 0, 0.6), false, 0.3)
-	await _wait(3.6)
+	var bt := 0.0
+	while frog.bond < 1.0 and bt < 9.0:
+		if frog.global_position.distance_to(player.global_position) > 1.9:
+			await _walk_to(frog.global_position + Vector3(-1.2, 0, 0.5), false, 0.3, 3.0)
+		await _wait(0.25)
+		bt += 0.25
+	await _wait(0.6)
 	# spar
 	await _walk_to(frog.global_position, false, 1.3)
 	await _tap_j()

@@ -85,6 +85,8 @@ func _ready() -> void:
 	_hint.position = Vector2(4, 259)
 	_hint.modulate.a = 0.85
 	_root.add_child(_hint)
+	# v0.7 clean UI: area title card + context key hints + combo panel (CleanHud) replace the long hint bar
+	_root.add_child(CleanHud.new())
 	_saved = UITheme.label("Saved", UITheme.HP)
 	_saved.position = Vector2(430, 6)
 	_saved.modulate.a = 0.0
@@ -125,7 +127,7 @@ func _layout() -> void:
 	_toast.size = Vector2(w, 10)
 	_prompt.position = Vector2(0, s.position.y + s.size.y * (0.56 if Layout.is_portrait() else 0.69))
 	_prompt.size = Vector2(w, 10)
-	_hint.visible = not Game.wants_touch()
+	_hint.visible = false  # v0.7 clean UI: CleanHud draws context key hints bottom-right instead
 	if Layout.is_portrait():
 		_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_hint.size = Vector2(w - 8, 30)
