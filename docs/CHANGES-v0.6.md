@@ -122,3 +122,11 @@ v0.6 went to production on Dec 6, 2026 (PR 4 merged, `main` dc22fe8). https://po
 | 4 | Dash is its own skill on its own hotkey for every class (off E), shown on screen a bit smaller than the other abilities; its cooldown gets shorter as the hero levels. | Live combat | On test (9edeef2, 7de1603): dash on R, smaller R tile and DASH touch button, cooldown shortens each level down to 45%; classes without a dash get Quick Dash |
 
 Each row is marked "On test" with its commit when it is merged and checked.
+
+## Patch v0.6.2 (Jerome's Dec 7 combat and animation notes)
+
+| Item | Lane | Status |
+|------|------|--------|
+| Class weapons drawn on the hero (sword, spear, bow, staff, knife), sheathed and armed with a draw before the first attack, new chains for spear, bow, Light Bearer and Beast Tamer, bow arrows, Beast Tamer whistle | Class paths | On test (2677a60). All art is draft (re-posed v5 frames) |
+
+Also on test since v0.6.1 was logged: races slice 2 (cf5c41e: roll frames, race riders on mounts as drafts, first small costume cuts), the dash card on Scroll > Skills (33313f4), the Froggle tutorial text.
