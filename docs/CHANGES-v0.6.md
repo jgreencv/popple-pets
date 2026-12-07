@@ -142,3 +142,14 @@ Also on test since v0.6.1 was logged: races slice 2 (cf5c41e: roll frames, race 
 ## Branch and PR state (Dec 7, 4 PM ET)
 
 Every lane branch has zero commits outside `test`: class paths 0hqhdq, story pysf07, towns podho3, dojo c87xus, menus xfnyo0, lighting u40ahx, live combat x5lum1, and the old v0.2 and v0.3 branches. PR 3 (base model system spec: `data/visuals/base_models.json`, `docs/base-model-system.md`, not yet read by the game) is merged into `test` and closed, so no PR is open. Branches are kept. Production (`main`) stays on v0.6 until Jerome releases; `test` holds patches v0.6.1 to v0.6.3 on top.
+
+## On test after v0.6.3 (Dec 7 evening, not released)
+
+- **World map prototype** (proto/world_map), **Yomayu rebuild**, **base model spec** (PR 3), world lane capture rig and the early_dusk and blue_hour moods, and the **3D Slice 1 greybox** (three_d/, docs/3d/) are all merged.
+- **Party screen, Popple sheet and artifacts (v0.7, reference batch 2).** Popples > pick a Popple > "Sheet and artifacts" opens the Party screen (route `popples/party`, `scripts/ui/nav/page_party.gd`):
+  - Roster of the hero plus the party Popples, each card with portrait, level and a readiness quip.
+  - Popple sheet: stats with Move and Jump, Nature (lean and personality line), element, Bond tier, and a skills chart of learned and locked skills by form.
+  - Artifacts: 3 slots per Popple, equip list with category tabs, in-use / owned counts, live stat preview and a help box.
+  - Shared data for the 3D build: `data/natures.json` (10), `data/artifacts.json` (12), rules in `scripts/core/popple_kit.gd`. Both are in the save (additive keys; older saves get a nature from the Popple's uid and the three starter artifacts).
+  - Artifacts change real numbers: stats in field and dojo fights, Move cells and climb height in dojo fights. A first dojo clear gives one artifact.
+- Left to do: artifacts from treasure and the market, nature shown on wild Popples before a contract, the hero page on this layout (it links to the Showcase for now), the light clean-UI skin, and Jerome's pick of nature and artifact names and numbers.

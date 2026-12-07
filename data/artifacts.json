@@ -1,0 +1,27 @@
+{
+  "title": "Popple artifacts (v0.7 reference batch 2)",
+  "note": "Artifacts are Popple equipment: exactly 3 slots per Popple, any category in any slot. `stats` keys: hp pwr grd spr spd (flat), move and jump (tactics cells). `from` says where it will come from (dojo, treasure, market, resonance). Shared by the pixel and 3D builds. Working names and placeholder numbers.",
+  "slots": 3,
+  "categories": [
+    {"id": "fang", "name": "Fangs", "hint": "Hits harder"},
+    {"id": "shell", "name": "Shells", "hint": "Takes more"},
+    {"id": "charm", "name": "Charms", "hint": "Spirit and bond"},
+    {"id": "trinket", "name": "Trinkets", "hint": "Move and jump"}
+  ],
+  "dojo_rewards": {"tide": "ember_fang", "mist_temple": "frost_husk", "kiln_court": "storm_spur", "lantern_river": "wind_whistle"},
+  "starter": {"river_pebble": 1, "reed_band": 1, "lantern_bead": 1},
+  "artifacts": [
+    {"id": "reed_band", "name": "Reed Band", "cat": "fang", "rarity": 0, "stats": {"pwr": 3}, "from": "market", "help": "A braided reed cuff. Steadies a swing."},
+    {"id": "ember_fang", "name": "Ember Fang", "cat": "fang", "rarity": 1, "stats": {"pwr": 6, "grd": -2}, "from": "dojo", "help": "Warm to the touch. Hits hard and leaves the guard open."},
+    {"id": "storm_spur", "name": "Storm Spur", "cat": "fang", "rarity": 2, "stats": {"pwr": 5, "spd": 4}, "from": "dojo", "help": "Hums before rain. Strike first, strike twice."},
+    {"id": "river_pebble", "name": "River Pebble", "cat": "shell", "rarity": 0, "stats": {"grd": 3}, "from": "treasure", "help": "Worn smooth by the Suiren river. A little weight to stand behind."},
+    {"id": "kiln_plate", "name": "Kiln Plate", "cat": "shell", "rarity": 1, "stats": {"grd": 6, "spd": -3}, "from": "market", "help": "A fired clay plate on a cord. Heavy, and worth it."},
+    {"id": "frost_husk", "name": "Frost Husk", "cat": "shell", "rarity": 2, "stats": {"hp": 14, "grd": 4}, "from": "dojo", "help": "A cold shell from the Mist Temple steps. Never quite melts."},
+    {"id": "lantern_bead", "name": "Lantern Bead", "cat": "charm", "rarity": 0, "stats": {"spr": 3}, "from": "treasure", "help": "A glass bead with a slow light inside."},
+    {"id": "dew_bell", "name": "Dew Bell", "cat": "charm", "rarity": 1, "stats": {"spr": 5, "hp": 8}, "from": "market", "help": "Rings without being touched when a friend is hurt."},
+    {"id": "bond_knot", "name": "Bond Knot", "cat": "charm", "rarity": 3, "stats": {"hp": 10, "pwr": 3, "grd": 3, "spr": 3, "spd": 3}, "from": "resonance", "help": "Tied by you, for this Popple. A little of everything."},
+    {"id": "feather_anklet", "name": "Feather Anklet", "cat": "trinket", "rarity": 1, "stats": {"move": 1}, "from": "treasure", "help": "Light feet. One more cell every turn."},
+    {"id": "spring_coil", "name": "Spring Coil", "cat": "trinket", "rarity": 1, "stats": {"jump": 1}, "from": "market", "help": "A coiled vine that never lost its bounce. Climb one level higher."},
+    {"id": "wind_whistle", "name": "Wind Whistle", "cat": "trinket", "rarity": 2, "stats": {"spd": 6, "jump": 1}, "from": "dojo", "help": "Calls a tailwind. Quick, and over the wall."}
+  ]
+}

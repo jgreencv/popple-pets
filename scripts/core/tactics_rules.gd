@@ -60,11 +60,11 @@ static func brace_earned(ap_left: int) -> bool:
 
 ## MP to step from `a` into the neighbour `b`, or -1 when the step is not allowed (impassable, a climb of 2+,
 ## a drop of 3+). Terrain cost (snow, thorns 2) plus +1 per level climbed.
-static func step_cost(map: TacticsMap, a: Vector2i, b: Vector2i) -> int:
+static func step_cost(map: TacticsMap, a: Vector2i, b: Vector2i, jump := 0) -> int:  # jump: extra climb levels (v0.7 artifacts)
 	if not map.walkable(b):
 		return -1
 	var dh := map.height(b) - map.height(a)
-	if dh > int(num("move", "climb_max", 1)) or -dh > int(num("move", "drop_max", 2)):
+	if dh > int(num("move", "climb_max", 1)) + jump or -dh > int(num("move", "drop_max", 2)):
 		return -1
 	var base := int(section("terrain_cost").get(map.terrain(b), 1))
 	return base + maxi(0, dh) * int(num("move", "climb_cost", 1))
@@ -114,7 +114,7 @@ static func _search(map: TacticsMap, from: Vector2i, mp: int, enemies: Dictionar
 		var leave := 0 if opts.get("no_tackle", false) else tackle_cost(c, enemies, opts.get("ignore_one", false))
 		for d in DIRS:
 			var n: Vector2i = c + d
-			var sc := step_cost(map, c, n)
+			var sc := step_cost(map, c, n, int(opts.get("jump", 0)))
 			if sc < 0 or enemies.has(n):
 				continue
 			var end := n

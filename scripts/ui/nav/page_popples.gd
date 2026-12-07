@@ -140,6 +140,7 @@ func _action_rows(p: Popple) -> Array:
 	if p.species.evolution.size() >= 2:
 		out.append({"text": "Evolution line", "sub": _line_sub(p), "act": func() -> void: _show_line(p)})
 	out.append({"text": "Use item", "sub": "Opens the Bag for %s" % p.display_name(), "act": func() -> void: _use_item(p)})
+	out.append({"text": "Sheet and artifacts", "sub": "Nature, skills chart, 3 artifact slots", "act": func() -> void: shell.goto("popples/party", str(p.uid))})  # v0.7
 	return out
 
 

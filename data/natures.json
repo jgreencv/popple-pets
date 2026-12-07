@@ -1,0 +1,17 @@
+{
+  "title": "Popple natures (v0.7 reference batch 2)",
+  "note": "A nature gives a small stat lean (up +6%, down -4%, never HP down) and a personality. `up` / `down` are stat keys (hp pwr grd spr spd) or \"\". `ready` is the party-screen quip when the Popple is fit to fight. Shared by the pixel and 3D builds. Working names, Jerome has not picked them.",
+  "up_pct": 6, "down_pct": 4,
+  "natures": [
+    {"id": "bold", "name": "Bold", "up": "pwr", "down": "spr", "line": "Runs at trouble before it knows what the trouble is.", "ready": "Point me at it."},
+    {"id": "steady", "name": "Steady", "up": "grd", "down": "spd", "line": "Plants its feet and waits the storm out.", "ready": "I'm not going anywhere."},
+    {"id": "dreamy", "name": "Dreamy", "up": "spr", "down": "grd", "line": "Watches clouds, lanterns and anything that glows.", "ready": "Hm? Oh. Yes, ready."},
+    {"id": "zippy", "name": "Zippy", "up": "spd", "down": "pwr", "line": "Already there by the time you call its name.", "ready": "Go go go!"},
+    {"id": "hearty", "name": "Hearty", "up": "hp", "down": "spd", "line": "Eats first, naps second, shrugs off the rest.", "ready": "Fed and ready."},
+    {"id": "sly", "name": "Sly", "up": "spd", "down": "grd", "line": "Likes the long way round, behind the other team.", "ready": "They won't see me coming."},
+    {"id": "gentle", "name": "Gentle", "up": "spr", "down": "pwr", "line": "Checks on everyone else before itself.", "ready": "I'll look after them."},
+    {"id": "stubborn", "name": "Stubborn", "up": "grd", "down": "spr", "line": "Decided once and has not changed its mind since.", "ready": "Fine. But my way."},
+    {"id": "fierce", "name": "Fierce", "up": "pwr", "down": "grd", "line": "All teeth and heart, no plan.", "ready": "Let me at them!"},
+    {"id": "even", "name": "Even", "up": "", "down": "", "line": "Takes each day as it comes.", "ready": "Ready when you are."}
+  ]
+}

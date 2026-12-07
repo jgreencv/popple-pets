@@ -17,6 +17,7 @@ const BUILTIN := [
 	{"route": "hero/road", "title": "Road", "order": 30, "script": PAGE_DIR + "page_hero_road.gd"},
 	{"route": "hero/class", "title": "Class", "order": 40, "script": PAGE_DIR + "page_hero_class.gd"},
 	{"route": "popples", "title": "Popples", "order": 20, "script": PAGE_DIR + "page_popples.gd"},
+	{"route": "popples/party", "title": "Party", "order": 10, "script": PAGE_DIR + "page_party.gd", "hidden": true},  # v0.7: opened from a Popple's actions
 	{"route": "bag", "title": "Bag", "order": 30, "script": PAGE_DIR + "page_bag.gd"},
 	{"route": "scroll", "title": "Scroll", "order": 40},
 	{"route": "scroll/log", "title": "Popple Log", "order": 10, "script": PAGE_DIR + "page_scroll_log.gd"},
@@ -105,6 +106,8 @@ static func _alive(e: Dictionary) -> bool:
 
 
 static func _visible(e: Dictionary) -> bool:
+	if bool(e.get("hidden", false)):  # a page with a route but no tab or chip
+		return false
 	var v: Variant = (e.get("opts", {}) as Dictionary).get("visible")
 	if v is Callable and (v as Callable).is_valid():
 		return bool((v as Callable).call())

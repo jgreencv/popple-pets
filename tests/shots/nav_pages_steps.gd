@@ -25,6 +25,7 @@ static func run(sh: Object, g: Node, portrait: bool) -> void:
 		return
 	_prepare(g)
 	await _popples(sh, g, m, portrait, tag)
+	await _party(sh, g, m, portrait, tag)
 	await _bag(sh, g, m, portrait, tag)
 	await _scroll(sh, g, m, portrait, tag)
 	m.call(&"goto", "hero/road")
@@ -169,3 +170,63 @@ static func _scroll(sh: Object, g: Node, m: Object, portrait: bool, tag: String)
 		await sh.call("key", KEY_E)
 	await sh.call("wait", 0.2)
 	_check(sh, (g.get("equipped") as Array)[1] == want, "Skills: the picked card is set to E")
+
+
+## v0.7: the Party screen (popples/party): roster with quips, the sheet (nature, chart), the 3 artifact slots and
+## the equip list with its live preview. Landscape drives it with keys, portrait with single taps.
+static func _party(sh: Object, g: Node, m: Object, portrait: bool, tag: String) -> void:
+	var ms: Array = g.get("party").members
+	if ms.is_empty():
+		return
+	var p: Popple = ms[0]
+	for id in ["ember_fang", "feather_anklet", "dew_bell", "spring_coil"]:
+		g.call(&"add_artifact", id)
+	_check(sh, p.nature != "" and not PoppleKit.nature(p.nature).is_empty(), "Party: a party Popple has a nature (%s)" % p.nature)
+	_check(sh, m.call(&"goto", "popples/party", str(p.uid)) and m.get("route") == "popples/party", "Party: the route opens")
+	await sh.call("wait", 0.3)
+	var pg := _page(m)
+	_check(sh, int(pg.get("unit")) == 1, "Party: opens on the Popple it was asked for")
+	await sh.call("shot", "party-sheet-%s" % tag)
+	var before := p.stats().pwr
+	var move0 := PoppleKit.move_of(p)
+	if portrait:
+		await _tap_local(sh, pg, (pg.call(&"slot_rect", 0) as Rect2).get_center())
+	else:
+		await sh.call("key", KEY_J)
+		await sh.call("key", KEY_J)
+	await sh.call("wait", 0.2)
+	_check(sh, String(pg.get("mode")) == "pick", "Party: a slot opens the equip list")
+	var list: Array = pg.get("_list")
+	var at := -1
+	for i in list.size():
+		if String(list[i]["id"]) == "ember_fang":
+			at = i
+	_check(sh, at >= 0, "Party: the equip list shows owned artifacts")
+	pg.set("pick", at)
+	(pg as CanvasItem).queue_redraw()
+	await sh.call("wait", 0.2)
+	await sh.call("shot", "party-equip-%s" % tag)
+	if portrait:
+		await _tap_local(sh, pg, (pg.call(&"pick_rect", at) as Rect2).get_center())
+	else:
+		await sh.call("key", KEY_J)
+	await sh.call("wait", 0.2)
+	_check(sh, String(p.artifacts[0]) == "ember_fang" and p.stats().pwr == before + 6, "Party: equipping adds the artifact's stats (POW %d > %d)" % [before, p.stats().pwr])
+	_check(sh, int(g.call(&"artifact_free", "ember_fang")) == 0, "Party: a worn artifact counts as in use")
+	g.call(&"equip_artifact", p, 1, "feather_anklet")
+	g.call(&"equip_artifact", p, 2, "lantern_bead")
+	_check(sh, PoppleKit.move_of(p) == move0 + 1, "Party: the Feather Anklet adds a Move cell")
+	_check(sh, ms.size() < 2 or not bool(g.call(&"equip_artifact", ms[1], 0, "ember_fang")), "Party: the only copy cannot be worn twice")
+	var d: Dictionary = p.to_dict()
+	var back := Popple.from_dict(d, g.get("db"))
+	_check(sh, back.nature == p.nature and back.artifacts == p.artifacts, "Party: nature and artifacts survive the save")
+	m.call(&"goto", "popples/party", str(p.uid))
+	await sh.call("wait", 0.3)
+	await sh.call("shot", "party-worn-%s" % tag)
+	pg = _page(m)
+	pg.set("unit", 0)
+	pg.call(&"build")
+	await sh.call("wait", 0.2)
+	await sh.call("shot", "party-hero-%s" % tag)
+	for i in 3:  # leave the Popple as it was for the steps that follow
+		g.call(&"equip_artifact", p, i, "")

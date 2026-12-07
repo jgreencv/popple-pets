@@ -80,6 +80,8 @@ var tamer := TamerStacks.new()  ## v0.4b Beast Tamer Bond Stack on the Popples
 var race_state := RaceActionState.new()  ## v0.6 race action timers (Still Watch mark, Stone Root brace, Lamplight)
 # v0.6 nav: the hero's worn equipment (Equipment, data/equipment.json); tier A adds no stats.
 var equipment: Equipment
+# v0.7: owned Popple artifacts, id -> count (data/artifacts.json, PoppleKit). Worn ones stay counted here.
+var artifact_bag: Dictionary = {}
 var pet_buff_t := 0.0
 
 var _fade: ColorRect
@@ -190,6 +192,7 @@ func reset_run() -> void:
 	harvest_state = HarvestRules.State.new()
 	_v06_reset()  # v0.6 environment
 	equipment = Equipment.starter_state(class_data(), hero_level)  # v0.6 nav
+	artifact_bag = PoppleKit.starter()  # v0.7
 
 
 func default_loadout() -> Array[StringName]:
@@ -1175,6 +1178,7 @@ func to_dict() -> Dictionary:
 		"calmed": calmed, "play_time": play_time, "region_time": region_time,
 		"hero_name": hero_name_custom,  # v0.6 story lane (additive; "" = the default name)
 		"equipment": equipment.to_dict() if equipment else {},  # v0.6 nav (additive key, no SAVE_VERSION bump)
+		"artifacts": artifact_bag.duplicate(),  # v0.7 (additive key)
 	})
 
 
@@ -1250,6 +1254,41 @@ func from_dict(d: Dictionary) -> void:
 	_v06_load_keys(d)  # v0.6 environment
 	# v0.6 nav: no "equipment" key (older saves) = the class's starter kit, plus the Lv 36 / 60 pieces earned
 	equipment = Equipment.from_dict(d.get("equipment", {}) if d.get("equipment") is Dictionary else {}, class_data(), hero_level)
+	# v0.7: no "artifacts" key (older saves) = the three starter artifacts
+	artifact_bag = PoppleKit.starter()
+	if d.get("artifacts") is Dictionary:
+		artifact_bag = {}
+		for k in d["artifacts"]:
+			if not PoppleKit.artifact(String(k)).is_empty():
+				artifact_bag[String(k)] = int(d["artifacts"][k])
+
+
+# v0.7 artifacts: every Popple you own (party, Harvest list, mounts), for the in-use count.
+func all_popples() -> Array:
+	var out: Array = []
+	out.append_array(party.members)
+	out.append_array(party.harvest)
+	out.append_array(stable)
+	return out
+
+
+func add_artifact(id: String, n: int = 1) -> void:
+	if not PoppleKit.artifact(id).is_empty():
+		artifact_bag[id] = int(artifact_bag.get(id, 0)) + n
+
+
+## Free copies of an artifact (owned minus worn).
+func artifact_free(id: String) -> int:
+	return int(artifact_bag.get(id, 0)) - PoppleKit.in_use(id, all_popples())
+
+
+## Puts `id` ("" = take off) in slot `i` of `p`. False when no free copy is left.
+func equip_artifact(p: Popple, i: int, id: String) -> bool:
+	if i < 0 or i >= PoppleKit.SLOTS or (id != "" and String(p.artifacts[i]) != id and artifact_free(id) <= 0):
+		return false
+	p.artifacts[i] = id
+	p.hp = mini(p.hp, p.max_hp())
+	return true
 
 
 ## Writes the save. `pos` comes from the world (the hero's feet) when called there.
