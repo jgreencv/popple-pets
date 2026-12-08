@@ -76,11 +76,11 @@ func _build_world() -> void:
 	env.tonemap_exposure = 0.95
 	env.tonemap_white = 6.0
 	env.glow_enabled = true
-	env.glow_intensity = 0.7
+	env.glow_intensity = 0.55
 	env.glow_strength = 1.0
 	env.glow_bloom = 0.04
 	env.glow_hdr_threshold = 1.0
-	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.06
 	env.adjustment_contrast = 1.04
@@ -160,11 +160,11 @@ func _build_world() -> void:
 	# training ring: nanite practice posts on a pale stone circle
 	var ring := MeshInstance3D.new()
 	var rm := CylinderMesh.new()
-	rm.top_radius = 4.6; rm.bottom_radius = 4.6; rm.height = 0.04
+	rm.top_radius = 5.2; rm.bottom_radius = 5.2; rm.height = 0.04
 	ring.mesh = rm
 	ring.position = Vector3(1.5, 0.02, -4.0)
 	var ringm := StandardMaterial3D.new()
-	ringm.albedo_color = Color(0.74, 0.71, 0.66)
+	ringm.albedo_color = Color(0.36, 0.42, 0.5)
 	ringm.roughness = 0.95
 	ring.material_override = ringm
 	add_child(ring)

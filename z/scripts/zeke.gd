@@ -28,6 +28,7 @@ var _queued := ""
 var _lunge := Vector3.ZERO
 var _sheathe_timer := 0.0
 var _draw_delay := 0.0
+var _lock: Node3D
 
 
 func _ready() -> void:
@@ -110,7 +111,8 @@ func _start_slash(n: int) -> void:
 			_facing = atan2(to.x, to.z)
 	model.play("slash%d" % n)
 	var fwd := Vector3(sin(_facing), 0, cos(_facing))
-	_lunge = fwd * (2.2 if n < 3 else 3.6)
+	_lunge = fwd * (1.4 if n < 3 else 2.4)
+	_lock = best_target()
 	_sheathe_timer = 6.0
 
 
@@ -159,6 +161,10 @@ func _physics_process(dt: float) -> void:
 		# short lunge into the strike, then plant
 		_hv = _hv.lerp(_lunge, clampf(dt * 14.0, 0.0, 1.0))
 		_lunge = _lunge.move_toward(Vector3.ZERO, dt * 9.0)
+		# never lunge through the target: plant at striking range
+		if _lock != null and _lock.global_position.distance_to(global_position) < 1.15:
+			_lunge = Vector3.ZERO
+			_hv = _hv.move_toward(Vector3.ZERO, dt * 30.0)
 		if model.can_cancel() and dir.length() > 0.2 and _queued == "":
 			pass
 	else:
@@ -184,3 +190,14 @@ func ground_speed() -> float:
 func face_point(p: Vector3) -> void:
 	var to := p - global_position
 	_facing = atan2(to.x, to.z)
+
+
+func best_target() -> Node3D:
+	var best: Node3D = null
+	var bd := 3.5
+	for t in targets:
+		var dd := t.global_position.distance_to(global_position)
+		if dd < bd:
+			bd = dd
+			best = t
+	return best

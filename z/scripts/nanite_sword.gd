@@ -62,8 +62,11 @@ func _ready() -> void:
 	_mm = MultiMesh.new()
 	_mm.transform_format = MultiMesh.TRANSFORM_3D
 	_mm.use_colors = true
-	var q := QuadMesh.new()
-	q.size = Vector2(0.05, 0.05)
+	var q := SphereMesh.new()
+	q.radius = 0.02
+	q.height = 0.04
+	q.radial_segments = 6
+	q.rings = 3
 	_mm.mesh = q
 	_mm.instance_count = COUNT
 	_mmi = MultiMeshInstance3D.new()
@@ -73,20 +76,8 @@ func _ready() -> void:
 	pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	pm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	pm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	pm.billboard_keep_scale = true
 	pm.vertex_color_use_as_albedo = true
-	pm.no_depth_test = false
-	var g := GradientTexture2D.new()
-	g.fill = GradientTexture2D.FILL_RADIAL
-	g.fill_from = Vector2(0.5, 0.5)
-	g.fill_to = Vector2(0.5, 0.0)
-	var gr := Gradient.new()
-	gr.set_color(0, Color(1, 1, 1, 1))
-	gr.set_color(1, Color(1, 1, 1, 0))
-	gr.add_point(0.35, Color(0.85, 0.95, 1.0, 0.7))
-	g.gradient = gr
-	pm.albedo_texture = g
+	pm.albedo_color = Color(2.2, 2.4, 2.6)
 	_mmi.material_override = pm
 	add_child(_mmi)
 	# trail
@@ -139,15 +130,18 @@ static func _blade_mesh() -> ArrayMesh:
 
 static func _width(y: float) -> float:
 	if y > 0.86:
-		return lerpf(0.035, 0.0, (y - 0.86) / 0.14)
-	return lerpf(0.028, 0.038, y / 0.86)
+		return lerpf(0.052, 0.0, (y - 0.86) / 0.14)
+	return lerpf(0.04, 0.055, y / 0.86)
 
 
 func blade_xform() -> Transform3D:
 	if grip == null:
 		return global_transform
 	var off := Transform3D(Basis.from_euler(grip_rotation_deg * (PI / 180.0)), grip_offset)
-	return grip.global_transform * off
+	# the Meshy armature carries a 0.01 scale: strip it so the blade keeps real size
+	var g := grip.global_transform
+	g.basis = g.basis.orthonormalized()
+	return g * off
 
 
 func blade_point(t: float) -> Vector3:
