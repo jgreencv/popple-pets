@@ -34,3 +34,7 @@ three_d/models/tripo/*.jpg
 three_d/models/tripo/*.png
 three_d/models/tripo/*.jpg.import
 three_d/models/tripo/*.png.import
+# Tripo GLB textures that Godot extracts on import (rebuilt from the .glb)
+three_d/models/tripo/*_Color_*
+three_d/models/tripo/*_NormalGL_*
+three_d/models/tripo/*_ORM_*
