@@ -16,7 +16,7 @@ const COMBO_WINDOW := 0.75
 const CHARGE_AFTER := 0.28
 const CHARGE_FULL := 0.9
 
-var model: PP3DHero
+var model: Node3D  # PP3DKitHero or PP3DHero (PP3DKit.USE_KIT)
 var world: Node  # slice1.gd
 var level := 5
 var hp := 120.0
@@ -47,7 +47,7 @@ func _ready() -> void:
 	col.shape = cap
 	col.position.y = 0.8
 	add_child(col)
-	model = PP3DHero.new()
+	model = PP3DKit.make_hero()
 	add_child(model)
 
 

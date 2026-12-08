@@ -21,7 +21,7 @@ var hp := 40.0
 var state := S.CALM
 var radius := 0.4
 var bond := 0.0  # 0..1, grows while you stand beside it calmly
-var model: PP3DPopple
+var model: Node3D  # PP3DKitPopple or PP3DPopple (PP3DKit.USE_KIT)
 var player: PP3DPlayer
 var world: Node
 var home := Vector3.ZERO
@@ -37,7 +37,7 @@ func _ready() -> void:
 	hp = hp_max
 	home = global_position
 	_wander_to = home
-	model = PP3DPopple.new()
+	model = PP3DKit.make_popple()
 	add_child(model)
 	model.build(species)
 	radius = maxf(0.3, PP3DPopple.HEIGHTS.get(species, 0.3) * 0.9)

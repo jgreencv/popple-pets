@@ -346,11 +346,11 @@ func _add_unit(d: Dictionary) -> void:
 	ring.position.y = 0.02
 	u.node.add_child(ring)
 	if u.key == "hero":
-		var hm := PP3DHero.new()
-		hm.scale = Vector3.ONE * 0.62
+		var hm := PP3DKit.make_hero()
+		hm.scale = Vector3.ONE * 0.62 * PP3DHero.HEIGHT / PP3DKit.hero_height()
 		u.model = hm
 	else:
-		var pm := PP3DPopple.new()
+		var pm := PP3DKit.make_popple()
 		pm.build(u.key)
 		pm.scale = Vector3.ONE * {"froggle": 2.2, "foxkit": 1.7, "mudlet": 1.05}[u.key]
 		u.model = pm

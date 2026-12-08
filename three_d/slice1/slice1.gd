@@ -248,6 +248,9 @@ func _town() -> void:
 		_add(self, T.box(Vector3(70, 0.35, 0.35)), C_STONE, Vector3(0, 0.12, 34 + side * 1.7))
 		_static_box(Vector3(-19.3, 0.5, 34 + side * 0.0), Vector3(35, 1, 3.4))
 		_static_box(Vector3(19.3, 0.5, 34), Vector3(35, 1, 3.4))
+	if PP3DKit.USE_KIT:
+		_town_kit()
+		return
 	_add(self, T.box(Vector3(3.2, 0.12, 4.0)), C_WOOD, Vector3(0, 0.06, 34))
 	for sx in [-1.55, 1.55]:
 		var arch := _add(self, T.torus(1.9, 2.1), C_RED, Vector3(sx, 0.0, 34), Vector3(1, 1, 1.0), Vector3(0, PI / 2, PI / 2))
@@ -287,6 +290,117 @@ func _town() -> void:
 	for sx in [-1, 1]:
 		_add(self, T.box(Vector3(18, 0.6, 0.15)), C_WOOD, Vector3(sx * 11.4, 0.4, 22.5))
 		_static_box(Vector3(sx * 11.4, 0.6, 22.5), Vector3(18, 1.2, 0.3))
+
+
+# ---------------------------------------------------------------- Suiren kit (PP3DKit.USE_KIT)
+## Places a kit piece at pos facing direction `face` (models face -Z), returns it.
+func _kit(name: String, pos: Vector3, face := Vector3(0, 0, -1), h := -1.0) -> Node3D:
+	var k := PP3DKit.spawn(name, h)
+	k.position = pos
+	k.rotation.y = atan2(-face.x, -face.z)
+	add_child(k)
+	return k
+
+
+## Kit building + a box collider over its footprint (inset: roofs and porches overhang).
+func _kit_building(name: String, pos: Vector3, face: Vector3, h := -1.0) -> Node3D:
+	var k := PP3DKit.spawn(name, h)
+	var a := PP3DKit.aabb(k)  # local footprint, before placing
+	k.position = pos
+	k.rotation.y = atan2(-face.x, -face.z)
+	add_child(k)
+	var c := a.get_center()
+	var off := Basis(Vector3.UP, k.rotation.y) * Vector3(c.x, 0, c.z)
+	_static_box(pos + off + Vector3(0, 1.5, 0), Vector3(a.size.x * 0.82, 3.0, a.size.z * 0.82), k.rotation.y)
+	return k
+
+
+func _town_kit() -> void:
+	# Lily-Arch Bridge: kit arch bridge over the canal, with a walkable deck ramp
+	var bh := 2.6
+	_kit("bridge", Vector3(0, 0, 34), Vector3(0, 0, -1), bh)
+	var s := bh / 3.2  # deck profile measured on the 3.2 m bridge: (z, deck y) from the centre out
+	var prof := [[0.0, 2.37], [0.8, 2.25], [1.6, 2.0], [2.4, 1.6], [3.0, 1.12], [3.5, 0.75], [4.9, 0.0]]
+	var pts := PackedVector3Array()
+	for q in prof:
+		for sz in [-1.0, 1.0]:
+			for sx in [-0.95, 0.95]:
+				pts.append(Vector3(sx, (q[1] - 0.1) * s, sz * q[0] * s))
+	for sx in [-0.95, 0.95]:
+		pts.append(Vector3(sx, -0.2, 0))
+	var deck := StaticBody3D.new()
+	var dcs := CollisionShape3D.new()
+	var cps := ConvexPolygonShape3D.new()
+	cps.points = pts
+	dcs.shape = cps
+	deck.add_child(dcs)
+	deck.position = Vector3(0, 0, 34)
+	add_child(deck)
+	for sx in [-1.12, 1.12]:  # rails: no stepping off the arch onto the canal blockers
+		_static_box(Vector3(sx, 1.5, 34), Vector3(0.18, 3.0, 5.6))
+	# houses (Canal Row north of the canal, Dock Street south): kit house / shop mix, doors to the road
+	var west := ["shop", "house", "house", "shop"]
+	var east := ["house", "shop", "house", "house"]
+	var rows := [40.0, 46.5, 53.0, 59.5]
+	for i in rows.size():
+		_kit_building(west[i], Vector3(-7.4, 0, rows[i]), Vector3(1, 0, 0))
+		_kit_building(east[i], Vector3(7.4, 0, rows[i]), Vector3(-1, 0, 0))
+	_kit_building("house", Vector3(-15, 0, 42), Vector3(1, 0, 0), 5.0)
+	_kit_building("shop", Vector3(15, 0, 42.5), Vector3(-1, 0, 0))
+	_kit_building("shop", Vector3(-15, 0, 52), Vector3(1, 0, 0))
+	_kit_building("house", Vector3(15, 0, 52), Vector3(-1, 0, 0), 5.0)
+	_kit_building("house", Vector3(-8.2, 0, 27.3), Vector3(1, 0, 0), 4.0)
+	_kit_building("house", Vector3(8.6, 0, 27.3), Vector3(-1, 0, 0), 4.0)
+	# stilt houses along the water, fronts over the canal
+	_kit_building("stilt", Vector3(-12.8, 0, 37.5), Vector3(0, 0, -1))
+	_kit_building("stilt", Vector3(13.4, 0, 37.5), Vector3(0, 0, -1))
+	_kit_building("stilt", Vector3(-16.5, 0, 30.4), Vector3(0, 0, 1))
+	_kit_building("stilt", Vector3(17.0, 0, 30.4), Vector3(0, 0, 1))
+	# dock sections along the canal edge (they sit over the water, behind the canal blockers)
+	for x in [-4.9, -8.3, 4.9, 8.3]:
+		_kit("dock", Vector3(x, 0, 32.95), Vector3(1, 0, 0))
+	for x in [-5.6, 6.2]:
+		_kit("dock", Vector3(x, 0, 35.05), Vector3(1, 0, 0))
+	# two moored boats with a slow bob
+	for b in [[Vector3(-12.6, -0.16, 33.95), Vector3(1, 0, 0.06)], [Vector3(12.8, -0.16, 34.0), Vector3(-1, 0, 0.05)]]:
+		var boat := _kit("boat", b[0], b[1])
+		var tw := boat.create_tween().set_loops()
+		tw.tween_property(boat, "position:y", b[0].y + 0.05, 1.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(boat, "position:y", b[0].y - 0.02, 1.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	# lanterns along the street, lamps hanging over the road
+	for z in [38.0, 44.0, 50.0, 56.0, 30.0, 25.0]:
+		_kit("lantern", Vector3(-2.7, 0, z), Vector3(1, 0, 0))
+		_kit("lantern", Vector3(2.7, 0, z), Vector3(-1, 0, 0))
+		_static_box(Vector3(-2.7, 1.0, z), Vector3(0.3, 2.0, 0.3))
+		_static_box(Vector3(2.7, 1.0, z), Vector3(0.3, 2.0, 0.3))
+	# willows by the canal and at the north end of the street
+	for wp in [[Vector3(-12.0, 0, 26.2), 5.5], [Vector3(12.6, 0, 26.0), 5.2], [Vector3(-4.8, 0, 62.2), 5.0],
+			[Vector3(4.8, 0, 62.2), 5.4]]:
+		_willow(wp[0], wp[1])
+	# causeway gate: the kit gatehouse, front toward town; collision on both wings, open arch
+	var gh := 5.2
+	_kit("gate", _gate_pos, Vector3(0, 0, 1), gh)
+	_static_box(_gate_pos + Vector3(-3.72, 1.5, 0.6), Vector3(3.76, 3.0, 2.4))
+	_static_box(_gate_pos + Vector3(3.64, 1.5, 0.6), Vector3(4.72, 3.0, 2.4))
+	var sign := Label3D.new()
+	sign.text = "Reedmarsh Causeway"
+	sign.font_size = 28
+	sign.pixel_size = 0.004
+	sign.modulate = Color("fff1dc")
+	sign.outline_modulate = C_TRIM
+	sign.outline_size = 6
+	sign.position = _gate_pos + Vector3(-0.3, 3.0, 2.05)
+	add_child(sign)
+	# town edge fences, outside the gate wings
+	for sx in [-1, 1]:
+		_add(self, T.box(Vector3(15, 0.6, 0.15)), C_WOOD, Vector3(sx * 13.2, 0.4, 22.5))
+		_static_box(Vector3(sx * 13.2, 0.6, 22.5), Vector3(15, 1.2, 0.3))
+
+
+func _willow(pos: Vector3, h: float) -> void:
+	var k := _kit("willow", pos, Vector3(0, 0, -1), h)
+	k.rotation.y = fmod(pos.x * 1.7 + pos.z * 0.9, TAU)
+	_static_box(pos + Vector3(0, 1, 0), Vector3(0.7, 2, 0.7) * (h / 6.5))
 
 
 func _wilds() -> void:
@@ -336,7 +450,12 @@ func _wilds() -> void:
 	for i in 34:
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var z := rng.randf_range(-104, 16)
-		_tree(Vector3(side * rng.randf_range(13, 30), 0, z), rng.randf_range(0.9, 1.5))
+		var tp := Vector3(side * rng.randf_range(13, 30), 0, z)
+		var ts := rng.randf_range(0.9, 1.5)
+		if PP3DKit.USE_KIT and i % 4 == 1:
+			_willow(tp, 4.2 * ts)  # some meadow trees become willows
+		else:
+			_tree(tp, ts)
 	# far layered hills for depth
 	for i in 9:
 		var s := rng.randf_range(14, 26)

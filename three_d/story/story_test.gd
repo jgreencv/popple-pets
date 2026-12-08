@@ -50,9 +50,9 @@ var sun: DirectionalLight3D
 var rim: DirectionalLight3D
 var sky: ProceduralSkyMaterial
 var water_mat: ShaderMaterial
-var hero: PP3DHero
-var suzu: PP3DHero
-var fox: PP3DPopple
+var hero: Node3D  # PP3DKitHero (PP3DKit.USE_KIT) or PP3DHero
+var suzu: PP3DHero  # stays procedural: the recolour map only works on the toon greybox
+var fox: Node3D  # PP3DKitPopple or PP3DPopple
 var rays: MeshInstance3D
 var rays_mat: ShaderMaterial
 var sparks: CPUParticles3D
@@ -264,17 +264,18 @@ func _house(parent: Node3D, pos: Vector3, size: Vector3, roof: Color) -> void:
 
 # ================================================================ cast
 func _cast() -> void:
-	hero = PP3DHero.new()
+	hero = PP3DKit.make_hero()
 	add_child(hero)
 	hero.position = H_POS
-	hero.p.sword.visible = false
+	if hero is PP3DHero:
+		hero.p.sword.visible = false
 	_face(hero, Vector3(0, 0, -10))
 	suzu = PP3DHero.new()
 	add_child(suzu)
 	_make_suzu(suzu)
 	suzu.position = Vector3(S_POS.x, 0, -10.0)
 	_face(suzu, S_POS)
-	fox = PP3DPopple.new()
+	fox = PP3DKit.make_popple()
 	add_child(fox)
 	fox.build("foxkit")
 	fox.position = S_POS + Vector3(0.38, 0, 0.12)
@@ -283,7 +284,7 @@ func _cast() -> void:
 
 
 func _make_suzu(m: PP3DHero) -> void:
-	m.scale = Vector3.ONE * 1.07
+	m.scale = Vector3.ONE * _suzu_scale()
 	m.p.sword.visible = false
 	for c in m.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
@@ -322,6 +323,27 @@ func _turn(n: Node3D, target: Vector3, dur := 0.5) -> Tween:
 	var tw := create_tween()
 	tw.tween_property(n, "rotation:y", to, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	return tw
+
+
+## Suzu (procedural, 1.7 m base) stands a little taller than the hero: 1.07x next to the
+## procedural hero, ~1.66 m next to the 1.55 m kit hero.
+func _suzu_scale() -> float:
+	return 0.98 if PP3DKit.USE_KIT else 1.07
+
+
+## Hero eye-line height above H_POS for camera framing.
+func _hero_eye() -> float:
+	return 1.46 if hero is PP3DKitHero else 1.52
+
+
+## Story poses: procedural pivots on PP3DHero, held clip frames on PP3DKitHero.
+func _hero_pose(name: String, keys: Array, hold := false) -> void:
+	if hero is PP3DHero:
+		hero._seq(name, keys, hold)
+	elif name == "raise" or name == "present":
+		hero.play("raise")
+	elif name == "lower":
+		hero.stand(0.6)
 
 
 func _head(m: PP3DHero) -> Vector3:
@@ -431,8 +453,8 @@ func _w(t: float) -> void:
 
 func _play() -> void:
 	ui._fade.color.a = 1.0
-	var sh := S_POS + Vector3(0, 1.62, 0)  # Suzu head height (approx, scaled model)
-	var hh := H_POS + Vector3(0, 1.52, 0)
+	var sh := S_POS + Vector3(0, 1.62 * _suzu_scale() / 1.07, 0)  # Suzu head height (approx, scaled model)
+	var hh := H_POS + Vector3(0, _hero_eye(), 0)
 	# ---------- 1. establishing wide: slow push in, Suzu runs up the dock
 	dir.shot(Vector3(7.5, 4.4, 9.0), Vector3(4.6, 2.5, 4.6), Vector3(0.2, 0.6, -4.0), Vector3(0.0, 1.0, -2.6),
 		40.0, 36.0, 5.0)
@@ -468,7 +490,7 @@ func _play() -> void:
 	# ---------- 5. close-up hero reaction (silent)
 	dir.shot(hh + Vector3(1.3, -0.05, 0.45), hh + Vector3(1.12, -0.04, 0.38), hh + Vector3(0, -0.07, 0),
 		hh + Vector3(0, -0.06, 0), 27.0, 26.0, 2.2)
-	hero._seq("nod", [[0.7, {"head": Vector3(-0.14, 0.05, 0)}], [0.7, {}]])
+	_hero_pose("nod", [[0.7, {"head": Vector3(-0.14, 0.05, 0)}], [0.7, {}]])
 	await _w(1.6)
 	# ---------- Spark glitch -> the fox kit
 	await ui.spark_glitch(_land_on_fox, 0.8)
@@ -487,20 +509,21 @@ func _play() -> void:
 	_mood_warm(0.8)
 	var front := Vector3(1, 0, 0)  # hero faces +X
 	var cam_low := H_POS + front * 1.45 + Vector3(0, 0.42, 1.25)
-	dir.shot(cam_low, cam_low + Vector3(-0.15, -0.04, -0.12), H_POS + Vector3(0, 1.45, 0), H_POS + Vector3(0, 1.62, 0),
+	var lift_y := 1.66 * PP3DKit.hero_height() / PP3DHero.HEIGHT
+	dir.shot(cam_low, cam_low + Vector3(-0.15, -0.04, -0.12), H_POS + Vector3(0, lift_y - 0.21, 0), H_POS + Vector3(0, lift_y - 0.04, 0),
 		42.0, 40.0, 3.2, Tween.TRANS_CUBIC, Tween.EASE_OUT)
 	fox.position = H_POS + front * 0.22 + Vector3(0, 1.0, 0)
 	suzu.position = S_POS + Vector3(0.5, 0, -0.45)  # cheat her a step back, out of the low close
 	_face(fox, cam_low)
-	hero._seq("present", [[0.22, {"sh_r": Vector3(0.9, 0, 0.25), "sh_l": Vector3(0.9, 0, -0.25),
+	_hero_pose("present", [[0.22, {"sh_r": Vector3(0.9, 0, 0.25), "sh_l": Vector3(0.9, 0, -0.25),
 		"el_r": Vector3(1.2, 0, 0), "el_l": Vector3(1.2, 0, 0)}]], true)
 	await _w(0.25)
 	# raise overhead
-	hero._seq("raise", [[0.55, {"sh_r": Vector3(2.85, 0, 0.32), "sh_l": Vector3(2.85, 0, -0.32),
+	_hero_pose("raise", [[0.55, {"sh_r": Vector3(2.85, 0, 0.32), "sh_l": Vector3(2.85, 0, -0.32),
 		"el_r": Vector3(0.25, 0, 0), "el_l": Vector3(0.25, 0, 0), "head": Vector3(0.32, 0, 0),
 		"torso": Vector3(0.06, 0, 0), "cape": Vector3(0.08, 0, 0)}]], true)
 	var lift := create_tween()
-	lift.tween_property(fox, "position", H_POS + front * 0.12 + Vector3(0, 1.66, 0), 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	lift.tween_property(fox, "position", H_POS + front * 0.12 + Vector3(0, lift_y, 0), 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	await _w(0.5)
 	# light burst + rays + sparkles
 	var core := fox.position + Vector3(0, 0.2, 0)
@@ -514,8 +537,8 @@ func _play() -> void:
 	sparks_loop.emitting = true
 	var b := create_tween().set_parallel(true)
 	b.tween_method(func(v: float) -> void:
-		T.set_flash(hero, v)
-		T.set_flash(fox, v), 0.45, 0.0, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		PP3DKit.flash_model(hero, v)
+		PP3DKit.flash_model(fox, v), 0.45, 0.0, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	b.tween_property(rays, "scale", Vector3.ONE * 3.0, 0.7).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 	b.tween_method(func(v: float) -> void: rays_mat.set_shader_parameter("intensity", v), 0.0, 0.9, 0.15)
 	b.chain().tween_method(func(v: float) -> void: rays_mat.set_shader_parameter("intensity", v), 0.9, 0.5, 0.8).set_trans(Tween.TRANS_SINE)
@@ -530,7 +553,7 @@ func _play() -> void:
 	var fade_fx := create_tween().set_parallel(true)
 	fade_fx.tween_method(func(v: float) -> void: rays_mat.set_shader_parameter("intensity", v), 0.5, 0.0, 0.7).set_trans(Tween.TRANS_SINE)
 	sparks_loop.emitting = false
-	hero._seq("lower", [[0.6, {}]])
+	_hero_pose("lower", [[0.6, {}]])
 	suzu._seq("stand", [[0.7, {}]])
 	var down := create_tween()
 	down.tween_property(fox, "position", H_POS + front * 0.55 + Vector3(0, 0, 0.32), 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)

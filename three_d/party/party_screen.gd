@@ -125,12 +125,12 @@ func _show_model(i: int) -> void:
 		return
 	var m: Dictionary = members[i]
 	if m["model"] == "hero":
-		var h := PP3DHero.new()
+		var h := PP3DKit.make_hero()
 		_pivot.add_child(h)
-		h.scale = Vector3.ONE * 0.55
+		h.scale = Vector3.ONE * 0.55 * PP3DHero.HEIGHT / PP3DKit.hero_height()
 		_model = h
 	else:
-		var p := PP3DPopple.new()
+		var p := PP3DKit.make_popple()
 		_pivot.add_child(p)
 		p.build(m["model"])
 		var ht: float = PP3DPopple.HEIGHTS.get(m["model"], 0.3)
