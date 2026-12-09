@@ -18,7 +18,7 @@ func _ready() -> void:
 	var we := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("c9cfd8")
+	env.background_color = Color("aeb9c9")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("b8c4dc")
 	env.ambient_light_energy = 0.35
@@ -34,7 +34,7 @@ func _ready() -> void:
 	var floor := MeshInstance3D.new()
 	var pm := PlaneMesh.new(); pm.size = Vector2(8, 8)
 	floor.mesh = pm
-	var fm := StandardMaterial3D.new(); fm.albedo_color = Color("8f8a80")
+	var fm := StandardMaterial3D.new(); fm.albedo_color = Color("6f6a62")
 	floor.material_override = fm
 	add_child(floor)
 	zeke = ZekeBuild.new().build()
@@ -43,6 +43,8 @@ func _ready() -> void:
 		var zr := ZekeRig.new()
 		zr.setup(zeke)
 		zr.play(anim, 0.0)
+		if anim.begins_with("twin"):
+			_blades(zr)
 	cam = Camera3D.new()
 	cam.fov = 30
 	add_child(cam)
@@ -56,8 +58,14 @@ func _place() -> void:
 		a = PI * 0.5
 	elif mode == "q":
 		a = PI * 0.22
+	elif mode == "fight":
+		a = PI * 0.3 + t * 0.12
+	elif mode == "runcam":
+		a = PI * 0.35
 	var h := 1.05
 	var focus := Vector3(0, 0.95, 0)
+	if mode == "fight":
+		focus = Vector3(0, 0.9, minf(t / 3.0, 1.0) * 1.2)
 	if mode == "face":
 		focus = Vector3(0, 1.66, 0); h = 1.68
 	cam.position = Vector3(sin(a) * dist, h, cos(a) * dist)
@@ -68,3 +76,31 @@ func _process(d: float) -> void:
 	_place()
 	if t >= quit_at:
 		get_tree().quit()
+
+
+var blades: Array = []
+var hits := [1.35, 1.72, 2.2, 2.28]
+var hit_i := 0
+
+func _blades(zr: ZekeRig) -> void:
+	for side in ["L", "R"]:
+		var ba := BoneAttachment3D.new()
+		ba.bone_name = "hand." + side
+		zr.skel.add_child(ba)
+		var b := ZNaniteSword.new()
+		b.length = 0.85
+		b.grip_offset = Vector3(0, 0.06, 0.0)
+		b.grip_rotation_deg = Vector3(90, 0, 0)
+		b.grip = ba
+		b.ring_l = ba
+		b.ring_r = ba
+		add_child(b)
+		blades.append(b)
+	get_tree().create_timer(0.12).timeout.connect(func():
+		for b in blades: b.draw())
+
+func _physics_process(_d: float) -> void:
+	if hit_i < hits.size() and t >= hits[hit_i] - 0.06:
+		for b in blades:
+			b.swing(1.0)
+		hit_i += 1

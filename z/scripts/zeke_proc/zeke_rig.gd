@@ -28,6 +28,10 @@ func setup(root: Node3D) -> AnimationPlayer:
 	lib.add_animation("run", _bake_cycle(_run, 0.62))
 	lib.add_animation("sprint", _bake_cycle(_sprint, 0.5))
 	lib.add_animation("walk", _bake_cycle(_walk, 1.0))
+	lib.add_animation("stance", _bake_cycle(_stance, 2.4))
+	for k in COMBAT:
+		var keys: Array = COMBAT[k]
+		lib.add_animation(k, _bake_keys(keys))
 	player.add_animation_library("", lib)
 	return player
 
@@ -205,3 +209,268 @@ func _walk(p: float) -> Dictionary:
 		d["forearm." + side] = fa
 		d["hand." + side] = Vector3(4, 8 * m, 0)
 	return d
+
+
+# ------------------------------------------------------------------ twin blades (keyed)
+# Each clip: [[time, pose_name or Dictionary, ease], ...]. ease: "io" in-out, "out" fast start
+# (strikes), "in" slow start (anticipation). Poses are full-body dictionaries.
+
+func _ease(u: float, e: String) -> float:
+	match e:
+		"out":
+			return 1.0 - pow(1.0 - u, 3.0)
+		"in":
+			return u * u * u
+		"snap":
+			return 1.0 - pow(1.0 - u, 5.0)
+		_:
+			return u * u * (3.0 - 2.0 * u)
+
+
+func _lerp_pose(a: Dictionary, b: Dictionary, u: float) -> Dictionary:
+	var out := {}
+	for k in a.keys() + b.keys():
+		if out.has(k):
+			continue
+		var va: Vector3 = a.get(k, Vector3.ZERO)
+		var vb: Vector3 = b.get(k, Vector3.ZERO)
+		out[k] = va.lerp(vb, u)
+	return out
+
+
+func _bake_keys(keys: Array) -> Animation:
+	var length: float = keys[keys.size() - 1][0]
+	var f := func(t: float) -> Dictionary:
+		for i in keys.size() - 1:
+			var k0: Array = keys[i]
+			var k1: Array = keys[i + 1]
+			if t <= float(k1[0]) + 1e-6:
+				var u := clampf((t - float(k0[0])) / maxf(float(k1[0]) - float(k0[0]), 1e-4), 0.0, 1.0)
+				return _lerp_pose(_pose(k0[1]), _pose(k1[1]), _ease(u, k1[2]))
+		return _pose(keys[keys.size() - 1][1])
+	return _bake_once(f, length)
+
+
+func _pose(p) -> Dictionary:
+	if p is Dictionary:
+		return p
+	return call("_p_" + str(p))
+
+
+func _mir(d: Dictionary) -> Dictionary:
+	# mirror a pose left<->right
+	var o := {}
+	for k in d:
+		var v: Vector3 = d[k]
+		var nk: String = k
+		if k.ends_with(".L"):
+			nk = k.trim_suffix(".L") + ".R"
+		elif k.ends_with(".R"):
+			nk = k.trim_suffix(".R") + ".L"
+		if k == "hips_pos":
+			o[nk] = Vector3(-v.x, v.y, v.z)
+		else:
+			o[nk] = Vector3(v.x, -v.y, -v.z)
+	return o
+
+
+func _side(d: Dictionary, bone: String, side: String, e: Vector3) -> void:
+	# e given as if for the left side
+	d[bone + "." + side] = e if side == "L" else Vector3(e.x, -e.y, -e.z)
+
+
+func _stance(p: float) -> Dictionary:
+	var d := _p_stance()
+	var b := _s(p)
+	d["hips_pos"] = (d["hips_pos"] as Vector3) + Vector3(0, b * 0.006, 0)
+	d["chest"] = (d["chest"] as Vector3) + Vector3(b * 1.2, 0, 0)
+	d["upper_arm.L"] = (d["upper_arm.L"] as Vector3) + Vector3(b * 1.5, 0, 0)
+	d["upper_arm.R"] = (d["upper_arm.R"] as Vector3) + Vector3(-b * 1.5, 0, 0)
+	return d
+
+
+func _p_stance() -> Dictionary:
+	# low twin-blade guard: left foot forward, right back, body bladed ~25 deg to the right,
+	# left blade forward-low, right blade cocked back at the hip
+	var d := {}
+	d["hips_pos"] = Vector3(0, -0.075, 0)
+	d["hips"] = Vector3(4, -22, 0)
+	d["spine"] = Vector3(8, 6, 0)
+	d["chest"] = Vector3(8, 10, -2)
+	d["neck"] = Vector3(-4, 3, 0)
+	d["head"] = Vector3(-8, 4, 2)
+	_side(d, "thigh", "L", Vector3(30, 18, 6))
+	_side(d, "shin", "L", Vector3(-38, 0, 0))
+	_side(d, "foot", "L", Vector3(10, -10, 0))
+	_side(d, "thigh", "R", Vector3(-12, -6, 14))
+	_side(d, "shin", "R", Vector3(-34, 0, 0))
+	_side(d, "foot", "R", Vector3(14, 30, 0))
+	_side(d, "upper_arm", "L", Vector3(40, -10, 22))
+	_side(d, "forearm", "L", Vector3(48, -20, 0))
+	_side(d, "hand", "L", Vector3(-55, 0, -10))
+	_side(d, "upper_arm", "R", Vector3(8, 25, 30))
+	_side(d, "forearm", "R", Vector3(70, 30, 0))
+	_side(d, "hand", "R", Vector3(-60, 0, 15))
+	return d
+
+
+func _p_idle0() -> Dictionary:
+	return _idle(0.0)
+
+
+func _p_draw_flare() -> Dictionary:
+	# arms thrown wide, rings flare, chest open
+	var d := _p_stance()
+	d["hips_pos"] = Vector3(0, -0.04, 0)
+	d["chest"] = Vector3(-6, 0, 0)
+	d["head"] = Vector3(-2, 0, 0)
+	_side(d, "upper_arm", "L", Vector3(20, 0, 70))
+	_side(d, "forearm", "L", Vector3(15, 0, 0))
+	_side(d, "hand", "L", Vector3(-30, 0, 0))
+	_side(d, "upper_arm", "R", Vector3(20, 0, 70))
+	_side(d, "forearm", "R", Vector3(15, 0, 0))
+	_side(d, "hand", "R", Vector3(-30, 0, 0))
+	return d
+
+
+func _p_t1_wind() -> Dictionary:
+	# right blade wound back high to the right, weight sinks onto the back leg
+	var d := _p_stance()
+	d["hips_pos"] = Vector3(0.02, -0.1, -0.05)
+	d["hips"] = Vector3(4, -40, 0)
+	d["spine"] = Vector3(6, -14, 0)
+	d["chest"] = Vector3(4, -24, 4)
+	d["head"] = Vector3(-8, 30, 0)
+	_side(d, "upper_arm", "R", Vector3(-25, 30, 80))
+	_side(d, "forearm", "R", Vector3(60, 20, 0))
+	_side(d, "hand", "R", Vector3(-30, 0, 20))
+	_side(d, "upper_arm", "L", Vector3(55, -20, 15))
+	_side(d, "forearm", "L", Vector3(40, -20, 0))
+	return d
+
+
+func _p_t1_hit() -> Dictionary:
+	# horizontal cut across the front, lunge onto the front leg
+	var d := _p_stance()
+	d["hips_pos"] = Vector3(0, -0.12, 0.42)
+	d["hips"] = Vector3(8, 18, 0)
+	d["spine"] = Vector3(12, 16, 0)
+	d["chest"] = Vector3(10, 26, -4)
+	d["head"] = Vector3(-10, -18, 0)
+	_side(d, "thigh", "L", Vector3(48, 10, 6))
+	_side(d, "shin", "L", Vector3(-55, 0, 0))
+	_side(d, "thigh", "R", Vector3(-30, -6, 10))
+	_side(d, "shin", "R", Vector3(-12, 0, 0))
+	_side(d, "foot", "R", Vector3(-25, 20, 0))
+	_side(d, "upper_arm", "R", Vector3(85, -35, 30))
+	_side(d, "forearm", "R", Vector3(8, -10, 0))
+	_side(d, "hand", "R", Vector3(-55, 0, -35))
+	_side(d, "upper_arm", "L", Vector3(-20, 0, 40))
+	_side(d, "forearm", "L", Vector3(70, 0, 0))
+	return d
+
+
+func _p_t1_follow() -> Dictionary:
+	var d := _p_t1_hit()
+	d["hips_pos"] = Vector3(0, -0.11, 0.5)
+	d["chest"] = Vector3(10, 36, -6)
+	_side(d, "upper_arm", "R", Vector3(80, -60, 15))
+	_side(d, "forearm", "R", Vector3(30, -10, 0))
+	return d
+
+
+func _p_t2_wind() -> Dictionary:
+	# left blade drops low behind the left hip, chest coils left
+	var d := _p_t1_follow()
+	d["hips_pos"] = Vector3(0, -0.13, 0.5)
+	d["chest"] = Vector3(14, 40, 0)
+	d["head"] = Vector3(-10, -30, 0)
+	_side(d, "upper_arm", "L", Vector3(-35, 20, 35))
+	_side(d, "forearm", "L", Vector3(40, 0, 0))
+	_side(d, "hand", "L", Vector3(20, 0, 30))
+	return d
+
+
+func _p_t2_hit() -> Dictionary:
+	# rising backhand diagonal with the left blade, step through with the right foot
+	var d := _p_stance()
+	d["hips_pos"] = Vector3(-0.02, -0.06, 0.95)
+	d["hips"] = Vector3(4, 25, 0)
+	d["spine"] = Vector3(0, -10, 6)
+	d["chest"] = Vector3(-8, -30, 8)
+	d["head"] = Vector3(-4, 20, 0)
+	_side(d, "thigh", "R", Vector3(40, -10, 6))
+	_side(d, "shin", "R", Vector3(-45, 0, 0))
+	_side(d, "thigh", "L", Vector3(-20, 10, 8))
+	_side(d, "shin", "L", Vector3(-25, 0, 0))
+	_side(d, "upper_arm", "L", Vector3(140, -30, 45))
+	_side(d, "forearm", "L", Vector3(15, -10, 0))
+	_side(d, "hand", "L", Vector3(-55, 0, -20))
+	_side(d, "upper_arm", "R", Vector3(-10, 30, 50))
+	_side(d, "forearm", "R", Vector3(80, 20, 0))
+	return d
+
+
+func _p_t3_wind() -> Dictionary:
+	var d := _p_t2_hit()
+	d["hips_pos"] = Vector3(0, -0.14, 1.0)
+	d["hips"] = Vector3(10, 50, 0)
+	d["chest"] = Vector3(14, 40, 0)
+	_side(d, "upper_arm", "L", Vector3(30, -40, 70))
+	_side(d, "upper_arm", "R", Vector3(30, 40, 70))
+	_side(d, "forearm", "L", Vector3(20, 0, 0))
+	_side(d, "forearm", "R", Vector3(20, 0, 0))
+	return d
+
+
+func _p_t3_spin() -> Dictionary:
+	# mid-spin: arms out like a top, both blades level
+	var d := _p_t3_wind()
+	d["hips_pos"] = Vector3(0, -0.08, 1.35)
+	d["hips"] = Vector3(6, 50 - 200, 0)
+	d["chest"] = Vector3(4, -20, 0)
+	return d
+
+
+func _p_t3_hit() -> Dictionary:
+	# finish the 360 and bring both blades down in an X across the front
+	var d := _p_stance()
+	d["hips_pos"] = Vector3(0, -0.17, 1.55)
+	d["hips"] = Vector3(14, 50 - 360, 0)
+	d["spine"] = Vector3(16, 10, 0)
+	d["chest"] = Vector3(18, 0, 0)
+	d["head"] = Vector3(-18, 0, 0)
+	_side(d, "thigh", "L", Vector3(50, 14, 10))
+	_side(d, "shin", "L", Vector3(-70, 0, 0))
+	_side(d, "thigh", "R", Vector3(-25, -10, 16))
+	_side(d, "shin", "R", Vector3(-30, 0, 0))
+	_side(d, "upper_arm", "L", Vector3(60, -40, -5))
+	_side(d, "forearm", "L", Vector3(10, 0, 0))
+	_side(d, "hand", "L", Vector3(-30, 0, -20))
+	_side(d, "upper_arm", "R", Vector3(60, -40, -5))
+	_side(d, "forearm", "R", Vector3(10, 0, 0))
+	_side(d, "hand", "R", Vector3(-30, 0, -20))
+	return d
+
+
+func _p_t3_end() -> Dictionary:
+	var d := _p_stance()
+	d["hips_pos"] = Vector3(0, -0.08, 1.55)
+	d["hips"] = Vector3(4, -22 - 360, 0)
+	return d
+
+
+const COMBAT := {
+	"twin_draw": [[0.0, "idle0", "io"], [0.16, "draw_flare", "snap"], [0.5, "stance", "io"]],
+	"twin_1": [[0.0, "stance", "io"], [0.16, "t1_wind", "io"], [0.25, "t1_hit", "snap"], [0.42, "t1_follow", "out"],
+		[0.72, "stance", "io"]],
+	"twin_2": [[0.0, "t1_follow", "io"], [0.12, "t2_wind", "io"], [0.22, "t2_hit", "snap"], [0.62, "stance", "io"]],
+	"twin_3": [[0.0, "t2_hit", "io"], [0.14, "t3_wind", "in"], [0.3, "t3_spin", "out"], [0.42, "t3_hit", "snap"],
+		[0.9, "t3_end", "io"]],
+	# showcase: draw, guard, full 3-hit chain, settle
+	"twin_chain": [[0.0, "idle0", "io"], [0.16, "draw_flare", "snap"], [0.5, "stance", "io"], [1.1, "stance", "io"],
+		[1.26, "t1_wind", "io"], [1.35, "t1_hit", "snap"], [1.5, "t1_follow", "out"],
+		[1.62, "t2_wind", "io"], [1.72, "t2_hit", "snap"], [1.86, "t2_hit", "io"],
+		[2.0, "t3_wind", "in"], [2.16, "t3_spin", "out"], [2.28, "t3_hit", "snap"], [2.6, "t3_hit", "io"], [3.2, "t3_end", "io"],
+		[3.8, "t3_end", "io"]],
+}
