@@ -448,8 +448,8 @@ func _build_hud() -> void:
 	hud.add_child(sub)
 	var hints := Label.new()
 	hints.text = "WASD move  ·  Shift sprint  ·  J strike  ·  Q twin / greatsword  ·  Space roll  ·  F draw"
-	hints.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	hints.position = Vector2(-900, -44)
+	var vs := get_viewport().get_visible_rect().size
+	hints.position = Vector2(vs.x - 900, vs.y - 44)
 	hints.size = Vector2(860, 30)
 	hints.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hints.add_theme_font_size_override("font_size", 12)
