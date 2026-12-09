@@ -205,7 +205,7 @@ func swing(strength := 1.0) -> void:
 func _apply_form() -> void:
 	_blade_mat.set_shader_parameter("form", form)
 	_blade.visible = form > 0.001
-	_light.light_energy = form * (1.1 + _swing * 1.4)
+	_light.light_energy = form * (0.3 + _swing * 0.7)
 
 
 func _process(dt: float) -> void:
@@ -285,22 +285,36 @@ func _update_particles(dt: float, x: Transform3D) -> void:
 
 
 func _update_trail(dt: float, x: Transform3D) -> void:
+	# tapered crescent: bright hard tip edge, fading toward the hilt and toward the oldest point
+	const LIFE := 0.13
 	for p in _trail_pts:
 		p[2] += dt
-	while _trail_pts.size() > 0 and _trail_pts[0][2] > 0.16:
+	while _trail_pts.size() > 0 and _trail_pts[0][2] > LIFE:
 		_trail_pts.pop_front()
 	if form > 0.95 and _swing > 0.05:
-		_trail_pts.append([blade_point(0.25), blade_point(1.0), 0.0])
-		if _trail_pts.size() > TRAIL_LEN:
+		var tip := blade_point(1.04)
+		var base := blade_point(0.45)
+		if _trail_pts.size() > 0:
+			# sub-step so fast swings stay round instead of faceted
+			var last: Array = _trail_pts[_trail_pts.size() - 1]
+			for k in [0.33, 0.66]:
+				_trail_pts.append([(last[0] as Vector3).lerp(base, k), (last[1] as Vector3).lerp(tip, k), 0.0])
+		_trail_pts.append([base, tip, 0.0])
+		while _trail_pts.size() > TRAIL_LEN * 3:
 			_trail_pts.pop_front()
 	_trail_mesh.clear_surfaces()
 	if _trail_pts.size() < 2:
 		return
 	_trail_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	for p in _trail_pts:
-		var a := clampf(1.0 - p[2] / 0.16, 0.0, 1.0) * 0.55
-		_trail_mesh.surface_set_color(Color(0.85, 0.95, 1.0, a * 0.2))
-		_trail_mesh.surface_add_vertex(p[0])
-		_trail_mesh.surface_set_color(Color(1, 1, 1, a))
+	var n := _trail_pts.size()
+	for i in n:
+		var p: Array = _trail_pts[i]
+		var age := clampf(float(p[2]) / LIFE, 0.0, 1.0)
+		var along := float(i) / float(n - 1)  # 0 oldest .. 1 newest
+		var a := pow(1.0 - age, 1.6) * pow(along, 0.7)
+		var inner: Vector3 = (p[1] as Vector3).lerp(p[0], 0.2 + 0.8 * along)
+		_trail_mesh.surface_set_color(Color(0.55, 0.8, 1.0, 0.0))
+		_trail_mesh.surface_add_vertex(inner)
+		_trail_mesh.surface_set_color(Color(1.0, 1.0, 1.0, a * 0.95))
 		_trail_mesh.surface_add_vertex(p[1])
 	_trail_mesh.surface_end()

@@ -469,8 +469,8 @@ const COMBAT := {
 		[0.9, "t3_end", "io"]],
 	# showcase: draw, guard, full 3-hit chain, settle
 	"twin_chain": [[0.0, "idle0", "io"], [0.16, "draw_flare", "snap"], [0.5, "stance", "io"], [1.1, "stance", "io"],
-		[1.26, "t1_wind", "io"], [1.35, "t1_hit", "snap"], [1.5, "t1_follow", "out"],
-		[1.62, "t2_wind", "io"], [1.72, "t2_hit", "snap"], [1.86, "t2_hit", "io"],
+		[1.24, "t1_wind", "in"], [1.31, "t1_hit", "snap"], [1.54, "t1_follow", "out"],
+		[1.63, "t2_wind", "in"], [1.70, "t2_hit", "snap"], [1.92, "t2_hit", "out"],
 		[2.0, "t3_wind", "in"], [2.16, "t3_spin", "out"], [2.28, "t3_hit", "snap"], [2.6, "t3_hit", "io"], [3.2, "t3_end", "io"],
 		[3.8, "t3_end", "io"]],
 }

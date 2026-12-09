@@ -43,6 +43,10 @@ const BONES := [
 	["shin.R", "thigh.R", Vector3(-0.105, 0.51, 0.015)],
 	["foot.R", "shin.R", Vector3(-0.11, 0.11, -0.01)],
 	["toe.R", "foot.R", Vector3(-0.112, 0.035, 0.115)],
+	["hem.F", "spine", Vector3(0, 0.975, 0.1)],
+	["hem.B", "spine", Vector3(0, 0.975, -0.095)],
+	["strap1", "hips", Vector3(0.175, 0.895, 0.05)],
+	["strap2", "strap1", Vector3(0.18, 0.84, 0.05)],
 ]
 # tail points for bones whose child isn't unique / end bones
 const TAILS := {
@@ -50,7 +54,11 @@ const TAILS := {
 	"shoulder.L": Vector3(0.185, 1.395, -0.015), "shoulder.R": Vector3(-0.185, 1.395, -0.015),
 	"hand.L": Vector3(0.285, 0.77, 0.01), "hand.R": Vector3(-0.285, 0.77, 0.01),
 	"toe.L": Vector3(0.112, 0.035, 0.2), "toe.R": Vector3(-0.112, 0.035, 0.2),
+	"hem.F": Vector3(0, 0.875, 0.118), "hem.B": Vector3(0, 0.875, -0.108), "strap2": Vector3(0.182, 0.785, 0.048),
 }
+
+## character-creation parameters (1.0 = Zeke default)
+var P := {"height": 1.0, "shoulder": 1.0, "chest": 1.0, "waist": 1.0, "muscle": 1.0, "limb": 1.0, "head": 1.14, "hands": 1.2}
 
 var heads := {}
 var tails := {}
@@ -59,7 +67,9 @@ var bone_index := {}
 var parts: Array = []  # {mat, verts, idx, cols, bones (Array[String]), rigid (String)}
 
 
-func build() -> Node3D:
+func build(params := {}) -> Node3D:
+	for k in params:
+		P[k] = params[k]
 	_setup_bones()
 	var root := Node3D.new()
 	root.name = "ZekeProc"
@@ -90,15 +100,42 @@ func build() -> Node3D:
 	skel.add_child(mi)
 	mi.skeleton = NodePath("..")
 	_apply_materials(mi)
+	_add_springs(skel)
+	root.scale = Vector3.ONE * float(P.height)
 	return root
 
 
+func _add_springs(skel: Skeleton3D) -> void:
+	# secondary motion: shirt hem front/back and the pouch strap lag, swing and settle
+	var sp := SpringBoneSimulator3D.new()
+	sp.name = "Cloth"
+	skel.add_child(sp)
+	var cfg := [["hem.F", "hem.F", 2.2, 0.55, 0.4], ["hem.B", "hem.B", 2.2, 0.55, 0.4], ["strap1", "strap2", 0.9, 0.35, 1.0]]
+	sp.setting_count = cfg.size()
+	for i in cfg.size():
+		var c: Array = cfg[i]
+		sp.set_root_bone_name(i, c[0])
+		sp.set_end_bone_name(i, c[1])
+		sp.set_extend_end_bone(i, true)
+		sp.set_end_bone_length(i, 0.06)
+		sp.set_stiffness(i, c[2])
+		sp.set_drag(i, c[3])
+		sp.set_gravity(i, c[4])
+
+
 func _setup_bones() -> void:
+	var sh := float(P.shoulder)
 	for b in BONES:
-		heads[b[0]] = b[2]
+		var h: Vector3 = b[2]
+		if b[0].begins_with("upper_arm") or b[0].begins_with("forearm") or b[0].begins_with("hand"):
+			h.x *= sh
+		heads[b[0]] = h
 	for b in BONES:
 		if TAILS.has(b[0]):
-			tails[b[0]] = TAILS[b[0]]
+			var tl: Vector3 = TAILS[b[0]]
+			if b[0].begins_with("hand") or b[0].begins_with("shoulder"):
+				tl.x *= sh
+			tails[b[0]] = tl
 	for b in BONES:
 		if b[1] != "" and not tails.has(b[1]):
 			tails[b[1]] = b[2]
@@ -327,8 +364,12 @@ func _make_body() -> void:
 	]
 	var rings: Array = []
 	for r in tp:
-		rings.append([Vector3(0, r[0], r[4]), X, Z, r[1], r[2], r[3]])
-	_loft("navy", rings, 20, torso_b, "", true, false, 0.0, TAU, 2.4)
+		var y: float = r[0]
+		var kc := smoothstep(1.12, 1.3, y)
+		var kx := lerpf(float(P.waist), float(P.chest) * lerpf(1.0, float(P.shoulder), smoothstep(1.3, 1.39, y)), kc)
+		var kz := lerpf(float(P.waist), float(P.chest) * lerpf(1.0, float(P.muscle), 0.4), kc)
+		rings.append([Vector3(0, y, r[4]), X, Z, float(r[1]) * kx, float(r[2]) * kz, float(r[3]) * kz])
+	_loft("navy", rings, 28, torso_b + ["hem.F", "hem.B"], "", true, false, 0.0, TAU, 2.15)
 	# hem band (slightly darker, a touch wider)
 	_tube("navy_d", [Vector3(0, 0.885, 0), Vector3(0, 0.915, 0)], [[0.166, 0.111, 0.103], [0.165, 0.11, 0.102]], 20,
 		["hips", "spine"], "", Vector3(0, 0, 1), 2.4, false, false)
@@ -359,15 +400,16 @@ func _make_body() -> void:
 		var p2 := el
 		var p3 := el.lerp(wr, 0.28)
 		var p4 := el.lerp(wr, 0.42)
+		var am := float(P.limb) * float(P.muscle)
 		_tube("navy", [p0, sh + Vector3(0.01 * s, -0.035, 0), p1, p2, p3, p4],
-			[[0.058, 0.06], [0.064, 0.064], [0.058, 0.056], [0.053, 0.051], [0.057, 0.055], [0.052, 0.05]], 12,
+			_scale_r([[0.058, 0.06], [0.066, 0.066], [0.06, 0.058], [0.053, 0.051], [0.057, 0.055], [0.052, 0.05]], [am, am, am, float(P.limb), float(P.limb), float(P.limb)]), 16,
 			arm_b, "", Z, 2.0, true, false)
 		# pushed-up sleeve rolls
 		_torus("navy_d", el.lerp(wr, 0.4), wr - el, 0.05, 0.012, 5, 12, "", ["forearm." + side])
 		_torus("navy_d", el.lerp(wr, 0.33), wr - el, 0.054, 0.011, 5, 12, "", ["forearm." + side])
 		# forearm skin
 		_tube("skin", [el.lerp(wr, 0.3), el.lerp(wr, 0.7), wr + (wr - el).normalized() * 0.01],
-			[[0.044, 0.04], [0.038, 0.033], [0.032, 0.026]], 10, ["forearm." + side, "hand." + side], "", Z, 2.0, false, false)
+			_scale_r([[0.044, 0.04], [0.038, 0.033], [0.032, 0.026]], [am, float(P.limb), float(P.limb)]), 12, ["forearm." + side, "hand." + side], "", Z, 2.0, false, false)
 		_hand(side, s)
 	# --- pelvis / trousers
 	var pr: Array = []
@@ -382,8 +424,9 @@ func _make_body() -> void:
 		var leg_b := ["hips", "thigh." + side, "shin." + side]
 		var pts := [hp + Vector3(-0.012 * s, 0.03, 0), hp.lerp(kn, 0.35), hp.lerp(kn, 0.75), kn, kn.lerp(an, 0.4),
 			kn.lerp(an, 0.8), an + Vector3(0, 0.035, 0)]
-		_tube("trou", pts, [[0.09, 0.092], [0.084, 0.088], [0.072, 0.074], [0.066, 0.07], [0.062, 0.064], [0.06, 0.062], [0.064, 0.066]],
-			14, leg_b, "", Z, 2.0, false, false)
+		var lm := float(P.limb) * float(P.muscle)
+		_tube("trou", pts, _scale_r([[0.09, 0.092], [0.086, 0.09], [0.073, 0.075], [0.066, 0.07], [0.065, 0.067], [0.06, 0.062], [0.064, 0.066]],
+			[lm, lm, lm, float(P.limb), lm, float(P.limb), float(P.limb)]), 18, leg_b, "", Z, 2.0, false, false)
 		# turned-up cuff
 		_tube("navy_d", [an + Vector3(0, 0.025, 0.004), an + Vector3(0, 0.075, 0.004)], [[0.07, 0.072], [0.069, 0.071]], 14,
 			["shin." + side], "", Z, 2.0, false, false)
@@ -400,9 +443,21 @@ func _make_body() -> void:
 	_box("belt", Vector3(0.14, 0.932, 0.09), Vector3(0.058, 0.025, 0.012), "hips", 0.55)
 	_ball("gold", Vector3(0.14, 0.925, 0.097), Vector3(0.006, 0.006, 0.003), 6, "hips", 3)
 	_tube("belt", [Vector3(0.175, 0.89, 0.05), Vector3(0.18, 0.84, 0.05), Vector3(0.182, 0.79, 0.048)],
-		[[0.012, 0.004], [0.012, 0.004], [0.012, 0.004]], 4, ["hips", "thigh.L"], "", Vector3(1, 0, 0.4), 4.0)
-	_box("gold", Vector3(0.182, 0.79, 0.048), Vector3(0.022, 0.014, 0.008), "thigh.L")
+		[[0.012, 0.004], [0.012, 0.004], [0.012, 0.004]], 4, ["strap1", "strap2"], "", Vector3(1, 0, 0.4), 4.0)
+	_box("gold", Vector3(0.182, 0.79, 0.048), Vector3(0.022, 0.014, 0.008), "strap2")
 	_head()
+
+
+func _scale_r(r: Array, k: Array) -> Array:
+	var o: Array = []
+	for i in r.size():
+		var a: Array = r[i]
+		var m: float = k[i]
+		var b: Array = []
+		for v in a:
+			b.append(float(v) * m)
+		o.append(b)
+	return o
 
 
 func _strip_body(mat: String, pts: Array, w: float, bones: Array) -> void:
@@ -494,9 +549,11 @@ func _head() -> void:
 	for s in [1.0, -1.0]:
 		var ex: float = 0.04 * s
 		var ey := 1.645
-		_decal("eye_w", ex, ey, 0.034, 0.022, 14, 0.0025, 0.85)
-		_decal("iris", ex - 0.002 * s, ey - 0.001, 0.018, 0.021, 12, 0.0035)
-		_decal("eye_w", ex + 0.004 * s, ey + 0.004, 0.006, 0.006, 8, 0.0045)
+		_decal("eye_w", ex, ey, 0.037, 0.026, 16, 0.0025, 0.82)
+		_decal("iris", ex - 0.002 * s, ey - 0.0015, 0.02, 0.025, 14, 0.0035)
+		_decal("ink", ex - 0.002 * s, ey - 0.0015, 0.009, 0.012, 10, 0.0042)
+		_decal("eye_w", ex + 0.004 * s, ey + 0.006, 0.0065, 0.0065, 8, 0.005)
+		_decal("eye_w", ex - 0.006 * s, ey - 0.007, 0.003, 0.003, 6, 0.005)
 		_strip("ink", [Vector2(ex - 0.02 * s, ey + 0.004), Vector2(ex - 0.006 * s, ey + 0.012), Vector2(ex + 0.012 * s, ey + 0.011),
 			Vector2(ex + 0.021 * s, ey + 0.002)], [0.003, 0.0055, 0.005, 0.0035], 0.004)
 		_strip("hair", [Vector2(ex - 0.021 * s, ey + 0.03), Vector2(ex - 0.002 * s, ey + 0.036), Vector2(ex + 0.022 * s, ey + 0.031)],
@@ -589,9 +646,9 @@ func _stylize(verts: PackedVector3Array, rigid: String) -> void:
 	var piv := Vector3.ZERO
 	var k := 1.0
 	if rigid == "head":
-		piv = Vector3(0, 1.52, 0.0); k = HEAD_SCALE
+		piv = Vector3(0, 1.52, 0.0); k = float(P.head)
 	elif rigid.begins_with("hand."):
-		piv = heads[rigid]; k = HAND_SCALE
+		piv = heads[rigid]; k = float(P.hands)
 	else:
 		return
 	for i in verts.size():
@@ -641,7 +698,12 @@ func _assemble() -> ArrayMesh:
 					var cand: Array = []
 					for bn in pt.bones:
 						var d := _seg_dist(verts[k], bn)
-						cand.append([1.0 / pow(d + 0.012, 5.0), bone_index[bn]])
+						var w := 1.0 / pow(d + 0.012, 5.0)
+						if bn.begins_with("hem"):
+							w *= clampf((0.985 - verts[k].y) / 0.07, 0.0, 1.0) * 0.6
+							if w <= 0.0:
+								continue
+						cand.append([w, bone_index[bn]])
 					cand.sort_custom(func(x, y): return x[0] > y[0])
 					var tot := 0.0
 					for q in mini(3, cand.size()):
@@ -681,8 +743,13 @@ func _apply_materials(mi: MeshInstance3D) -> void:
 		sm.set_shader_parameter("albedo_tex", white)
 		sm.set_shader_parameter("tint", cols.get(nm, Color.MAGENTA))
 		sm.set_shader_parameter("rim_amount", 0.0 if nm in ["eye_w", "iris", "ink", "lip"] else 0.4)
+		sm.set_shader_parameter("ramp_soft", 0.14)
+		sm.set_shader_parameter("ramp_edge", 0.02)
+		sm.set_shader_parameter("shadow_tint", Color(0.72, 0.66, 0.84))
+		sm.set_shader_parameter("saturation", 0.94)
 		if nm in ["eye_w", "iris", "ink", "lip"]:
 			sm.set_shader_parameter("shadow_tint", Color(1.6, 1.6, 1.6))
+			sm.set_shader_parameter("ramp_soft", 0.06)
 		if nm == "hair":
 			sm.set_shader_parameter("use_vcol", true)
 		if nm == "gold":
