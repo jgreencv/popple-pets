@@ -1,0 +1,207 @@
+class_name ZekeRig
+extends RefCounted
+## Authored motion for the Godot-built Zeke. Each clip is a function of phase (cycles) or time
+## (one-shots) that returns per-bone euler offsets in degrees; it is baked at 60 keys/s into an
+## Animation with cubic interpolation. Local bone axes (see ZekeBuild): +X swings a limb forward
+## (legs, arms) / bends the spine forward / nods the head down; knees bend with -X on the shin;
+## feet: +X lifts the toe. Right-side Y/Z are mirrored automatically.
+
+var skel: Skeleton3D
+var player: AnimationPlayer
+var rest_q := {}
+var rest_p := {}
+const FPS := 60.0
+
+
+func setup(root: Node3D) -> AnimationPlayer:
+	skel = root.get_node("Skeleton3D")
+	for i in skel.get_bone_count():
+		var r := skel.get_bone_rest(i)
+		rest_q[skel.get_bone_name(i)] = r.basis.get_rotation_quaternion()
+		rest_p[skel.get_bone_name(i)] = r.origin
+	player = AnimationPlayer.new()
+	player.name = "AnimationPlayer"
+	root.add_child(player)
+	player.root_node = NodePath("..")
+	var lib := AnimationLibrary.new()
+	lib.add_animation("idle", _bake_cycle(_idle, 3.2))
+	lib.add_animation("run", _bake_cycle(_run, 0.62))
+	lib.add_animation("sprint", _bake_cycle(_sprint, 0.5))
+	lib.add_animation("walk", _bake_cycle(_walk, 1.0))
+	player.add_animation_library("", lib)
+	return player
+
+
+func play(name: String, blend := 0.2) -> void:
+	player.play(name, blend)
+
+
+# ------------------------------------------------------------------ baking
+
+func _key(pose: Dictionary, bone: String, e: Vector3) -> void:
+	pose[bone] = e
+
+
+func _sym(pose: Dictionary, bone: String, eL: Vector3, eR: Vector3) -> void:
+	pose[bone + ".L"] = eL
+	pose[bone + ".R"] = Vector3(eR.x, -eR.y, -eR.z)
+
+
+func _bake_cycle(f: Callable, length: float) -> Animation:
+	var a := Animation.new()
+	a.length = length
+	a.loop_mode = Animation.LOOP_LINEAR
+	var tracks := {}
+	var n := int(round(length * FPS))
+	for k in n + 1:
+		var ph := float(k) / float(n)
+		var pose: Dictionary = f.call(fmod(ph, 1.0))
+		_write(a, tracks, pose, ph * length)
+	return a
+
+
+func _bake_once(f: Callable, length: float) -> Animation:
+	var a := Animation.new()
+	a.length = length
+	var tracks := {}
+	var n := int(round(length * FPS))
+	for k in n + 1:
+		var t := float(k) / FPS
+		_write(a, tracks, f.call(t), t)
+	return a
+
+
+func _write(a: Animation, tracks: Dictionary, pose: Dictionary, t: float) -> void:
+	for bone in pose:
+		if bone == "hips_pos":
+			continue
+		if not rest_q.has(bone):
+			continue
+		if not tracks.has(bone):
+			var ti := a.add_track(Animation.TYPE_ROTATION_3D)
+			a.track_set_path(ti, NodePath("Skeleton3D:" + bone))
+			a.track_set_interpolation_type(ti, Animation.INTERPOLATION_CUBIC)
+			tracks[bone] = ti
+		var e: Vector3 = pose[bone]
+		var q: Quaternion = rest_q[bone] * Quaternion.from_euler(Vector3(deg_to_rad(e.x), deg_to_rad(e.y), deg_to_rad(e.z)))
+		a.rotation_track_insert_key(tracks[bone], t, q)
+	if pose.has("hips_pos"):
+		if not tracks.has("hips_pos"):
+			var tp := a.add_track(Animation.TYPE_POSITION_3D)
+			a.track_set_path(tp, NodePath("Skeleton3D:hips"))
+			a.track_set_interpolation_type(tp, Animation.INTERPOLATION_CUBIC)
+			tracks["hips_pos"] = tp
+		a.position_track_insert_key(tracks["hips_pos"], t, (rest_p["hips"] as Vector3) + (pose["hips_pos"] as Vector3))
+
+
+static func _c(p: float, off := 0.0) -> float:
+	return cos(TAU * (p + off))
+
+
+static func _s(p: float, off := 0.0) -> float:
+	return sin(TAU * (p + off))
+
+
+static func _pos(x: float) -> float:
+	return maxf(x, 0.0)
+
+
+# ------------------------------------------------------------------ clips
+
+func _idle(p: float) -> Dictionary:
+	# relaxed, weight a little on the right leg, slow breath, arms hang slightly out
+	var b := _s(p)
+	var d := {}
+	d["hips_pos"] = Vector3(-0.012, -0.012 + b * 0.003, 0)
+	_key(d, "hips", Vector3(0, 4, -2.5))
+	_key(d, "spine", Vector3(1.5 + b * 0.8, -2, 1))
+	_key(d, "chest", Vector3(1 + b * 1.2, -2, 1.5))
+	_key(d, "neck", Vector3(-1, 1, 0))
+	_key(d, "head", Vector3(-2 + b * 0.6, 3, -1.5))
+	_sym(d, "shoulder", Vector3(0, 0, -b * 0.8), Vector3(0, 0, -b * 0.8))
+	_sym(d, "upper_arm", Vector3(3, 6, 7 + b * 0.8), Vector3(2, 6, 8 + b * 0.8))
+	_sym(d, "forearm", Vector3(16, 0, 0), Vector3(13, 0, 0))
+	_sym(d, "hand", Vector3(4, 10, 0), Vector3(4, 10, 0))
+	_sym(d, "thigh", Vector3(2, -6, 3), Vector3(-1, 4, -1))
+	_sym(d, "shin", Vector3(-6, 0, 0), Vector3(-2, 0, 0))
+	_sym(d, "foot", Vector3(4, 6, -1), Vector3(1, -2, 1))
+	return d
+
+
+func _run(p: float) -> Dictionary:
+	# game run: forward lean, strong knee lift, arms pump bent ~80 deg, chest counter-rotates,
+	# hips bob with two absorb dips per cycle. p = 0: right foot contact.
+	var d := {}
+	var bob := 0.03 * _c(p * 2.0, -0.35) - 0.025
+	d["hips_pos"] = Vector3(0, bob, 0)
+	_key(d, "hips", Vector3(6, 9 * _c(p), 2.5 * _s(p)))
+	_key(d, "spine", Vector3(9 + 2 * _c(p * 2.0, -0.1), -5 * _c(p), -1.5 * _s(p)))
+	_key(d, "chest", Vector3(6 + 1.5 * _c(p * 2.0, -0.15), -9 * _c(p, -0.04), -2 * _s(p)))
+	_key(d, "neck", Vector3(-6, 4 * _c(p, -0.06), 0))
+	_key(d, "head", Vector3(-8 - 1.5 * _c(p * 2.0, -0.2), 3 * _c(p, -0.08), 1.5 * _s(p)))
+	for side in ["R", "L"]:
+		var q := p if side == "R" else fmod(p + 0.5, 1.0)
+		var thigh := 31.0 * _c(q, -0.04) + 11.0
+		var swing := _pos(_s(q, -0.5))          # >0 during swing (q in .5..1)
+		var absorb := _pos(_s(q * 2.0)) * (1.0 if q < 0.5 else 0.0)
+		var knee := -(20.0 + 95.0 * pow(swing, 1.3) + 16.0 * absorb + 10.0 * _pos(_c(q, -0.02)))
+		var foot := 12.0 * _pos(_c(q, -0.02)) - 32.0 * pow(_pos(_s(q, -0.12)), 2.0) * (1.0 if q < 0.55 else 0.0) + 10.0 * swing
+		var e_thigh := Vector3(thigh, 0, 2)
+		var e_shin := Vector3(knee, 0, 0)
+		var e_foot := Vector3(foot, 0, 0)
+		# arm on this side swings opposite to this leg
+		var arm := -40.0 * _c(q, -0.03) + 6.0
+		var elbow := 88.0 + 14.0 * _pos(-_c(q, -0.03)) - 8.0 * _pos(_c(q, -0.03))
+		var e_ua := Vector3(arm, 8, 12 + 5 * _pos(_c(q)))
+		var e_fa := Vector3(elbow, 6, 0)
+		var e_h := Vector3(10, 0, -6)
+		var m := 1.0 if side == "L" else -1.0
+		d["thigh." + side] = Vector3(e_thigh.x, e_thigh.y * m, e_thigh.z * m)
+		d["shin." + side] = e_shin
+		d["foot." + side] = e_foot
+		d["upper_arm." + side] = Vector3(e_ua.x, e_ua.y * m, e_ua.z * m)
+		d["forearm." + side] = Vector3(e_fa.x, e_fa.y * m, e_fa.z * m)
+		d["hand." + side] = Vector3(e_h.x, e_h.y * m, e_h.z * m)
+	_sym(d, "shoulder", Vector3(0, 0, -3 * _c(p)), Vector3(0, 0, 3 * _c(p)))
+	return d
+
+
+func _sprint(p: float) -> Dictionary:
+	var d := _run(p)
+	d["hips_pos"] = (d["hips_pos"] as Vector3) * 1.3 + Vector3(0, -0.02, 0)
+	for k in ["spine", "chest"]:
+		d[k] = (d[k] as Vector3) + Vector3(6, 0, 0)
+	d["head"] = (d["head"] as Vector3) + Vector3(-8, 0, 0)
+	for side in ["L", "R"]:
+		var ua: Vector3 = d["upper_arm." + side]
+		d["upper_arm." + side] = Vector3(ua.x * 1.3, ua.y, ua.z)
+		var th: Vector3 = d["thigh." + side]
+		d["thigh." + side] = Vector3(th.x * 1.2 + 4, th.y, th.z)
+		var sh: Vector3 = d["shin." + side]
+		d["shin." + side] = Vector3(sh.x * 1.12, sh.y, sh.z)
+	return d
+
+
+func _walk(p: float) -> Dictionary:
+	var d := {}
+	d["hips_pos"] = Vector3(0, 0.012 * _c(p * 2.0, -0.25) - 0.01, 0)
+	_key(d, "hips", Vector3(1, 6 * _c(p), 3 * _s(p)))
+	_key(d, "spine", Vector3(2, -3 * _c(p), -1.5 * _s(p)))
+	_key(d, "chest", Vector3(1, -5 * _c(p), -1.5 * _s(p)))
+	_key(d, "head", Vector3(-2, 3 * _c(p), 1 * _s(p)))
+	for side in ["R", "L"]:
+		var q := p if side == "R" else fmod(p + 0.5, 1.0)
+		var swing := _pos(_s(q, -0.5))
+		var th := Vector3(24.0 * _c(q, -0.03) + 2.0, 0, 2)
+		var sh := Vector3(-(6.0 + 50.0 * pow(swing, 1.5)), 0, 0)
+		var ft := Vector3(10.0 * _pos(_c(q)) - 18.0 * pow(_pos(_s(q, -0.15)), 2.0) * (1.0 if q < 0.55 else 0.0) + 6.0 * swing, 0, 0)
+		var ua := Vector3(-22.0 * _c(q, -0.02) + 2.0, 6, 8)
+		var fa := Vector3(18.0 + 10.0 * _pos(-_c(q)), 0, 0)
+		var m := 1.0 if side == "L" else -1.0
+		d["thigh." + side] = Vector3(th.x, th.y * m, th.z * m)
+		d["shin." + side] = sh
+		d["foot." + side] = ft
+		d["upper_arm." + side] = Vector3(ua.x, ua.y * m, ua.z * m)
+		d["forearm." + side] = fa
+		d["hand." + side] = Vector3(4, 8 * m, 0)
+	return d

@@ -12,6 +12,7 @@ uniform float rim_amount : hint_range(0.0, 1.0) = 0.35;
 uniform float rim_width = 0.7;
 uniform vec4 rim_color : source_color = vec4(1.0, 0.95, 0.88, 1.0);
 uniform float flash = 0.0;
+uniform bool use_vcol = false;
 uniform float saturation = 1.08;
 // procedural quadruped gait (Kit): legs = lower band of the mesh AABB, forward = +X in mesh space
 uniform float gait_amp = 0.0;
@@ -39,6 +40,7 @@ void vertex() {
 
 void fragment() {
 	vec4 c = texture(albedo_tex, UV) * tint;
+	if (use_vcol) { c.rgb *= COLOR.rgb; }
 	vec3 a = c.rgb;
 	float l = dot(a, vec3(0.299, 0.587, 0.114));
 	a = mix(vec3(l), a, saturation);
