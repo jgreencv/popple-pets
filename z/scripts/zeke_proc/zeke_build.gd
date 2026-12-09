@@ -108,6 +108,33 @@ func build(params := {}) -> Node3D:
 	return root
 
 
+## Skeleton only (same bones, rests and binds as build()), for actors whose skin mesh is an
+## authored resource rather than generated here.
+func build_skeleton(params := {}) -> Node3D:
+	for k in params:
+		P[k] = params[k]
+	_setup_bones()
+	var root := Node3D.new()
+	root.name = "ZekeActor"
+	var skel := Skeleton3D.new()
+	skel.name = "Skeleton3D"
+	root.add_child(skel)
+	for b in BONES:
+		var i := skel.add_bone(b[0])
+		bone_index[b[0]] = i
+		if b[1] != "":
+			skel.set_bone_parent(i, bone_index[b[1]])
+	for b in BONES:
+		var g: Transform3D = global_rest[b[0]]
+		var loc := g
+		if b[1] != "":
+			loc = (global_rest[b[1]] as Transform3D).affine_inverse() * g
+		var i: int = bone_index[b[0]]
+		skel.set_bone_rest(i, loc)
+		skel.set_bone_pose(i, loc)
+	return root
+
+
 func _add_springs(skel: Skeleton3D) -> void:
 	# secondary motion: shirt hem front/back and the pouch strap lag, swing and settle
 	var sp := SpringBoneSimulator3D.new()
@@ -140,8 +167,10 @@ func _setup_bones() -> void:
 				tl.x *= sh
 			tails[b[0]] = tl
 	for b in BONES:
+		# parent tail = the child's TRANSFORMED head, so shoulder/limb scaling keeps every
+		# rest transform and inverse bind consistent (was the untransformed b[2])
 		if b[1] != "" and not tails.has(b[1]):
-			tails[b[1]] = b[2]
+			tails[b[1]] = heads[b[0]]
 	for b in BONES:
 		var h: Vector3 = heads[b[0]]
 		var t: Vector3 = tails[b[0]]
