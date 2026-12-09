@@ -10,7 +10,13 @@ const SKINS := ["f1c9a5", "d9a37c", "b5764f", "74503c", "5a3a2a", "3d261c"]
 const HAIRS := ["1e1714", "4a2c1a", "8a5a2b", "d8c9a0", "c8ccd6", "9a2a2a", "2a4fa0", "2f7d5b"]
 const IRISES := ["3b2416", "6b4a1e", "2f6d8a", "3f7a4a", "7a4aa0", "a03a3a"]
 
-var params := {"height": 1.0, "shoulder": 1.04, "chest": 1.0, "waist": 0.95, "muscle": 1.0, "limb": 0.97, "head": 1.1,
+const BODY_PRESETS := {
+	"Lean": {"shoulder": 0.96, "chest": 0.94, "waist": 0.89, "muscle": 0.89, "limb": 0.90},
+	"Zeke": {"shoulder": 1.04, "chest": 1.0, "waist": 0.95, "muscle": 1.0, "limb": 0.97},
+	"Broad": {"shoulder": 1.15, "chest": 1.12, "waist": 1.06, "muscle": 1.14, "limb": 1.10}
+}
+
+var params := {"height": 1.0, "shoulder": 1.04, "chest": 1.0, "waist": 0.95, "muscle": 1.0, "limb": 0.97, "head": ZekeBuild.CANONICAL_HEAD,
 	"outfit": "base", "hair_style": "crop", "hair_color": Color("1e1714"), "skin_color": Color("74503c"),
 	"iris_color": Color("3b2416"), "eye": 0, "brow": 0}
 var tab := "Basic"
@@ -230,10 +236,20 @@ func _set_tab(nm: String) -> void:
 		"Basic":
 			_head("Build")
 			_slider("Height", "height", 0.9, 1.1)
-			_slider("Head size", "head", 1.0, 1.22)
+			_slider("Head size", "head", 0.82, 1.22)
 			_head("Skin")
 			_swatches("skin_color", SKINS)
 		"Body":
+			var presets := HBoxContainer.new()
+			body_box.add_child(presets)
+			for build_name in BODY_PRESETS:
+				var button := Button.new()
+				button.text = build_name
+				button.pressed.connect(func():
+					params.merge(BODY_PRESETS[build_name], true)
+					dirty = true
+					_set_tab("Body"))
+				presets.add_child(button)
 			_head("Frame")
 			_slider("Shoulders", "shoulder", 0.9, 1.2)
 			_slider("Chest", "chest", 0.9, 1.2)
