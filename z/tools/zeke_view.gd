@@ -52,7 +52,13 @@ func _ready() -> void:
 	floor_m = fm
 	floor.material_override = fm
 	add_child(floor)
-	zeke = ZekeBuild.new().build()
+	var bp := {}
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--outfit="): bp["outfit"] = a.substr(9)
+		elif a.begins_with("--hair="): bp["hair_style"] = a.substr(7)
+		elif a.begins_with("--eye="): bp["eye"] = int(a.substr(6))
+		elif a.begins_with("--brow="): bp["brow"] = int(a.substr(7))
+	zeke = ZekeBuild.new().build(bp)
 	add_child(zeke)
 	if anim != "":
 		zr = ZekeRig.new()
