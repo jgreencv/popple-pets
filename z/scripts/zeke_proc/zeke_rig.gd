@@ -28,6 +28,15 @@ func setup(root: Node3D) -> AnimationPlayer:
 	lib.add_animation("run", _bake_cycle(_run, 0.62))
 	lib.add_animation("sprint", _bake_cycle(_sprint, 0.5))
 	lib.add_animation("walk", _bake_cycle(_walk, 1.0))
+	lib.add_animation("jump", _bake_keys([
+		[0.0, _run(0.0), ""], [0.18, _fold(48, -78, 30, -32, 65), "smooth"],
+		[0.32, _fold(4, -12, -15, 78, 32), "out"], [0.65, _fold(60, -85, 4, 58, 45), "smooth"],
+		[1.02, _fold(14, -21, 9, 18, 32), "smooth"], [1.17, _fold(56, -88, 28, 28, 55), "out"],
+		[1.38, _run(0.0), "smooth"]]))
+	lib.add_animation("roll", _bake_keys([
+		[0.0, _run(0.0), ""], [0.18, _fold(71, -105, 25, 65, 45), "smooth"],
+		[0.36, _fold(108, -132, 14, 97, 63), "smooth"], [0.72, _fold(108, -132, 14, 97, 63), "smooth"],
+		[0.98, _fold(68, -100, 24, 53, 60), "smooth"], [1.22, _run(0.0), "smooth"]]))
 	lib.add_animation("stance", _bake_cycle(_stance, 2.4))
 	for k in COMBAT:
 		var keys: Array = COMBAT[k]
@@ -167,6 +176,27 @@ func _run(p: float) -> Dictionary:
 		d["forearm." + side] = Vector3(e_fa.x, e_fa.y * m, e_fa.z * m)
 		d["hand." + side] = Vector3(e_h.x, e_h.y * m, e_h.z * m)
 	_sym(d, "shoulder", Vector3(0, 0, -3 * _c(p)), Vector3(0, 0, 3 * _c(p)))
+	return d
+
+
+# A bilateral load/tuck. Start from the running pose so every animated track
+# has an explicit value during takeoff, recovery and transitions.
+func _fold(thigh: float, knee: float, ankle: float, arm: float, elbow: float) -> Dictionary:
+	var d := _run(0.0)
+	d["hips_pos"] = Vector3.ZERO
+	for bone in ["hips", "chest", "neck", "head"]:
+		d[bone] = Vector3.ZERO
+	d["spine"] = Vector3(0.20 * thigh, 0, 0)
+	d["head"] = Vector3(0.22 * thigh, 0, 0)
+	for side in ["L", "R"]:
+		var sign_x := 1 if side == "L" else -1
+		d["shoulder." + side] = Vector3.ZERO
+		d["thigh." + side] = Vector3(thigh, 0, 5 * sign_x)
+		d["shin." + side] = Vector3(knee, 0, 0)
+		d["foot." + side] = Vector3(ankle, 0, 0)
+		d["upper_arm." + side] = Vector3(arm, 0, 9 * sign_x)
+		d["forearm." + side] = Vector3(elbow, 0, 0)
+		d["hand." + side] = Vector3.ZERO
 	return d
 
 
