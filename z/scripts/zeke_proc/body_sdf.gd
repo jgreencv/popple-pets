@@ -312,7 +312,29 @@ func bake() -> Dictionary:
 # ------------------------------------------------------------------ weights
 
 ## Soft-max over the volumes nearest the vertex. Limb volumes hand their far end to the child bone.
+## Joint blend radii (m): across each joint the weight hands over smoothly from parent to child,
+## 50/50 at the joint centre, so bends fold instead of tearing or pinching.
+const JOINT_R := {"spine": 0.07, "chest": 0.07, "neck": 0.045, "head": 0.03,
+	"upper_arm.L": 0.075, "upper_arm.R": 0.075, "forearm.L": 0.045, "forearm.R": 0.045,
+	"hand.L": 0.03, "hand.R": 0.03, "thigh.L": 0.07, "thigh.R": 0.07, "shin.L": 0.055, "shin.R": 0.055,
+	"foot.L": 0.035, "foot.R": 0.035, "toe.L": 0.02, "toe.R": 0.02}
+var _parent := {}
+var _dir := {}
+
+
+func _joint_setup() -> void:
+	if not _parent.is_empty():
+		return
+	for b in ZekeBuild.BONES:
+		_parent[b[0]] = b[1]
+	for b in ZekeBuild.BONES:
+		var par: String = b[1]
+		if par != "" and not _dir.has(par) and heads.has(par):
+			_dir[par] = (heads[b[0]] - heads[par]).normalized()
+
+
 func weights(p: Vector3) -> Array:
+	_joint_setup()
 	var ds: Array = []
 	var dmin := 1e9
 	for i in prims.size():
@@ -322,20 +344,38 @@ func weights(p: Vector3) -> Array:
 	var acc := {}
 	for i in prims.size():
 		var d: float = ds[i][0]
-		if d > dmin + 0.05:
+		if d > dmin + 0.06:
 			continue
-		var w := exp(-(d - dmin) / 0.011)
+		var w := exp(-(d - dmin) / 0.018)
 		var pr: Dictionary = prims[i]
-		if pr.t == "c" and pr.bone_b != "":
-			var t: float = ds[i][1]
-			var sp: float = pr.split
-			var kb := smoothstep(sp - 0.12, 1.0, t) * 0.5
-			acc[pr.bone] = acc.get(pr.bone, 0.0) + w * (1.0 - kb)
-			acc[pr.bone_b] = acc.get(pr.bone_b, 0.0) + w * kb
-		else:
-			acc[pr.bone] = acc.get(pr.bone, 0.0) + w
-	var arr: Array = []
+		acc[pr.bone] = acc.get(pr.bone, 0.0) + w
+	# joint blends: child near its head gives up to half to the parent; parent past a child's head
+	# gives up to half to that child
+	var out := {}
 	for b in acc:
-		arr.append([acc[b], b])
+		var w: float = acc[b]
+		var keep := w
+		if JOINT_R.has(b) and _dir.has(b):
+			var r: float = JOINT_R[b]
+			var pj: float = (p - heads[b]).dot(_dir[b])
+			var f := 0.5 * (1.0 - smoothstep(-r, r, pj))
+			var par: String = _parent[b]
+			out[par] = out.get(par, 0.0) + w * f
+			keep -= w * f
+		for c in JOINT_R:
+			if _parent.get(c, "") != b or not _dir.has(c):
+				continue
+			var hc: Vector3 = heads[c]
+			var r: float = JOINT_R[c]
+			if p.distance_to(hc) > r * 2.5:
+				continue
+			var pj: float = (p - hc).dot(_dir[c])
+			var f := 0.5 * smoothstep(-r, r, pj)
+			out[c] = out.get(c, 0.0) + keep * f
+			keep -= keep * f
+		out[b] = out.get(b, 0.0) + keep
+	var arr: Array = []
+	for b in out:
+		arr.append([out[b], b])
 	arr.sort_custom(func(x, y): return x[0] > y[0])
 	return arr.slice(0, 4)

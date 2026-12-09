@@ -10,6 +10,7 @@ var skel: Skeleton3D
 var player: AnimationPlayer
 var rest_q := {}
 var rest_p := {}
+var rest_gq := {}
 const FPS := 60.0
 
 
@@ -19,6 +20,7 @@ func setup(root: Node3D) -> AnimationPlayer:
 		var r := skel.get_bone_rest(i)
 		rest_q[skel.get_bone_name(i)] = r.basis.get_rotation_quaternion()
 		rest_p[skel.get_bone_name(i)] = r.origin
+		rest_gq[skel.get_bone_name(i)] = skel.get_bone_global_rest(i).basis.get_rotation_quaternion()
 	player = AnimationPlayer.new()
 	player.name = "AnimationPlayer"
 	root.add_child(player)
@@ -75,7 +77,41 @@ func _bake_once(f: Callable, length: float) -> Animation:
 	return a
 
 
-func _write(a: Animation, tracks: Dictionary, pose: Dictionary, t: float) -> void:
+## Scapular rhythm: when an arm lifts, the shoulder girdle (shoulder.X) takes part of the lift, as
+## a real clavicle and shoulder blade do (about a third past 90 degrees). The upper arm is
+## compensated so the hand lands where the pose asked. Keeps the deltoid from crushing into the
+## neck and the armpit from tearing.
+func _scapula(pose: Dictionary) -> Dictionary:
+	var out := pose.duplicate()
+	for side in ["L", "R"]:
+		var ua: String = "upper_arm." + side
+		var sh: String = "shoulder." + side
+		if not pose.has(ua) or pose.has(sh) or not rest_gq.has(sh):
+			continue
+		var e: Vector3 = pose[ua]
+		var dq := Quaternion.from_euler(Vector3(deg_to_rad(e.x), deg_to_rad(e.y), deg_to_rad(e.z)))
+		var gu: Quaternion = rest_gq[ua]
+		var gs: Quaternion = rest_gq[sh]
+		var D := gu * dq * gu.inverse()          # arm motion in chest space
+		var down := Vector3(0, -1, 0)
+		var lift := rad_to_deg(down.angle_to(D * down))
+		var share := 0.33 * smoothstep(50.0, 150.0, lift)
+		if share <= 0.001:
+			out[sh + "#q"] = Quaternion.IDENTITY
+			continue
+		var Ds := Quaternion.IDENTITY.slerp(D, share)
+		out[sh + "#q"] = gs.inverse() * Ds * gs
+		out[ua + "#q"] = gu.inverse() * Ds.inverse() * D * gu
+	return out
+
+
+func _write(a: Animation, tracks: Dictionary, pose_in: Dictionary, t: float) -> void:
+	var pose := _scapula(pose_in)
+	for k in pose.keys():
+		if str(k).ends_with("#q"):
+			var b := str(k).trim_suffix("#q")
+			pose[b] = pose[k]
+			pose.erase(k)
 	for bone in pose:
 		if bone == "hips_pos":
 			continue
@@ -86,8 +122,12 @@ func _write(a: Animation, tracks: Dictionary, pose: Dictionary, t: float) -> voi
 			a.track_set_path(ti, NodePath("Skeleton3D:" + bone))
 			a.track_set_interpolation_type(ti, Animation.INTERPOLATION_CUBIC)
 			tracks[bone] = ti
-		var e: Vector3 = pose[bone]
-		var q: Quaternion = rest_q[bone] * Quaternion.from_euler(Vector3(deg_to_rad(e.x), deg_to_rad(e.y), deg_to_rad(e.z)))
+		var q: Quaternion
+		if pose[bone] is Quaternion:
+			q = rest_q[bone] * (pose[bone] as Quaternion)
+		else:
+			var e: Vector3 = pose[bone]
+			q = rest_q[bone] * Quaternion.from_euler(Vector3(deg_to_rad(e.x), deg_to_rad(e.y), deg_to_rad(e.z)))
 		a.rotation_track_insert_key(tracks[bone], t, q)
 	if pose.has("hips_pos"):
 		if not tracks.has("hips_pos"):
