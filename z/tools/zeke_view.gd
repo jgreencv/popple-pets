@@ -109,8 +109,8 @@ func _process(d: float) -> void:
 
 
 var blades: Array = []
-var hits := [1.31, 1.70, 2.2, 2.28]
-var impacts := [[1.32, 0.8], [1.71, 0.9], [2.29, 1.4]]
+var hits := [1.30, 1.72, 2.2, 2.3]
+var impacts := [[1.32, 0.8], [1.74, 0.9], [2.3, 1.4]]
 var imp_i := 0
 var hit_i := 0
 

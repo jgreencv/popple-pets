@@ -59,7 +59,7 @@ func _ready() -> void:
 	add_child(_blade)
 	_light = OmniLight3D.new()
 	_light.light_color = Color(0.78, 0.9, 1.0)
-	_light.omni_range = 3.2
+	_light.omni_range = 1.8
 	_light.light_energy = 0.0
 	_light.shadow_enabled = false
 	add_child(_light)
@@ -205,7 +205,7 @@ func swing(strength := 1.0) -> void:
 func _apply_form() -> void:
 	_blade_mat.set_shader_parameter("form", form)
 	_blade.visible = form > 0.001
-	_light.light_energy = form * (0.3 + _swing * 0.7)
+	_light.light_energy = form * (0.12 + _swing * 0.45)
 
 
 func _process(dt: float) -> void:
@@ -284,37 +284,68 @@ func _update_particles(dt: float, x: Transform3D) -> void:
 	_mmi.visible = visible_count > 0
 
 
+var _prev_x = null
+
+
 func _update_trail(dt: float, x: Transform3D) -> void:
-	# tapered crescent: bright hard tip edge, fading toward the hilt and toward the oldest point
-	const LIFE := 0.13
+	# Swept-arc smear. Between two rendered frames a fast strike can travel 60-90 degrees, which
+	# reads as a skip. We rebuild the in-between blade positions by slerping the blade transform
+	# (rotation about the hand, not a straight chord) and lay the smear across all of them, so the
+	# eye sees one continuous arc each frame: the Black Desert trick for fast swords.
+	const LIFE := 0.1
+	const SUB := 8
 	for p in _trail_pts:
 		p[2] += dt
 	while _trail_pts.size() > 0 and _trail_pts[0][2] > LIFE:
 		_trail_pts.pop_front()
-	if form > 0.95 and _swing > 0.05:
-		var tip := blade_point(1.04)
-		var base := blade_point(0.45)
-		if _trail_pts.size() > 0:
-			# sub-step so fast swings stay round instead of faceted
-			var last: Array = _trail_pts[_trail_pts.size() - 1]
-			for k in [0.33, 0.66]:
-				_trail_pts.append([(last[0] as Vector3).lerp(base, k), (last[1] as Vector3).lerp(tip, k), 0.0])
-		_trail_pts.append([base, tip, 0.0])
-		while _trail_pts.size() > TRAIL_LEN * 3:
+	var tip_now := x.origin + x.basis.y.normalized() * (1.04 * length)
+	if _prev_x != null and form > 0.95 and dt > 0.0:
+		var px: Transform3D = _prev_x
+		var tip_prev := px.origin + px.basis.y.normalized() * (1.04 * length)
+		var speed := tip_now.distance_to(tip_prev) / dt
+		if speed > 2.2 or _swing > 0.3:
+			for k in range(1, SUB + 1):
+				var u := float(k) / SUB
+				var ix := px.interpolate_with(x, u)
+				var up := ix.basis.y.normalized()
+				_trail_pts.append([ix.origin + up * (0.4 * length), ix.origin + up * (1.04 * length), dt * (1.0 - u)])
+		while _trail_pts.size() > SUB * 10:
 			_trail_pts.pop_front()
+	_prev_x = x
 	_trail_mesh.clear_surfaces()
 	if _trail_pts.size() < 2:
 		return
-	_trail_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	_trail_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := _trail_pts.size()
-	for i in n:
-		var p: Array = _trail_pts[i]
-		var age := clampf(float(p[2]) / LIFE, 0.0, 1.0)
-		var along := float(i) / float(n - 1)  # 0 oldest .. 1 newest
-		var a := pow(1.0 - age, 1.6) * pow(along, 0.7)
-		var inner: Vector3 = (p[1] as Vector3).lerp(p[0], 0.2 + 0.8 * along)
-		_trail_mesh.surface_set_color(Color(0.55, 0.8, 1.0, 0.0))
-		_trail_mesh.surface_add_vertex(inner)
-		_trail_mesh.surface_set_color(Color(1.0, 1.0, 1.0, a * 0.95))
-		_trail_mesh.surface_add_vertex(p[1])
+	for i in n - 1:
+		var p0: Array = _trail_pts[i]
+		var p1: Array = _trail_pts[i + 1]
+		# break the ribbon where a swing ended and a new one began
+		if (p0[1] as Vector3).distance_to(p1[1]) > 0.35:
+			continue
+		var c0 := _trail_col(p0, float(i) / (n - 1))
+		var c1 := _trail_col(p1, float(i + 1) / (n - 1))
+		var q := [p0[0], p0[1], p1[0], p1[1]]
+		# base edge fades out, tip edge hot white
+		var cb0 := Color(0.5, 0.78, 1.0, c0.a * 0.0)
+		var cb1 := Color(0.5, 0.78, 1.0, c1.a * 0.0)
+		var m0: Vector3 = (p0[0] as Vector3).lerp(p0[1], 0.55)
+		var m1: Vector3 = (p1[0] as Vector3).lerp(p1[1], 0.55)
+		var cm0 := Color(0.72, 0.9, 1.0, c0.a * 0.55)
+		var cm1 := Color(0.72, 0.9, 1.0, c1.a * 0.55)
+		_tri(p0[0], cb0, m0, cm0, p1[0], cb1)
+		_tri(p1[0], cb1, m0, cm0, m1, cm1)
+		_tri(m0, cm0, p0[1], c0, m1, cm1)
+		_tri(m1, cm1, p0[1], c0, p1[1], c1)
 	_trail_mesh.surface_end()
+
+
+func _trail_col(p: Array, along: float) -> Color:
+	var age := clampf(float(p[2]) / 0.1, 0.0, 1.0)
+	return Color(1.0, 1.0, 1.0, pow(1.0 - age, 1.4) * pow(along, 0.5) * 0.95)
+
+
+func _tri(a: Vector3, ca: Color, b: Vector3, cb: Color, c: Vector3, cc: Color) -> void:
+	_trail_mesh.surface_set_color(ca); _trail_mesh.surface_add_vertex(a)
+	_trail_mesh.surface_set_color(cb); _trail_mesh.surface_add_vertex(b)
+	_trail_mesh.surface_set_color(cc); _trail_mesh.surface_add_vertex(c)

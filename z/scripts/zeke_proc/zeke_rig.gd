@@ -222,7 +222,9 @@ func _ease(u: float, e: String) -> float:
 		"in":
 			return u * u * u
 		"snap":
-			return 1.0 - pow(1.0 - u, 5.0)
+			# fast but spread over the frames: accelerates in, peaks mid-strike, brakes hard at contact
+			var v := u * u * (3.0 - 2.0 * u)
+			return lerpf(v, 1.0 - pow(1.0 - u, 3.0), 0.5)
 		_:
 			return u * u * (3.0 - 2.0 * u)
 
@@ -469,8 +471,8 @@ const COMBAT := {
 		[0.9, "t3_end", "io"]],
 	# showcase: draw, guard, full 3-hit chain, settle
 	"twin_chain": [[0.0, "idle0", "io"], [0.16, "draw_flare", "snap"], [0.5, "stance", "io"], [1.1, "stance", "io"],
-		[1.24, "t1_wind", "in"], [1.31, "t1_hit", "snap"], [1.54, "t1_follow", "out"],
-		[1.63, "t2_wind", "in"], [1.70, "t2_hit", "snap"], [1.92, "t2_hit", "out"],
-		[2.0, "t3_wind", "in"], [2.16, "t3_spin", "out"], [2.28, "t3_hit", "snap"], [2.6, "t3_hit", "io"], [3.2, "t3_end", "io"],
+		[1.22, "t1_wind", "in"], [1.32, "t1_hit", "snap"], [1.56, "t1_follow", "out"],
+		[1.64, "t2_wind", "in"], [1.74, "t2_hit", "snap"], [1.96, "t2_hit", "out"],
+		[2.0, "t3_wind", "in"], [2.16, "t3_spin", "out"], [2.3, "t3_hit", "snap"], [2.6, "t3_hit", "io"], [3.2, "t3_end", "io"],
 		[3.8, "t3_end", "io"]],
 }

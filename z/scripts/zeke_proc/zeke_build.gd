@@ -4,13 +4,13 @@ extends RefCounted
 ## distance-based skin weights restricted per part, rigid parts on single bones.
 ## Faces +Z. Character's left = +X. Units in metres, height ~1.80.
 
-const SKIN := Color("85583f")
+const SKIN := Color("74503c")
 const SKIN_SH := Color("6a432e")
 const NAVY := Color("26304f")
 const NAVY_D := Color("1c2440")
 const NAVY_TROU := Color("232b45")
-const BELT := Color("8a5a32")
-const SHOE := Color("7a4a26")
+const BELT := Color("5e3b24")
+const SHOE := Color("6b3f22")
 const SOLE := Color("3a2a20")
 const GOLD := Color("e2b54a")
 const HAIR := Color("1e1714")
@@ -278,10 +278,11 @@ func _head_z(x: float, y: float) -> float:
 
 
 const HEAD_PROF := [  # y, rx, rz_front, rz_back, z_center
-	[1.528, 0.03, 0.024, 0.02, 0.035],
-	[1.545, 0.06, 0.06, 0.05, 0.03],
-	[1.567, 0.082, 0.083, 0.075, 0.02],
-	[1.598, 0.094, 0.097, 0.092, 0.01],
+	[1.522, 0.016, 0.016, 0.014, 0.042],
+	[1.538, 0.042, 0.048, 0.04, 0.036],
+	[1.558, 0.066, 0.074, 0.066, 0.024],
+	[1.585, 0.084, 0.092, 0.086, 0.012],
+	[1.605, 0.092, 0.099, 0.094, 0.008],
 	[1.63, 0.097, 0.103, 0.105, 0.005],
 	[1.675, 0.102, 0.106, 0.112, 0.0],
 	[1.72, 0.1, 0.103, 0.112, -0.004],
@@ -380,6 +381,13 @@ func _make_body() -> void:
 			Vector3(0.055 * s, 1.47, -0.055), Vector3(0.0, 1.475, -0.07)]
 		_tube("navy_d", pts, [[0.012, 0.022], [0.012, 0.024], [0.012, 0.022], [0.012, 0.02], [0.012, 0.02]], 5,
 			["chest", "neck"], "", Vector3(0, 1, 0), 2.0, true, true)
+	# folds and seams: side seams, waist pull folds where the shirt bags over the belt, back darts
+	for s in [1.0, -1.0]:
+		_strip_body("navy_d", [_tpt(PI * 0.5 * s, 0.92, tp), _tpt(PI * 0.5 * s, 1.1, tp), _tpt(PI * 0.5 * s, 1.3, tp)], 0.005, ["hips", "spine", "chest"])
+		_strip_body("navy_d", [_tpt(1.15 * s, 0.97, tp), _tpt(0.95 * s, 1.03, tp), _tpt(0.7 * s, 1.07, tp)], 0.007, ["hips", "spine"])
+		_strip_body("navy_d", [_tpt(1.3 * s, 1.01, tp), _tpt(1.1 * s, 1.08, tp), _tpt(0.85 * s, 1.13, tp)], 0.005, ["spine"])
+		_strip_body("navy_d", [_tpt(PI - 0.5 * s, 0.94, tp), _tpt(PI - 0.45 * s, 1.08, tp), _tpt(PI - 0.4 * s, 1.2, tp)], 0.005, ["hips", "spine", "chest"])
+		_strip_body("navy_d", [_tpt(0.55 * s, 1.24, tp), _tpt(0.7 * s, 1.3, tp), _tpt(0.95 * s, 1.34, tp)], 0.004, ["chest"])
 	# buttons
 	for k in 2:
 		_ball("gold", Vector3(0, 1.415 - k * 0.04, 0.084 + k * 0.012), Vector3(0.006, 0.006, 0.003), 6, "chest", 3)
@@ -404,6 +412,12 @@ func _make_body() -> void:
 		_tube("navy", [p0, sh + Vector3(0.01 * s, -0.035, 0), p1, p2, p3, p4],
 			_scale_r([[0.058, 0.06], [0.066, 0.066], [0.06, 0.058], [0.053, 0.051], [0.057, 0.055], [0.052, 0.05]], [am, am, am, float(P.limb), float(P.limb), float(P.limb)]), 16,
 			arm_b, "", Z, 2.0, true, false)
+		# inner-elbow folds: the sleeve bunches where the arm bends
+		var fw := Vector3(0, 0, 1)
+		for k in 2:
+			var c := el.lerp(sh, 0.07 + 0.08 * k)
+			_strip_body("navy_d", [c + fw * 0.054 + Vector3(0.028 * s, 0.006, 0), c + fw * 0.06 + Vector3(0, -0.004, 0), c + fw * 0.054 + Vector3(-0.026 * s, 0.006, 0)],
+				0.004, ["upper_arm." + side, "forearm." + side])
 		# pushed-up sleeve rolls
 		_torus("navy_d", el.lerp(wr, 0.4), wr - el, 0.05, 0.012, 5, 12, "", ["forearm." + side])
 		_torus("navy_d", el.lerp(wr, 0.33), wr - el, 0.054, 0.011, 5, 12, "", ["forearm." + side])
@@ -433,6 +447,12 @@ func _make_body() -> void:
 		# crease line down the front
 		_strip_body("navy_d", [hp.lerp(kn, 0.2) + Vector3(0, 0, 0.088), kn + Vector3(0, 0, 0.069), an + Vector3(0, 0.08, 0.071)], 0.006,
 			["thigh." + side, "shin." + side])
+		# front pocket openings and knee bunching
+		_strip_body("navy_d", [Vector3(0.105 * s, 0.9, 0.1), Vector3(0.135 * s, 0.85, 0.09), Vector3(0.155 * s, 0.8, 0.07)], 0.006, ["hips", "thigh." + side])
+		for k in 2:
+			var kc := kn + Vector3(0, 0.04 - k * 0.03, 0)
+			_strip_body("navy_d", [kc + Vector3(0.05 * s, 0.006, -0.03), kc + Vector3(0.0, -0.004, -0.072), kc + Vector3(-0.05 * s, 0.006, -0.03)],
+				0.006, ["thigh." + side, "shin." + side])
 		_shoe(side, s)
 	# --- belt, buckle, pouch
 	_tube("belt", [Vector3(0, 0.915, 0), Vector3(0, 0.958, 0)], [[0.168, 0.113, 0.105], [0.166, 0.112, 0.104]], 20,
@@ -446,6 +466,25 @@ func _make_body() -> void:
 		[[0.012, 0.004], [0.012, 0.004], [0.012, 0.004]], 4, ["strap1", "strap2"], "", Vector3(1, 0, 0.4), 4.0)
 	_box("gold", Vector3(0.182, 0.79, 0.048), Vector3(0.022, 0.014, 0.008), "strap2")
 	_head()
+
+
+func _tpt(a: float, y: float, tp: Array) -> Vector3:
+	# point on the torso surface at angle a (0 = front) and height y, slightly proud of the cloth
+	for i in tp.size() - 1:
+		var ra: Array = tp[i]
+		var rb: Array = tp[i + 1]
+		if y <= float(rb[0]):
+			var t := clampf((y - float(ra[0])) / (float(rb[0]) - float(ra[0])), 0.0, 1.0)
+			var kc := smoothstep(1.12, 1.3, y)
+			var kx := lerpf(float(P.waist), float(P.chest), kc)
+			var rx := lerpf(ra[1], rb[1], t) * kx + 0.002
+			var ca := cos(a)
+			var rz := (lerpf(ra[2], rb[2], t) if ca > 0.0 else lerpf(ra[3], rb[3], t)) * kx + 0.002
+			var e := 2.0 / 2.15
+			var sx := signf(sin(a)) * pow(absf(sin(a)), e)
+			var sz := signf(ca) * pow(absf(ca), e)
+			return Vector3(sx * rx, y, lerpf(ra[4], rb[4], t) + sz * rz)
+	return Vector3(0, y, 0)
 
 
 func _scale_r(r: Array, k: Array) -> Array:
@@ -536,15 +575,21 @@ func _shoe(side: String, s: float) -> void:
 
 func _head() -> void:
 	var rings: Array = []
-	for r in HEAD_PROF:
-		rings.append([Vector3(0, r[0], r[4]), Vector3(1, 0, 0), Vector3(0, 0, 1), r[1], r[2], r[3]])
-	_loft("skin", rings, 18, [], "head", true, true)
+	var hy := 1.522
+	while hy < 1.808:
+		var hp := _head_profile(hy)
+		rings.append([Vector3(0, hy, hp[3]), Vector3(1, 0, 0), Vector3(0, 0, 1), hp[0], hp[1], hp[2]])
+		hy += 0.0095
+	var hl := _head_profile(1.808)
+	rings.append([Vector3(0, 1.808, hl[3]), Vector3(1, 0, 0), Vector3(0, 0, 1), hl[0], hl[1], hl[2]])
+	_loft("skin", rings, 30, [], "head", true, true)
 	# ears
 	for s in [1.0, -1.0]:
-		_ball("skin", Vector3(0.098 * s, 1.63, -0.005), Vector3(0.012, 0.026, 0.02), 6, "head", 4)
-	# nose
-	_tube("skin_sh", [Vector3(0, 1.645, _head_z(0, 1.645) - 0.004), Vector3(0, 1.612, _head_z(0, 1.612) + 0.012)],
-		[[0.003, 0.002], [0.005, 0.0035]], 5, [], "head", Vector3(0, 0, 1), 2.0, true, true)
+		_ball("skin", Vector3(0.096 * s, 1.632, -0.008), Vector3(0.013, 0.03, 0.022), 8, "head", 5)
+		_ball("skin_sh", Vector3(0.105 * s, 1.632, -0.004), Vector3(0.005, 0.018, 0.011), 6, "head", 3)
+	# nose: small anime tip, one shadowed side plane and a soft shadow underneath
+	_strip("skin_sh", [Vector2(-0.004, 1.648), Vector2(-0.006, 1.628), Vector2(-0.008, 1.612)], [0.002, 0.0035, 0.004], 0.0022)
+	_decal("skin_sh", 0.0, 1.6015, 0.017, 0.0045, 10, 0.0026)
 	# eyes: white, iris, highlight, heavy upper lash line, brows
 	for s in [1.0, -1.0]:
 		var ex: float = 0.04 * s
@@ -556,10 +601,19 @@ func _head() -> void:
 		_decal("eye_w", ex - 0.006 * s, ey - 0.007, 0.003, 0.003, 6, 0.005)
 		_strip("ink", [Vector2(ex - 0.02 * s, ey + 0.004), Vector2(ex - 0.006 * s, ey + 0.012), Vector2(ex + 0.012 * s, ey + 0.011),
 			Vector2(ex + 0.021 * s, ey + 0.002)], [0.003, 0.0055, 0.005, 0.0035], 0.004)
-		_strip("hair", [Vector2(ex - 0.021 * s, ey + 0.03), Vector2(ex - 0.002 * s, ey + 0.036), Vector2(ex + 0.022 * s, ey + 0.031)],
-			[0.007, 0.008, 0.005], 0.0035)
+		# lower lash at the outer corner + crease above the lid
+		_strip("ink", [Vector2(ex + 0.006 * s, ey - 0.011), Vector2(ex + 0.016 * s, ey - 0.008), Vector2(ex + 0.021 * s, ey - 0.002)],
+			[0.0012, 0.002, 0.0015], 0.0038)
+		_strip("skin_sh", [Vector2(ex - 0.014 * s, ey + 0.017), Vector2(ex + 0.002 * s, ey + 0.02), Vector2(ex + 0.016 * s, ey + 0.016)],
+			[0.001, 0.002, 0.001], 0.003)
+		# tapered, slightly arched brows (thick at the inner end)
+		_strip("hair", [Vector2(ex - 0.022 * s, ey + 0.029), Vector2(ex - 0.008 * s, ey + 0.036), Vector2(ex + 0.008 * s, ey + 0.037),
+			Vector2(ex + 0.024 * s, ey + 0.03)], [0.0095, 0.009, 0.007, 0.003], 0.0035)
 	# mouth: small confident smile
-	_strip("lip", [Vector2(-0.017, 1.584), Vector2(0.0, 1.58), Vector2(0.017, 1.585)], [0.003, 0.0035, 0.003], 0.003)
+	_strip("lip", [Vector2(-0.02, 1.583), Vector2(-0.008, 1.5805), Vector2(0.0, 1.5805), Vector2(0.008, 1.5805), Vector2(0.02, 1.584)],
+		[0.0018, 0.003, 0.0032, 0.003, 0.0018], 0.003)
+	_decal("skin_sh", 0.0, 1.5705, 0.016, 0.004, 10, 0.0025)
+
 	_hair()
 
 
@@ -623,10 +677,35 @@ func _hair() -> void:
 	for j in n:
 		_tri(idx, verts, top, last + j, last + j + 1, inside)
 	parts.append({"mat": "hair", "verts": verts, "idx": idx, "cols": cols, "bones": [], "rigid": "head"})
-	# a few flat clumps on the crown for texture (short crop, not curls)
-	for c in [Vector3(0.02, 1.818, 0.035), Vector3(-0.03, 1.815, 0.02), Vector3(0.04, 1.81, -0.025), Vector3(-0.035, 1.808, -0.04),
-			Vector3(0.0, 1.81, 0.07)]:
-		_ball("hair", c, Vector3(0.035, 0.01, 0.03), 7, "head", 3)
+	# swept clumps: flat tapered locks rooted in the shell, short on the faded sides, longer and
+	# upswept on top/front. This is the silhouette move toward the Square Enix look (chunky readable
+	# hair shapes) while staying a short crop.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var locks := []  # angle, y, length, lift (up), sweep (back)
+	for i in 9:  # front fringe, swept up and back
+		locks.append([(-0.9 + 1.8 * i / 8.0), 1.748, 0.04, 1.3, 0.55])
+	for i in 12:  # upper crown ring
+		locks.append([TAU * i / 12.0 + 0.2, 1.775, 0.042, 0.6, 0.9])
+	for i in 7:  # top
+		locks.append([TAU * i / 7.0, 1.8, 0.036, 0.45, 1.0])
+	for i in 10:  # sides/back above the fade, lie flat
+		var a := PI * 0.45 + PI * 1.1 * i / 9.0
+		locks.append([a, 1.735, 0.032, 0.1, 1.0])
+	for L in locks:
+		var a: float = L[0] + rng.randf_range(-0.08, 0.08)
+		var yy: float = L[1] + rng.randf_range(-0.006, 0.006)
+		var hp := _head_profile(yy)
+		var ca := cos(a)
+		var rz: float = hp[1] if ca > 0.0 else hp[2]
+		var nrm := Vector3(sin(a) * float(hp[0]), 0.0, ca * rz).normalized()
+		nrm = (nrm + Vector3(0, clampf((yy - 1.7) / 0.1, 0.0, 1.0), 0)).normalized()
+		var base := Vector3(sin(a) * float(hp[0]), yy, float(hp[3]) + ca * rz) + nrm * 0.01
+		var d := (nrm * 0.45 + Vector3.UP * float(L[3]) + Vector3(0, 0, -1) * float(L[4])).normalized()
+		var ln: float = L[2] * rng.randf_range(0.8, 1.2)
+		var bend := (d + Vector3(0, -0.25, -0.2)).normalized()
+		_tube("hair", [base - d * 0.012, base + d * ln * 0.45, base + d * ln * 0.75 + bend * ln * 0.1, base + d * ln * 0.8 + bend * ln * 0.25],
+			[[0.024, 0.009], [0.02, 0.008], [0.011, 0.005], [0.002, 0.001]], 6, [], "head", nrm, 2.0, true, false)
 
 
 # ---------------------------------------------------------------- weights + assembly
@@ -747,6 +826,8 @@ func _apply_materials(mi: MeshInstance3D) -> void:
 		sm.set_shader_parameter("ramp_edge", 0.02)
 		sm.set_shader_parameter("shadow_tint", Color(0.72, 0.66, 0.84))
 		sm.set_shader_parameter("saturation", 0.94)
+		if nm in ["skin", "skin_sh"]:
+			sm.set_shader_parameter("shadow_tint", Color(0.86, 0.6, 0.62))
 		if nm in ["eye_w", "iris", "ink", "lip"]:
 			sm.set_shader_parameter("shadow_tint", Color(1.6, 1.6, 1.6))
 			sm.set_shader_parameter("ramp_soft", 0.06)
