@@ -1,9 +1,9 @@
 extends Node3D
 ## Spatial movement review. World +Z is forward. Floor markers are one metre apart.
 const Creator = preload("res://z/tools/zeke_create.gd")
-const JUMP_START := 2.48
-const ROLL_START := JUMP_START + 1.38 + 1.24
-const END := ROLL_START + 1.22 + 1.86
+const JUMP_START := ZekeRig.RUN_PERIOD * 5
+const ROLL_START := JUMP_START + 0.90 + ZekeRig.RUN_PERIOD * 3
+const END := ROLL_START + 0.68 + ZekeRig.RUN_PERIOD * 4
 var actor: Node3D
 var rig := ZekeRig.new()
 var camera := Camera3D.new()
@@ -46,7 +46,10 @@ func _ready() -> void:
 		get_tree().quit(1)
 		set_process(false)
 		return
-	actor = ZekeBuild.new().build(Creator.BODY_PRESETS[preset])
+	var definition: Dictionary = Creator.BODY_PRESETS[preset].duplicate()
+	if "--base" in OS.get_cmdline_user_args():
+		definition["outfit"] = "base"
+	actor = ZekeBuild.new().build(definition)
 	add_child(actor)
 	rig.setup(actor)
 	_prepare_surface_contacts()
@@ -145,24 +148,24 @@ func _process(delta: float) -> void:
 	var lift := 0.0
 	if elapsed >= ROLL_START:
 		t = elapsed - ROLL_START
-		if t < 1.22:
+		if t < 0.68:
 			clip = "roll"
-			pitch = TAU * smoothstep(0.10, 1.08, t)
-			bank = deg_to_rad(22.0) * sin(PI * smoothstep(0.10, 1.08, t))
+			pitch = TAU * smoothstep(0.04, 0.58, t)
+			bank = deg_to_rad(22.0) * sin(PI * smoothstep(0.04, 0.58, t))
 		else:
-			t -= 1.22
+			t -= 0.68
 	elif elapsed >= JUMP_START:
 		t = elapsed - JUMP_START
-		if t < 1.38:
+		if t < 0.90:
 			clip = "jump"
-			var flight := clampf((t - 0.32)/0.70, 0, 1)
-			lift = 4.0 * 0.78 * flight * (1.0 - flight)
+			var flight := clampf((t - 0.17)/0.50, 0, 1)
+			lift = 4.0 * 0.58 * flight * (1.0 - flight)
 		else:
-			t -= 1.38
+			t -= 0.90
 	if current != clip:
 		current = clip
 		rig.player.play(clip, 0)
-	rig.player.seek(fmod(t,0.62) if clip == "run" else t, true)
+	rig.player.seek(fmod(t,ZekeRig.RUN_PERIOD) if clip == "run" else t, true)
 	actor.basis = Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, bank)
 	var points := PackedVector3Array()
 	var support := 0
@@ -173,7 +176,7 @@ func _process(delta: float) -> void:
 			support = i
 	if not previous.is_empty():
 		if lift > 0:
-			distance += 2.5 * delta
+			distance += 3.85 * delta
 		else:
 			distance += previous[support].z - points[support].z
 	actor.position = Vector3(0, lift - _lowest_surface(), distance)

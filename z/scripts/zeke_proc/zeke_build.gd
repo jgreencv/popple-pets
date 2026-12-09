@@ -434,11 +434,7 @@ func _make_base() -> void:
 			["chest", "shoulder." + side, "upper_arm." + side, "forearm." + side, "hand." + side], "", Z, 2.0, true, false)
 		_strip_body("skin_sh", [sh.lerp(el, 0.3) + Vector3(0.03 * s, 0, 0.045), sh.lerp(el, 0.5) + Vector3(0.012 * s, 0, 0.052)], 0.004, ["upper_arm." + side])
 		_hand(side, s)
-	# shorts: pelvis + short legs, waistband with a gold tab
-	var pr: Array = []
-	for r in [[0.8, 0.14, 0.094, 0.1], [0.86, 0.154, 0.102, 0.104], [0.93, 0.153, 0.101, 0.1], [0.965, 0.146, 0.097, 0.098]]:
-		pr.append([Vector3(0, r[0], 0), X, Z, float(r[1]) * lerpf(1.0, float(P.waist), 0.6), r[2], r[3]])
-	_loft("navy", pr, 24, ["hips", "thigh.L", "thigh.R"], "", true, true, 0.0, TAU, 2.3)
+	_hip_yoke("navy")
 	_tube("navy_d", [Vector3(0, 0.94, 0), Vector3(0, 0.97, 0)], [[0.156 * lerpf(1.0, float(P.waist), 0.6), 0.104, 0.103], [0.151 * lerpf(1.0, float(P.waist), 0.6), 0.1, 0.101]], 24,
 		["hips", "spine"], "", Z, 2.3, false, false)
 	_box("gold", Vector3(0, 0.955, 0.104), Vector3(0.026, 0.016, 0.006), "hips")
@@ -449,15 +445,61 @@ func _make_base() -> void:
 		var an: Vector3 = heads["foot." + side]
 		var lm := float(P.limb) * float(P.muscle)
 		var lb := float(P.limb)
-		var pts := [hp + Vector3(-0.012 * s, 0.03, 0), hp.lerp(kn, 0.3), hp.lerp(kn, 0.75), kn, kn.lerp(an, 0.3), kn.lerp(an, 0.75), an - Vector3(0, 0.044, 0)]
-		_tube("skin", pts, _scale_r([[0.086, 0.09], [0.084, 0.09], [0.066, 0.07], [0.054, 0.057], [0.057, 0.064], [0.04, 0.043], [0.036, 0.04]],
+		var pts := [hp.lerp(kn, 0.225), hp.lerp(kn, 0.33), hp.lerp(kn, 0.75), kn, kn.lerp(an, 0.3), kn.lerp(an, 0.75), an - Vector3(0, 0.044, 0)]
+		_tube("skin", pts, _scale_r([[0.080, 0.086], [0.082, 0.088], [0.066, 0.07], [0.054, 0.057], [0.057, 0.064], [0.04, 0.043], [0.036, 0.04]],
 			[lm, lm, lm, lb, lm, lb, lb]), 18, ["hips", "thigh." + side, "shin." + side, "foot." + side], "", Z, 2.0, false, false)
-		_tube("navy", [hp + Vector3(-0.012 * s, 0.04, 0), hp.lerp(kn, 0.16), hp.lerp(kn, 0.3)],
-			_scale_r([[0.092, 0.096], [0.091, 0.096], [0.088, 0.094]], [lm, lm, lm]), 18, ["hips", "thigh." + side], "", Z, 2.0, false, false)
+		var thigh_vertices: PackedVector3Array = parts.back().verts
+		for j in 18:
+			var vertex := thigh_vertices[j]
+			vertex.y = 0.828 + 0.016 * clampf((vertex.x*s - 0.092) / (0.089*lm), -1.0, 1.0)
+			thigh_vertices[j] = vertex
+		parts.back().verts = thigh_vertices
 		# kneecap marks
 		_strip_body("skin_sh", [kn + Vector3(0.028 * s, 0.03, 0.05), kn + Vector3(0.0, 0.04, 0.058), kn + Vector3(-0.028 * s, 0.03, 0.05)], 0.004, ["thigh." + side, "shin." + side])
 		_foot(side)
 	_head()
+
+
+# A continuous waist forks into two leg openings. The medial edges share the
+# same saddle curve at x=0, with independent thigh weights below the fork.
+func _hip_yoke(mat: String) -> void:
+	var n := 32
+	var width := lerpf(1.0, float(P.waist), 0.6)
+	var thigh := float(P.limb) * float(P.muscle)
+	for side in ["L", "R"]:
+		var sign_x := 1.0 if side == "L" else -1.0
+		var verts := PackedVector3Array()
+		var colors := PackedColorArray()
+		var indices := PackedInt32Array()
+		for row in 4:
+			for j in n:
+				var a := TAU * j / n
+				var outward := sin(a)
+				var depth := cos(a)
+				var outer := maxf(0.0, outward)
+				var opening := Vector3(0.092 + 0.089 * thigh * outward, 0.82 + 0.016 * outward, 0.098 * thigh * depth)
+				var fork := Vector3(0.161 * width * outer, 0.869 + 0.049 * absf(depth) + 0.044 * outer, 0.106 * depth)
+				var waist := Vector3(0.149 * width * outer, 0.964, 0.098 * depth)
+				var point := opening
+				match row:
+					1: point = opening.lerp(fork, 0.48)
+					2: point = fork
+					3: point = waist
+				point.x *= sign_x
+				verts.append(point)
+				colors.append(Color.WHITE)
+		for row in 3:
+			for j in n:
+				# Above the fork each half covers only its half of the waist.
+				if row == 2 and j >= n / 2:
+					continue
+				var a := row*n+j
+				var b := row*n+(j+1)%n
+				var inside := Vector3(sign_x * 0.085, verts[a].y, 0)
+				_tri(indices,verts,a,b,b+n,inside)
+				_tri(indices,verts,a,b+n,a+n,inside)
+		parts.append({"mat":mat, "verts":verts, "idx":indices, "cols":colors,
+			"bones":["hips","thigh.L","thigh.R"], "rigid":""})
 
 
 func _foot(side: String) -> void:
@@ -537,10 +579,7 @@ func _make_outfit_navy() -> void:
 			_scale_r([[0.044, 0.04], [0.038, 0.033], [0.032, 0.026]], [am, float(P.limb), float(P.limb)]), 12, ["forearm." + side, "hand." + side], "", Z, 2.0, false, false)
 		_hand(side, s)
 	# --- pelvis / trousers
-	var pr: Array = []
-	for r in [[0.84, 0.15, 0.1, 0.1], [0.9, 0.158, 0.104, 0.1], [0.97, 0.156, 0.104, 0.098]]:
-		pr.append([Vector3(0, r[0], 0), X, Z, r[1], r[2], r[3]])
-	_loft("trou", pr, 20, ["hips", "thigh.L", "thigh.R"], "", true, false, 0.0, TAU, 2.4)
+	_hip_yoke("trou")
 	for side in ["L", "R"]:
 		var s := 1.0 if side == "L" else -1.0
 		var hp: Vector3 = heads["thigh." + side]

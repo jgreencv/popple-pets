@@ -10,6 +10,7 @@ var skel: Skeleton3D
 var player: AnimationPlayer
 var rest_q := {}
 var rest_p := {}
+const RUN_PERIOD := 0.48
 const FPS := 60.0
 
 
@@ -25,18 +26,18 @@ func setup(root: Node3D) -> AnimationPlayer:
 	player.root_node = NodePath("..")
 	var lib := AnimationLibrary.new()
 	lib.add_animation("idle", _bake_cycle(_idle, 3.2))
-	lib.add_animation("run", _bake_cycle(_run, 0.62))
+	lib.add_animation("run", _bake_cycle(_run, RUN_PERIOD))
 	lib.add_animation("sprint", _bake_cycle(_sprint, 0.5))
 	lib.add_animation("walk", _bake_cycle(_walk, 1.0))
 	lib.add_animation("jump", _bake_keys([
-		[0.0, _run(0.0), ""], [0.18, _fold(48, -78, 30, -32, 65), "smooth"],
-		[0.32, _fold(4, -12, -15, 78, 32), "out"], [0.65, _fold(60, -85, 4, 58, 45), "smooth"],
-		[1.02, _fold(14, -21, 9, 18, 32), "smooth"], [1.17, _fold(56, -88, 28, 28, 55), "out"],
-		[1.38, _run(0.0), "smooth"]]))
+		[0.0, _run(0.0), ""], [0.09, _leap(35, -78, 30, -32, 65, 0.40), "smooth"],
+		[0.17, _leap(12, -19, -15, 62, 36, 0.65), "out"], [0.40, _leap(45, -76, 4, 44, 55, 1.0), "smooth"],
+		[0.67, _leap(20, -32, 9, 20, 42, 0.48), "smooth"], [0.75, _leap(48, -75, 24, 24, 52, 0.50), "out"],
+		[0.90, _run(0.0), "smooth"]]))
 	lib.add_animation("roll", _bake_keys([
-		[0.0, _run(0.0), ""], [0.18, _fold(71, -105, 25, 65, 45), "smooth"],
-		[0.36, _fold(108, -132, 14, 97, 63), "smooth"], [0.72, _fold(108, -132, 14, 97, 63), "smooth"],
-		[0.98, _fold(68, -100, 24, 53, 60), "smooth"], [1.22, _run(0.0), "smooth"]]))
+		[0.0, _run(0.0), ""], [0.10, _fold(71, -105, 25, 65, 45), "smooth"],
+		[0.23, _fold(108, -132, 14, 97, 63), "smooth"], [0.39, _fold(97, -118, 18, 80, 52), "smooth"],
+		[0.52, _fold(68, -100, 24, 53, 60), "smooth"], [0.68, _run(0.0), "smooth"]]))
 	lib.add_animation("stance", _bake_cycle(_stance, 2.4))
 	for k in COMBAT:
 		var keys: Array = COMBAT[k]
@@ -198,6 +199,19 @@ func _fold(thigh: float, knee: float, ankle: float, arm: float, elbow: float) ->
 		d["forearm." + side] = Vector3(elbow, 0, 0)
 		d["hand." + side] = Vector3.ZERO
 	return d
+
+
+# Carry the right lead through takeoff and landing. The trailing leg and
+# opposite arm keep the stride readable during a forward jump.
+func _leap(thigh: float, knee: float, ankle: float, arm: float, elbow: float, split: float) -> Dictionary:
+	var pose := _fold(thigh, knee, ankle, arm, elbow)
+	for side in ["R", "L"]:
+		var lead := split if side == "R" else -split
+		pose["thigh." + side].x += 31.0 * lead
+		pose["shin." + side].x -= 13.0 * lead
+		pose["upper_arm." + side].x -= 30.0 * lead
+	pose["chest"].y = -6.0 * split
+	return pose
 
 
 func _sprint(p: float) -> Dictionary:
