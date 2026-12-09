@@ -3,9 +3,40 @@ class_name ZAssets
 ## spawn(path, height, yaw) -> Node3D fitted to height, grounded at y=0, centred, turned by yaw.
 
 static var _cache := {}
+static var _toon: Shader
+static var _outline: Shader
 
 
-static func spawn(path: String, height: float, yaw := 0.0, sink := 0.0) -> Node3D:
+## swap every material under n for the Z World cel shader (keeps the albedo texture/colour);
+## outline adds the inverted-hull ink line (characters + interactables only, per the art bible)
+static func toonify(n: Node, outline := false, outline_width := 1.6, rim := 0.35) -> Array[ShaderMaterial]:
+	if _toon == null:
+		_toon = load("res://z/shaders/toon.gdshader")
+		_outline = load("res://z/shaders/outline.gdshader")
+	var out: Array[ShaderMaterial] = []
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m: MeshInstance3D = mi
+		for i in m.mesh.get_surface_count():
+			var src := m.get_active_material(i)
+			var sm := ShaderMaterial.new()
+			sm.shader = _toon
+			sm.set_shader_parameter("rim_amount", rim)
+			if src is BaseMaterial3D:
+				var b: BaseMaterial3D = src
+				if b.albedo_texture != null:
+					sm.set_shader_parameter("albedo_tex", b.albedo_texture)
+				sm.set_shader_parameter("tint", b.albedo_color)
+			if outline:
+				var ol := ShaderMaterial.new()
+				ol.shader = _outline
+				ol.set_shader_parameter("width", outline_width)
+				sm.next_pass = ol
+			m.set_surface_override_material(i, sm)
+			out.append(sm)
+	return out
+
+
+static func spawn(path: String, height: float, yaw := 0.0, sink := 0.0, toon := false) -> Node3D:
 	if not _cache.has(path):
 		var doc := GLTFDocument.new()
 		var st := GLTFState.new()
@@ -22,6 +53,8 @@ static func spawn(path: String, height: float, yaw := 0.0, sink := 0.0) -> Node3
 					b.metallic = 0.0
 					b.metallic_specular = 0.2
 					m.set_surface_override_material(i, b)
+		if toon:
+			toonify(t, false, 0.0, 0.18)
 		_cache[path] = t
 	var inner: Node3D = (_cache[path] as Node3D).duplicate()
 	var a := aabb(inner)

@@ -11,11 +11,22 @@ var _vel := Vector3.ZERO
 var _model: Node3D
 var _t := 0.0
 var _yaw := 0.0
+var _mats: Array[ShaderMaterial] = []
+var _phase := 0.0
 
 
 func _ready() -> void:
 	_model = ZAssets.spawn("res://z/models/kit.glb", HEIGHT, MODEL_YAW)
 	add_child(_model)
+	# cel shader + ink line, and a procedural trot in the vertex shader (legs swing, tail sways)
+	_mats = ZAssets.toonify(_model, true, 1.4, 0.4)
+	for mi in _model.find_children("*", "MeshInstance3D", true, false):
+		var a: AABB = (mi as MeshInstance3D).mesh.get_aabb()
+		for m in _mats:
+			m.set_shader_parameter("aabb_lo", a.position)
+			m.set_shader_parameter("aabb_size", a.size)
+			m.set_shader_parameter("fwd_sign", -1.0)
+		break
 
 
 func _physics_process(dt: float) -> void:
@@ -24,7 +35,7 @@ func _physics_process(dt: float) -> void:
 	_t += dt
 	var fwd := Vector3(sin(target.model.rotation.y), 0, cos(target.model.rotation.y))
 	var right := fwd.cross(Vector3.UP)
-	var fighting := target.model.is_busy() or target.sword.drawn
+	var fighting := target.model.is_busy() or target.is_drawn()
 	var heel := target.global_position - fwd * (1.0 if not fighting else 2.4) - right * (0.75 if not fighting else 1.4)
 	var to := heel - global_position
 	to.y = 0
@@ -41,7 +52,12 @@ func _physics_process(dt: float) -> void:
 		_yaw = lerp_angle(_yaw, atan2(face.x, face.z), 1.0 - exp(-8.0 * dt))
 	rotation.y = _yaw
 	# trot hop + body pitch; settle (slight squash) when still
-	var hop := absf(sin(_t * (9.0 + spd * 1.5))) * clampf(spd / 4.0, 0.0, 1.0) * 0.09
+	_phase += dt * (6.0 + spd * 2.6) * clampf(spd / 0.6, 0.0, 1.0)
+	for m in _mats:
+		m.set_shader_parameter("gait_phase", _phase)
+		m.set_shader_parameter("gait_amp", clampf(spd / 5.0, 0.0, 1.0) * 0.16)
+		m.set_shader_parameter("tail_amp", 0.05 + clampf(spd / 6.0, 0.0, 0.08))
+	var hop := absf(sin(_phase)) * clampf(spd / 4.0, 0.0, 1.0) * 0.035
 	_model.position.y = hop
 	_model.rotation.x = -clampf(spd / 8.0, 0.0, 0.12) + sin(_t * (9.0 + spd)) * 0.04 * clampf(spd / 3.0, 0, 1)
 	var breathe := 1.0 + sin(_t * 2.2) * 0.012 * (1.0 - clampf(spd, 0.0, 1.0))

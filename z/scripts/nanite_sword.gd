@@ -5,13 +5,18 @@ extends Node3D
 ## and builds the blade hilt-to-tip; every swing() throws light particles off the blade that loop
 ## back and re-join it (Black Desert-style); sheathe() dissolves the blade back into the rings.
 
-const LENGTH := 1.05
 const COUNT := 180
 const TRAIL_LEN := 14
 
 ## grip-local offset/rotation that turns the hand bone into "blade along +Y" (tuned on the clip sheet)
 @export var grip_offset := Vector3(0.0, 0.09, 0.03)
 @export var grip_rotation_deg := Vector3(90.0, 0.0, 0.0)
+## blade size: twin blades ~0.95 m, the merged greatsword ~1.65 m and wider
+@export var length := 1.05
+@export var width_mul := 1.0
+## optional world point the forming nanites stream from (the clamp-merge point); null = the rings
+var merge_from = null
+var _sheathe_to = null
 
 var grip: Node3D
 var ring_l: Node3D
@@ -46,7 +51,7 @@ var _p_ctrl := PackedVector3Array()
 func _ready() -> void:
 	top_level = true
 	_blade = MeshInstance3D.new()
-	_blade.mesh = _blade_mesh()
+	_blade.mesh = _blade_mesh(length, width_mul)
 	_blade_mat = ShaderMaterial.new()
 	_blade_mat.shader = load("res://z/shaders/nanite_blade.gdshader")
 	_blade.material_override = _blade_mat
@@ -102,7 +107,7 @@ func _ready() -> void:
 	_apply_form()
 
 
-static func _blade_mesh() -> ArrayMesh:
+static func _blade_mesh(LENGTH: float, wm: float) -> ArrayMesh:
 	# hexagonal blade, flat (wide in X, thin in Z), tapering to a point; UV.y base->tip
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -111,8 +116,8 @@ static func _blade_mesh() -> ArrayMesh:
 	for r in rings:
 		var y0 := float(r) / rings
 		var y1 := float(r + 1) / rings
-		var w0 := _width(y0)
-		var w1 := _width(y1)
+		var w0 := _width(y0) * wm
+		var w1 := _width(y1) * wm
 		for k in 6:
 			var a: Vector2 = prof[k]
 			var b: Vector2 = prof[(k + 1) % 6]
@@ -146,7 +151,7 @@ func blade_xform() -> Transform3D:
 
 func blade_point(t: float) -> Vector3:
 	var x := blade_xform()
-	return x.origin + x.basis.y.normalized() * (t * LENGTH)
+	return x.origin + x.basis.y.normalized() * (t * length)
 
 
 func draw() -> void:
@@ -160,14 +165,17 @@ func draw() -> void:
 		var src: Node3D = rings[i % 2] if rings[i % 2] != null else grip
 		_p_mode[i] = 1
 		_p_t[i] = -randf() * 0.35
-		_p_from[i] = src.global_position + Vector3(randf_range(-0.03, 0.03), randf_range(-0.03, 0.03), randf_range(-0.03, 0.03))
+		var o: Vector3 = merge_from if merge_from != null else src.global_position
+		_p_from[i] = o + Vector3(randf_range(-0.03, 0.03), randf_range(-0.03, 0.03), randf_range(-0.03, 0.03))
 		_p_pos[i] = _p_from[i]
 		_p_ctrl[i] = Vector3(randf_range(-0.5, 0.5), randf_range(0.2, 0.8), randf_range(-0.5, 0.5))
 
 
-func sheathe() -> void:
+## dissolve the blade; to_point (world) sends the nanites to the clamp point instead of the rings
+func sheathe(to_point = null) -> void:
 	if _state == "hidden" or _state == "sheathing":
 		return
+	_sheathe_to = to_point
 	_state = "sheathing"
 	_t = 0.0
 	drawn = false
@@ -262,7 +270,7 @@ func _update_particles(dt: float, x: Transform3D) -> void:
 				_p_t[i] += dt
 				var k2 := clampf(_p_t[i] / 0.5, 0.0, 1.0)
 				var ring: Node3D = ring_l if i % 2 == 0 else ring_r
-				var dst := ring.global_position if ring != null else x.origin
+				var dst: Vector3 = _sheathe_to if _sheathe_to != null else (ring.global_position if ring != null else x.origin)
 				var c2 := (_p_from[i] + dst) * 0.5 + _p_ctrl[i] * 0.5
 				var e2 := k2 * k2
 				_p_pos[i] = _p_from[i].lerp(c2, e2).lerp(c2.lerp(dst, e2), e2)

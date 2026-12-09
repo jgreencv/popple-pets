@@ -12,18 +12,27 @@ const ANIMS := "res://z/models/zeke_anims.res"
 const LOCO_BLEND := 0.22
 ## ground speed (m/s) the in-place clips were authored at
 const WALK_CLIP_SPEED := 1.25
-const SPRINT_CLIP_SPEED := 5.2
-## the Meshy idle turns sideways after ~1.6 s; only the calm start is used, ping-ponged
-const IDLE_CALM := 1.5
+const RUN_CLIP_SPEED := 5.0
+const SPRINT_CLIP_SPEED := 7.2
+## the Lane A idle is calm throughout; ping-pong within it
+const IDLE_CALM := 3.9
 
 ## action: [clip, start, end, speed, blend_in, hit_at (0..1 of section), cancel_after (0..1)]
-## Tuned against the clip sheet (z/tools/clip_sheet.tscn). Edit here to retime the combo.
+## Lane A rig (Dec 9). Twin blades = t1..t4, greatsword = g1..g3, clamp = the merge/split beat.
+## Tuned against the raw clip sheets (z/tools/raw_sheet.tscn). Edit here to retime.
 static var ACTIONS := {
-	"slash1": ["slash", 0.25, 1.3, 1.7, 0.07, 0.42, 0.62],
-	"slash2": ["lslash", 0.35, 1.85, 2.2, 0.07, 0.55, 0.66],
-	"slash3": ["thrust", 0.95, 2.45, 1.9, 0.07, 0.55, 0.72],
-	"roll": ["roll", 0.2, 1.6, 1.6, 0.05, -1.0, 0.85],
+	"t1": ["tcombo2", 0.15, 1.35, 1.6, 0.06, 0.45, 0.6],
+	"t2": ["tcombo2", 1.3, 2.7, 1.7, 0.06, 0.35, 0.62],
+	"t3": ["tcombo3", 1.25, 2.9, 1.7, 0.06, 0.38, 0.66],
+	"t4": ["tspin", 0.55, 3.4, 1.65, 0.07, 0.42, 0.8],
+	"g1": ["gcharge", 0.2, 2.0, 1.35, 0.08, 0.48, 0.7],
+	"g2": ["gspin", 0.25, 2.2, 1.3, 0.08, 0.45, 0.7],
+	"g3": ["ghammer", 0.35, 1.85, 1.15, 0.08, 0.62, 0.8],
+	"clamp": ["judgment", 2.3, 4.0, 1.5, 0.1, 0.45, 0.9],
+	"roll": ["roll", 0.0, 1.45, 1.45, 0.05, -1.0, 0.85],
 }
+## multi-hit actions: extra hit marks (0..1) after the first
+static var EXTRA_HITS := {"t4": [0.6, 0.78], "g2": [0.68]}
 
 static var _lib: AnimationLibrary
 static var _doc: GLTFDocument
@@ -37,7 +46,9 @@ var _action := ""
 var _act: Array = []
 var _hit_sent := false
 var _idle_dir := 1.0
-var _mats: Array[BaseMaterial3D] = []
+var _mats: Array[ShaderMaterial] = []
+var combat := false
+var _hits_sent := 0
 
 
 func _ready() -> void:
@@ -58,21 +69,7 @@ func _ready() -> void:
 	ap.animation_finished.connect(_on_finished)
 	for mi in m.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		for i in (mi as MeshInstance3D).mesh.get_surface_count():
-			var mat := (mi as MeshInstance3D).get_active_material(i)
-			if mat is BaseMaterial3D:
-				var b: BaseMaterial3D = mat.duplicate()
-				b.roughness = 0.85
-				b.metallic = 0.0
-				b.metallic_specular = 0.25
-				b.rim_enabled = true
-				b.rim = 0.25
-				b.rim_tint = 0.6
-				b.emission_enabled = true
-				b.emission = Color.WHITE
-				b.emission_energy_multiplier = 0.0
-				(mi as MeshInstance3D).set_surface_override_material(i, b)
-				_mats.append(b)
+	_mats = ZAssets.toonify(m, true, 1.7, 0.4)
 	_set_loco("idle", 0.0)
 
 
@@ -107,6 +104,7 @@ func play(action: String) -> void:
 	_action = action
 	_act = a
 	_hit_sent = false
+	_hits_sent = 0
 	ap.speed_scale = 1.0
 	ap.play(a[0], a[4], a[3])
 	ap.seek(a[1], true)
@@ -114,7 +112,7 @@ func play(action: String) -> void:
 
 func flash(v: float) -> void:
 	for b in _mats:
-		b.emission_energy_multiplier = v * 0.5
+		b.set_shader_parameter("flash", v * 0.35)
 
 
 func _progress() -> float:
@@ -136,6 +134,10 @@ func _process(_dt: float) -> void:
 		if not _hit_sent and float(_act[5]) >= 0.0 and p >= float(_act[5]):
 			_hit_sent = true
 			action_hit.emit(_action)
+		var extra: Array = EXTRA_HITS.get(_action, [])
+		if _hit_sent and _hits_sent < extra.size() and p >= float(extra[_hits_sent]):
+			_hits_sent += 1
+			action_hit.emit(_action)
 		if ap.current_animation_position >= float(_act[2]) or ap.current_animation != _act[0]:
 			var done := _action
 			_action = ""
@@ -144,14 +146,17 @@ func _process(_dt: float) -> void:
 			action_finished.emit(done)
 		else:
 			return
-	var target := "idle"
+	var target := "stance" if combat else "idle"
 	var rate := 1.0
-	if _speed > 3.2:
+	if _speed > 6.0:
 		target = "sprint"
-		rate = clampf(_speed / SPRINT_CLIP_SPEED, 0.7, 1.6)
+		rate = clampf(_speed / SPRINT_CLIP_SPEED, 0.75, 1.4)
+	elif _speed > 2.2:
+		target = "run"
+		rate = clampf(_speed / RUN_CLIP_SPEED, 0.7, 1.4)
 	elif _speed > 0.15:
 		target = "walk"
-		rate = clampf(_speed / WALK_CLIP_SPEED, 0.6, 2.4)
+		rate = clampf(_speed / WALK_CLIP_SPEED, 0.6, 2.0)
 	_set_loco(target, LOCO_BLEND)
 	if target == "idle":
 		var pos := ap.current_animation_position

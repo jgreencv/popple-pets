@@ -1,34 +1,50 @@
 class_name ZZeke
 extends CharacterBody3D
-## Zeke controller: eased walk / sprint, nanite sword draw + 3-hit combo, dodge roll.
+## Zeke controller (Lane A rig). Game run (Kurtzpel/BDO: run is the default gait, Shift sprints).
+## Swordsman kit in two modes:
+##   TWIN BLADES - each gold ring streams nanites into its own hand and forms a blade; 4-hit chain.
+##   GREATSWORD  - hands clamp together: both blades pour into the clamp point and re-form as one
+##                 long greatsword; 3 heavy hits. Clamp again (Q) to split back into twins.
 ## Input comes from move_input / held flags so the demo director can drive it too.
 
 signal hit_landed(pos: Vector3, power: float)
 
-const WALK := 3.4
-const SPRINT := 6.8
-const ACCEL := 9.0
-const DECEL := 11.0
+const WALK := 1.6
+const RUN := 5.0
+const SPRINT := 7.4
+const ACCEL := 10.0
+const DECEL := 12.0
 const TURN := 13.0
-const COMBO_WINDOW := 0.55
+const COMBO_WINDOW := 0.6
 const ROLL_SPEED := 7.5
+const CHAINS := {"twin": ["t1", "t2", "t3", "t4"], "great": ["g1", "g2", "g3"]}
 
 var model: ZZekeModel
-var sword: ZNaniteSword
+var blade_r: ZNaniteSword
+var blade_l: ZNaniteSword
+var great: ZNaniteSword
+var sword: ZNaniteSword  # compatibility: "the" blade (Kit reads sword.drawn)
+var mode := "twin"
 var move_input := Vector2.ZERO  # x = right, y = forward (camera space)
 var sprint_held := false
 var cam_yaw := 0.0
-## soft lock-on: strikes with no stick input turn toward the nearest of these within 3.5 m
 var targets: Array[Node3D] = []
 var _hv := Vector3.ZERO
 var _facing := 0.0
 var _combo := 0
 var _combo_timer := 0.0
-var _queued := ""
+var _queued := false
 var _lunge := Vector3.ZERO
 var _sheathe_timer := 0.0
 var _draw_delay := 0.0
 var _lock: Node3D
+var _hand_r: Node3D
+var _hand_l: Node3D
+var _merge_pending := ""
+var _merge_t := 0.0
+var _pulse: OmniLight3D
+var _pulse_e := 0.0
+var _flash := 0.0
 
 
 func _ready() -> void:
@@ -43,29 +59,101 @@ func _ready() -> void:
 	add_child(model)
 	model.action_finished.connect(_on_action_finished)
 	model.action_hit.connect(_on_action_hit)
-	sword = ZNaniteSword.new()
-	add_child(sword)
-	sword.grip = model.bone_attach("RightHand")
-	sword.ring_r = sword.grip
-	sword.ring_l = model.bone_attach("LeftHand")
+	_hand_r = model.bone_attach("RightHand")
+	_hand_l = model.bone_attach("LeftHand")
+	blade_r = _make_blade(_hand_r, 0.95, 1.0, Vector3(90, 0, 0))
+	blade_l = _make_blade(_hand_l, 0.95, 1.0, Vector3(90, 0, 0))
+	great = _make_blade(_hand_r, 1.7, 1.75, Vector3(90, 0, 0))
+	sword = blade_r
+	_pulse = OmniLight3D.new()
+	_pulse.light_color = Color(0.85, 0.93, 1.0)
+	_pulse.omni_range = 5.0
+	_pulse.light_energy = 0.0
+	add_child(_pulse)
+
+
+func _make_blade(hand: Node3D, length: float, width: float, rot: Vector3) -> ZNaniteSword:
+	var b := ZNaniteSword.new()
+	b.length = length
+	b.width_mul = width
+	b.grip_rotation_deg = rot
+	b.grip = hand
+	b.ring_l = hand
+	b.ring_r = hand
+	add_child(b)
+	return b
+
+
+func blades() -> Array[ZNaniteSword]:
+	if mode == "twin":
+		return [blade_r, blade_l]
+	return [great]
+
+
+func is_drawn() -> bool:
+	for b in blades():
+		if b.drawn:
+			return true
+	return false
+
+
+## blade out and a target close: the camera rolls in
+func in_combat() -> bool:
+	return (is_drawn() or model.is_busy()) and best_target(7.0) != null
+
+
+func _draw_blades() -> void:
+	for b in blades():
+		b.merge_from = null
+		b.draw()
+	_sheathe_timer = 7.0
+	model.combat = true
+
+
+func _sheathe_blades() -> void:
+	for b in [blade_r, blade_l, great]:
+		b.sheathe()
+	model.combat = false
 
 
 func attack() -> void:
-	if model.current_action() == "roll":
+	if model.current_action() == "roll" or model.current_action() == "clamp":
 		return
-	if not sword.drawn:
-		# first press: the rings stream nanites into the grip, then the first strike follows
-		sword.draw()
-		_sheathe_timer = 6.0
+	if not is_drawn():
+		# first press: the rings stream nanites into the hands, then the first strike follows
+		_draw_blades()
 		_draw_delay = 0.75
 		return
 	if _draw_delay > 0.0:
 		return
+	var chain: Array = CHAINS[mode]
 	if model.is_busy():
-		if model.current_action().begins_with("slash") and _combo < 3:
-			_queued = "slash%d" % (_combo + 1)
+		if _combo < chain.size():
+			_queued = true
 		return
-	_start_slash(1 if _combo_timer <= 0.0 or _combo >= 3 else _combo + 1)
+	_start_strike(1 if _combo_timer <= 0.0 or _combo >= chain.size() else _combo + 1)
+
+
+## Q: clamp the hands together -> twin blades pour into one greatsword (or split it back)
+func switch_mode() -> void:
+	if model.current_action() == "roll" or model.current_action() == "clamp":
+		return
+	var to := "great" if mode == "twin" else "twin"
+	if not is_drawn():
+		mode = to
+		_draw_blades()
+		return
+	_queued = false
+	_combo = 0
+	model.play("clamp")
+	_hv = Vector3.ZERO
+	_merge_pending = to
+	_merge_t = 0.0
+	_sheathe_timer = 7.0
+
+
+func _clamp_point() -> Vector3:
+	return (_hand_r.global_position + _hand_l.global_position) * 0.5
 
 
 func dodge() -> void:
@@ -77,43 +165,38 @@ func dodge() -> void:
 	if dir.length() < 0.1:
 		dir = Vector3(sin(_facing), 0, cos(_facing))
 	_facing = atan2(dir.x, dir.z)
-	_queued = ""
+	_queued = false
 	_combo = 0
 	model.play("roll")
 	_hv = dir * ROLL_SPEED
 
 
 func toggle_sword() -> void:
-	if sword.drawn:
-		sword.sheathe()
+	if is_drawn():
+		_sheathe_blades()
 	else:
-		sword.draw()
-		_sheathe_timer = 6.0
+		_draw_blades()
 
 
-func _start_slash(n: int) -> void:
+func _start_strike(n: int) -> void:
 	_combo = n
 	_combo_timer = COMBO_WINDOW
-	_queued = ""
+	_queued = false
 	var dir := _input_dir()
 	if dir.length() > 0.1:
 		_facing = atan2(dir.x, dir.z)
 	else:
-		var best: Node3D = null
-		var bd := 3.5
-		for t in targets:
-			var dd := t.global_position.distance_to(global_position)
-			if dd < bd:
-				bd = dd
-				best = t
+		var best := best_target()
 		if best != null:
 			var to := best.global_position - global_position
 			_facing = atan2(to.x, to.z)
-	model.play("slash%d" % n)
+	var act: String = CHAINS[mode][n - 1]
+	model.play(act)
 	var fwd := Vector3(sin(_facing), 0, cos(_facing))
-	_lunge = fwd * (1.4 if n < 3 else 2.4)
+	var last := n == (CHAINS[mode] as Array).size()
+	_lunge = fwd * (1.3 if not last else 2.2) * (0.8 if mode == "great" else 1.0)
 	_lock = best_target()
-	_sheathe_timer = 6.0
+	_sheathe_timer = 7.0
 
 
 func _input_dir() -> Vector3:
@@ -124,21 +207,31 @@ func _input_dir() -> Vector3:
 
 
 func _on_action_hit(action: String) -> void:
-	if action.begins_with("slash"):
-		sword.swing(1.4 if action == "slash3" else 1.0)
-		var fwd := Vector3(sin(_facing), 0, cos(_facing))
-		hit_landed.emit(global_position + fwd * 1.3 + Vector3.UP, 1.6 if action == "slash3" else 1.0)
+	if action == "clamp":
+		return
+	var heavy := action == "t4" or action.begins_with("g")
+	for b in blades():
+		b.swing(1.5 if heavy else 1.0)
+	var fwd := Vector3(sin(_facing), 0, cos(_facing))
+	var power := 1.0
+	if mode == "great":
+		power = 1.8 if action != "g3" else 2.4
+	elif action == "t4":
+		power = 1.5
+	hit_landed.emit(global_position + fwd * (1.4 if mode == "twin" else 1.9) + Vector3.UP, power)
+	_flash = 0.6
 
 
 func _on_action_finished(action: String) -> void:
-	if action.begins_with("slash"):
-		if _queued != "":
-			var n := int(_queued.substr(5))
-			_start_slash(n)
-		else:
-			_combo_timer = COMBO_WINDOW
 	if action == "roll":
 		_hv *= 0.3
+		return
+	if action == "clamp":
+		return
+	if _queued:
+		_start_strike(_combo + 1)
+	else:
+		_combo_timer = COMBO_WINDOW
 
 
 func _physics_process(dt: float) -> void:
@@ -146,33 +239,54 @@ func _physics_process(dt: float) -> void:
 	if _draw_delay > 0.0:
 		_draw_delay -= dt
 		if _draw_delay <= 0.0 and not model.is_busy():
-			_start_slash(1)
+			_start_strike(1)
 	if _combo_timer <= 0.0 and not model.is_busy():
 		_combo = 0
-	if sword.drawn and not model.is_busy():
+	# the clamp: blades pour into the meeting hands, then the new form builds out of that point
+	if _merge_pending != "":
+		_merge_t += dt
+		if _merge_t > 0.28 and _merge_t - dt <= 0.28:
+			var p := _clamp_point()
+			for b in blades():
+				b.sheathe(p)
+			_pulse_e = 1.0
+		if _merge_t > 0.62:
+			mode = _merge_pending
+			_merge_pending = ""
+			var p2 := _clamp_point()
+			for b in blades():
+				b.merge_from = p2
+				b.draw()
+			_pulse_e = 2.2
+			_flash = 1.0
+	_pulse_e = maxf(0.0, _pulse_e - dt * 3.0)
+	_pulse.light_energy = _pulse_e * 2.5
+	_pulse.global_position = _clamp_point()
+	if is_drawn() and not model.is_busy():
 		_sheathe_timer -= dt
 		if _sheathe_timer <= 0.0:
-			sword.sheathe()
+			_sheathe_blades()
+	_flash = maxf(0.0, _flash - dt * 5.0)
+	model.flash(_flash)
 	var act := model.current_action()
 	var dir := _input_dir()
 	if act == "roll":
 		_hv = _hv.move_toward(Vector3.ZERO, dt * 4.0)
-	elif act.begins_with("slash"):
-		# short lunge into the strike, then plant
+	elif act == "clamp":
+		_hv = _hv.move_toward(Vector3.ZERO, dt * 20.0)
+	elif act != "":
 		_hv = _hv.lerp(_lunge, clampf(dt * 14.0, 0.0, 1.0))
 		_lunge = _lunge.move_toward(Vector3.ZERO, dt * 9.0)
-		# never lunge through the target: plant at striking range
-		if _lock != null and _lock.global_position.distance_to(global_position) < 1.15:
+		if _lock != null and _lock.global_position.distance_to(global_position) < (1.2 if mode == "twin" else 1.7):
 			_lunge = Vector3.ZERO
 			_hv = _hv.move_toward(Vector3.ZERO, dt * 30.0)
-		if model.can_cancel() and dir.length() > 0.2 and _queued == "":
-			pass
 	else:
-		var top := SPRINT if sprint_held else WALK
-		var target := dir * top
+		var mag := dir.length()
+		var top := SPRINT if sprint_held else (RUN if mag > 0.55 else WALK)
+		var target := dir.normalized() * top if mag > 0.05 else Vector3.ZERO
 		var rate := ACCEL if target.length() > _hv.length() else DECEL
 		_hv = _hv.move_toward(target, rate * dt * maxf(1.0, top * 0.5))
-		if dir.length() > 0.1:
+		if mag > 0.1:
 			var want := atan2(dir.x, dir.z)
 			_facing = lerp_angle(_facing, want, 1.0 - exp(-TURN * dt))
 	velocity.x = _hv.x
@@ -181,6 +295,7 @@ func _physics_process(dt: float) -> void:
 	move_and_slide()
 	model.rotation.y = lerp_angle(model.rotation.y, _facing, 1.0 - exp(-20.0 * dt))
 	model.set_move(Vector2(_hv.x, _hv.z).length() if act == "" else 0.0)
+	model.combat = is_drawn()
 
 
 func ground_speed() -> float:
@@ -192,9 +307,9 @@ func face_point(p: Vector3) -> void:
 	_facing = atan2(to.x, to.z)
 
 
-func best_target() -> Node3D:
+func best_target(r := 3.5) -> Node3D:
 	var best: Node3D = null
-	var bd := 3.5
+	var bd := r
 	for t in targets:
 		var dd := t.global_position.distance_to(global_position)
 		if dd < bd:
