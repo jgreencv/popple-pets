@@ -69,6 +69,13 @@ static func spawn(path: String, height: float, yaw := 0.0, sink := 0.0, toon := 
 	return root
 
 
+## Spawned copies keep their own references to the shared mesh resources.
+static func release_template(path: String) -> void:
+	if _cache.has(path):
+		_cache[path].free()
+		_cache.erase(path)
+
+
 static func aabb(n: Node3D) -> AABB:
 	var out := AABB()
 	var first := true

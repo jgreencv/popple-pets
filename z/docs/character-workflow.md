@@ -51,3 +51,9 @@ For combat after clothing approval, index **0:48–0:50.5** for the alternating 
 The reference step now includes independent hand heights, head displacement relative to the waistband, and near-ankle hem lifts. Hem motion supplies a timing cue where the camera crops the heel. Each preset uses the same timing. In Enzo navy, the shade and light lip behind each knee respond to that leg's flexion. They fade at extension. This is a localized shading correction; the garment still uses its skinned mesh for silhouette and fit.
 
 Capture each build with `--capture-study --build=Lean`, `--build=Zeke` or `--build=Broad`. Add `--rear-fit` for the close view behind the knees. Then run `--armed --matte` and `--armed` from the same review scene to compare the actual blade path with the nanite treatment. Review both wrist sockets and the visible blade edge during the draw, strafe and first cut. The twin-blade setup uses smaller particles to keep the blade edge readable.
+
+### Playable waterfront review
+
+Open `res://z/tools/zeke_playable.tscn` to steer the creator rig on a bounded Seabright promenade. WASD or arrows move, right-drag orbits, E draws or returns the twin swords, J or left-click strikes, Space jumps and Shift rolls. On a standard gamepad, use the left stick to move, right stick to orbit, Y to draw, X to strike, A to jump and B to roll.
+
+With blades returned, pressing attack buffers the first strike through ring formation. Press attack during recovery to queue one follow-up. Hold movement through the end of the cut to judge when steering returns. This local review covers movement, visual recovery and world collisions; enemy contact and damage are separate gameplay work.

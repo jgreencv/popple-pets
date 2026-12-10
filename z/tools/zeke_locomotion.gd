@@ -41,9 +41,7 @@ func _ready() -> void:
 	sun.rotation_degrees = Vector3(-48, 28, 0)
 	sun.shadow_enabled = true
 	add_child(sun)
-	_box(Vector3(8, 0.12, 65), Vector3(0, -0.061, 21), Color("837c70"))
-	for metre in range(-8, 51):
-		_box(Vector3(3.5, 0.004, 0.025), Vector3(0, -0.001, metre), Color("696f75"))
+	_build_floor()
 	var preset := "Zeke"
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--build="):
@@ -88,6 +86,11 @@ func _ready() -> void:
 	label.position = Vector2(24, 20)
 	label.add_theme_font_size_override("font_size", 24)
 	label.add_theme_constant_override("outline_size", 5)
+
+func _build_floor() -> void:
+	_box(Vector3(8, 0.12, 65), Vector3(0, -0.061, 21), Color("837c70"))
+	for metre in range(-8, 51):
+		_box(Vector3(3.5, 0.004, 0.025), Vector3(0, -0.001, metre), Color("696f75"))
 
 func _box(size: Vector3, pos: Vector3, color: Color) -> void:
 	var box := MeshInstance3D.new()
