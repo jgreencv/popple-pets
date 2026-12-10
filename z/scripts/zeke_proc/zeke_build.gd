@@ -622,6 +622,19 @@ func _make_outfit_navy() -> void:
 	var back := maxf(tp[0][3], 0.106) + 0.005
 	_tube("belt", [Vector3(0, 0.927, 0), Vector3(0, 0.969, 0)],
 		[[belt_x, front, back], [belt_x, front, back]], 32, [], "hips", Z, 2.4)
+	# Trouser loops rise from the waistband, wrap over the leather and
+	# return to the waistband. Place them on the same superellipse as the belt.
+	for angle in [-2.35, -0.84, 0.84, 2.35, PI]:
+		var x := signf(sin(angle))*pow(absf(sin(angle)),2.0/2.4)
+		var z := signf(cos(angle))*pow(absf(cos(angle)),2.0/2.4)
+		var surface := Vector3(belt_x*x, 0.948, (front if z>0 else back)*z)
+		var normal := Vector3(x,0,z).normalized()
+		var path := [surface-normal*0.005+Vector3.DOWN*0.026,
+			surface+normal*0.004+Vector3.DOWN*0.018,
+			surface+normal*0.004+Vector3.UP*0.018,
+			surface-normal*0.005+Vector3.UP*0.024]
+		_tube("trou",path,[[0.006,0.002],[0.007,0.003],[0.007,0.003],[0.006,0.002]],
+			8,[], "hips",normal,3.0)
 	_box("gold", Vector3(0, 0.948, front+0.005), Vector3(0.05, 0.036, 0.012), "hips")
 	_box("belt", Vector3(0, 0.948, front+0.012), Vector3(0.03, 0.019, 0.004), "hips")
 	_box("belt", Vector3(0.14, 0.9, 0.07), Vector3(0.055, 0.07, 0.035), "hips", 0.55)

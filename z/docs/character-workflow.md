@@ -31,3 +31,11 @@ The first scene shows the waist, ring activation, armed strafing and a single cu
 ## Reference roles
 
 Use KurtzPel for evaluating changes to the body during creation. Use Kingdom Hearts and Final Fantasy Tactics as direction for silhouette, costume readability and color in original Z World art. Use the Black Desert Warrior recording for weight transfer, acceleration and recovery. The world bible anchors Zeke's identity, navy outfit, jewelry and nanites. [Z World bible](https://claude.ai/artifact/7VwoUoAYyWX9eJkj1i7RXS)
+
+## Human movement reference pass
+
+The unarmed comparison scene runs with `--step-study`. Review one side step at normal speed and then frame by frame. Mark when the supporting knee bends, the other shoe clears the floor, the pelvis crosses toward the new support, and the trailing shoe settles. The procedural motion is a working hypothesis until checked against a performer.
+
+For a first reference take, use a stationary camera around hip height. Keep the head, shoes and floor visible, with enough room to move laterally. Record a neutral front and side stance, then a relaxed side step, plant, reverse and settle. Repeat at gameplay pace. A simultaneous three-quarter view from a second camera helps resolve rotation; a clap synchronizes the two views. Record in good light at 60 fps if available. A single phone is sufficient for visual timing and silhouettes. Use a measured floor mark for travel and preserve the original recording speed.
+
+Compare shoulder-to-hip length, hip-to-knee length, knee-to-floor length and joint centers in neutral and loaded poses. Use the performer's timing and contact order to guide Zeke's original stylized proportions. Fit the trousers and polo to those poses before approving weapon animation. Look for cloth compression over the bent hip, a stable buckle, loops that wrap the leather, and a settle as the body recovers. Judge empty-hand motion first, then blade movement with glow off, then the ring effect at gameplay distance.

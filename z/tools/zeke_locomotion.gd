@@ -4,6 +4,7 @@ const Creator = preload("res://z/tools/zeke_create.gd")
 const JUMP_START := ZekeRig.RUN_PERIOD * 5
 const ROLL_START := JUMP_START + 0.90 + ZekeRig.RUN_PERIOD * 3
 const END := ROLL_START + 0.68 + ZekeRig.RUN_PERIOD * 4
+var step_study := false
 var armed_review := false
 var blades: Array[ZNaniteSword] = []
 var lateral_origin := 0.0
@@ -56,6 +57,7 @@ func _ready() -> void:
 	actor = ZekeBuild.new().build(definition)
 	add_child(actor)
 	rig.setup(actor)
+	step_study = "--step-study" in OS.get_cmdline_user_args()
 	armed_review = "--armed" in OS.get_cmdline_user_args()
 	if armed_review:
 		blades = rig.attach_twin_blades(self)
@@ -148,7 +150,7 @@ func _lowest_surface() -> float:
 
 
 func _process(delta: float) -> void:
-	if armed_review:
+	if armed_review or step_study:
 		_armed_step(delta)
 		return
 	var clip := "run"
@@ -209,7 +211,15 @@ func _armed_step(delta: float) -> void:
 	var clip := "idle"
 	var t := elapsed
 	var title := "Clothing fit"
-	if elapsed >= 6.36:
+	if step_study:
+		if elapsed >= 2.20:
+			clip = "step_left"
+			t = fmod(elapsed-2.20,0.52)
+			title = "Side step"
+		else:
+			clip = "stance"
+			title = "Ready"
+	elif elapsed >= 6.36:
 		clip = "twin_1"
 		t -= 6.36
 		title = "Twin swords"
@@ -257,5 +267,5 @@ func _armed_step(delta: float) -> void:
 	camera.look_at(target)
 	label.text = title
 	elapsed += delta
-	if elapsed >= 7.08:
+	if elapsed >= (4.28 if step_study else 7.08):
 		get_tree().quit()

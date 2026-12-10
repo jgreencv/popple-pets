@@ -219,16 +219,29 @@ func _leap(thigh: float, knee: float, ankle: float, arm: float, elbow: float, sp
 
 func _strafe(phase: float, direction: int) -> Dictionary:
 	var pose := _p_stance()
+	# Positive during the left-foot support interval. The pelvis takes the
+	# load first; the ribcage, shoulder girdle and hands catch up in order.
+	var load_shift := sin(TAU*phase)
+	var rib_shift := sin(TAU*(phase-0.09))
+	var hand_shift := sin(TAU*(phase-0.16))
 	for side in ["L", "R"]:
-		var q := fmod(phase + (0.5 if side == "R" else 0.0), 1.0)
-		var sweep := cos(TAU*q)
-		var lift := maxf(0.0, -sin(TAU*q))
 		var outward := 1 if side == "L" else -1
-		pose["thigh."+side] = Vector3(14 + lift*13, 0, outward*9 + direction*sweep*16)
-		pose["shin."+side] = Vector3(-24-lift*28, 0, 0)
-		pose["foot."+side] = Vector3(10+lift*9, 0, -direction*sweep*12)
-	pose["hips_pos"] = Vector3(0,-0.065+0.014*cos(TAU*phase*2),0)
-	pose["chest"].z = -direction*3
+		var q := fmod(phase + (0.5 if side == "R" else 0.0), 1.0)
+		var support := maxf(0.0,sin(TAU*q))
+		var swing := maxf(0.0,-sin(TAU*q))
+		var reach := cos(TAU*q)
+		pose["thigh."+side] = Vector3(13+7*support+17*swing, 3*reach*outward, outward*11+direction*reach*14)
+		pose["shin."+side] = Vector3(-22-13*support-34*swing,0,0)
+		pose["foot."+side] = Vector3(10+8*support+8*swing,0,-direction*reach*12)
+		pose["shoulder."+side] = Vector3(1.5*rib_shift, 2*rib_shift, -2*support*outward)
+		pose["upper_arm."+side] += Vector3(7*rib_shift*outward,3*hand_shift,5*load_shift)
+		pose["forearm."+side].x += 7*hand_shift*outward
+		pose["hand."+side].z += 4*hand_shift
+	pose["hips_pos"] = Vector3(0.035*load_shift,-0.058,0)
+	pose["hips"] += Vector3(0,4*direction*load_shift,-5*load_shift)
+	pose["spine"] += Vector3(3*absf(load_shift),-3*rib_shift,5*rib_shift)
+	pose["chest"] += Vector3(0,-3*direction*rib_shift,2*rib_shift)
+	pose["neck"].z -= 2*rib_shift
 	return pose
 
 
