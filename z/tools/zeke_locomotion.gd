@@ -4,6 +4,7 @@ const Creator = preload("res://z/tools/zeke_create.gd")
 const JUMP_START := ZekeRig.RUN_PERIOD * 5
 const ROLL_START := JUMP_START + 0.90 + ZekeRig.RUN_PERIOD * 3
 const END := ROLL_START + 0.68 + ZekeRig.RUN_PERIOD * 4
+var capture_study := false
 var step_study := false
 var armed_review := false
 var blades: Array[ZNaniteSword] = []
@@ -57,6 +58,7 @@ func _ready() -> void:
 	actor = ZekeBuild.new().build(definition)
 	add_child(actor)
 	rig.setup(actor)
+	capture_study = "--capture-study" in OS.get_cmdline_user_args()
 	step_study = "--step-study" in OS.get_cmdline_user_args()
 	armed_review = "--armed" in OS.get_cmdline_user_args()
 	if armed_review:
@@ -150,6 +152,21 @@ func _lowest_surface() -> float:
 
 
 func _process(delta: float) -> void:
+	if capture_study:
+		if current.is_empty():
+			current = "reference_step"
+			rig.player.play(current)
+		rig.player.seek(elapsed,true)
+		var x := (ZekeRig.step_landmarks(elapsed).x-ZekeRig.STEP_LANDMARKS[0].x)*ZekeRig.METRES_PER_PIXEL
+		actor.position = Vector3(x,-_lowest_surface(),0)
+		camera.size = 2.08
+		camera.position = Vector3(0.12,0.98,5)
+		camera.look_at(Vector3(0.12,0.95,0))
+		label.visible = false
+		elapsed += delta
+		if elapsed >= ZekeRig.STUDY_LENGTH:
+			get_tree().quit()
+		return
 	if armed_review or step_study:
 		_armed_step(delta)
 		return

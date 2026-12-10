@@ -41,6 +41,7 @@ func setup(root: Node3D) -> AnimationPlayer:
 	for direction in [-1, 1]:
 		var step := func(phase: float): return _strafe(phase, direction)
 		lib.add_animation("step_left" if direction == 1 else "step_right", _bake_cycle(step, 0.52))
+	lib.add_animation("reference_step", _bake_once(_reference_step, STUDY_LENGTH))
 	lib.add_animation("stance", _bake_cycle(_stance, 2.4))
 	for k in COMBAT:
 		var keys: Array = COMBAT[k]
@@ -214,6 +215,51 @@ func _leap(thigh: float, knee: float, ankle: float, arm: float, elbow: float, sp
 		pose["shin." + side].x -= 13.0 * lead
 		pose["upper_arm." + side].x -= 30.0 * lead
 	pose["chest"].y = -6.0 * split
+	return pose
+
+
+# Frontal video landmarks at six samples per second. Each row is
+# waistband, screen-right ankle, screen-left ankle in a 320 px reference.
+# The final two frames continue the last observed wide stance.
+const STEP_LANDMARKS := [
+	Vector3(149,165,143), Vector3(155,176,144), Vector3(163,198,143),
+	Vector3(171,207,144), Vector3(180,207,161), Vector3(183,207,172),
+	Vector3(181,207,158), Vector3(176,207,146), Vector3(170,205,143),
+	Vector3(166,184,143), Vector3(161,178,136), Vector3(154,177,128),
+	Vector3(149,161,122), Vector3(147,164,118), Vector3(143,183,118)]
+const STUDY_LENGTH := 2.5
+const METRES_PER_PIXEL := 0.0098 # approximate scene scale, not calibrated
+
+static func step_landmarks(seconds: float) -> Vector3:
+	var index := clampf(seconds*6.0,0.0,STEP_LANDMARKS.size()-1.0)
+	var i := floori(index)
+	return STEP_LANDMARKS[i].cubic_interpolate(
+		STEP_LANDMARKS[mini(i+1,14)], STEP_LANDMARKS[maxi(i-1,0)],
+		STEP_LANDMARKS[mini(i+2,14)],index-i)
+
+
+func _reference_step(t: float) -> Dictionary:
+	var marks := step_landmarks(t)
+	var velocity := (step_landmarks(t+0.025)-step_landmarks(t-0.025))*20.0
+	var pose := _idle(0.0)
+	var lean := clampf(velocity.x/55.0,-1,1)
+	var transfer := clampf((marks.x-(marks.y+marks.z)*0.5)/12.0,-1,1)
+	pose["hips"] = Vector3(3,3*lean,-2*transfer)
+	pose["spine"] = Vector3(4,-2*lean,2*transfer)
+	pose["chest"] = Vector3(1,-2*lean,1.5*transfer)
+	pose["neck"] = Vector3(-4,1.5*lean,-1.5*transfer)
+	for side in ["L","R"]:
+		var left: bool = side == "L"
+		var sign_x := 1 if left else -1
+		var foot := marks.y if left else marks.z
+		var rising := clampf(absf(velocity.y if left else velocity.z)/115.0,0,1)
+		var spread := (foot-marks.x)*METRES_PER_PIXEL-sign_x*0.095
+		var angle := rad_to_deg(asin(clampf(spread/0.82,-0.65,0.65)))
+		pose["thigh."+side] = Vector3(9+11*rising,0,angle)
+		pose["shin."+side] = Vector3(-14-25*rising,0,0)
+		pose["foot."+side] = Vector3(6+10*rising,0,-angle)
+		pose["upper_arm."+side] = Vector3(9+sign_x*3*lean,0,sign_x*(8+2*transfer))
+		pose["forearm."+side] = Vector3(73+sign_x*(5+4*lean),0,0)
 	return pose
 
 

@@ -275,7 +275,7 @@ func _set_tab(nm: String) -> void:
 			_presets("outfit", ["base", "navy"], ["Base", "Enzo navy"])
 			_head("Check fit in motion")
 			var motion := OptionButton.new()
-			var clips := ["idle", "run", "step_left", "step_right"]
+			var clips := ["idle", "run", "step_left", "step_right", "reference_step"]
 			for clip in clips:
 				motion.add_item(str(clip).capitalize())
 			motion.select(clips.find(fitting_motion))

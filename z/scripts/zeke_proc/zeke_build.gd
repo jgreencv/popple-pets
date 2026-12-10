@@ -597,11 +597,13 @@ func _make_outfit_navy() -> void:
 		var kn: Vector3 = heads["shin." + side]
 		var an: Vector3 = heads["foot." + side]
 		var leg_b := ["hips", "thigh." + side, "shin." + side]
-		var pts := [hp + Vector3(-0.012 * s, 0.03, 0), hp.lerp(kn, 0.35), hp.lerp(kn, 0.75), kn, kn.lerp(an, 0.4),
+		var pts := [hp + Vector3(-0.012 * s, 0.03, 0), hp.lerp(kn, 0.35), hp.lerp(kn, 0.75),
+			kn + Vector3(0, 0.042, 0.001), kn + Vector3(0.002*s, 0.022, 0.004),
+			kn, kn.lerp(an, 0.12), kn.lerp(an, 0.4),
 			kn.lerp(an, 0.8), an + Vector3(0, 0.035, 0)]
 		var lm := float(P.limb) * float(P.muscle)
-		_tube("trou", pts, _scale_r([[0.09, 0.092], [0.086, 0.09], [0.073, 0.075], [0.066, 0.07], [0.065, 0.067], [0.06, 0.062], [0.064, 0.066]],
-			[lm, lm, lm, float(P.limb), lm, float(P.limb), float(P.limb)]), 18, leg_b, "", Z, 2.0, false, false)
+		_tube("trou", pts, _scale_r([[0.09, 0.092], [0.086, 0.09], [0.073, 0.075], [0.069, 0.071], [0.071, 0.075], [0.066, 0.068], [0.064, 0.071], [0.065, 0.067], [0.06, 0.062], [0.064, 0.066]],
+			[lm, lm, lm, float(P.limb), float(P.limb), float(P.limb), float(P.limb), lm, float(P.limb), float(P.limb)]), 18, leg_b, "", Z, 2.0, false, false)
 		# turned-up cuff
 		_tube("navy_d", [an + Vector3(0, 0.025, 0.004), an + Vector3(0, 0.075, 0.004)], [[0.07, 0.072], [0.069, 0.071]], 14,
 			["shin." + side], "", Z, 2.0, false, false)
