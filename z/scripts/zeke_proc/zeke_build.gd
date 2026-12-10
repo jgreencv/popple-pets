@@ -604,18 +604,15 @@ func _make_outfit_navy() -> void:
 		var lm := float(P.limb) * float(P.muscle)
 		_tube("trou", pts, _scale_r([[0.09, 0.092], [0.086, 0.09], [0.073, 0.075], [0.069, 0.071], [0.071, 0.075], [0.066, 0.068], [0.064, 0.071], [0.065, 0.067], [0.06, 0.062], [0.064, 0.066]],
 			[lm, lm, lm, float(P.limb), float(P.limb), float(P.limb), float(P.limb), lm, float(P.limb), float(P.limb)]), 18, leg_b, "", Z, 2.0, false, false)
+		parts.back()["fold_side"] = side
 		# turned-up cuff
 		_tube("navy_d", [an + Vector3(0, 0.025, 0.004), an + Vector3(0, 0.075, 0.004)], [[0.07, 0.072], [0.069, 0.071]], 14,
 			["shin." + side], "", Z, 2.0, false, false)
 		# crease line down the front
 		_strip_body("navy_d", [hp.lerp(kn, 0.2) + Vector3(0, 0, 0.088), kn + Vector3(0, 0, 0.069), an + Vector3(0, 0.08, 0.071)], 0.006,
 			["thigh." + side, "shin." + side])
-		# front pocket openings and knee bunching
+		# front pocket openings
 		_strip_body("navy_d", [Vector3(0.105 * s, 0.9, 0.1), Vector3(0.135 * s, 0.85, 0.09), Vector3(0.155 * s, 0.8, 0.07)], 0.006, ["hips", "thigh." + side])
-		for k in 2:
-			var kc := kn + Vector3(0, 0.04 - k * 0.03, 0)
-			_strip_body("navy_d", [kc + Vector3(0.05 * s, 0.006, -0.03), kc + Vector3(0.0, -0.004, -0.072), kc + Vector3(-0.05 * s, 0.006, -0.03)],
-				0.006, ["thigh." + side, "shin." + side])
 		_shoe(side, s)
 	# --- belt, buckle, pouch
 	# Both edges clear the tucked polo and trouser waistband on this build.
@@ -943,10 +940,23 @@ func _assemble() -> ArrayMesh:
 		var B := PackedInt32Array()
 		var W := PackedFloat32Array()
 		var I := PackedInt32Array()
+		var fold_uv := PackedVector2Array()
 		for pt in by_mat[mat]:
 			var base := V.size()
 			var verts: PackedVector3Array = (pt.verts as PackedVector3Array).duplicate()
 			_stylize(verts, pt.rigid)
+			if mat == "trou":
+				if pt.has("fold_side"):
+					var knee: Vector3 = heads["shin." + pt.fold_side]
+					var side_sign := signf(knee.x)
+					for v in verts:
+						var local := (v - knee) / float(P.limb)
+						# Encode back-to-front depth, side, and tilted fold height before skinning.
+						var depth := local.z / 0.07
+						var height := v.y - knee.y - local.x * side_sign * 0.14
+						fold_uv.append(Vector2(depth + (4.0 if side_sign < 0.0 else 0.0), height))
+				else:
+					fold_uv.resize(base + verts.size())
 			var idx: PackedInt32Array = pt.idx
 			var nrm := PackedVector3Array()
 			nrm.resize(verts.size())
@@ -996,6 +1006,8 @@ func _assemble() -> ArrayMesh:
 		arr[Mesh.ARRAY_VERTEX] = V
 		arr[Mesh.ARRAY_NORMAL] = N
 		arr[Mesh.ARRAY_COLOR] = C
+		if not fold_uv.is_empty():
+			arr[Mesh.ARRAY_TEX_UV] = fold_uv
 		arr[Mesh.ARRAY_BONES] = B
 		arr[Mesh.ARRAY_WEIGHTS] = W
 		arr[Mesh.ARRAY_INDEX] = I
@@ -1038,4 +1050,39 @@ func _apply_materials(mi: MeshInstance3D) -> void:
 			o.shader = ol
 			o.set_shader_parameter("width", 0.85)
 			sm.next_pass = o
+		if nm == "trou":
+			var fold := ShaderMaterial.new()
+			fold.shader = Shader.new()
+			fold.shader.code = KNEE_FOLD_SHADER
+			fold.next_pass = sm.next_pass
+			sm.next_pass = fold
+			var skel := mi.get_parent() as Skeleton3D
+			skel.skeleton_updated.connect(_update_knee_fold.bind(skel, fold, skel.find_bone("shin.L"), skel.find_bone("shin.R")))
 		mi.set_surface_override_material(i, sm)
+
+
+static func _knee_compression(skel: Skeleton3D, bone: int) -> float:
+	var rest := skel.get_bone_rest(bone).basis.get_rotation_quaternion()
+	var direction := (rest.inverse() * skel.get_bone_pose_rotation(bone)) * Vector3.UP
+	return smoothstep(deg_to_rad(10.0), deg_to_rad(75.0), atan2(-direction.z, direction.y))
+
+
+static func _update_knee_fold(skel: Skeleton3D, mat: ShaderMaterial, left: int, right: int) -> void:
+	mat.set_shader_parameter("compression", Vector2(_knee_compression(skel, left), _knee_compression(skel, right)))
+
+
+const KNEE_FOLD_SHADER := """
+shader_type spatial;
+render_mode unshaded, shadows_disabled, depth_draw_never;
+uniform vec2 compression = vec2(0.0);
+void fragment() {
+	bool right_leg = UV.x > 2.0;
+	float depth = UV.x - (right_leg ? 4.0 : 0.0);
+	float strength = (right_leg ? compression.y : compression.x) * smoothstep(0.0, 0.85, -depth);
+	float height = UV.y - 0.014 - 0.010 * depth * depth;
+	float valley = 1.0 - smoothstep(0.001, 0.010, abs(height));
+	float lip = 1.0 - smoothstep(0.001, 0.008, abs(height - 0.011));
+	ALBEDO = mix(vec3(0.0), vec3(0.42, 0.46, 0.55), lip);
+	ALPHA = strength * (0.53 * valley + 0.24 * lip);
+}
+"""

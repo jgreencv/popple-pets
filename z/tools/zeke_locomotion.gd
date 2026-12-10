@@ -4,6 +4,7 @@ const Creator = preload("res://z/tools/zeke_create.gd")
 const JUMP_START := ZekeRig.RUN_PERIOD * 5
 const ROLL_START := JUMP_START + 0.90 + ZekeRig.RUN_PERIOD * 3
 const END := ROLL_START + 0.68 + ZekeRig.RUN_PERIOD * 4
+var rear_fit_view := false
 var capture_study := false
 var step_study := false
 var armed_review := false
@@ -58,11 +59,15 @@ func _ready() -> void:
 	actor = ZekeBuild.new().build(definition)
 	add_child(actor)
 	rig.setup(actor)
+	rear_fit_view = "--rear-fit" in OS.get_cmdline_user_args()
 	capture_study = "--capture-study" in OS.get_cmdline_user_args()
 	step_study = "--step-study" in OS.get_cmdline_user_args()
 	armed_review = "--armed" in OS.get_cmdline_user_args()
 	if armed_review:
 		blades = rig.attach_twin_blades(self)
+		if "--matte" in OS.get_cmdline_user_args():
+			for blade in blades:
+				blade.use_matte_preview()
 	_prepare_surface_contacts()
 	rig.player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	# Heel, ball, toe, hands and upper back supply candidate support points.
@@ -162,6 +167,11 @@ func _process(delta: float) -> void:
 		camera.size = 2.08
 		camera.position = Vector3(0.12,0.98,5)
 		camera.look_at(Vector3(0.12,0.95,0))
+		if rear_fit_view:
+			camera.size = 0.83
+			var knee_target := Vector3(x,0.57,0)
+			camera.position = knee_target + Vector3(1.15,0.12,-3.5)
+			camera.look_at(knee_target)
 		label.visible = false
 		elapsed += delta
 		if elapsed >= ZekeRig.STUDY_LENGTH:

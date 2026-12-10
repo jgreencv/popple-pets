@@ -220,46 +220,71 @@ func _leap(thigh: float, knee: float, ankle: float, arm: float, elbow: float, sp
 
 # Frontal video landmarks at six samples per second. Each row is
 # waistband, screen-right ankle, screen-left ankle in a 320 px reference.
-# The final two frames continue the last observed wide stance.
+# The last sample uses the last source frame inside the study window.
 const STEP_LANDMARKS := [
 	Vector3(149,165,143), Vector3(155,176,144), Vector3(163,198,143),
 	Vector3(171,207,144), Vector3(180,207,161), Vector3(183,207,172),
 	Vector3(181,207,158), Vector3(176,207,146), Vector3(170,205,143),
 	Vector3(166,184,143), Vector3(161,178,136), Vector3(154,177,128),
-	Vector3(149,161,122), Vector3(147,164,118), Vector3(143,183,118)]
+	Vector3(149,161,122), Vector3(147,164,118), Vector3(143,183,118),
+	Vector3(151,184,118)]
 const STUDY_LENGTH := 2.5
 const METRES_PER_PIXEL := 0.0098 # approximate scene scale, not calibrated
 
+# Hand centres above the waistband (anatomical L, R), then head centre X
+# relative to the waistband. Hand-read in the same 320 px frontal view.
+const STEP_UPPER := [
+	Vector3(1,20,-1), Vector3(3,19,-2), Vector3(10,22,-1), Vector3(18,16,-2),
+	Vector3(19,13,-1), Vector3(16,14,0), Vector3(14,14,1), Vector3(7,17,1),
+	Vector3(8,14,0), Vector3(18,12,0), Vector3(9,12,1), Vector3(7,12,1),
+	Vector3(15,12,1), Vector3(11,16,-2), Vector3(4,22,-10), Vector3(1,-15,-4)]
+
+# Near-ankle trouser hem rise above its low position, L and R in pixels.
+# The hem is visible more consistently than the heel at the frame edge.
+const STEP_HEMS := [
+	Vector2(0,2), Vector2(6,0), Vector2(3,0), Vector2(0,0),
+	Vector2(0,3), Vector2(0,7), Vector2(0,6), Vector2(0,0),
+	Vector2(0,0), Vector2(4,0), Vector2(0,5), Vector2(0,2),
+	Vector2(2,0), Vector2(6,1), Vector2(1,0), Vector2(0,0)]
+
 static func step_landmarks(seconds: float) -> Vector3:
-	var index := clampf(seconds*6.0,0.0,STEP_LANDMARKS.size()-1.0)
+	var last := STEP_LANDMARKS.size() - 1
+	var index := clampf(seconds * 6.0, 0.0, last)
 	var i := floori(index)
 	return STEP_LANDMARKS[i].cubic_interpolate(
-		STEP_LANDMARKS[mini(i+1,14)], STEP_LANDMARKS[maxi(i-1,0)],
-		STEP_LANDMARKS[mini(i+2,14)],index-i)
+		STEP_LANDMARKS[mini(i+1,last)], STEP_LANDMARKS[maxi(i-1,0)],
+		STEP_LANDMARKS[mini(i+2,last)],index-i)
 
 
 func _reference_step(t: float) -> Dictionary:
 	var marks := step_landmarks(t)
 	var velocity := (step_landmarks(t+0.025)-step_landmarks(t-0.025))*20.0
+	var index := clampf(t * 6.0, 0.0, STEP_UPPER.size() - 1)
+	var i := floori(index)
+	var next := mini(i + 1, STEP_UPPER.size() - 1)
+	var weight := smoothstep(0.0, 1.0, index - i)
+	var upper: Vector3 = STEP_UPPER[i].lerp(STEP_UPPER[next], weight)
+	var hems: Vector2 = STEP_HEMS[i].lerp(STEP_HEMS[next], weight)
 	var pose := _idle(0.0)
 	var lean := clampf(velocity.x/55.0,-1,1)
 	var transfer := clampf((marks.x-(marks.y+marks.z)*0.5)/12.0,-1,1)
 	pose["hips"] = Vector3(3,3*lean,-2*transfer)
 	pose["spine"] = Vector3(4,-2*lean,2*transfer)
-	pose["chest"] = Vector3(1,-2*lean,1.5*transfer)
+	pose["chest"] = Vector3(1,-2*lean,1.5*transfer - upper.z*0.75)
 	pose["neck"] = Vector3(-4,1.5*lean,-1.5*transfer)
 	for side in ["L","R"]:
 		var left: bool = side == "L"
 		var sign_x := 1 if left else -1
 		var foot := marks.y if left else marks.z
-		var rising := clampf(absf(velocity.y if left else velocity.z)/115.0,0,1)
+		var rising := (hems.x if left else hems.y) / 7.0
+		var hand_height := upper.x if left else upper.y
 		var spread := (foot-marks.x)*METRES_PER_PIXEL-sign_x*0.095
 		var angle := rad_to_deg(asin(clampf(spread/0.82,-0.65,0.65)))
 		pose["thigh."+side] = Vector3(9+11*rising,0,angle)
 		pose["shin."+side] = Vector3(-14-25*rising,0,0)
-		pose["foot."+side] = Vector3(6+10*rising,0,-angle)
-		pose["upper_arm."+side] = Vector3(9+sign_x*3*lean,0,sign_x*(8+2*transfer))
-		pose["forearm."+side] = Vector3(73+sign_x*(5+4*lean),0,0)
+		pose["foot."+side] = Vector3(6-5*rising,0,-angle)
+		pose["upper_arm."+side] = Vector3(6+0.65*hand_height,0,sign_x*(8+2*transfer))
+		pose["forearm."+side] = Vector3(65+1.8*hand_height,0,0)
 	return pose
 
 
@@ -297,6 +322,7 @@ func attach_twin_blades(parent: Node3D) -> Array[ZNaniteSword]:
 		var hand := skel.get_node("Grip"+side) as BoneAttachment3D
 		var sword := ZNaniteSword.new()
 		sword.length = 0.85
+		sword.particle_scale = 0.62
 		sword.grip = hand
 		sword.grip_offset = Vector3(0,0.06,0)
 		sword.grip_rotation_deg = Vector3(90,0,0)

@@ -14,6 +14,7 @@ const TRAIL_LEN := 14
 ## blade size: twin blades ~0.95 m, the merged greatsword ~1.65 m and wider
 @export var length := 1.05
 @export var width_mul := 1.0
+@export var particle_scale := 1.0
 ## optional world point the forming nanites stream from (the clamp-merge point); null = the rings
 var merge_from = null
 var _sheathe_to = null
@@ -28,6 +29,7 @@ var _state := "hidden"  # hidden / forming / ready / sheathing
 var _t := 0.0
 var _swing := 0.0
 
+var _matte_review := false
 var _blade: MeshInstance3D
 var _blade_mat: ShaderMaterial
 var _light: OmniLight3D
@@ -202,6 +204,18 @@ func swing(strength := 1.0) -> void:
 		_p_vel[i] = out * randf_range(1.5, 4.0) * strength + Vector3(0, randf_range(0.3, 1.6), 0)
 
 
+## Inspect the animated blade path without the formation particles or emission.
+func use_matte_preview() -> void:
+	_matte_review = true
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("52657b")
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_blade.material_override = material
+	_light.hide()
+	_mmi.hide()
+	_trail.hide()
+
+
 func _apply_form() -> void:
 	_blade_mat.set_shader_parameter("form", form)
 	_blade.visible = form > 0.001
@@ -225,6 +239,9 @@ func _process(dt: float) -> void:
 				_state = "hidden"
 	_blade_mat.set_shader_parameter("swing", _swing)
 	_apply_form()
+	if _matte_review:
+		_blade.scale_object_local(Vector3(1, maxf(0.001,form), 1))
+		return
 	_update_particles(dt, x)
 	_update_trail(dt, x)
 
@@ -279,7 +296,7 @@ func _update_particles(dt: float, x: Transform3D) -> void:
 					_p_mode[i] = 0
 		if col.a > 0.0:
 			visible_count += 1
-		_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * s), _p_pos[i]))
+		_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * s * particle_scale), _p_pos[i]))
 		_mm.set_instance_color(i, col)
 	_mmi.visible = visible_count > 0
 
