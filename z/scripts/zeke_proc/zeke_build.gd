@@ -69,6 +69,7 @@ var heads := {}
 var tails := {}
 var global_rest := {}
 var bone_index := {}
+var ring_positions := {}
 var parts: Array = []  # {mat, verts, idx, cols, bones (Array[String]), rigid (String)}
 
 
@@ -95,6 +96,18 @@ func build(params := {}) -> Node3D:
 		skel.set_bone_rest(i, loc)
 		skel.set_bone_pose(i, loc)
 	_make_body()
+	for side in ring_positions:
+		var hand: String = "hand." + side
+		var attachment := BoneAttachment3D.new()
+		attachment.name = "Grip" + side
+		attachment.bone_name = hand
+		skel.add_child(attachment)
+		var ring := Marker3D.new()
+		ring.name = "Ring"
+		attachment.add_child(ring)
+		var wrist: Vector3 = heads[hand]
+		var center := wrist + (Vector3(ring_positions[side]) - wrist) * float(P.hands)
+		ring.position = (global_rest[hand] as Transform3D).affine_inverse() * center
 	var mi := MeshInstance3D.new()
 	mi.name = "Body"
 	mi.mesh = _assemble()
@@ -385,7 +398,7 @@ func _torso_profile(clothed: bool) -> Array:
 		if clothed:
 			ease = lerpf(0.015, 0.005, smoothstep(1.05, 1.38, y))
 			if rows.is_empty():
-				y = 0.90
+				y = 0.952
 		rows.append([y, source[1] * width + ease, source[2] * depth + ease, source[3] * depth + ease, source[4]])
 	return rows
 
@@ -499,7 +512,7 @@ func _hip_yoke(mat: String) -> void:
 				_tri(indices,verts,a,b,b+n,inside)
 				_tri(indices,verts,a,b+n,a+n,inside)
 		parts.append({"mat":mat, "verts":verts, "idx":indices, "cols":colors,
-			"bones":["hips","thigh.L","thigh.R"], "rigid":""})
+			"bones":["hips","thigh.L","thigh.R"], "rigid":"", "waist_pin":true})
 
 
 func _foot(side: String) -> void:
@@ -523,10 +536,8 @@ func _make_outfit_navy() -> void:
 	# --- polo torso: hem just over the belt to the collar
 	var tp := _torso_profile(true)
 	var rings := _torso_rings(tp)
-	_loft("navy", rings, 28, torso_b + ["hem.F", "hem.B"], "", true, false, 0.0, TAU, 2.15)
-	# hem band (slightly darker, a touch wider)
-	_tube("navy_d", [Vector3(0, 0.885, 0), Vector3(0, 0.915, 0)], [[tp[0][1]+0.002, tp[0][2]+0.002, tp[0][3]+0.002], [tp[0][1]+0.001, tp[0][2]+0.001, tp[0][3]+0.001]], 20,
-		["hips", "spine"], "", Vector3(0, 0, 1), 2.4, false, false)
+	_loft("navy", rings, 28, torso_b, "", true, false, 0.0, TAU, 2.15)
+	parts.back()["waist_pin"] = true
 	# placket + collar
 	_strip_body("navy_d", [_tpt(0, 1.43, tp), _tpt(0, 1.38, tp), _tpt(0, 1.33, tp)], 0.028, ["chest"])
 	for s in [1.0, -1.0]:
@@ -605,10 +616,14 @@ func _make_outfit_navy() -> void:
 				0.006, ["thigh." + side, "shin." + side])
 		_shoe(side, s)
 	# --- belt, buckle, pouch
-	_tube("belt", [Vector3(0, 0.915, 0), Vector3(0, 0.958, 0)], [[0.168, 0.113, 0.105], [0.166, 0.112, 0.104]], 20,
-		["hips", "spine"], "", Z, 2.4, false, false)
-	_box("gold", Vector3(0, 0.937, 0.113), Vector3(0.05, 0.04, 0.01), "hips")
-	_box("belt", Vector3(0, 0.937, 0.118), Vector3(0.03, 0.022, 0.006), "hips")
+	# Both edges clear the tucked polo and trouser waistband on this build.
+	var belt_x := maxf(tp[0][1], 0.161 * lerpf(1.0, P.waist, 0.6)) + 0.006
+	var front := maxf(tp[0][2], 0.106) + 0.005
+	var back := maxf(tp[0][3], 0.106) + 0.005
+	_tube("belt", [Vector3(0, 0.927, 0), Vector3(0, 0.969, 0)],
+		[[belt_x, front, back], [belt_x, front, back]], 32, [], "hips", Z, 2.4)
+	_box("gold", Vector3(0, 0.948, front+0.005), Vector3(0.05, 0.036, 0.012), "hips")
+	_box("belt", Vector3(0, 0.948, front+0.012), Vector3(0.03, 0.019, 0.004), "hips")
 	_box("belt", Vector3(0.14, 0.9, 0.07), Vector3(0.055, 0.07, 0.035), "hips", 0.55)
 	_box("belt", Vector3(0.14, 0.932, 0.09), Vector3(0.058, 0.025, 0.012), "hips", 0.55)
 	_ball("gold", Vector3(0.14, 0.925, 0.097), Vector3(0.006, 0.006, 0.003), 6, "hips", 3)
@@ -684,6 +699,7 @@ func _hand(side: String, s: float) -> void:
 		var tip := mid + down * float(lengths[k]) - out * 0.014
 		_tube("skin", [base, mid, tip], [[0.01, 0.0095], [0.0095, 0.009], [0.008, 0.0075]], 6, [], hb, out, 2.0, true, true)
 		if (side == "L" and k == 1) or (side == "R" and k == 2):
+			ring_positions[side] = base.lerp(mid, 0.45)
 			_torus("gold", base.lerp(mid, 0.45), mid - base, 0.0125 if side == "R" else 0.012, 0.0048 if side == "R" else 0.0038, 4, 10, hb)
 			if side == "L":
 				_box("gold", base.lerp(mid, 0.45) - out * 0.012, Vector3(0.016, 0.016, 0.006), hb)
@@ -933,7 +949,10 @@ func _assemble() -> ArrayMesh:
 				C.append((pt.cols as PackedColorArray)[k])
 				var bi := [0, 0, 0, 0]
 				var bw := [0.0, 0.0, 0.0, 0.0]
-				if pt.rigid != "":
+				if pt.get("waist_pin", false) and absf(verts[k].y - 0.958) < 0.014:
+					bi[0] = bone_index["hips"]
+					bw[0] = 1.0
+				elif pt.rigid != "":
 					bi[0] = bone_index[pt.rigid]
 					bw[0] = 1.0
 				else:

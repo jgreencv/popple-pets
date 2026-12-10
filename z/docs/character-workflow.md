@@ -1,0 +1,33 @@
+# Z World character and clothing handoff
+
+Zeke is the authored protagonist of the tutorial and introduction. The intended player flow unlocks creation of the player's own character afterward. Twin swords are the first class. Greatsword belongs to level 60 succession. These are progression decisions; the review scenes demonstrate appearance and motion. The tutorial unlock, class gates and progression still require gameplay implementation.
+
+## Review order
+
+1. **Approve the body.** Review the front, side and three-quarter silhouette in neutral and raised-arm poses. Inspect the pelvis where the briefs divide into two leg openings. Run, turn, jump and roll with the same body definition.
+2. **Fit the clothing.** Sample the same torso dimensions for the navy knit. Tuck the lower edge into the fitted waistband. Pin the tucked edge, belt band and buckle to the pelvis. Inspect the buckle and both hips under twist, deep flexion and lateral weight transfer across Lean, Zeke and Broad. The current builder replaces covered skin with garment geometry. Some accessories still use authored offsets and need individual fitting.
+3. **Move the dressed body through space.** Read foot plants against fixed floor marks. Check front-facing left and right travel, reversals, jump landing and roll recovery. Preserve the silhouette through a change of direction.
+4. **Activate the rings, then move armed.** The left middle-finger signet and right ring-finger band each supply a blade. Watch the particles leave each ring, assemble at the corresponding grip, and settle. Keep both blades visible during guarded side steps and the first cut. Test input, collisions and target reaction in gameplay before approving combat feel.
+5. **Verify the creator.** On the Outfit tab, alternate Base and Enzo navy and preview idle, run and both side steps. Repeat after changing waist, chest and muscle. Keep canonical tutorial Zeke distinct from the player's later choices.
+
+## What the Godot branch implements
+
+ZekeBuild creates a single skeleton and skinned mesh from body and garment sections. Height scales the actor globally. Width, depth, head and hand settings have local effects. Shared torso measurements fit the polo; explicit attachment points keep the belt and finger rings aligned. New garments need their own fit and coverage rules.
+
+ZekeRig supplies the original movement and twin-blade clips. The armed review moves the actor across the floor using the planted foot. The standalone creator prototype and the canonical Zeke review use the same builder. The beach gameplay actor still uses its earlier rig; integration of creator definitions into the playable controller remains open.
+
+## Reproduce the review
+
+From the repository root with Godot 4.7, run:
+
+```sh
+godot z/tools/zeke_locomotion.tscn -- --armed --build=Zeke
+godot z/tools/zeke_locomotion.tscn -- --build=Broad
+godot z/tools/zeke_create.tscn
+```
+
+The first scene shows the waist, ring activation, armed strafing and a single cut. The second shows run, jump and roll. The third is the standalone creator preview.
+
+## Reference roles
+
+Use KurtzPel for evaluating changes to the body during creation. Use Kingdom Hearts and Final Fantasy Tactics as direction for silhouette, costume readability and color in original Z World art. Use the Black Desert Warrior recording for weight transfer, acceleration and recovery. The world bible anchors Zeke's identity, navy outfit, jewelry and nanites. [Z World bible](https://claude.ai/artifact/7VwoUoAYyWX9eJkj1i7RXS)

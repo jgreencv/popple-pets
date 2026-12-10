@@ -4,6 +4,10 @@ const Creator = preload("res://z/tools/zeke_create.gd")
 const JUMP_START := ZekeRig.RUN_PERIOD * 5
 const ROLL_START := JUMP_START + 0.90 + ZekeRig.RUN_PERIOD * 3
 const END := ROLL_START + 0.68 + ZekeRig.RUN_PERIOD * 4
+var armed_review := false
+var blades: Array[ZNaniteSword] = []
+var lateral_origin := 0.0
+var next_hit := 0
 var actor: Node3D
 var rig := ZekeRig.new()
 var camera := Camera3D.new()
@@ -52,6 +56,9 @@ func _ready() -> void:
 	actor = ZekeBuild.new().build(definition)
 	add_child(actor)
 	rig.setup(actor)
+	armed_review = "--armed" in OS.get_cmdline_user_args()
+	if armed_review:
+		blades = rig.attach_twin_blades(self)
 	_prepare_surface_contacts()
 	rig.player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	# Heel, ball, toe, hands and upper back supply candidate support points.
@@ -141,6 +148,9 @@ func _lowest_surface() -> float:
 
 
 func _process(delta: float) -> void:
+	if armed_review:
+		_armed_step(delta)
+		return
 	var clip := "run"
 	var t := elapsed
 	var pitch := 0.0
@@ -191,4 +201,61 @@ func _process(delta: float) -> void:
 	label.text = "%s   |   %.1f m" % [clip.capitalize(), pelvis.z]
 	elapsed += delta
 	if elapsed >= END:
+		get_tree().quit()
+
+# Keep facing the same target throughout the lateral passes. Each planted
+# foot sets the root displacement, including the change of direction.
+func _armed_step(delta: float) -> void:
+	var clip := "idle"
+	var t := elapsed
+	var title := "Clothing fit"
+	if elapsed >= 6.36:
+		clip = "twin_1"
+		t -= 6.36
+		title = "Twin swords"
+		if next_hit == 0 and t >= 0.19:
+			for blade in blades:
+				blade.swing(1.0)
+			next_hit += 1
+	elif elapsed >= 5.32:
+		clip = "step_left"
+		t = fmod(elapsed-5.32,0.52)
+		title = "Return to center"
+	elif elapsed >= 3.24:
+		clip = "step_right"
+		t = fmod(elapsed-3.24,0.52)
+		title = "Right strafe"
+	elif elapsed >= 2.20:
+		clip = "step_left"
+		t = fmod(elapsed-2.20,0.52)
+		title = "Left strafe"
+	elif elapsed >= 0.95:
+		clip = "twin_draw"
+		t = minf(elapsed-0.95,0.5)
+		title = "Ring activation"
+		if elapsed >= 1.1 and not blades[0].drawn:
+			for blade in blades:
+				blade.draw()
+	if current != clip:
+		current = clip
+		rig.player.play(clip,0.07)
+	rig.player.advance(delta)
+	rig.player.seek(minf(t,rig.player.current_animation_length),true)
+	var feet := PackedVector3Array()
+	for side in ["L","R"]:
+		var toe := rig.skel.find_bone("toe."+side)
+		feet.append(rig.skel.get_bone_global_pose(toe).origin)
+	if clip.begins_with("step") and previous.size() == 2:
+		var planted := 0 if t < 0.26 else 1
+		lateral_origin += previous[planted].x - feet[planted].x
+	previous = feet
+	actor.position = Vector3(lateral_origin,-_lowest_surface(),0)
+	var wide := smoothstep(0.58,1.46,elapsed)
+	camera.size = lerpf(0.78,2.37,wide)
+	var target := Vector3(lateral_origin*0.48,lerpf(0.98,0.96,wide),0)
+	camera.position = target + Vector3(0.8,0.32,4.6)
+	camera.look_at(target)
+	label.text = title
+	elapsed += delta
+	if elapsed >= 7.08:
 		get_tree().quit()

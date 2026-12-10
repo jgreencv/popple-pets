@@ -19,6 +19,7 @@ const BODY_PRESETS := {
 var params := {"height": 1.0, "shoulder": 1.04, "chest": 1.0, "waist": 0.95, "muscle": 1.0, "limb": 0.97, "head": ZekeBuild.CANONICAL_HEAD,
 	"outfit": "base", "hair_style": "crop", "hair_color": Color("1e1714"), "skin_color": Color("74503c"),
 	"iris_color": Color("3b2416"), "eye": 0, "brow": 0}
+var fitting_motion := "idle"
 var tab := "Basic"
 var pivot: Node3D
 var zeke: Node3D
@@ -173,7 +174,7 @@ func _spawn() -> Node3D:
 	pivot.add_child(z)
 	var zr := ZekeRig.new()
 	zr.setup(z)
-	zr.play("idle", 0.0)
+	zr.play(fitting_motion, 0.0)
 	z.set_meta("rig", zr)
 	return z
 
@@ -272,6 +273,18 @@ func _set_tab(nm: String) -> void:
 		"Outfit":
 			_head("Starting look")
 			_presets("outfit", ["base", "navy"], ["Base", "Enzo navy"])
+			_head("Check fit in motion")
+			var motion := OptionButton.new()
+			var clips := ["idle", "run", "step_left", "step_right"]
+			for clip in clips:
+				motion.add_item(str(clip).capitalize())
+			motion.select(clips.find(fitting_motion))
+			motion.item_selected.connect(func(index):
+				fitting_motion = clips[index]
+				for model in [zeke, mirror]:
+					if is_instance_valid(model):
+						model.get_meta("rig").play(fitting_motion, 0.1))
+			body_box.add_child(motion)
 	match nm:
 		"Face":
 			_cam_to(Vector3(-0.3, 1.72, 1.3), Vector3(-0.16, 1.7, 0)); yaw_target = -0.2

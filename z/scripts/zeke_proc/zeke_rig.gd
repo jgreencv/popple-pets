@@ -38,6 +38,9 @@ func setup(root: Node3D) -> AnimationPlayer:
 		[0.0, _run(0.0), ""], [0.10, _fold(71, -105, 25, 65, 45), "smooth"],
 		[0.23, _fold(108, -132, 14, 97, 63), "smooth"], [0.39, _fold(97, -118, 18, 80, 52), "smooth"],
 		[0.52, _fold(68, -100, 24, 53, 60), "smooth"], [0.68, _run(0.0), "smooth"]]))
+	for direction in [-1, 1]:
+		var step := func(phase: float): return _strafe(phase, direction)
+		lib.add_animation("step_left" if direction == 1 else "step_right", _bake_cycle(step, 0.52))
 	lib.add_animation("stance", _bake_cycle(_stance, 2.4))
 	for k in COMBAT:
 		var keys: Array = COMBAT[k]
@@ -212,6 +215,37 @@ func _leap(thigh: float, knee: float, ankle: float, arm: float, elbow: float, sp
 		pose["upper_arm." + side].x -= 30.0 * lead
 	pose["chest"].y = -6.0 * split
 	return pose
+
+
+func _strafe(phase: float, direction: int) -> Dictionary:
+	var pose := _p_stance()
+	for side in ["L", "R"]:
+		var q := fmod(phase + (0.5 if side == "R" else 0.0), 1.0)
+		var sweep := cos(TAU*q)
+		var lift := maxf(0.0, -sin(TAU*q))
+		var outward := 1 if side == "L" else -1
+		pose["thigh."+side] = Vector3(14 + lift*13, 0, outward*9 + direction*sweep*16)
+		pose["shin."+side] = Vector3(-24-lift*28, 0, 0)
+		pose["foot."+side] = Vector3(10+lift*9, 0, -direction*sweep*12)
+	pose["hips_pos"] = Vector3(0,-0.065+0.014*cos(TAU*phase*2),0)
+	pose["chest"].z = -direction*3
+	return pose
+
+
+func attach_twin_blades(parent: Node3D) -> Array[ZNaniteSword]:
+	var blades: Array[ZNaniteSword] = []
+	for side in ["L","R"]:
+		var hand := skel.get_node("Grip"+side) as BoneAttachment3D
+		var sword := ZNaniteSword.new()
+		sword.length = 0.85
+		sword.grip = hand
+		sword.grip_offset = Vector3(0,0.06,0)
+		sword.grip_rotation_deg = Vector3(90,0,0)
+		sword.ring_l = hand.get_node("Ring")
+		sword.ring_r = sword.ring_l
+		parent.add_child(sword)
+		blades.append(sword)
+	return blades
 
 
 func _sprint(p: float) -> Dictionary:

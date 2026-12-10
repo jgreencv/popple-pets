@@ -121,19 +121,7 @@ var imp_i := 0
 var hit_i := 0
 
 func _blades(zr: ZekeRig) -> void:
-	for side in ["L", "R"]:
-		var ba := BoneAttachment3D.new()
-		ba.bone_name = "hand." + side
-		zr.skel.add_child(ba)
-		var b := ZNaniteSword.new()
-		b.length = 0.85
-		b.grip_offset = Vector3(0, 0.06, 0.0)
-		b.grip_rotation_deg = Vector3(90, 0, 0)
-		b.grip = ba
-		b.ring_l = ba
-		b.ring_r = ba
-		add_child(b)
-		blades.append(b)
+	blades = zr.attach_twin_blades(self)
 	get_tree().create_timer(0.12).timeout.connect(func():
 		for b in blades: b.draw())
 
