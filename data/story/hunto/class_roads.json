@@ -1,5 +1,5 @@
 {
- "_doc": "Region 1 (Hunto) first town, the three class roads and the three class dojos. Story lane v0.7 proposal, Dec 17 2026 (Jerome: 'the initial area spreads in three directions with separate paths for each class'; 'each region has 4 different classes the user learns and progresses through'). Positions: 'map' is the 0-100 Hunto travel map (data/world/hunto.json); 'marker' names a StoryMarkers child the environment adds in Suiren. Class ids are the existing ones in data/classes and data/class_paths.json; ids marked new are proposals. Path 'warrior' is today's sword_master (see path_ids).",
+ "_doc": "Region 1 (Hunto) first town, the three class roads and the three class dojos. Story lane v0.7 proposal, Dec 17 2026 (Jerome: 'the initial area spreads in three directions with separate paths for each class'; 'each region has 4 different classes the user learns and progresses through'). Positions: 'map' is the 0-100 Hunto travel map (data/world/hunto.json); 'marker' names a StoryMarkers child the environment adds in Suiren. Class ids are the existing ones in data/classes and data/class_paths.json; ids marked new are proposals. Path 'warrior' is today's sword_master (see path_ids). Jerome, Dec 17 (later): four classes per region, and class advancement is cleared in each region. The class dojo is optional: skipping it only means missing its skills and benefits. The dojo widens a class (its derivatives, breadth); class depth grows only through play and experience. Dojo battles are hard, turn-based, give better EXP, scale to the player's level, and come as 4 hall battles plus 6 optional challenges that can be taken at any time.",
  "path_ids": {
   "_note": "Warrior confirmed by Jerome, Dec 17 ('i like warrior'). Saves and data/classes still use sword_master; this map keeps both working until systems renames it.",
   "warrior": "sword_master",
@@ -179,11 +179,6 @@
       "class": "sword_master_{weapon}",
       "label": "Warrior"
      },
-     "requires": {
-      "flags": [
-       "v07_weapon_got"
-      ]
-     },
      "trial": "Spar with Master Gaku's head student on a wet floor. Learn your weapon's three basics, then land one hit on the student.",
      "pre": [
       [
@@ -202,9 +197,15 @@
       ],
       [
        "MASTER GAKU",
-       "Come back when the road has taught you something. The second hall opens when you hold a dojo seal."
+       "The other halls are open whenever you are. So is the challenge board. Neither will go easy on you."
       ]
-     ]
+     ],
+     "requires": {
+      "flags": [
+       "v07_weapon_got"
+      ]
+     },
+     "scales": true
     },
     {
      "n": 2,
@@ -219,14 +220,11 @@
       },
       "label": "your weapon's class"
      },
-     "requires": {
-      "seals": 1
-     },
      "trial": "Hold a line with your Popples for five turns on the tactics grid while the tide floods the low squares.",
      "pre": [
       [
        "MASTER GAKU",
-       "One seal. So the road did teach you something. Now stand still and let it teach you more."
+       "So the road taught you something. Now stand still and let it teach you more."
       ]
      ],
      "post": [
@@ -234,7 +232,13 @@
        "MASTER GAKU",
        "You did not move when moving was easy. That is stance."
       ]
-     ]
+     ],
+     "requires": {
+      "flags": [
+       "v07_class_hall_1"
+      ]
+     },
+     "scales": true
     },
     {
      "n": 3,
@@ -250,9 +254,6 @@
       "alt": "spring_monk",
       "label": "your advanced class"
      },
-     "requires": {
-      "seals": 2
-     },
      "trial": "Beat three of Gaku's students in a row on the grid without healing between fights.",
      "pre": [
       [
@@ -265,7 +266,13 @@
        "MASTER GAKU",
        "Three in a row. You fight like someone who has people waiting for them."
       ]
-     ]
+     ],
+     "requires": {
+      "flags": [
+       "v07_class_hall_1"
+      ]
+     },
+     "scales": true
     },
     {
      "n": 4,
@@ -276,27 +283,81 @@
       "new": true,
       "label": "Tidebreaker (Hunto evolution)"
      },
-     "requires": {
-      "seals": 3
-     },
      "trial": "Master Gaku himself, on the open cliff top in a storm, with your full roster.",
      "pre": [
       [
        "MASTER GAKU",
-       "Three seals. Then there is nothing left to teach you but me."
+       "Then there is nothing left to teach you here but me."
       ]
      ],
      "post": [
       [
        "MASTER GAKU",
        "Ha! The sea and I both lost today."
-      ],
-      [
-       "MASTER GAKU",
-       "Take the crest. And look north, {hero}. Something under Hunto just woke up."
       ]
      ],
-     "after": "cs_class_evolution, then cs_towers_rise"
+     "requires": {
+      "flags": [
+       "v07_class_hall_1"
+      ]
+     },
+     "scales": true
+    }
+   ],
+   "challenges": [
+    {
+     "n": 1,
+     "id": "ironcrest_dojo_challenge_1",
+     "name": "Low Tide",
+     "twist": "the floor starts flooded and drains a row each turn",
+     "optional": true,
+     "scales": true,
+     "any_time": true
+    },
+    {
+     "n": 2,
+     "id": "ironcrest_dojo_challenge_2",
+     "name": "Driftwood Ring",
+     "twist": "no healing items; every hit chips the arena edge away",
+     "optional": true,
+     "scales": true,
+     "any_time": true
+    },
+    {
+     "n": 3,
+     "id": "ironcrest_dojo_challenge_3",
+     "name": "Gaku's Brothers",
+     "twist": "three heavy fighters who only move together",
+     "optional": true,
+     "scales": true,
+     "any_time": true
+    },
+    {
+     "n": 4,
+     "id": "ironcrest_dojo_challenge_4",
+     "name": "Salt Wind",
+     "twist": "wind pushes every unit one square each turn",
+     "optional": true,
+     "scales": true,
+     "any_time": true
+    },
+    {
+     "n": 5,
+     "id": "ironcrest_dojo_challenge_5",
+     "name": "One Blade",
+     "twist": "your hero only, against a full team",
+     "optional": true,
+     "scales": true,
+     "any_time": true
+    },
+    {
+     "n": 6,
+     "id": "ironcrest_dojo_challenge_6",
+     "name": "Storm Crest",
+     "twist": "a rematch with Gaku at full strength, any time",
+     "optional": true,
+     "scales": true,
+     "any_time": true
     }
    ]
   },
@@ -320,11 +381,6 @@
       "class": "light_bearer",
       "label": "Light Bearer"
      },
-     "requires": {
-      "flags": [
-       "v07_weapon_got"
-      ]
-     },
      "trial": "Push a single mote of light through a maze of lenses to the wick, then use the same light in a short fight.",
      "pre": [
       [
@@ -343,9 +399,15 @@
       ],
       [
        "SISTER AKARI",
-       "The next room opens when you carry a dojo seal. Go and get one."
+       "The other rooms are open whenever you want them. They get harder as you do."
       ]
-     ]
+     ],
+     "requires": {
+      "flags": [
+       "v07_weapon_got"
+      ]
+     },
+     "scales": true
     },
     {
      "n": 2,
@@ -354,9 +416,6 @@
      "teaches": {
       "class": "wizard",
       "label": "Wizard"
-     },
-     "requires": {
-      "seals": 1
      },
      "trial": "Fight on a grid where your spells bend through lens tiles; place your Popples so every bolt reaches.",
      "pre": [
@@ -370,7 +429,13 @@
        "SISTER AKARI",
        "You bent it around your own Popple instead of through it. Kind. And correct."
       ]
-     ]
+     ],
+     "requires": {
+      "flags": [
+       "v07_class_hall_1"
+      ]
+     },
+     "scales": true
     },
     {
      "n": 3,
@@ -380,9 +445,6 @@
       "class": "lumen_lancer|ink_sage|storm_caller",
       "choice": true,
       "label": "pick your advanced class"
-     },
-     "requires": {
-      "seals": 2
      },
      "trial": "Choose your branch at the prism, then clear its matching floor: spears of light, written wards, or a storm in a bottle.",
      "pre": [
@@ -396,7 +458,13 @@
        "SISTER AKARI",
        "I would have chosen differently. That is exactly why it should be yours."
       ]
-     ]
+     ],
+     "requires": {
+      "flags": [
+       "v07_class_hall_1"
+      ]
+     },
+     "scales": true
     },
     {
      "n": 4,
@@ -407,27 +475,81 @@
       "new": true,
       "label": "Dawnkeeper (Hunto evolution)"
      },
-     "requires": {
-      "seals": 3
-     },
      "trial": "Sister Akari at the top of the lighthouse while you turn the great lamp for the first time in years.",
      "pre": [
       [
        "SISTER AKARI",
-       "Three seals. The lamp has been waiting longer than I have."
+       "The lamp has been waiting longer than I have."
       ]
      ],
      "post": [
       [
        "SISTER AKARI",
        "It turns. It actually turns."
-      ],
-      [
-       "SISTER AKARI",
-       "Look where the beam lands, {hero}. Those shapes on the horizon were not there this morning."
       ]
      ],
-     "after": "cs_class_evolution, then cs_towers_rise"
+     "requires": {
+      "flags": [
+       "v07_class_hall_1"
+      ]
+     },
+     "scales": true
+    }
+   ],
+   "challenges": [
+    {
+     "n": 1,
+     "id": "dawnlamp_sanctum_challenge_1",
+     "name": "Dark Room",
+     "twist": "you only see units your light touches",
+     "optional": true,
+     "scales": true,
+     "any_time": true
+    },
+    {
+     "n": 2,
+     "id": "dawnlamp_sanctum_challenge_2",
+     "name": "Mirror Lenses",
+     "twist": "every spell bounces once off a lens tile",
+     "optional": true,
+     "scales": true,
+     "any_time": true
+    },
+    {
+     "n": 3,
+     "id": "dawnlamp_sanctum_challenge_3",
+     "name": "Ink Wall",
+     "twist": "written wards block lines until you break them",
+     "optional": true,
+     "scales": true,
+     "any_time": true
+    },
+    {
+     "n": 4,
+     "id": "dawnlamp_sanctum_challenge_4",
+     "name": "Short Wick",
+     "twist": "win in eight turns or the lamp goes out",
+     "optional": true,
+     "scales": true,
+     "any_time": true
+    },
+    {
+     "n": 5,
+     "id": "dawnlamp_sanctum_challenge_5",
+     "name": "Two Lights",
+     "twist": "you and one Popple against a whole class of students",
+     "optional": true,
+     "scales": true,
+     "any_time": true
+    },
+    {
+     "n": 6,
+     "id": "dawnlamp_sanctum_challenge_6",
+     "name": "The Great Lamp",
+     "twist": "a rematch with Akari while the beam sweeps the floor",
+     "optional": true,
+     "scales": true,
+     "any_time": true
     }
    ]
   },
@@ -451,11 +573,6 @@
       "class": "beast_tamer",
       "label": "Beast Tamer"
      },
-     "requires": {
-      "flags": [
-       "v07_weapon_got"
-      ]
-     },
      "trial": "Win a short fight without striking once yourself: only calls, only your Popples.",
      "pre": [
       [
@@ -474,9 +591,15 @@
       ],
       [
        "OLD MOKU",
-       "Come back with a dojo seal. The trees will want to see it."
+       "The rest of the grove is open whenever you like. It grows with you."
       ]
-     ]
+     ],
+     "requires": {
+      "flags": [
+       "v07_weapon_got"
+      ]
+     },
+     "scales": true
     },
     {
      "n": 2,
@@ -486,14 +609,11 @@
       "class": "tender",
       "label": "Tender"
      },
-     "requires": {
-      "seals": 1
-     },
      "trial": "Keep all of your Popples standing for six turns while wild packs come in waves.",
      "pre": [
       [
        "OLD MOKU",
-       "One seal. Now let's see if you can keep a team whole, not just win with it."
+       "Now let's see if you can keep a team whole, not just win with it."
       ]
      ],
      "post": [
@@ -501,7 +621,13 @@
        "OLD MOKU",
        "Nobody fell. Look at them. They are proud of you, and they don't even know why."
       ]
-     ]
+     ],
+     "requires": {
+      "flags": [
+       "v07_class_hall_1"
+      ]
+     },
+     "scales": true
     },
     {
      "n": 3,
@@ -511,9 +637,6 @@
       "class": "lantern_warden|saddle_knight",
       "choice": true,
       "label": "pick your advanced class"
-     },
-     "requires": {
-      "seals": 2
      },
      "trial": "Choose to guard (Lantern Warden) or ride (Saddle Knight), then clear the hollow tree's floor that way.",
      "pre": [
@@ -527,7 +650,13 @@
        "OLD MOKU",
        "Ah. I thought you might. Good."
       ]
-     ]
+     ],
+     "requires": {
+      "flags": [
+       "v07_class_hall_1"
+      ]
+     },
+     "scales": true
     },
     {
      "n": 4,
@@ -538,33 +667,87 @@
       "new": true,
       "label": "Packheart (Hunto evolution)"
      },
-     "requires": {
-      "seals": 3
-     },
      "trial": "Old Moku and the big one, finally awake, in the canopy at moonrise.",
      "pre": [
       [
        "OLD MOKU",
-       "Three seals. All right. Wake him up. Gently."
+       "All right. Wake him up. Gently."
       ]
      ],
      "post": [
       [
        "OLD MOKU",
        "He likes you. He has never liked anybody."
-      ],
-      [
-       "OLD MOKU",
-       "Hear that? The ground is humming. Something very old in Hunto has decided you are ready."
       ]
      ],
-     "after": "cs_class_evolution, then cs_towers_rise"
+     "requires": {
+      "flags": [
+       "v07_class_hall_1"
+      ]
+     },
+     "scales": true
+    }
+   ],
+   "challenges": [
+    {
+     "n": 1,
+     "id": "wildheart_grove_challenge_1",
+     "name": "Stampede",
+     "twist": "waves of wild Popples cross the floor each turn",
+     "optional": true,
+     "scales": true,
+     "any_time": true
+    },
+    {
+     "n": 2,
+     "id": "wildheart_grove_challenge_2",
+     "name": "Quiet Paws",
+     "twist": "your hero cannot act; only your Popples move",
+     "optional": true,
+     "scales": true,
+     "any_time": true
+    },
+    {
+     "n": 3,
+     "id": "wildheart_grove_challenge_3",
+     "name": "Canopy Fall",
+     "twist": "branches drop on marked squares",
+     "optional": true,
+     "scales": true,
+     "any_time": true
+    },
+    {
+     "n": 4,
+     "id": "wildheart_grove_challenge_4",
+     "name": "Lost Cub",
+     "twist": "keep a lost Popple safe while it wanders",
+     "optional": true,
+     "scales": true,
+     "any_time": true
+    },
+    {
+     "n": 5,
+     "id": "wildheart_grove_challenge_5",
+     "name": "Night Grove",
+     "twist": "fireflies light only half the field",
+     "optional": true,
+     "scales": true,
+     "any_time": true
+    },
+    {
+     "n": 6,
+     "id": "wildheart_grove_challenge_6",
+     "name": "The Big One",
+     "twist": "a rematch with Moku's giant, awake and grumpy",
+     "optional": true,
+     "scales": true,
+     "any_time": true
     }
    ]
   }
  ],
  "evolutions_new": {
-  "_doc": "Proposed Hunto rank-4 classes (one per path). Systems decide their skills; story only needs the name and the crest.",
+  "_doc": "The fourth Hunto class of each path, taught in hall 4. Systems decide their skills; story only needs the name and the crest.",
   "tidebreaker": {
    "path": "warrior",
    "crest": "a breaking wave over crossed blades",
@@ -580,5 +763,14 @@
    "crest": "a tree ring with paw prints in it",
    "fantasy": "a tamer whose Popples move as one heart"
   }
+ },
+ "dojo_rules": {
+  "optional": true,
+  "breadth_vs_depth": "Breadth: each hall battle won unlocks one of the region's 4 classes for your path (a class derivative) and its skills. Depth: class rank and skill power grow only from EXP earned in play; the dojo is simply the richest place to earn it.",
+  "battles": "4 hall battles (one per class, any order after hall 1) plus 6 optional challenges, all turn-based on the tactics grid",
+  "scaling": "every dojo battle scales to the hero's level, so nothing is gated by seals or level",
+  "exp": "dojo battles pay more EXP than field fights (proposal: x1.5 for hall battles, x1.25 for challenges, first clear and repeats alike)",
+  "repeat": "challenges can be fought again at any time for EXP; hall battles can be replayed once cleared",
+  "skip_note": "A player who never enters stays on their base class, still levels and still advances; they just have one class to work with instead of four."
  }
 }

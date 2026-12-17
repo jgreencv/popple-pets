@@ -9,14 +9,14 @@ The story lane writes content only. These are the hooks the content in `data/sto
 3. **Character creator to story handoff.** After the new creator: the path id (`warrior | light_bearer | beast_tamer`) and the weapon (`sword | spear | bow` for Warrior) in Game state. `class_roads.json path_ids` maps `warrior` to today's `sword_master`.
 4. **Three new gates in Suiren:** StoryMarkers `west_gate`, `east_gate`, `south_pier`, and `keeper`. Only the hero's own path gate opens, and the others say "Not your road. Yet." on a closed gate (like `say_road_closed`).
 5. **Three class road areas and three class dojo areas** (`class_roads.json roads[]`, `class_dojos[]`) on the Hunto map, with the road trials as described. The South Pier needs a ferry ride.
-6. **Class halls as dojo fights.** Each hall is a dojo fight with `pre` and `post` lines (same shape as `TownBeats.play_dojo`). It is gated by `requires.flags` or `requires.seals` (count of element seals) and grants the class in `teaches`. When the gate is `choice`, show a pick of the listed classes. This replaces the level-based unlocks in `data/class_paths.json` for these classes in story mode.
+6. **Class halls as dojo fights.** Each hall is a dojo fight with `pre` and `post` lines (same shape as `TownBeats.play_dojo`). Hall 1 needs `v07_weapon_got`; halls 2 to 4 need only hall 1, in any order. Every hall battle scales to the hero's level and grants the class in `teaches`. The whole dojo is optional. When the gate is `choice`, show a pick of the listed classes. This replaces the level-based unlocks in `data/class_paths.json` for these classes in story mode.
 7. **Rival unit.** A named trainer driven by `cast.json rival`, whose path is `counter[hero_path]`, with fights per `outline.json rival_fights` (field spar, grid, grid, ally).
 8. **Title screen modes.** STORY and OPEN WORLD per `story_mode.json`, on separate save slots, with autosave on both.
 
 ## Needed for chapters 3 to 5
 
 9. **Lantern travel.** From any Guild lantern, travel back to your class dojo, and later to any tower you have seen.
-10. **Seal-count events.** After each element dojo win, tell the player "Your class dojo has a new hall open." when the next hall unlocks.
+10. **Dojo challenge board and class advancement.** Six optional challenges per class dojo (`class_dojos[].challenges`), turn-based, level-scaled and repeatable at any time, paying more EXP than field fights. A per-region class advancement cleared through EXP (proposal for Hunto: class rank 4, around Lv 17). When it clears, it plays `cs_class_evolution` and then `cs_towers_rise`.
 11. **Towers.** Four tower areas, five floors each, with a lantern (rest, save, roster swap) on every floor. They stay hidden until `v07_towers_risen` and show as faint marks on the map before that. The Lantern Crown is gated by `towers.json requires`.
 12. **Divinity.** An equippable field-wide spell set from `divinity.json` (proposed numbers there): whole grid in turn-based, 10 to 30 targets in action combat, a Divine Gauge, and allies spared.
 13. **Captured Popples on the field.** The Crown fight has thirty bound Popples that you free (break the thread) and that then join the rival's side. Thousand Lanterns breaks threads.

@@ -312,7 +312,7 @@
   },
   {
    "id": "cs_class_initiation",
-   "when": "after hall 1 of the hero's class dojo",
+   "when": "after hall 1 of the hero's class dojo (optional; never plays if the dojo is skipped)",
    "sets": "v07_class_hall_1",
    "uses": "item_get",
    "item": {
@@ -332,7 +332,7 @@
   },
   {
    "id": "cs_rival_intro",
-   "when": "walking back over the Lily-Arch Bridge with v07_class_hall_1",
+   "when": "walking back over the Lily-Arch Bridge after reaching your class dojo's gate (v07_class_road_done), whether or not you took hall 1",
    "sets": "v07_rival_met",
    "music": "rival_theme",
    "shots": [
@@ -402,8 +402,8 @@
   },
   {
    "id": "cs_class_evolution",
-   "when": "after hall 4 of the hero's class dojo",
-   "sets": "v07_class_dojo_done",
+   "when": "when the hero's class clears Hunto's class advancement through EXP (v07_class_advanced_hunto), wherever they are",
+   "sets": "v07_class_advanced_hunto",
    "music": "evolution",
    "shots": [
     {
@@ -418,7 +418,7 @@
      "shot": 2,
      "camera": "close",
      "subject": "hero",
-     "action": "the outfit changes to the rank 4 look of the path; the weapon or focus changes with it",
+     "action": "the outfit and weapon shift to the class's advanced look for Hunto",
      "dur": 1.5
     },
     {
@@ -432,7 +432,7 @@
      "shot": 4,
      "camera": "close",
      "subject": "card",
-     "action": "name card: the new class and crest (class_roads.json evolutions_new)",
+     "action": "name card: your class, advanced, with any dojo classes you have unlocked listed under it",
      "dur": 2.0,
      "hold_until_tap": true
     }
@@ -454,8 +454,8 @@
     {
      "shot": 1,
      "camera": "wide",
-     "subject": "dojo",
-     "action": "the ground shakes; Popples all over the dojo bolt awake and look the same way",
+     "subject": "hero",
+     "action": "the ground shakes wherever you are; nearby Popples bolt awake and all look the same way",
      "dur": 1.5,
      "sfx": "deep_rumble"
     },

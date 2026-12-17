@@ -8,7 +8,7 @@ Names marked *tbd* in the data are working names. Open choices are at the end, e
 
 You fall asleep playing the online game *Popple* and wake inside it, on the Suiren docks in Hunto. You carry the line of Dora, who made the first Light Contract. Light Contracts are thinning, and the Hollow Accord binds Popples with Dark Contracts instead.
 
-You learn your path in Suiren and prove it in your class dojo. Finishing that dojo raises four towers that Dora sank long ago. Each tower holds a Warden and the Divinity it lends. The Hollow Accord, and your rival, race you to the top.
+You learn your path in Suiren, and your class dojo is there whenever you want to widen it. Clearing your class's advancement for the region raises four towers that Dora sank long ago. Each tower holds a Warden and the Divinity it lends. The Hollow Accord, and your rival, race you to the top.
 
 ## Why Popples are summoned, and how you got here
 
@@ -25,8 +25,8 @@ You learn your path in Suiren and prove it in your class dojo. Finishing that do
 |---|---|---|---|
 | 0 | The Spark | 1 | Light cutscene, the new character creator, Kaiolu Bay, logging in (the server ranking shows #1 Taiga), falling asleep. You arrive in the Pale Keep as light and take shape; Lyra gives you the **Make Believe Crown**, then you fall to Suiren. |
 | 1 | Wake in Suiren | 1 to 3 | Froggle contract, **first Popple cutscene**. Suzu's Fox Kit. The Lantern Keeper gives the **map cutscene**. Your path's gate, **first weapon cutscene**. |
-| 2 | Your Road | 2 to 4 | Your class road and its trial. Class dojo hall 1: you become your class. The rival meets you on the bridge and spars. The Hollows at the north gate open the road north. |
-| 3 | The Road North | 4 to 17 | Act 1's ten towns and element dojos, unchanged. Each element seal opens the next hall of your class dojo. Hall 4 is your path master. **Class evolution cutscene.** |
+| 2 | Your Road | 2 to 4 | Your class road and its trial, ending at your class dojo. Hall 1 is optional. The rival meets you on the bridge and spars. The Hollows at the north gate open the road north. |
+| 3 | The Road North | 4 to 17 | Act 1's ten towns and element dojos, unchanged. Your class dojo stays open the whole way, with level-scaled battles and the best EXP. Clearing Hunto's class advancement through EXP plays the **class evolution cutscene.** |
 | 4 | The Towers Rise | 17 to 21 | **Four towers rise across Hunto.** Lyra explains the Wardens and Divinity. Thunderkiln, Cloudstair and the Drowned Spire, each with an optional boss (Gusther, Magnar, Radium) and its Lillyflower set box. The rival takes the Accord's shortcut. The 4th element seal opens the last tower. |
 | 5 | The Lantern Crown | 21 to 22 | Ren has bound the last Warden and thirty Popples. The rival turns and fights with you. Thousand Lanterns. Skyship ticket to Hoshirai. |
 
@@ -40,9 +40,13 @@ Suiren sits where three waters meet. The north gate leads to the road north. The
 
 The other two gates say "Not your road. Yet." The Popple House interior follows Jerome's reference: a hollow inside a great tree, a round cross-framed window, two straw nests and root-stump stools.
 
-## Classes: 4 per path in each region
+## Classes: 4 per path in each region (Jerome, Dec 17)
 
-Each class dojo has four halls, one class each. Hall 1 opens at once. Halls 2, 3 and 4 open with your 1st, 2nd and 3rd element dojo seal, so the class story runs alongside the road north.
+- **The class dojo is optional.** Skip it and you keep your base class, still level and still advance. You just miss its skills and benefits.
+- **The dojo gives breadth.** Each hall battle you win unlocks one of the region's four classes for your path (a class derivative) and its skills.
+- **Experience gives depth.** Class rank and skill power grow only from EXP earned in play. Dojo battles are hard, turn-based and pay the best EXP.
+- **Battles:** 4 hall battles (hall 1 first, then any order) plus 6 optional challenges you can take any time. All of them scale to your level.
+- **Advancement:** each region has a class advancement to clear through EXP. Clearing Hunto's plays the class evolution cutscene and raises the towers.
 
 | Hall | Warrior (Ironcrest) | Light Bearer (Dawnlamp) | Beast Tamer (Wildheart) |
 |---|---|---|---|
@@ -51,7 +55,7 @@ Each class dojo has four halls, one class each. Hall 1 opens at once. Halls 2, 3
 | 3 | Blade Master / Reedlancer | your pick: Lumen Lancer, Ink Sage or Storm Caller | your pick: Lantern Warden or Saddle Knight |
 | 4 | **Tidebreaker** (new) | **Dawnkeeper** (new) | **Packheart** (new) |
 
-Hall 4 is the evolution. It plays the class evolution cutscene, then the towers rise.
+Six challenges per dojo, for example Ironcrest's Low Tide (the floor drains a row a turn) and One Blade (your hero alone against a full team). All 18 are in `class_roads.json`.
 
 ## The rival: Taiga (tbd)
 
@@ -135,13 +139,13 @@ Every "you got something" moment uses one shared **item get** template: the worl
 
 - **Warrior** is the first path's name (Jerome, Dec 17). The data still maps `warrior` to `sword_master` so saves keep working.
 - **The Lantern Crown gets a fourth boss and box**, and that box is the crown, the head gear (Jerome, Dec 17).
+- **Four classes per region; the class dojo is optional** and gives breadth, while EXP gives depth (Jerome, Dec 17). See Classes above.
 
 ## Open choices (suggested pick first)
 
-1. **What does "4 classes per region" mean?** *Suggest:* four halls in your class dojo, one class each, evolving at hall 4. The other reading is four separate class dojos per region.
-2. **Who is the rival?** *Suggest: a new character, Taiga,* because Bram already has a strong ally beat in Ishikiri. Bram could be the rival instead, but his Ishikiri scene would need rewriting.
-3. **Is Divinity separate from Covenant Bloom (the Lv 60 finisher)?** *Suggest: separate.* Divinity comes from towers; Covenant Bloom stays the class finisher.
-4. **Can the first three towers be taken in any order?** *Suggest: yes,* with Thunderkiln, Cloudstair, Drowned Spire as the suggested order and the Lantern Crown last.
-5. **Should the 100-floor co-op Tower Dojo get a different name** so there are not two kinds of tower? *Suggest: "the Ladder"*, with "towers" kept for these four.
-6. **Which three slots do Popples have?** For the systems lane; the necklace box is marked as usable by Popples if necklace is one of them.
-7. **Names to confirm:** the three class dojos, masters and first weapons; the four towers and Wardens; the fourth boss (Aurion); Lillyflower spelling (one l or two); the Thread Captains; the three new evolutions.
+1. **Who is the rival?** *Suggest: a new character, Taiga,* because Bram already has a strong ally beat in Ishikiri. Bram could be the rival instead, but his Ishikiri scene would need rewriting.
+2. **Is Divinity separate from Covenant Bloom (the Lv 60 finisher)?** *Suggest: separate.* Divinity comes from towers; Covenant Bloom stays the class finisher.
+3. **Can the first three towers be taken in any order?** *Suggest: yes,* with Thunderkiln, Cloudstair, Drowned Spire as the suggested order and the Lantern Crown last.
+4. **Should the 100-floor co-op Tower Dojo get a different name** so there are not two kinds of tower? *Suggest: "the Ladder"*, with "towers" kept for these four.
+5. **Which three slots do Popples have?** For the systems lane; the necklace box is marked as usable by Popples if necklace is one of them.
+6. **Names to confirm:** the three class dojos, masters and first weapons; the four towers and Wardens; the fourth boss (Aurion); Lillyflower spelling (one l or two); the Thread Captains; the three new evolutions.

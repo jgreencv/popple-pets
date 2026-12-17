@@ -105,13 +105,15 @@
      "id": "road",
      "kind": "play",
      "where": "class_roads.json roads[path]",
-     "note": "short road with path wilds, a road trial and a Hollow trace"
+     "note": "short road with path wilds, a road trial and a Hollow trace; it ends at your class dojo's gate (sets v07_class_road_done)"
     },
     {
      "id": "hall_1",
      "kind": "dojo",
+     "optional": true,
      "where": "class_roads.json class_dojos[path].halls[0]",
-     "then": "cutscene:cs_class_initiation"
+     "then": "cutscene:cs_class_initiation",
+     "note": "optional; skipping keeps your base class and moves on"
     },
     {
      "id": "cutscene:cs_rival_intro",
@@ -119,7 +121,7 @@
     },
     {
      "id": "act1:hollows_first",
-     "note": "unchanged; opens the road north. Lyra's 'hollows_met' Keep visit follows on the next rest."
+     "note": "unchanged; opens the road north"
     }
    ]
   },
@@ -131,15 +133,11 @@
     4,
     17
    ],
-   "_doc": "Act 1's ten towns and element dojos, unchanged, with the class halls woven in. Each seal opens the next class hall; the Lantern Guild lets you return to your class dojo from any lantern (interface request: lantern travel).",
+   "_doc": "Act 1's ten towns and element dojos, unchanged. The class dojo stays open the whole time: its halls and challenges scale to your level and pay better EXP, and any Guild lantern takes you back (interface request: lantern travel). Class depth grows with EXP everywhere.",
    "beats": [
     {
      "id": "act1:dojo_tide",
-     "note": "seal 1. Unlocks class hall 2 (prompt: 'Your class dojo has a new hall open.')"
-    },
-    {
-     "id": "hall_2",
-     "kind": "dojo"
+     "note": "seal 1"
     },
     {
      "id": "act1:arrive_town_2"
@@ -150,11 +148,7 @@
     },
     {
      "id": "act1:dojo_mist_temple",
-     "note": "seal 2. Unlocks class hall 3"
-    },
-    {
-     "id": "hall_3",
-     "kind": "dojo"
+     "note": "seal 2"
     },
     {
      "id": "act1:arrive_town_4"
@@ -173,11 +167,12 @@
     },
     {
      "id": "act1:dojo_kiln_court",
-     "note": "seal 3. Unlocks class hall 4"
+     "note": "seal 3"
     },
     {
-     "id": "hall_4",
-     "kind": "dojo",
+     "id": "class_advancement",
+     "kind": "milestone",
+     "note": "when your class clears Hunto's advancement (through EXP), cutscene:cs_class_evolution plays, then the towers rise",
      "then": "cutscene:cs_class_evolution"
     }
    ]
@@ -450,10 +445,6 @@
   "v07_got_map",
   "v07_weapon_got",
   "v07_class_hall_1",
-  "v07_class_hall_2",
-  "v07_class_hall_3",
-  "v07_class_hall_4",
-  "v07_class_dojo_done",
   "v07_rival_met",
   "v07_rival_fight_1",
   "v07_rival_fight_2",
@@ -469,7 +460,11 @@
   "v07_boss_seen_<boss>",
   "v07_boss_down_<boss>",
   "v07_arrived_as_light",
-  "v07_got_make_believe_crown"
+  "v07_got_make_believe_crown",
+  "v07_class_road_done",
+  "v07_class_hall_<n>",
+  "v07_dojo_challenge_<dojo>_<n>",
+  "v07_class_advanced_hunto"
  ],
  "tower_bosses": {
   "_doc": "Jerome, Dec 17: optional boss-level Popples inside the towers; drops in towers.json rules.gear_set.",
@@ -479,5 +474,12 @@
    "radium",
    "aurion"
   ]
+ },
+ "class_progress": {
+  "_doc": "Jerome, Dec 17.",
+  "breadth": "class dojo halls (optional): each unlocks one of the region's 4 classes for your path",
+  "depth": "class rank from EXP earned anywhere; dojo battles pay the most",
+  "region_advancement": "each region has a class advancement to clear through EXP (proposal for Hunto: class rank 4, around hero Lv 17). Clearing it plays cs_class_evolution and raises the towers.",
+  "dojo_battles": "4 hall battles + 6 optional challenges per dojo, turn-based, level-scaled, any time"
  }
 }
