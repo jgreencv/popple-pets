@@ -83,6 +83,16 @@ Phase A, the zone comes with the roads in Phase C.
   dojo is optional; class advancement by EXP opens the towers.
 - The rival is Taiga (story lane).
 
+## Transponders (working spec, Jerome on a call, Dec 17)
+A transponder is the nanite device that forms the player's weapons, shared by Popple Pets and Z World. It is the
+first thing a player picks, before the class (after Zeke's story; Zeke uses rings).
+- **Rings:** Warrior affinity ("rings usually do better with swords").
+- **Watch set:** Light Bearer affinity; wizards add a grimoire-like book that turns into nanites.
+- **Whistle:** Beast Tamer affinity.
+Affinity makes the matching class easier (proposal: off-affinity class EXP x0.8, switching costs x1.5). Any
+transponder can take any class. Data: `data/class_progress.json` (transponders), rules in `ClassProgress`. No UI yet;
+the creator will gain a transponder step before Path.
+
 ## Open questions for Jerome
 - Do the towers replace the skyships as the way between regions, or come before them?
 - Keep the 5 races (Hunfolk, Sagiri, Rillkin, Iwabe, Yomayu)?
