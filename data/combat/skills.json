@@ -1,0 +1,36 @@
+{
+  "_note": "Shared combat core (turn-based and action lanes). One skill = one link in a chain. ap = turn-based cost; range = [min, max] cells; shape: single | line | cross | ring | arc; push = cells knocked back; rise = launch (turn-based: lifted and dropped, +fall damage); time / reach / lunge = action-mode fields (same names as data/world/hd2d/chain_moves.json). anim = hero or Popple sheet base anim. Fusions: a chain of 3 links in this order fires the fusion on top (Kingdom Hearts Re:Chain of Memories sleights, without cards). Read by scripts/core/combat/combat_skills.gd.",
+  "skills": {
+    "strike":      {"name": "Strike",       "class": "any",          "kind": "physical", "element": "neutral", "power": 40, "ap": 2, "range": [1, 1], "shape": "single", "anim": "slash1", "color": "#fff2c0", "time": 0.32, "reach": 1.2, "lunge": 0.5},
+    "leap":        {"name": "Leap",         "class": "warrior",      "kind": "physical", "element": "wind",    "power": 46, "ap": 3, "range": [2, 3], "shape": "single", "anim": "rising", "color": "#bfe8ff", "leap": true, "ignore_height": true, "time": 0.42, "reach": 2.6, "lunge": 1.4, "rise": 3.5},
+    "cleave":      {"name": "Tide Cleave",  "class": "warrior",      "kind": "physical", "element": "water",   "power": 38, "ap": 3, "range": [1, 1], "shape": "arc", "push": 1, "anim": "slash2", "color": "#9fe0ff", "time": 0.38, "reach": 1.4, "lunge": 0.4},
+    "lumen_bolt":  {"name": "Lumen Bolt",   "class": "light_bearer", "kind": "spirit",   "element": "light",   "power": 44, "ap": 3, "range": [2, 5], "shape": "single", "anim": "slash2", "color": "#fff0a8", "bolt": true, "time": 0.36, "reach": 5.0, "lunge": 0.1},
+    "propulse":    {"name": "Propulse",     "class": "light_bearer", "kind": "spirit",   "element": "light",   "power": 24, "ap": 2, "range": [1, 2], "shape": "single", "push": 2, "anim": "slash1", "color": "#ffe9a0", "time": 0.3, "reach": 2.0, "lunge": 0.2},
+    "light_ward":  {"name": "Light Ward",   "class": "light_bearer", "kind": "support",  "element": "light",   "power": 0,  "heal": 0.25, "ap": 2, "range": [0, 3], "shape": "single", "ally": true, "anim": "rising", "color": "#fffbe0", "time": 0.3, "reach": 3.0, "lunge": 0.0},
+    "call":        {"name": "Call",         "class": "any",          "kind": "physical", "element": "neutral", "power": 0,  "ap": 2, "range": [1, 6], "shape": "single", "call": true, "anim": "slash2", "color": "#ffd2a0", "time": 0.3, "reach": 0.0, "lunge": 0.1},
+    "sic":         {"name": "Sic 'Em",      "class": "beast_tamer",  "kind": "physical", "element": "neutral", "power": 30, "ap": 2, "range": [1, 1], "shape": "single", "anim": "slash1", "color": "#ffc58a", "assist": 2, "time": 0.3, "reach": 1.2, "lunge": 0.4},
+    "bond_roar":   {"name": "Bond Roar",    "class": "beast_tamer",  "kind": "support",  "element": "neutral", "power": 0,  "ap": 3, "range": [0, 0], "shape": "ring", "radius": 3, "buff": {"pwr": 1.2, "turns": 2}, "anim": "rising", "color": "#ffb070", "time": 0.4, "reach": 3.0, "lunge": 0.0},
+    "nip":         {"name": "Nip",          "class": "popple",       "kind": "physical", "element": "neutral", "power": 34, "ap": 2, "range": [1, 1], "shape": "single", "anim": "attack", "color": "#ffffff"},
+    "bubble_jet":  {"name": "Bubble Jet",   "class": "popple",       "kind": "spirit",   "element": "water",   "power": 40, "ap": 3, "range": [1, 3], "shape": "line", "anim": "attack", "color": "#8fd4ff", "bolt": true},
+    "ember_pop":   {"name": "Ember Pop",    "class": "popple",       "kind": "spirit",   "element": "fire",    "power": 40, "ap": 3, "range": [1, 3], "shape": "single", "anim": "attack", "color": "#ff9a5a", "bolt": true},
+    "pounce":      {"name": "Pounce",       "class": "popple",       "kind": "physical", "element": "neutral", "power": 42, "ap": 3, "range": [2, 2], "shape": "single", "leap": true, "anim": "attack", "color": "#ffd2a0"}
+  },
+  "fusions": [
+    {"id": "tide_flurry",   "name": "Tide Flurry",   "links": ["strike", "strike", "strike"],       "kind": "single", "power": 52, "element": "water",   "color": "#9fe0ff"},
+    {"id": "rising_arc",    "name": "Rising Arc",    "links": ["strike", "strike", "leap"],         "kind": "launch", "power": 58, "element": "wind",    "color": "#bfe8ff", "rise": 1},
+    {"id": "pack_rush",     "name": "Pack Rush",     "links": ["call", "call", "strike"],           "kind": "pack",   "power": 60, "element": "neutral", "color": "#ffd2a0"},
+    {"id": "lantern_burst", "name": "Lantern Burst", "links": ["leap", "strike", "call"],           "kind": "burst",  "power": 50, "element": "light",   "color": "#ffd27a", "radius": 2},
+    {"id": "breakwater",    "name": "Breakwater",    "links": ["cleave", "strike", "leap"],         "kind": "burst",  "power": 56, "element": "water",   "color": "#7fd0ff", "radius": 1, "push": 1},
+    {"id": "daybreak",      "name": "Daybreak Lance","links": ["lumen_bolt", "propulse", "lumen_bolt"], "kind": "line", "power": 64, "element": "light", "color": "#fff3a0", "length": 6},
+    {"id": "halo",          "name": "Halo",          "links": ["light_ward", "propulse", "lumen_bolt"], "kind": "burst", "power": 48, "element": "light", "color": "#fffbe0", "radius": 2, "heal_allies": 0.15},
+    {"id": "stampede",      "name": "Stampede",      "links": ["sic", "call", "sic"],               "kind": "pack",   "power": 66, "element": "neutral", "color": "#ffb070"},
+    {"id": "wild_bond",     "name": "Wild Bond",     "links": ["bond_roar", "call", "strike"],      "kind": "pack",   "power": 58, "element": "plant",   "color": "#a8e890"}
+  ],
+  "chain_bonus": [1.0, 1.1, 1.2],
+  "momentum_mp": 1,
+  "class_skills": {
+    "warrior":      ["strike", "leap", "cleave", "call"],
+    "light_bearer": ["strike", "lumen_bolt", "propulse", "light_ward"],
+    "beast_tamer":  ["strike", "sic", "call", "bond_roar"]
+  }
+}

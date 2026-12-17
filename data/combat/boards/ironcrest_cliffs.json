@@ -1,0 +1,111 @@
+{
+ "_note": "Ironcrest Dojo, cliff terraces (pass 2). Three plateaus (levels 0, 2, 4) split by 2-level cliffs, with ramps on rows 2 and 7: knockback off a cliff hurts, Jump 1 units walk the ramps. ally_cells and foe_cells place the teams in order.",
+ "name": "Ironcrest Dojo",
+ "subtitle": "Cliff terraces",
+ "height": [
+  "222244444444",
+  "222224444444",
+  "012222344444",
+  "002222244444",
+  "000222224444",
+  "000022222444",
+  "000002222244",
+  "000000122223",
+  "000000022222",
+  "000000002222"
+ ],
+ "terrain": [
+  "sggssssss#ss",
+  "ggsggsssssss",
+  "gsggsgssssss",
+  "gggsggssssss",
+  "gggggsggssss",
+  "ggggsggsgsss",
+  "ggg#ggsggsss",
+  "ggggggsgsggs",
+  "gggggggsggsg",
+  "gggggggggsgg"
+ ],
+ "props": [
+  {
+   "key": "stone_lantern",
+   "cell": [
+    7,
+    -1
+   ]
+  },
+  {
+   "key": "bamboo",
+   "cell": [
+    11,
+    -2
+   ]
+  },
+  {
+   "key": "tree_cherry",
+   "cell": [
+    -2,
+    4
+   ]
+  },
+  {
+   "key": "stone_lantern",
+   "cell": [
+    -1,
+    8
+   ]
+  }
+ ],
+ "ally_cells": [
+  [
+   1,
+   8
+  ],
+  [
+   2,
+   9
+  ],
+  [
+   0,
+   7
+  ],
+  [
+   3,
+   9
+  ],
+  [
+   1,
+   9
+  ],
+  [
+   0,
+   8
+  ]
+ ],
+ "foe_cells": [
+  [
+   10,
+   1
+  ],
+  [
+   9,
+   2
+  ],
+  [
+   11,
+   3
+  ],
+  [
+   8,
+   1
+  ],
+  [
+   10,
+   4
+  ],
+  [
+   11,
+   0
+  ]
+ ]
+}

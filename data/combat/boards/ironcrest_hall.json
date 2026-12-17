@@ -1,0 +1,125 @@
+{
+ "_note": "Ironcrest Dojo, the master's hall (pass 2). A ring arena raised 2 levels with a 3-level dais in the middle and pillars at its corners; stairs climb from the front. The master starts on the dais.",
+ "name": "Ironcrest Dojo",
+ "subtitle": "The master's hall",
+ "height": [
+  "000000000000",
+  "000000000000",
+  "002222222200",
+  "002233332200",
+  "002233332200",
+  "002222222200",
+  "001222222100",
+  "000111111000",
+  "000000000000",
+  "000000000000"
+ ],
+ "terrain": [
+  "ssssssssssss",
+  "ssssssssssss",
+  "ss#ssssss#ss",
+  "sssbbbbbbsss",
+  "sssbbbbbbsss",
+  "ss#ssssss#ss",
+  "ssssssssssss",
+  "ssssssssssss",
+  "gggggggggggg",
+  "gggggggggggg"
+ ],
+ "props": [
+  {
+   "key": "stone_lantern",
+   "cell": [
+    2,
+    -1
+   ]
+  },
+  {
+   "key": "stone_lantern",
+   "cell": [
+    9,
+    -1
+   ]
+  },
+  {
+   "key": "stone_lantern",
+   "cell": [
+    -1,
+    4
+   ]
+  },
+  {
+   "key": "stone_lantern",
+   "cell": [
+    12,
+    4
+   ]
+  },
+  {
+   "key": "red_lantern",
+   "cell": [
+    5,
+    -1
+   ]
+  },
+  {
+   "key": "red_lantern",
+   "cell": [
+    6,
+    -1
+   ]
+  }
+ ],
+ "ally_cells": [
+  [
+   4,
+   9
+  ],
+  [
+   5,
+   9
+  ],
+  [
+   6,
+   9
+  ],
+  [
+   7,
+   9
+  ],
+  [
+   3,
+   8
+  ],
+  [
+   8,
+   8
+  ]
+ ],
+ "foe_cells": [
+  [
+   5,
+   3
+  ],
+  [
+   6,
+   4
+  ],
+  [
+   4,
+   2
+  ],
+  [
+   7,
+   2
+  ],
+  [
+   3,
+   4
+  ],
+  [
+   8,
+   4
+  ]
+ ]
+}
