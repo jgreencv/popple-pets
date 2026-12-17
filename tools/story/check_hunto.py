@@ -124,6 +124,19 @@ for d in divs.values():
     if d["tower"] not in tower_ids or d["warden"] not in wardens:
         errors.append(f"divinity.{d['id']}: bad tower or warden")
 
+# tower bosses and rare Popples
+boxes = {b["boss"] for b in towers.get("rules", {}).get("gear_set", {}).get("boxes", [])}
+for t in towers.get("towers", []):
+    for s in t.get("rare_popples", []):
+        if s not in species:
+            errors.append(f"towers.{t['id']}.rare_popples: unknown species '{s}'")
+    boss = t.get("boss")
+    if boss and boss["id"] not in boxes:
+        errors.append(f"towers.{t['id']}: boss '{boss['id']}' has no set box in rules.gear_set")
+for need in ("cs_boss_rumble", "cs_boss_appears"):
+    if need not in scene_ids:
+        errors.append(f"cutscenes: missing {need}")
+
 # cutscenes referenced from the outline
 for ch in outline.get("chapters", []):
     for b in ch.get("beats", []):

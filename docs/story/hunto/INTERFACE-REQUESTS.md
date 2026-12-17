@@ -23,6 +23,10 @@ The story lane writes content only. These are the hooks the content in `data/sto
 14. **Ally rival unit** in the Crown fight.
 15. **Act 1 reorder.** The `ren` beat `lantern_hall` (skyship ticket) and the Pale Keep `act_close` visit move after `v07_hunto_clear`. The new Pale Keep visits `towers_risen` and `first_divinity` are listed in `outline.json keep_visits_new`, in the dream_keep.json line format.
 
+16. **Tower boss loop.** A per-tower count of Popples defeated. At the `rumble_at` fractions it plays `cs_boss_rumble` (one line per stage). At the full count it spawns the tower's boss (`towers.json towers[].boss`) on the hero's floor and plays `cs_boss_appears`. The fight is optional, in action combat, and repeatable. It drops the tower's set box (`rules.gear_set.boxes`) plus random drops. Numbers are proposals.
+17. **Set boxes and gear slots.** Lillyflower set boxes that roll for a set piece, with Resonance Gear slots: a full list for the tamer, three for Popples, and the sub-weapon slot for the tamer only. The Marketplace also sells set pieces. This is all the systems lane's; story only names the boxes.
+18. **Tower-only rare Popples.** Spawn lists per tower (`towers[].rare_popples`) that never appear outside the towers.
+
 ## Content that still lives in act1.json
 
 These story lane follow-ups edit `act1.json` and are best done after PR 11 merges, so it doesn't conflict:
