@@ -134,7 +134,7 @@ Every "you got something" moment uses one shared **item get** template: the worl
 3. **Who is the rival?** *Suggest: a new character, Taiga,* because Bram already has a strong ally beat in Ishikiri. Bram could be the rival instead, but his Ishikiri scene would need rewriting.
 4. **Is Divinity separate from Covenant Bloom (the Lv 60 finisher)?** *Suggest: separate.* Divinity comes from towers; Covenant Bloom stays the class finisher.
 5. **Can the first three towers be taken in any order?** *Suggest: yes,* with Thunderkiln, Cloudstair, Drowned Spire as the suggested order and the Lantern Crown last. If the order is fixed, the weapon box comes first as you described.
-8. **Does the Lantern Crown get a fourth boss and box?** *Suggest: yes,* a fourth Lillyflower piece (armor) so the region set has four boxes.
-9. **Which three slots do Popples have?** For the systems lane; the necklace box is marked as usable by Popples if necklace is one of them.
 6. **Should the 100-floor co-op Tower Dojo get a different name** so there are not two kinds of tower? *Suggest: "the Ladder"*, with "towers" kept for these four.
 7. **Names to confirm:** the three class dojos, masters and first weapons; the four towers and Wardens; Lillyflower spelling (one l or two); the Thread Captains; the three new evolutions.
+8. **Does the Lantern Crown get a fourth boss and box?** *Suggest: yes,* a fourth Lillyflower piece (armor) so the region set has four boxes.
+9. **Which three slots do Popples have?** For the systems lane; the necklace box is marked as usable by Popples if necklace is one of them.
