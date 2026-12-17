@@ -74,6 +74,23 @@ static func popple(species_id: String, p_level: int, p_side: StringName = &"foe"
 	return u
 
 
+## Resonance gear totals from the systems lane, ResonanceGear.totals(equipped):
+## {hp, pwr, grd, spr, spd, ap, mp, exp}. Set bonuses already folded in there. Stats add on top of the level curve;
+## AP and MP add to the kind's base (CCPoints) up to its caps. exp is not a combat stat and is ignored here.
+func apply_gear(t: Dictionary) -> void:
+	stats.hp += int(t.get("hp", 0))
+	stats.pwr += int(t.get("pwr", 0))
+	stats.grd += int(t.get("grd", 0))
+	stats.spr += int(t.get("spr", 0))
+	stats.spd += int(t.get("spd", 0))
+	var ratio := hp_ratio()
+	max_hp = stats.hp
+	hp = maxi(1, int(round(max_hp * ratio)))
+	var cap: Dictionary = CCPoints.data().get("cap", {"mp": 6, "ap": 10})
+	mp = mini(mp + int(t.get("mp", 0)), int(cap.get("mp", 6)))
+	ap = mini(ap + int(t.get("ap", 0)), int(cap.get("ap", 10)))
+
+
 func alive() -> bool:
 	return hp > 0
 

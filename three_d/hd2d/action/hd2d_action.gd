@@ -41,6 +41,7 @@ var me: CCUnit
 var kit := "warrior"
 var chain: CCChain
 var ctx := {"testing": true}                  ## Divinity unlock (systems lane: {"towers_cleared": n})
+var gear := {}                                ## ResonanceGear.totals(equipped) from the systems lane
 var tokens := 2
 var lock: HD2DFoe = null
 
@@ -73,6 +74,8 @@ var _combo_t := 0.0
 var _holders: Array = []
 var _party_units := {}
 var _party_cd := {}
+var _safe := Vector3.ZERO                      ## the last ground the hero stood on (knocked into the river: back here)
+var world: HD2DWorld
 
 
 func setup(p_hero: HD2DHero, p_party: Array, p_fx_root: Node, p_kit := "warrior") -> void:
@@ -94,6 +97,8 @@ func set_kit(k: String) -> void:
 	me = CCUnit.master(String(CCKits.kit(k).get("class", "sword_master_sword")), HERO_LEVEL, "Hero")
 	me.kit = k
 	me.node = hero
+	if not gear.is_empty():
+		me.apply_gear(gear)
 	me.hp = maxi(1, int(round(me.max_hp * keep_ratio)))
 	me.divinity = keep_meter
 	chain = CCChain.new(CCKits.fusions(k))
@@ -175,6 +180,11 @@ func _physics_process(delta: float) -> void:
 		combo = 0
 	if hero.is_on_floor():
 		_air_dodged = false
+		if HD2DFoe.land_ok(world, hero.global_position):
+			_safe = hero.global_position
+	elif _safe != Vector3.ZERO and hero.global_position.y < _safe.y - 5.0:
+		hero.global_position = _safe + Vector3(0, 0.2, 0)
+		hero.velocity = Vector3.ZERO
 	me.pos = hero.global_position
 	me.facing = _facing_dir()
 	me.airborne = airborne()
@@ -427,7 +437,8 @@ func hero_hurt(from: HD2DFoe, dmg: float) -> void:
 	tw.tween_interval(0.12)
 	tw.tween_callback(func(): hero.sprite.mat.set_shader_parameter(&"tint", Color(1, 1, 1)))
 	var away := _flat(hero.global_position - from.global_position).normalized()
-	hero.velocity += away * 4.0
+	if HD2DFoe.land_ok(world, hero.global_position + away * 1.2):
+		hero.velocity += away * 4.0
 	impact.emit(0.5)
 	combo = 0
 	if me.hp <= 0:

@@ -33,6 +33,10 @@ func _init() -> void:
 	check(hero.mp == 3 and hero.ap == 6, "base MP/AP for a master")
 	var pts := CCPoints.for_kind(&"master", {"feet": {"tier": "c"}, "charm": {"tier": "c"}})
 	check(pts["mp"] == 4 and pts["ap"] == 7, "gear adds MP/AP: %s" % [pts])
+	var geared := CCUnit.master("sword_master_sword", 10)
+	var p0 := geared.stats.pwr
+	geared.apply_gear({"hp": 16, "pwr": 8, "grd": 4, "spr": 0, "spd": 3, "ap": 2, "mp": 1, "exp": 5})
+	check(geared.stats.pwr == p0 + 8 and geared.max_hp == hero.max_hp + 16 and geared.ap == 8 and geared.mp == 4, "Resonance gear totals apply")
 	# shapes
 	hero.pos = Vector3(0, 0, 0)
 	hero.facing = Vector3(1, 0, 0)

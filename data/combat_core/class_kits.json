@@ -49,7 +49,7 @@
       "moves": {
         "knife": {"name": "Kunoichi Knife", "tag": "knife", "kind": "physical", "power": 28, "ap": 2, "cd_turns": 0, "anim": "slash1", "time": 0.24, "lunge": 0.4, "range": 4.5, "shape": {"type": "line", "size": 4.5, "width": 0.8}, "knock": 0.2, "bolt": true, "air": "air_knife", "color": "#e8d8ff"},
         "air_knife": {"name": "Knife Fan", "tag": "air_knife", "kind": "physical", "power": 24, "ap": 2, "cd_turns": 0, "anim": "slash2", "time": 0.26, "lunge": 0.0, "range": 4.0, "shape": {"type": "cone", "size": 4.0, "angle": 110}, "hover": 3.0, "keep_air": true, "color": "#e8d8ff"},
-        "sic":   {"name": "Sic", "tag": "sic", "kind": "physical", "power": 36, "ap": 3, "cd_turns": 1, "anim": "slash2", "time": 0.30, "lunge": 0.2, "range": 7.0, "shape": {"type": "single", "size": 7.0}, "launch": 2.8, "popple": "dash", "air": "sic", "color": "#ffc98a"},
+        "sic":   {"name": "Sic", "tag": "sic", "kind": "physical", "power": 36, "ap": 3, "cd_turns": 1, "anim": "slash2", "time": 0.30, "lunge": 0.2, "range": 7.0, "shape": {"type": "single", "size": 7.0}, "launch": 2.8, "popple": "dash", "rise": 8.5, "air": "sic", "color": "#ffc98a"},
         "bond":  {"name": "Bond Stack", "tag": "bond", "kind": "physical", "power": 30, "ap": 4, "cd_turns": 2, "anim": "rising", "time": 0.34, "lunge": 0.0, "range": 6.0, "shape": {"type": "single", "size": 6.0}, "popple": "pack", "mark": 1, "air": "bond", "color": "#ffd2a0"}
       },
       "fusions": [

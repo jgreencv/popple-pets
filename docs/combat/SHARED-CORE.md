@@ -11,7 +11,7 @@ the grid passes cell centres and gets the same answers as the world.
 | File | Does |
 |---|---|
 | `scripts/combat_core/cc_unit.gd` (`CCUnit`) | One fighter: side, kind (master, popple, wild), kit, level, stats at level, types, hp, MP, AP, shield, Divinity meter, marks, `pos` (x, z = cell, y = height), facing, airborne. `CCUnit.master(class_id, level)`, `CCUnit.popple(species, level)`. `node` is a free slot for the lane's actor. |
-| `scripts/combat_core/cc_points.gd` (`CCPoints`) | Turn-based MP and AP from kind and equipment (`data/combat_core/points.json`). Action mode ignores them. |
+| `scripts/combat_core/cc_points.gd` (`CCPoints`) | Turn-based MP and AP base by kind (`data/combat_core/points.json`). Gear comes from the systems lane: `CCUnit.apply_gear(ResonanceGear.totals(equipped))` adds hp, pwr, grd, spr, spd, ap and mp (set bonuses included). Action mode ignores MP and AP. |
 | `scripts/combat_core/cc_kits.gd` (`CCKits`) | Class kits (`data/combat_core/class_kits.json`): 3 link moves per kit, each with an aerial version, the kit's fusions and its Divinity. Maps every v0.6 class id onto a kit. |
 | `scripts/combat_core/cc_shapes.gd` (`CCShapes`) | Who a move reaches: single, cone, line, circle, field; vertical reach for aerial and ledge play; flank (front, side, rear); soft lock-on. |
 | `scripts/combat_core/cc_resolve.gd` (`CCResolve`) | One hit through `Damage.compute`: height difference, flank, airborne juggle (x1.15), fusion bonus (x1.5). `mode = &"action"` scales power by 0.35 (combat.md 3.2), `&"turn"` does not. Charges the meter. |
@@ -37,8 +37,7 @@ the grid passes cell centres and gets the same answers as the world.
 
 ## Interface requests to other lanes
 
-- **Systems:** the chosen class id (character creator) and the hero's equipment, so `CCUnit.master` and `CCPoints`
-  read the real ones; `towers_cleared` for `CCDivinity.unlocked`; a hook when a Popple is summoned so the action
+- **Systems:** the chosen class id (character creator); gear totals arrive through `CCUnit.apply_gear(ResonanceGear.totals(equipped))`; `towers_cleared` for `CCDivinity.unlocked`; a hook when a Popple is summoned so the action
   lane can add it to the fight.
 - **Story:** tower clears, and which Divinity each tower grants (today: one per kit).
 

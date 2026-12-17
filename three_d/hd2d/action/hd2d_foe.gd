@@ -163,7 +163,7 @@ func _physics_process(delta: float) -> void:
 			var spd := 13.0 if attack == "charge" else 8.5
 			var dur := 0.45 if attack == "charge" else 0.28
 			_slide(lunge_dir * spd * delta)
-			var reach := 1.8 if bool(director.call("dodging")) else 1.0  # a dodge into the swing still meets it (perfect)
+			var reach := 2.6 if bool(director.call("dodging")) else 1.0  # a dodge into the swing still meets it (perfect)
 			if not boss.is_empty():
 				reach += float(boss.get("size", 2.5)) * 0.35
 			if h and _flat(h.global_position - global_position).length() < reach and absf(h.global_position.y - global_position.y) < 1.2:
@@ -233,6 +233,17 @@ func _stalk(h: Node3D, delta: float) -> void:
 		_go(&"windup")
 
 
+## Attacks now (films and tutorials): skips the wait for a token.
+func force_attack(kind := "swipe") -> void:
+	if state == &"gone" or state == &"air":
+		return
+	_release()
+	has_token = true
+	director.call("take_token", self)
+	attack = kind
+	_go(&"windup")
+
+
 func _separation() -> Vector3:
 	var push := Vector3.ZERO
 	for o: HD2DFoe in director.get("foes"):
@@ -255,6 +266,12 @@ func react(result: Dictionary, from: Vector3, aerial := false) -> void:
 	tw.tween_property(sprite.mat, "shader_parameter/self_light", 0.0, 0.16)
 	var away := _flat(global_position - from)
 	away = away.normalized() if away.length() > 0.01 else Vector3(0, 0, 1)
+	# a wind-up has armour: light hits land but do not stop the attack (launchers and big hits do)
+	if (state == &"windup" or state == &"lunge") and boss.is_empty() and float(result.get("launch", 0.0)) <= 0.0 \
+			and float(result.get("amount", 0)) < unit.max_hp * 0.2:
+		if bool(result.get("ko", false)):
+			_beaten()
+		return
 	_release()
 	_ring_mat.albedo_color.a = 0.0
 	var launch := float(result.get("launch", 0.0))

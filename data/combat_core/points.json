@@ -1,5 +1,5 @@
 {
-  "_note": "Turn-based movement points (MP) and action points (AP), set by kind and equipment (Jerome, Dec 17: 'MP and AP for masters and Popples, set by their equipment'). Action mode ignores them. Equipment items may carry mp / ap in their stats block; until data/equipment.json has them, slot_bonus below is the proposal by gear tier (a, b, c).",
+  "_note": "Turn-based movement points (MP) and action points (AP), set by kind and equipment (Jerome, Dec 17: 'MP and AP for masters and Popples, set by their equipment'). Action mode ignores them. Equipment items may carry mp / ap in their stats block; The systems lane's ResonanceGear.totals(equipped) is the source: pass it to CCUnit.apply_gear(). slot_bonus below is only a fallback for CCPoints.for_kind when no Resonance totals are given.",
   "base": {"master": {"mp": 3, "ap": 6}, "popple": {"mp": 3, "ap": 5}, "wild": {"mp": 3, "ap": 4}},
   "slot_bonus": {"feet": {"b": {"mp": 1}, "c": {"mp": 1}}, "charm": {"c": {"ap": 1}}, "weapon": {"c": {"ap": 1}}},
   "cap": {"mp": 6, "ap": 10}

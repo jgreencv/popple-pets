@@ -59,6 +59,7 @@ func _ready() -> void:
 	action = HD2DAction.new()
 	action.name = "Action"
 	hero.add_child(action)
+	action.world = world
 	action.setup(hero, followers, vp, String(_args.get("kit", "warrior")))
 	action.impact.connect(func(s: float): _shake = maxf(_shake, s))
 	action.fused.connect(_on_fused)
@@ -421,9 +422,15 @@ func _nearest() -> HD2DFoe:
 func _perfect_dodge(limit := 6.0) -> bool:
 	var t := 0.0
 	var before := action.perfect_dodges
+	var near := _nearest()
+	if near:
+		await _walk_to(near, 2.4, 1.0)
+		near.force_attack()
 	while t < limit:
+		if _args.has("verbose") and int(t * 10) % 5 == 0:
+			print("pd t%.1f ", action.live_foes().map(func(f): return "%s %.1f" % [f.state, f.global_position.distance_to(hero.global_position)]))
 		for f: HD2DFoe in action.live_foes():
-			if f.state == &"lunge" and f.global_position.distance_to(hero.global_position) < 1.7:
+			if f.state == &"lunge" and f.global_position.distance_to(hero.global_position) < 2.3:
 				var away := Vector3(hero.global_position.x - f.global_position.x, 0, hero.global_position.z - f.global_position.z).normalized()
 				action.dodge(Vector2(-away.z, away.x))   # sideways through the swing
 				await _w(0.6)
@@ -529,7 +536,7 @@ func _checks_action() -> void:
 func _film_warrior() -> void:
 	_film_setup()
 	var results := PackedStringArray()
-	await _scene("meadow_mid", 0.3, "Action combat: a Warrior, a pack of wild Popples, the meadow outside Suiren")
+	await _scene("meadow_mid", 0.3, "Action combat: a Warrior and a pack of wild Popples")
 	_put_hero("meadow_mid")
 	var pack := spawn_pack(hero.global_position + Vector3(4.5, 0, 0.5), 4, 5, 1.6)
 	for f: HD2DFoe in pack:
@@ -539,7 +546,7 @@ func _film_warrior() -> void:
 	await _walk_to(pack[0], 1.4)
 	action.press(1)
 	await _w(0.32)
-	_caption.text = "In the air J and K become Air Slash and Tide Dive: Skyfall"
+	_caption.text = "In the air: Air Slash, then Tide Dive. Skyfall"
 	await _links([0, 1], 0.24)
 	await _w(0.6)
 	_caption.text = "Slash, Slash, Slash flows straight into Tide Flurry"
@@ -551,9 +558,9 @@ func _film_warrior() -> void:
 	_caption.text = "Iron Lunge, Rising Cut, Tide Dive: Undertow"
 	await _fight_on([2, 1, 1], 1)
 	await _w(0.4)
-	_caption.text = "A red ring means a lunge is coming. C dodges through it: a Perfect Dodge"
+	_caption.text = "A red ring is a lunge coming. Dodge through it"
 	var pd := await _perfect_dodge(7.0)
-	_caption.text = "A Perfect Dodge slows time and makes the next hit a critical"
+	_caption.text = "Perfect Dodge: time slows, the next hit crits"
 	await _fight_on([0, 0, 0], 1)
 	results.append(_verdict("Chains fused", action.fusions_fired.size() >= 3, ", ".join(PackedStringArray(action.fusions_fired))))
 	results.append(_verdict("Air combat", action.air_hits >= 2, "%d aerial hits" % action.air_hits))
@@ -564,7 +571,7 @@ func _film_warrior() -> void:
 	spawn_pack(hero.global_position, 24, 3, 7.5)
 	await _w(2.6)
 	action.me.divinity = 1.0
-	_caption.text = "The Divinity meter is full (hits, fusions and perfect dodges fill it). Q"
+	_caption.text = "Hits, fusions and dodges fill the Divinity meter. Q"
 	await _w(1.0)
 	action.cast_divinity()
 	await action.divinity_cast
@@ -592,15 +599,15 @@ func _film_classes() -> void:
 	await _walk_to(pack[0], 4.5)
 	await _links([0, 0, 0], 0.2)
 	await _w(0.4)
-	_caption.text = "K Propulse launches, then Lumen Rain from the air: Halo Ascent"
+	_caption.text = "Propulse launches, Lumen Rain from above: Halo Ascent"
 	await _fight_on([1, 0, 0], 1)
 	await _w(0.4)
-	_caption.text = "L Light Ward shields you and your Popples. Ward, Bolt, Ward: Sunwell mends"
+	_caption.text = "L Light Ward shields you all. Ward, Bolt, Ward: Sunwell"
 	await _fight_on([2, 0, 2], 1)
 	var lb := action.fusions_fired.size()
 	results.append(_verdict("Light Bearer fused", lb >= 2, ", ".join(PackedStringArray(action.fusions_fired))))
 	action.me.divinity = 1.0
-	_caption.text = "Dawn Verdict: a pillar of morning on every foe; allies inside it mend"
+	_caption.text = "Dawn Verdict: light on every foe, and your side mends"
 	await _w(0.6)
 	spawn_pack(hero.global_position, 14, 3, 6.0)
 	await _w(1.0)
@@ -619,10 +626,10 @@ func _film_classes() -> void:
 	for f: HD2DFoe in pack:
 		f.unit.hp = f.unit.max_hp * 2
 	await _w(1.2)
-	_caption.text = "K Sic sends a Popple in; Sic, Sic, Bond Stack: Pack Rush"
+	_caption.text = "Sic sends a Popple in. Sic, Sic, Bond Stack: Pack Rush"
 	await _fight_on([1, 1, 2], 1)
 	await _w(0.4)
-	_caption.text = "Knife, Sic, then Knife Fan from the air: Hunter's Ladder"
+	_caption.text = "Knife, Sic, Knife Fan from the air: Hunter's Ladder"
 	await _fight_on([0, 1, 0], 1)
 	await _w(0.4)
 	_caption.text = "Bond, Bond, Sic: Thousand Paws"
@@ -636,10 +643,10 @@ func _film_boss() -> void:
 	_film_setup()
 	var results := PackedStringArray()
 	var id := String(_args.get("boss", "gusther"))
-	await _scene("meadow_mid", 0.55, "Inside a region tower. The Popples here are beaten...")
+	await _scene("meadow_mid", 0.55, "Inside a region tower, its Popples beaten")
 	_put_hero("meadow_mid")
 	await _w(1.0)
-	_caption.text = "The tower rumbles. Something powerful is coming."
+	_caption.text = "The tower rumbles. Something powerful is coming"
 	for i in 3:
 		_shake = 1.2
 		await _w(0.5)
@@ -647,11 +654,11 @@ func _film_boss() -> void:
 	_cine(1.6, 0.9, -4.0)
 	_caption.text = "%s has appeared" % b.unit.name
 	await _w(2.0)
-	_caption.text = "A boss shrugs off launches until its poise breaks. Chain into it"
+	_caption.text = "A boss shrugs off launches until its poise breaks"
 	var t := 0.0
 	var plan := [[0, 0, 0], [0, 2, 0], [2, 1, 1], [0, 0, 0]]
 	var i := 0
-	while is_instance_valid(b) and b.state != &"gone" and t < 55.0:
+	while is_instance_valid(b) and b.state != &"gone" and t < 80.0:
 		# read its tells: jump a shockwave, roll through a charge
 		if b.state == &"windup" and b.attack == "slam" and b._t > 0.62:
 			_caption.text = "A wide red ring is a shockwave: jump it"
@@ -660,26 +667,28 @@ func _film_boss() -> void:
 			t += 0.6
 			continue
 		if b.state == &"lunge" and b.global_position.distance_to(hero.global_position) < 3.2:
-			_caption.text = "A charge: roll through it for a Perfect Dodge"
+			_caption.text = "A charge: roll through it"
 			var away := Vector3(hero.global_position.x - b.global_position.x, 0, hero.global_position.z - b.global_position.z).normalized()
 			action.dodge(Vector2(-away.z, away.x))
 			await _w(0.5)
 			t += 0.5
 			continue
 		if b.state == &"air":
-			_caption.text = "Staggered: now it can be launched. Juggle it"
+			_caption.text = "Staggered: launch it and juggle it"
 			await _links([1, 0, 1], 0.2)
 			t += 1.2
 			continue
-		if b.phase > 1 and action.divinity_ready() == false and action.me.divinity < 1.0 and b.unit.hp_ratio() < 0.3:
+		if b.phase > 1 and not action.divinity_ready() and (b.unit.hp_ratio() < 0.35 or t > 45.0):
 			action.me.divinity = 1.0
-		if action.divinity_ready() and b.unit.hp_ratio() < 0.3:
+		if action.divinity_ready() and (b.unit.hp_ratio() < 0.35 or t > 45.0):
 			_caption.text = "Finish it with the Divinity"
 			action.cast_divinity()
 			await action.divinity_cast
 			await _w(0.8)
 			t += 2.5
 			continue
+		if _args.has("verbose"):
+			print("boss t%.1f hp %d/%d state %s poise %.0f staggers %d phase %d dist %.1f hero %s" % [t, b.unit.hp, b.unit.max_hp, b.state, b.poise, b.staggers, b.phase, b.global_position.distance_to(hero.global_position), hero.global_position])
 		await _walk_to(b, 2.2, 0.8)
 		await _links(plan[i % plan.size()])
 		i += 1

@@ -36,7 +36,7 @@ fusions, Popple hits, a boss stagger, phase 2 and adds.
 
 ## Interface requests
 
-- **Systems lane:** the chosen class id (character creator) and equipment for `CCUnit.master` / `CCPoints`;
+- **Systems lane:** the chosen class id (character creator); set `HD2DAction.gear = ResonanceGear.totals(equipped)`;
   `towers_cleared` for `HD2DAction.ctx`; a summon hook so a newly summoned Popple joins `HD2DAction.party`; the
   Resonance gear stats (bosses drop boxes by name today; contents are yours).
 - **Story lane:** when a tower boss appears (after N tower Popples) and the "something powerful rumbles" cutscene;
