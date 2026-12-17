@@ -9,7 +9,12 @@ extends RefCounted
 ##
 ## Item (a Dictionary, saved as is):
 ##   {id, name, slot, owner_kind: "master" | "popple", set: "" | set id, version: "" | boss id,
-##    level: 0..20, resonance: 0.0 (bonus chance from failed attempts), stats: {hp, pwr, grd, spr, spd, ap, mp}}
+##    level: 0..20, resonance: 0.0 (bonus chance from failed attempts), stats: {hp, pwr, grd, spr, spd, ap, mp, exp},
+##    look: "" | a look id the sprite can wear (crowns), no_levels: bool}
+## Popples wear armband, backpack and small crown: forged from tower blueprints and upgraded with dungeon materials
+## (forge, popple_cost, enhance), not shards.
+## exp is percent more experience while worn; levels do not raise it. Fashion items (slots fashion_*) only change
+## the look of their slot and carry no stats.
 ## Loadout: {slot: item} for one master or one Popple. totals(loadout) is what combat reads.
 
 const DATA_PATH := "res://data/gear/resonance.json"
@@ -53,18 +58,70 @@ static func set_piece(set_id: String, slot: String, owner_kind: String, version 
 		_add(stats, b.get("version", {}))
 		nm = "%s's %s" % [String(b.get("name", version.capitalize())), nm]
 	return {"id": "%s_%s_%s" % [set_id, slot, version if version != "" else "base"], "name": nm, "slot": slot,
-		"owner_kind": owner_kind, "set": set_id, "version": version, "level": 0, "resonance": 0.0, "stats": stats}
+		"owner_kind": owner_kind, "set": set_id, "version": version, "level": 0, "resonance": 0.0, "stats": stats,
+		"look": String(pc.get("look", ""))}
+
+
+## A unique item from the items table (the Make Believe crown), ready to wear.
+static func unique_item(item_id: String) -> Dictionary:
+	var it: Dictionary = (data().get("items", {}) as Dictionary).get(item_id, {})
+	if it.is_empty():
+		return {}
+	var stats := _zero()
+	_add(stats, it.get("stats", {}))
+	return {"id": item_id, "name": String(it.get("name", item_id)), "slot": String(it.get("slot", "")),
+		"owner_kind": String(it.get("owner_kind", "master")), "set": "", "version": "", "level": 0, "resonance": 0.0,
+		"stats": stats, "look": String(it.get("look", "")), "no_levels": bool(it.get("no_levels", false))}
+
+
+## What every new player starts with: [{item, equip, given_at}].
+static func starting_inventory() -> Array:
+	var out := []
+	for s in data().get("starting_inventory", []):
+		var it := unique_item(String(s["item"]))
+		if not it.is_empty():
+			out.append({"item": it, "equip": bool(s.get("equip", false)), "given_at": String(s.get("given_at", ""))})
+	return out
+
+
+## The look a slot shows: a fashion item in fashion_<slot> wins over the worn item's own look.
+static func shown_look(loadout: Dictionary, slot: String) -> String:
+	var f: Variant = loadout.get("fashion_" + slot)
+	if f is Dictionary and String((f as Dictionary).get("look", "")) != "":
+		return String(f["look"])
+	var it: Variant = loadout.get(slot)
+	return String((it as Dictionary).get("look", "")) if it is Dictionary else ""
+
+
+## Forge a Popple item from a blueprint, paying its materials from `bag`. Returns the item, or {} if short.
+static func forge(blueprint_id: String, bag: Dictionary) -> Dictionary:
+	var bp: Dictionary = ((data().get("popple_gear", {}) as Dictionary).get("blueprints", {}) as Dictionary).get(blueprint_id, {})
+	if bp.is_empty():
+		return {}
+	var need: Dictionary = bp.get("forge", {})
+	for m in need:
+		if int(bag.get(m, 0)) < int(need[m]):
+			return {}
+	for m in need:
+		bag[m] = int(bag[m]) - int(need[m])
+	var stats := _zero()
+	_add(stats, bp.get("stats", {}))
+	return {"id": blueprint_id, "name": String(bp.get("name", blueprint_id)), "slot": String(bp.get("slot", "")),
+		"owner_kind": "popple", "set": "", "version": "", "level": 0, "resonance": 0.0, "stats": stats,
+		"look": String(bp.get("look", ""))}
 
 
 ## Stats of an item at its level: base stats grow by a share per level; Echo levels add AP and MP.
 static func item_stats(item: Dictionary) -> Dictionary:
 	var lv: Dictionary = data().get("levels", {})
+	if String(item.get("owner_kind", "")) == "popple":
+		lv = (data().get("popple_gear", {}) as Dictionary).get("upgrade", {})
 	var level := int(item.get("level", 0))
 	var g := 1.0 + float(lv.get("stat_growth_per_level", 0.06)) * level
 	var out := _zero()
 	var base: Dictionary = item.get("stats", {})
 	for k in stat_keys():
-		if k == "ap" or k == "mp":
+		if k == "ap" or k == "mp" or k == "exp" or bool(item.get("no_levels", false)):
 			out[k] = int(base.get(k, 0))
 		else:
 			out[k] = int(round(float(base.get(k, 0)) * g))
@@ -78,15 +135,28 @@ static func item_stats(item: Dictionary) -> Dictionary:
 ## The chance to raise an item one level now (its resonance from failures included).
 static func chance(item: Dictionary) -> float:
 	var lv: Dictionary = data().get("levels", {})
+	if String(item.get("owner_kind", "")) == "popple":
+		lv = (data().get("popple_gear", {}) as Dictionary).get("upgrade", {})
 	var level := int(item.get("level", 0))
-	if level >= int(lv.get("max", 20)):
+	if level >= int(lv.get("max", 20)) or bool(item.get("no_levels", false)):
 		return 0.0
 	var table: Array = lv.get("chance", [])
 	var base := float(table[level]) if level < table.size() else 0.0
 	return clampf(base + float(item.get("resonance", 0.0)), 0.0, 1.0)
 
 
-## Shards one attempt costs, and which kind.
+## What one attempt costs: {kind: count}. Master gear pays shards; Popple gear pays dungeon materials.
+static func price(item: Dictionary) -> Dictionary:
+	if String(item.get("owner_kind", "")) == "popple":
+		var up: Dictionary = (data().get("popple_gear", {}) as Dictionary).get("upgrade", {})
+		var mats: Array = up.get("materials", [])
+		var lvl := int(item.get("level", 0))
+		return (mats[lvl] as Dictionary).duplicate() if lvl < mats.size() else {}
+	var c := cost(item)
+	return {c["kind"]: c["count"]}
+
+
+## Shards one attempt costs, and which kind (master gear).
 static func cost(item: Dictionary) -> Dictionary:
 	var lv: Dictionary = data().get("levels", {})
 	var level := int(item.get("level", 0))
@@ -101,11 +171,15 @@ static func cost(item: Dictionary) -> Dictionary:
 ## {ok, paid, level, chance}. ok is false and paid false when the bag is short or the item is at max.
 static func enhance(item: Dictionary, bag: Dictionary, roll: float) -> Dictionary:
 	var c := chance(item)
-	var pay := cost(item)
-	var have := int(bag.get(pay["kind"], 0))
-	if c <= 0.0 or have < int(pay["count"]):
+	var pay := price(item)
+	var short := pay.is_empty()
+	for k in pay:
+		if int(bag.get(k, 0)) < int(pay[k]):
+			short = true
+	if c <= 0.0 or short:
 		return {"ok": false, "paid": false, "level": int(item.get("level", 0)), "chance": c}
-	bag[pay["kind"]] = have - int(pay["count"])
+	for k in pay:
+		bag[k] = int(bag[k]) - int(pay[k])
 	var lv: Dictionary = data().get("levels", {})
 	if roll < c:
 		item["level"] = int(item.get("level", 0)) + 1
@@ -120,6 +194,8 @@ static func totals(loadout: Dictionary) -> Dictionary:
 	var out := _zero()
 	var per_set := {}
 	for slot in loadout:
+		if String(slot).begins_with("fashion_"):
+			continue  # fashion is look only
 		var it: Dictionary = loadout[slot]
 		_add(out, item_stats(it))
 		var sid := String(it.get("set", ""))
@@ -153,6 +229,15 @@ static func boss_lines(tower_id: String) -> PackedStringArray:
 	for l in data().get("boss_cutscene", []):
 		out.append(String(l).replace("{boss}", String(b.get("name", "Something"))))
 	return out
+
+
+## A Popple blueprint drop: tower bosses often, tower Popples sometimes, the field rarely. Returns an id or "".
+static func blueprint_drop(source: String, roll: float, pick: float) -> String:
+	var pg: Dictionary = data().get("popple_gear", {})
+	if roll >= float((pg.get("drop", {}) as Dictionary).get(source, 0.0)):
+		return ""
+	var ids: Array = (pg.get("blueprints", {}) as Dictionary).keys()
+	return String(ids[mini(ids.size() - 1, int(pick * ids.size()))]) if not ids.is_empty() else ""
 
 
 ## A beaten tower boss: maybe a set-piece box (the boss's own version of the tower's piece), always tower shards.

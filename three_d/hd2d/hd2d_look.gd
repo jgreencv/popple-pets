@@ -85,6 +85,19 @@ func apply(sprite: PixelSprite3D) -> void:
 		sprite.mat.set_shader_parameter(&"has_hair", false)
 
 
+## Head gear on the sprite (an item's `look`, such as the Make Believe crown), or none with "".
+static func apply_head(sprite: PixelSprite3D, look_id: String) -> void:
+	var path := ""
+	for g: Dictionary in meta().get("headgear", []):
+		if String(g["id"]) == look_id:
+			path = SHEET_DIR + String(g["texture"])
+	if path != "" and ResourceLoader.exists(path):
+		sprite.mat.set_shader_parameter(&"has_head", true)
+		sprite.mat.set_shader_parameter(&"head_tex", load(path))
+	else:
+		sprite.mat.set_shader_parameter(&"has_head", false)
+
+
 func to_dict() -> Dictionary:
 	return {"name": name, "race": race, "path": path, "skin": skin, "hair": hair, "hair_color": hair_color,
 		"eyes": eyes, "eye_color": eye_color}

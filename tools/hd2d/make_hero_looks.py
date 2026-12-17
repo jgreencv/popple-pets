@@ -6,6 +6,8 @@ Writes, next to the sheet:
                          to the chosen hair and skin colours, keeping their light and shade.
   hero-boy-hair-N.png    one overlay per hairstyle (N = 1..7; style 0 is the drawn hair), in the sheet's layout,
                          in grey levels that the shader tints with the hair colour.
+  hero-boy-head-ID.png   head gear drawn in its own colours (the Make Believe crown, from the brand's crown still),
+                         placed on the head of every frame.
   hero-looks.json        the style names and the reference lightness of the drawn hair and skin.
 
 Each overlay is drawn from one front template per style. The side, back and three-quarter views are derived from
@@ -116,6 +118,23 @@ STYLES = [
     ]),
 ]
 
+# Head gear, drawn in its own colours. The Make Believe crown is the brand crown
+# (make-believe/star-to-crown/MB_crown-for-head_still) rasterised to 9 x 5 with its black outline.
+HEADGEAR = {
+    "make_believe_crown": {
+        "rows": [
+            "...oo.oo...",
+            ".ooccoccoo.",
+            "ococcoccoco",
+            ".occccccco.",
+            ".oddddddddo",
+            "..ooooooo..",
+        ],
+        "colors": {"o": (12, 11, 10), "c": (249, 240, 198), "d": (227, 211, 154)},
+        "sit": 1,  # the crown's bottom row lands this many rows below the head's top
+    },
+}
+
 W = 13
 CX = 6
 TOP_PAD = 2
@@ -217,8 +236,30 @@ def main():
                         lv = LEVEL[chh]
                         op[f["x"] + x, f["y"] + y] = (lv, lv, lv, 255)
         ov.save(os.path.join(SP, "hero-boy-hair-%d.png" % si))
+    gear = []
+    for gid, g in HEADGEAR.items():
+        rows = g["rows"]
+        gw = len(rows[0])
+        hv = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        hp = hv.load()
+        for i, f in enumerate(frames):
+            hd = heads.get(i)
+            if not hd:
+                continue
+            top, cx = hd
+            y0 = top + g["sit"] - (len(rows) - 1)
+            for r, row in enumerate(rows):
+                for c, chh in enumerate(row):
+                    if chh == ".":
+                        continue
+                    x = cx + c - gw // 2
+                    y = y0 + r
+                    if 0 <= x < cw and 0 <= y < ch:
+                        hp[f["x"] + x, f["y"] + y] = g["colors"][chh] + (255,)
+        hv.save(os.path.join(SP, "hero-boy-head-%s.png" % gid))
+        gear.append({"id": gid, "texture": "hero-boy-head-%s.png" % gid})
     lum = lambda h: (0.299 * int(h[0:2], 16) + 0.587 * int(h[2:4], 16) + 0.114 * int(h[4:6], 16)) / 255.0
-    json.dump({"styles": out_styles, "hair_ref": round(lum("824d2f"), 4), "skin_ref": round(lum("ebb892"), 4),
+    json.dump({"styles": out_styles, "headgear": gear, "hair_ref": round(lum("824d2f"), 4), "skin_ref": round(lum("ebb892"), 4),
                "hair_level_mid": LEVEL["m"] / 255.0, "made_by": "tools/hd2d/make_hero_looks.py"},
               open(os.path.join(SP, "hero-looks.json"), "w"), indent=1)
     print("looks: mask + %d hairstyles" % (len(STYLES) - 1))

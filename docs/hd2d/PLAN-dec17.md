@@ -24,6 +24,27 @@ Also on the gap analysis canvas as the page "Popple Pets: the bigger plan".
 | 13 | Divinity | Clearing a tower gives Divinity: master-level spells that hit the whole field in turn-based battles (the feel of a handheld tactics game), and 10 to 30 Popples or enemies at once on the action grid. | Chain fusions in the 3D slice; skill evolution in 2D. | D |
 | 14 | Resonance gear | Gear levels up with drops from beaten Popples. Tower bosses Gusther, Magnar and Radium drop set-piece boxes (weapon, sub-weapon, necklace) after enough Popples fall and a cutscene announces them; optional fights; a tower master clears the tower. Popples have 3 slots, masters a full list. Also from play and the marketplace. | GearSet (element attunement) and Equipment (7 worn slots). | D (rules now) |
 
+## Classes (Jerome, Dec 17, later message)
+- Four classes per region; class advancement clears once per region.
+- Class dojos are optional. Clearing one opens that class's **derivatives** (breadth: branch classes and their
+  skills). Skipping it is allowed; you just keep fewer derivatives open.
+- Class **depth** (the class level) grows only by class EXP from play. Dojo battles give the most EXP: 4 to clear
+  a dojo, 6 more optional, any time, scaled to your level (the turn-based lane builds the battles).
+- Rules: `scripts/core/class_progress.gd`, data `data/class_progress.json`, checks
+  `tests/gear/test_class_progress.gd`. Our reading: region 1's four are the three starting paths plus one class of
+  the region, not named yet.
+
+## Crowns, fashion and the Make Believe crown (Jerome, Dec 17)
+- Each region's fourth tower drops its crown, the head piece of that region's set (region 1: the Lantern Crown).
+- Gear changes how your tamer looks, and fashion items change only the look.
+- Popples wear an armband, a backpack and a small crown, forged from tower blueprints and upgraded with materials
+  harvested in dungeons.
+- The first three towers of a region can be taken in any order; factions are met along the way whatever you pick.
+- Every player starts with the **Make Believe crown** (+25% EXP while worn), gifted in the Pale Keep when you
+  arrive as light, before crossing into the Popple world. In the open world it is gifted on arrival. It is drawn
+  from the brand crown and shows on the 30 px hero.
+- Details in docs/hd2d/RESONANCE-GEAR.md.
+
 ## Lanes (from Dec 17)
 Systems (this lane: summon and contract light, creator, autosave, interiors, class mechanics, Resonance gear), Story,
 Action combat and Turn-based combat (the grids and Divinity in battle) run side by side and merge, systems first.
@@ -55,10 +76,11 @@ The old Step 2 (a Popple zone with chase, knowledge and contracts) feeds phases 
 Phase A, the zone comes with the roads in Phase C.
 
 ## Open questions for Jerome
+- Region 1's fourth class: which one? Is the tower 4 boss named? (Our reading: the Lantern Crown is the crown
+  piece, its boss is still to be named.)
 - Is "Warrior" the new name for the Sword Master path?
 - 4 classes per region: are they the 3 starting paths plus one class of that region, or 4 class dojos that
   replace the elemental dojos?
 - Do the towers replace the skyships as the way between regions, or come before them?
-- Resonance gear: is Lillyflower the region 1 set? Are a Popple's 3 slots weapon, necklace and charm? Does each
-  boss drop one piece, or every piece in its own version? (docs/hd2d/RESONANCE-GEAR.md)
+- Resonance gear: is Lillyflower the region 1 set? Does each boss drop one piece, or every piece in its own version? (docs/hd2d/RESONANCE-GEAR.md)
 - Keep the 5 races (Hunfolk, Sagiri, Rillkin, Iwabe, Yomayu)?

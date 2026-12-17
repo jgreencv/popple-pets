@@ -151,7 +151,7 @@ func summon_all() -> void:
 		names.append(String(rec["name"]))
 		n += 1
 		await get_tree().create_timer(0.35).timeout
-	notice.card("Summon", "%s answer your call" % " and ".join(names) if names.size() > 1 else "%s answers your call" % names[0], "summon")
+	notice.card("Summon", "Your Popples answer your call" if names.size() > 1 else "%s answers your call" % names[0], "summon")
 	await get_tree().create_timer(0.6).timeout
 	busy = false
 

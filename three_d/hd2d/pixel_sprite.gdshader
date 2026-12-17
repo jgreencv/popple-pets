@@ -26,6 +26,8 @@ uniform vec3 skin_color : source_color = vec3(0.92, 0.72, 0.57);
 uniform float hair_ref = 0.35;
 uniform float skin_ref = 0.77;
 uniform float hair_mid = 0.62;
+uniform bool has_head = false;       // head gear (a crown, a hat) in its own colours, over the hair
+uniform sampler2D head_tex : source_color, filter_nearest, repeat_disable;
 
 void fragment() {
 	vec2 uv = UV;
@@ -49,6 +51,13 @@ void fragment() {
 				flat_n = c.a < 0.5;
 				c = vec4(clamp(hair_color * (h.r / hair_mid), 0.0, 1.0), 1.0);
 			}
+		}
+	}
+	if (has_head) {
+		vec4 g = texture(head_tex, suv);
+		if (g.a > 0.5) {
+			flat_n = flat_n || c.a < 0.5;
+			c = vec4(g.rgb, 1.0);
 		}
 	}
 	ALBEDO = c.rgb * tint.rgb;

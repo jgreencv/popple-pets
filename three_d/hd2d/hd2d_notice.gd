@@ -92,7 +92,9 @@ func _next() -> void:
 	l.text = String(c[1])
 	l.add_theme_color_override(&"font_color", Color(1, 0.97, 0.9))
 	col.add_child(l)
+	panel.position = Vector2(10000, TOP)
 	add_child(panel)
+	await get_tree().process_frame  # let the labels size the card first
 	var vs := get_viewport().get_visible_rect().size
 	panel.reset_size()
 	var w := maxf(W, panel.size.x)

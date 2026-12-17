@@ -41,6 +41,12 @@
    "texture": "hero-boy-hair-7.png"
   }
  ],
+ "headgear": [
+  {
+   "id": "make_believe_crown",
+   "texture": "hero-boy-head-make_believe_crown.png"
+  }
+ ],
  "hair_ref": 0.3507,
  "skin_ref": 0.7644,
  "hair_level_mid": 0.6196078431372549,

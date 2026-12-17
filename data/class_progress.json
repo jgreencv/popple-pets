@@ -1,0 +1,24 @@
+{
+  "_doc": "Class progress (Jerome, Dec 17; docs/hd2d/PLAN-dec17.md, Classes). Breadth = class derivatives (branches and their skills) that a class dojo opens; optional. Depth = class level, grown only by class EXP from play. Dojo battles give more EXP. Class advancement clears once per region. Numbers are first-pass proposals.",
+  "classes_per_region": 4,
+  "regions": {
+    "hunto": {"classes": ["sword_master", "light_bearer", "beast_tamer", "TBD"], "_note": "Reading: the 3 starting paths plus one class of the region (TBD). The class dojos sit on Suiren's three roads; the fourth is TBD."}
+  },
+  "dojo": {
+    "optional": true,
+    "battles_required": 4,
+    "battles_optional": 6,
+    "scales_with_level": true,
+    "_battles_note": "The battles themselves are the turn-based lane's.",
+    "opens_derivatives": {
+      "sword_master": ["swordsman", "archer", "brawler"],
+      "light_bearer": ["wizard", "tender"],
+      "beast_tamer": ["tinker", "tender"]
+    }
+  },
+  "exp": {
+    "source_mult": {"field": 1.0, "wild_fight": 1.0, "contract": 1.2, "dojo": 1.6, "dojo_optional": 1.8, "tower": 1.4},
+    "depth_curve": {"base": 40, "growth": 1.18, "max_depth": 30}
+  },
+  "advancement": {"per_region": 1, "_note": "Clearing a region (its towers) clears one class advancement; depth and breadth carry over."}
+}

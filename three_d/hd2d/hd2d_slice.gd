@@ -28,6 +28,13 @@ var notice: HD2DNotice
 var bond: HD2DBond
 var look := HD2DLook.new()
 var contracted: Array = []       ## wild species you have made a Light Contract with (they are with you now)
+var gear: Dictionary = {}        ## worn Resonance gear: slot -> item (ResonanceGear)
+var inventory: Array = []        ## items carried
+var room: HD2DRoom               ## the home interior, far from town
+var inside := false
+var _door_prompt: Label3D
+var _still_t := 0.0
+var _sleeping := false
 var saving := false              ## autosave on: off in tests, films and shots
 var saves := 0                   ## counted for tests
 var _autosave_t := 0.0
@@ -85,6 +92,8 @@ func _ready() -> void:
 				_film_light.call_deferred()
 			"creator":
 				_film_creator_end.call_deferred()
+			"home":
+				_film_home.call_deferred()
 			_:
 				_film.call_deferred()
 
@@ -191,6 +200,11 @@ func _build_world(cfg: Dictionary) -> void:
 		places.append(d)
 	world.build(places, cfg)
 	_water_mat = world.water_material
+	room = HD2DRoom.new()
+	vp.add_child(room)
+	room.build()
+	_door_prompt = HD2DFx.text(vp, world.points.get("hd2d:home_door", Vector3(9, 0, 9)) + Vector3(0, 2.6, -0.4), "Home: walk up to go in", Color(1, 0.92, 0.7), 1.0, 0.0, 99999.0)
+	_door_prompt.visible = false
 
 
 func _build_actors(cfg: Dictionary) -> void:
@@ -272,6 +286,7 @@ func _boot() -> void:
 	if mode == "new":
 		look = b["look"]
 		look.apply(hero.sprite)
+		_gift()
 		autosave("new")
 		notice.card("Welcome to Suiren", "%s, %s" % [look.name, HD2DLook.PATH_NAMES[look.path]], "info")
 		return
@@ -291,12 +306,25 @@ func _boot() -> void:
 	for k in (d.get("knowledge", {}) as Dictionary):
 		knowledge[k] = int(d["knowledge"][k])
 	contracted = d.get("contracted", [])
+	if d.has("gear"):
+		gear = d.get("gear", {})
+		inventory = d.get("inventory", [])
+		_wear()
+	else:
+		_gift()
 	for sp in contracted:
 		var w := _wild(String(sp))
 		if w:
 			wilds.erase(w)
 			w.queue_free()
 	bond.restore(d.get("party", []), d.get("home", []))
+	if bool(d.get("inside", false)):
+		inside = true
+		hero.global_position = room.spawn
+		for i in trail.size():
+			trail[i] = hero.global_position
+		for f in followers:
+			f.reset_to_hero()
 	_snap_camera()
 	notice.card("Welcome back", "%s, %s" % [look.name, HD2DLook.PATH_NAMES[look.path]], "info")
 
@@ -312,10 +340,111 @@ func autosave(reason := "") -> void:
 	var p := hero.global_position
 	var ok := HD2DSave.write({"look": look.to_dict(), "area": "suiren", "at": [snappedf(p.x, 0.01), snappedf(p.y, 0.01), snappedf(p.z, 0.01)],
 		"tod": snappedf(tod, 0.001), "party": party, "home": bond.home.duplicate(true), "knowledge": knowledge,
-		"contracted": contracted, "reason": reason})
+		"contracted": contracted, "gear": gear, "inventory": inventory, "inside": inside, "reason": reason})
 	if ok:
 		saves += 1
 		notice.toast("Saved")
+
+
+## The starting gift: the Make Believe crown (in the story it is given in the Pale Keep; in the open world, on arrival).
+func _gift() -> void:
+	for s in ResonanceGear.starting_inventory():
+		var it: Dictionary = s["item"]
+		inventory.append(it)
+		if bool(s["equip"]):
+			gear[String(it["slot"])] = it
+		notice.card("A gift from the Pale Keep", "%s: +%d%% EXP" % [it["name"], int(it["stats"].get("exp", 0))], "summon")
+	_wear()
+
+
+## Worn gear on the sprite: the head shows its crown (or a fashion item over it).
+func _wear() -> void:
+	HD2DLook.apply_head(hero.sprite, ResonanceGear.shown_look(gear, "head"))
+
+
+func exp_bonus() -> int:
+	return int(ResonanceGear.totals(gear).get("exp", 0))
+
+
+# --- home: in and out of the tree-hollow room --------------------------------------------------------------------
+
+func _doors(delta: float) -> void:
+	if hero.state != &"ground" or bond.busy or _in_door:
+		return
+	if not inside:
+		var door: Vector3 = world.points.get("hd2d:home_door", Vector3(9, 0, 9))
+		var d := Vector2(hero.global_position.x - door.x, hero.global_position.z - door.z).length()
+		_door_prompt.visible = d < 2.6
+		if d < 0.8 and hero.velocity.z < -0.4:
+			_go_through(true)
+	else:
+		_door_prompt.visible = false
+		if hero.global_position.z > room.exit_z:
+			_go_through(false)
+		# stand still a while and the Popples curl up in their nests
+		if Vector2(hero.velocity.x, hero.velocity.z).length() < 0.2:
+			_still_t += delta
+			if _still_t > 2.5 and not _sleeping:
+				_sleep(true)
+		else:
+			_still_t = 0.0
+			if _sleeping:
+				_sleep(false)
+
+
+var _in_door := false
+
+
+func _go_through(entering: bool) -> void:
+	_in_door = true
+	hero.input_enabled = false
+	var fade := ColorRect.new()
+	fade.color = Color(0.03, 0.03, 0.06, 0.0)
+	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	notice.add_child(fade)
+	var tw := create_tween()
+	tw.tween_property(fade, "color:a", 1.0, 0.25)
+	await tw.finished
+	if _sleeping:
+		_sleep(false)
+	inside = entering
+	var door: Vector3 = world.points.get("hd2d:home_door", Vector3(9, 0, 9))
+	hero.velocity = Vector3.ZERO
+	hero.global_position = room.spawn if entering else door + Vector3(0, 0.1, 0.9)
+	hero.facing = "n" if entering else "s"
+	hero.state = &"air"
+	for i in trail.size():
+		trail[i] = hero.global_position
+	for f in followers:
+		f.reset_to_hero()
+	_snap_camera()
+	await get_tree().create_timer(0.1).timeout
+	var tw2 := create_tween()
+	tw2.tween_property(fade, "color:a", 0.0, 0.3)
+	await tw2.finished
+	fade.queue_free()
+	if entering:
+		notice.card("Home", "Your tree-hollow room in Suiren", "info")
+	hero.input_enabled = true
+	_in_door = false
+	autosave("home" if entering else "out")
+
+
+func _sleep(on: bool) -> void:
+	_sleeping = on
+	for i in followers.size():
+		var f: HD2DFollower = followers[i]
+		if on and i < room.nests.size():
+			f.busy = true
+			var tw := f.create_tween()
+			tw.tween_property(f, "global_position", room.nests[i], 0.5).set_trans(Tween.TRANS_QUAD)
+			tw.tween_callback(func() -> void:
+				f.sprite.play("idle", "s")
+				HD2DFx.emote(f, "z", Color(0.8, 0.9, 1.0), 0.9, 1.6))
+		elif not on:
+			f.busy = false
+			f.reset_to_hero()
 
 
 func _notification(what: int) -> void:
@@ -370,6 +499,7 @@ func _process(delta: float) -> void:
 		_autosave_t += delta
 		if _autosave_t > AUTOSAVE_EVERY and not bond.busy and hero.state == &"ground":
 			autosave("timer")
+	_doors(delta)
 	_trail_t += delta
 	if _trail_t > 0.08 and hero.state == &"ground":
 		_trail_t = 0.0
@@ -383,6 +513,8 @@ func _process(delta: float) -> void:
 		links.append("[%s]" % (String(chain.moves[chain.chain[i]]["name"]) if i < chain.chain.size() else "   "))
 	info.text = "%s  Suiren  %s  %s\nHP %d/%d   Chain %s" % [look.name, _clock(), "(T: playing)" if tod_playing else "",
 		int(chain.hp), int(chain.max_hp), " ".join(links)]
+	if exp_bonus() > 0:
+		info.text += "   EXP +%d%%" % exp_bonus()
 
 
 func _clock() -> String:
@@ -411,6 +543,8 @@ func _follow_camera(delta: float) -> void:
 ## Midday (0) to late dusk (1): sun height and colour, sky, ambient, fog, lanterns, water, the post grade.
 func _apply_tod() -> void:
 	var t := clampf(tod, 0.0, 1.0)
+	if room:
+		room.set_tod(t)
 	var elev := lerpf(62.0, 6.0, t)
 	var yaw := lerpf(-25.0, -68.0, t)
 	sun.rotation_degrees = Vector3(-elev, yaw, 0.0)
@@ -992,6 +1126,52 @@ func _film_creator_end() -> void:
 	results.append(_verdict("Save reads back", String(lk.get("name", "")) == look.name and int(lk.get("hair", -1)) == look.hair,
 		"%s, %s" % [String(lk.get("name", "?")), HD2DLook.PATH_NAMES.get(String(lk.get("path", "")), "?")]))
 	await _results_card(results, "Character creator and autosave")
+
+
+## Film: walk up to the red house by the docks, go in, look around the tree-hollow room, the Popples curl up in
+## their nests, the window turns from day to dusk, then walk back out.
+func _film_home() -> void:
+	_film_setup()
+	_gift()  # wear the Make Believe crown, as a new player does
+	var results := PackedStringArray()
+	var door: Vector3 = world.points["hd2d:home_door"]
+	await _scene_at(door + Vector3(-2.5, 0, 2.2), 0.3, "Home 1, the red house by the docks is yours")
+	hero.scripted_input = Vector2(1, 0)
+	await _w(0.75)
+	hero.scripted_input = Vector2(0, -1)
+	for i in 30:
+		await _w(0.1)
+		if inside:
+			break
+	hero.scripted_input = Vector2.ZERO
+	await _w(0.8)
+	results.append(_verdict("Walk in", inside, "inside the room"))
+	_caption.text = "Home 2, roots, a round window, vines, two straw nests"
+	for mv in [Vector2(-1, -0.3), Vector2(1, -0.4), Vector2(1, 0.4), Vector2(-0.6, 0.3)]:
+		hero.scripted_input = mv
+		await _w(0.9)
+	hero.scripted_input = Vector2.ZERO
+	_caption.text = "Home 3, stand still and your Popples curl up in the nests"
+	await _w(4.2)
+	results.append(_verdict("Popples in their nests", _sleeping, "%d asleep" % mini(followers.size(), room.nests.size())))
+	_caption.text = "Home 4, the window and the lantern follow the time of day"
+	for k in 30:
+		tod = lerpf(0.3, 0.95, k / 29.0)
+		_apply_tod()
+		await _w(0.1)
+	await _w(1.2)
+	_caption.text = "Home 5, walk out through the front"
+	hero.scripted_input = Vector2(0, 1)
+	for i in 40:
+		await _w(0.1)
+		if not inside:
+			break
+	await _w(0.6)
+	hero.scripted_input = Vector2.ZERO
+	await _w(1.0)
+	results.append(_verdict("Walk out", not inside and hero.global_position.distance_to(door) < 3.0, "back at the door"))
+	results.append(_verdict("Make Believe crown worn", hero.sprite.mat.get_shader_parameter(&"has_head") == true and exp_bonus() == 25, "EXP +%d%%" % exp_bonus()))
+	await _results_card(results, "Home")
 
 
 func _scene_at(at: Vector3, p_tod: float, caption: String) -> void:
