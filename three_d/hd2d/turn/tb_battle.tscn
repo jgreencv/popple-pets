@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://three_d/hd2d/turn/tb_battle.gd" id="1_tb"]
+
+[node name="TBBattle" type="Node"]
+script = ExtResource("1_tb")

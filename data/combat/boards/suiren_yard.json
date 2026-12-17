@@ -1,0 +1,402 @@
+{
+ "_note": "Turn-based HD-2D battle: the Suiren dojo yard (first pass). height rows: one digit per cell, 0-4 levels (1 level = 0.5 units). terrain: g grass, s stone path, b boardwalk, w shallows (2 MP), ~ deep water, # rock. Rows run far (top) to near. Read by three_d/hd2d/turn/tb_battle.gd.",
+ "name": "Suiren Yard",
+ "subtitle": "Dojo trial",
+ "height": [
+  "443322100000",
+  "443322100011",
+  "332211000011",
+  "221100000122",
+  "111000000122",
+  "100000000011",
+  "000000110000",
+  "000001221000",
+  "000001221000",
+  "000000110000"
+ ],
+ "terrain": [
+  "sss#gggggggg",
+  "sssgggggggbb",
+  "ssgggggwwgbb",
+  "ggggggwwwggg",
+  "gggg~~wwgggg",
+  "ggg~~~wggggg",
+  "gggwwgssgggg",
+  "gggggsss#ggg",
+  "gggggssssggg",
+  "ggggggssgggg"
+ ],
+ "props": [
+  {
+   "key": "tree_cherry",
+   "cell": [
+    -1,
+    3
+   ]
+  },
+  {
+   "key": "stone_lantern",
+   "cell": [
+    1,
+    -1
+   ]
+  },
+  {
+   "key": "stone_lantern",
+   "cell": [
+    4,
+    -1
+   ]
+  },
+  {
+   "key": "tree_willow",
+   "cell": [
+    8,
+    -1
+   ]
+  },
+  {
+   "key": "bamboo",
+   "cell": [
+    -1,
+    7
+   ]
+  },
+  {
+   "key": "bamboo",
+   "cell": [
+    11,
+    -1
+   ]
+  },
+  {
+   "key": "reeds",
+   "cell": [
+    3,
+    6
+   ]
+  },
+  {
+   "key": "crate",
+   "cell": [
+    9,
+    3
+   ]
+  },
+  {
+   "key": "red_lantern",
+   "cell": [
+    11,
+    0
+   ]
+  }
+ ],
+ "towers_cleared": [
+  "tower_r1_tide"
+ ],
+ "units": [
+  {
+   "id": "ren",
+   "name": "Ren",
+   "side": 0,
+   "kind": "master",
+   "class": "warrior",
+   "level": 6,
+   "types": [
+    "neutral"
+   ],
+   "base": [
+    46,
+    50,
+    42,
+    40,
+    54
+   ],
+   "gear": {
+    "weapon": "driftwood_blade",
+    "body": "ferry_coat",
+    "feet": "dock_sandals"
+   },
+   "sheet": "res://assets/sprites/hd2d/hero-boy.json",
+   "cell": [
+    6,
+    8
+   ],
+   "facing": [
+    0,
+    -1
+   ]
+  },
+  {
+   "id": "froggle",
+   "name": "Froggle",
+   "side": 0,
+   "kind": "popple",
+   "species": "froggle",
+   "level": 6,
+   "types": [
+    "water"
+   ],
+   "base": [
+    40,
+    38,
+    40,
+    46,
+    50
+   ],
+   "skills": [
+    "nip",
+    "bubble_jet"
+   ],
+   "gear": {
+    "collar": "reed_collar"
+   },
+   "owner": "ren",
+   "sheet": "res://assets/sprites/hd2d/froggle.json",
+   "cell": [
+    5,
+    7
+   ],
+   "facing": [
+    0,
+    -1
+   ]
+  },
+  {
+   "id": "foxkit",
+   "name": "Fox Kit",
+   "side": 0,
+   "kind": "popple",
+   "species": "foxkit",
+   "level": 6,
+   "types": [
+    "fire"
+   ],
+   "base": [
+    38,
+    46,
+    36,
+    40,
+    60
+   ],
+   "skills": [
+    "nip",
+    "pounce",
+    "ember_pop"
+   ],
+   "owner": "ren",
+   "sheet": "res://assets/sprites/hd2d/foxkit.json",
+   "cell": [
+    7,
+    7
+   ],
+   "facing": [
+    0,
+    -1
+   ]
+  },
+  {
+   "id": "gillbub",
+   "name": "Gillbub",
+   "side": 0,
+   "kind": "popple",
+   "species": "gillbub",
+   "level": 5,
+   "types": [
+    "water"
+   ],
+   "base": [
+    44,
+    36,
+    44,
+    42,
+    44
+   ],
+   "skills": [
+    "nip",
+    "bubble_jet"
+   ],
+   "owner": "ren",
+   "sheet": "res://assets/sprites/hd2d/gillbub.json",
+   "cell": [
+    4,
+    9
+   ],
+   "facing": [
+    0,
+    -1
+   ]
+  },
+  {
+   "id": "kaito",
+   "name": "Kaito",
+   "side": 1,
+   "kind": "master",
+   "class": "light_bearer",
+   "level": 6,
+   "types": [
+    "neutral"
+   ],
+   "base": [
+    42,
+    40,
+    38,
+    52,
+    52
+   ],
+   "gear": {
+    "weapon": "reed_lantern",
+    "head": "reed_band"
+   },
+   "sheet": "res://assets/sprites/hd2d/hero-boy.json",
+   "tint": "#b8c8ff",
+   "cell": [
+    1,
+    1
+   ],
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "suzu",
+   "name": "Suzu",
+   "side": 1,
+   "kind": "master",
+   "class": "beast_tamer",
+   "level": 6,
+   "types": [
+    "neutral"
+   ],
+   "base": [
+    44,
+    44,
+    40,
+    44,
+    50
+   ],
+   "gear": {
+    "weapon": "tamer_whistle"
+   },
+   "sheet": "res://assets/sprites/hd2d/hero-boy.json",
+   "tint": "#ffc8b0",
+   "cell": [
+    10,
+    3
+   ],
+   "facing": [
+    -1,
+    0
+   ]
+  },
+  {
+   "id": "kindlit",
+   "name": "Kindlit",
+   "side": 1,
+   "kind": "popple",
+   "species": "kindlit",
+   "level": 5,
+   "types": [
+    "fire"
+   ],
+   "base": [
+    40,
+    46,
+    38,
+    40,
+    48
+   ],
+   "skills": [
+    "nip",
+    "ember_pop"
+   ],
+   "owner": "suzu",
+   "sheet": "res://assets/sprites/hd2d/kindlit.json",
+   "cell": [
+    6,
+    4
+   ],
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "ripplet",
+   "name": "Ripplet",
+   "side": 1,
+   "kind": "popple",
+   "species": "ripplet",
+   "level": 5,
+   "types": [
+    "water"
+   ],
+   "base": [
+    38,
+    36,
+    38,
+    46,
+    56
+   ],
+   "skills": [
+    "nip",
+    "bubble_jet"
+   ],
+   "owner": "kaito",
+   "sheet": "res://assets/sprites/hd2d/ripplet.json",
+   "cell": [
+    3,
+    2
+   ],
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "koiloo",
+   "name": "Koiloo",
+   "side": 1,
+   "kind": "popple",
+   "species": "koiloo",
+   "level": 5,
+   "types": [
+    "water"
+   ],
+   "base": [
+    46,
+    40,
+    42,
+    38,
+    42
+   ],
+   "skills": [
+    "nip",
+    "bubble_jet"
+   ],
+   "owner": "suzu",
+   "sheet": "res://assets/sprites/hd2d/koiloo.json",
+   "cell": [
+    9,
+    1
+   ],
+   "facing": [
+    0,
+    1
+   ]
+  }
+ ],
+ "bag": [
+  "tidewake_blade",
+  "dawn_lantern",
+  "bond_horn",
+  "plank_guard",
+  "ferry_step_boots",
+  "climber_wraps",
+  "koi_charm",
+  "heron_charm",
+  "spring_collar",
+  "ember_collar"
+ ]
+}

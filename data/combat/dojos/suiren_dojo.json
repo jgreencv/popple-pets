@@ -1,0 +1,41 @@
+{
+  "_note": "Dojo battle set (Jerome, Dec 17): hard turn-based fights, 4 to clear the dojo plus 6 optional ones open at any time, every foe scaled to the player's level (level = player level + level_offset), and better EXP than the open world (exp_mult). Clearing the 4 opens the region's class advancement; skipping the dojo is allowed (wider class branches, no extra depth). Foe templates are in `roster`. All fights use the Suiren yard board for now. Read by scripts/core/combat/dojo_battles.gd.",
+  "id": "suiren",
+  "name": "Suiren Tide Dojo",
+  "board": "res://data/combat/boards/suiren_yard.json",
+  "exp_mult": 1.5,
+  "open_world_exp_mult": 1.0,
+  "level_cap": 50,
+  "roster": {
+    "kaito":   {"name": "Kaito", "kind": "master", "class": "light_bearer", "types": ["neutral"], "base": [42, 40, 38, 52, 52], "gear": {"weapon": "reed_lantern", "head": "reed_band"}, "sheet": "res://assets/sprites/hd2d/hero-boy.json", "tint": "#b8c8ff", "trainer": true},
+    "suzu":    {"name": "Suzu", "kind": "master", "class": "beast_tamer", "types": ["neutral"], "base": [44, 44, 40, 44, 50], "gear": {"weapon": "tamer_whistle"}, "sheet": "res://assets/sprites/hd2d/hero-boy.json", "tint": "#ffc8b0", "trainer": true},
+    "old_nami":{"name": "Old Nami", "kind": "master", "class": "warrior", "types": ["water"], "base": [52, 52, 46, 40, 50], "gear": {"weapon": "tidewake_blade", "body": "ferry_coat"}, "sheet": "res://assets/sprites/hd2d/hero-boy.json", "tint": "#d0e8ff", "trainer": true, "boss": true},
+    "kindlit": {"name": "Kindlit", "kind": "popple", "types": ["fire"], "base": [40, 46, 38, 40, 48], "skills": ["nip", "ember_pop"], "sheet": "res://assets/sprites/hd2d/kindlit.json"},
+    "ripplet": {"name": "Ripplet", "kind": "popple", "types": ["water"], "base": [38, 36, 38, 46, 56], "skills": ["nip", "bubble_jet"], "sheet": "res://assets/sprites/hd2d/ripplet.json"},
+    "koiloo":  {"name": "Koiloo", "kind": "popple", "types": ["water"], "base": [46, 40, 42, 38, 42], "skills": ["nip", "bubble_jet"], "sheet": "res://assets/sprites/hd2d/koiloo.json"},
+    "gillbub": {"name": "Gillbub", "kind": "popple", "types": ["water"], "base": [44, 36, 44, 42, 44], "skills": ["nip", "bubble_jet"], "sheet": "res://assets/sprites/hd2d/gillbub.json"},
+    "foxkit":  {"name": "Fox Kit", "kind": "popple", "types": ["fire"], "base": [38, 46, 36, 40, 60], "skills": ["nip", "pounce", "ember_pop"], "sheet": "res://assets/sprites/hd2d/foxkit.json"}
+  },
+  "battles": [
+    {"id": "trial_1", "name": "Trial 1: Shallows", "required": true, "foes": [
+      {"t": "ripplet", "level_offset": 1, "cell": [3, 2]}, {"t": "koiloo", "level_offset": 1, "cell": [9, 1]}, {"t": "kindlit", "level_offset": 1, "cell": [6, 4]}]},
+    {"id": "trial_2", "name": "Trial 2: Kaito's lantern", "required": true, "foes": [
+      {"t": "kaito", "level_offset": 1, "cell": [1, 1]}, {"t": "ripplet", "level_offset": 1, "cell": [3, 2], "owner": "kaito"}, {"t": "kindlit", "level_offset": 2, "cell": [6, 4]}]},
+    {"id": "trial_3", "name": "Trial 3: Suzu's pack", "required": true, "foes": [
+      {"t": "suzu", "level_offset": 2, "cell": [10, 3]}, {"t": "kindlit", "level_offset": 2, "cell": [6, 4], "owner": "suzu"}, {"t": "koiloo", "level_offset": 2, "cell": [9, 1], "owner": "suzu"}, {"t": "foxkit", "level_offset": 1, "cell": [8, 2], "owner": "suzu"}]},
+    {"id": "trial_4", "name": "Master: Old Nami", "required": true, "foes": [
+      {"t": "old_nami", "level_offset": 3, "cell": [1, 1], "hp_mult": 1.4}, {"t": "kaito", "level_offset": 2, "cell": [3, 0]}, {"t": "suzu", "level_offset": 2, "cell": [10, 3]}, {"t": "ripplet", "level_offset": 2, "cell": [3, 2], "owner": "kaito"}, {"t": "kindlit", "level_offset": 2, "cell": [6, 4], "owner": "suzu"}]},
+    {"id": "extra_1", "name": "Extra: Ember drills", "required": false, "foes": [
+      {"t": "kindlit", "level_offset": 2, "cell": [6, 4]}, {"t": "kindlit", "level_offset": 2, "cell": [8, 2]}, {"t": "foxkit", "level_offset": 2, "cell": [9, 1]}]},
+    {"id": "extra_2", "name": "Extra: High ground", "required": false, "foes": [
+      {"t": "kaito", "level_offset": 2, "cell": [0, 0]}, {"t": "ripplet", "level_offset": 2, "cell": [1, 0], "owner": "kaito"}, {"t": "ripplet", "level_offset": 2, "cell": [0, 1], "owner": "kaito"}]},
+    {"id": "extra_3", "name": "Extra: Tide pool", "required": false, "foes": [
+      {"t": "koiloo", "level_offset": 3, "cell": [6, 3]}, {"t": "gillbub", "level_offset": 3, "cell": [7, 2]}, {"t": "ripplet", "level_offset": 3, "cell": [5, 2]}]},
+    {"id": "extra_4", "name": "Extra: Two tamers", "required": false, "foes": [
+      {"t": "suzu", "level_offset": 3, "cell": [10, 3]}, {"t": "kaito", "level_offset": 3, "cell": [1, 1]}, {"t": "foxkit", "level_offset": 3, "cell": [9, 1], "owner": "suzu"}, {"t": "ripplet", "level_offset": 3, "cell": [3, 2], "owner": "kaito"}]},
+    {"id": "extra_5", "name": "Extra: The swarm", "required": false, "foes": [
+      {"t": "ripplet", "level_offset": 1, "cell": [3, 2]}, {"t": "koiloo", "level_offset": 1, "cell": [9, 1]}, {"t": "kindlit", "level_offset": 1, "cell": [6, 4]}, {"t": "gillbub", "level_offset": 1, "cell": [7, 2]}, {"t": "foxkit", "level_offset": 1, "cell": [10, 3]}, {"t": "kindlit", "level_offset": 1, "cell": [5, 2]}]},
+    {"id": "extra_6", "name": "Extra: Nami's rematch", "required": false, "foes": [
+      {"t": "old_nami", "level_offset": 5, "cell": [1, 1], "hp_mult": 1.6}, {"t": "kindlit", "level_offset": 4, "cell": [6, 4]}, {"t": "koiloo", "level_offset": 4, "cell": [9, 1]}]}
+  ]
+}

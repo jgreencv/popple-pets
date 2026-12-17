@@ -1,0 +1,24 @@
+{
+  "_note": "Turn-based gear (first pass). AP and MP come from equipment, as in Dofus (Jerome, Dec 17). Stats add to the unit's level stats. Masters use weapon/offhand/head/body/feet/charm; Popples use collar and charm. Placeholder names. Read by scripts/core/combat/combat_gear.gd.",
+  "base": {"master": {"ap": 6, "mp": 3, "jump": 1}, "popple": {"ap": 5, "mp": 3, "jump": 2}},
+  "slots": {"master": ["weapon", "offhand", "head", "body", "feet", "charm"], "popple": ["collar", "charm"]},
+  "items": {
+    "driftwood_blade": {"name": "Driftwood Blade", "slot": "weapon",  "for": ["warrior"],      "stats": {"pwr": 6}},
+    "tidewake_blade":  {"name": "Tidewake Blade",  "slot": "weapon",  "for": ["warrior"],      "stats": {"pwr": 10, "ap": 1}},
+    "reed_lantern":    {"name": "Reed Lantern",    "slot": "weapon",  "for": ["light_bearer"], "stats": {"spr": 7}},
+    "dawn_lantern":    {"name": "Dawn Lantern",    "slot": "weapon",  "for": ["light_bearer"], "stats": {"spr": 10, "ap": 1}},
+    "tamer_whistle":   {"name": "Tamer Whistle",   "slot": "weapon",  "for": ["beast_tamer"],  "stats": {"pwr": 4, "spr": 4}},
+    "bond_horn":       {"name": "Bond Horn",       "slot": "weapon",  "for": ["beast_tamer"],  "stats": {"pwr": 6, "spr": 6, "ap": 1}},
+    "plank_guard":     {"name": "Plank Guard",     "slot": "offhand", "stats": {"grd": 5}},
+    "reed_band":       {"name": "Reed Band",       "slot": "head",    "stats": {"spr": 2}},
+    "ferry_coat":      {"name": "Ferry Coat",      "slot": "body",    "stats": {"hp": 10, "grd": 3}},
+    "dock_sandals":    {"name": "Dock Sandals",    "slot": "feet",    "stats": {"spd": 2}},
+    "ferry_step_boots":{"name": "Ferry-Step Boots","slot": "feet",    "stats": {"spd": 3, "mp": 1}},
+    "climber_wraps":   {"name": "Climber Wraps",   "slot": "feet",    "stats": {"jump": 1}},
+    "koi_charm":       {"name": "Koi Charm",       "slot": "charm",   "stats": {"ap": 1}},
+    "heron_charm":     {"name": "Heron Charm",     "slot": "charm",   "stats": {"mp": 1}},
+    "reed_collar":     {"name": "Reed Collar",     "slot": "collar",  "stats": {"grd": 3}},
+    "spring_collar":   {"name": "Spring Collar",   "slot": "collar",  "stats": {"mp": 1, "jump": 1}},
+    "ember_collar":    {"name": "Ember Collar",    "slot": "collar",  "stats": {"pwr": 4, "ap": 1}}
+  }
+}
