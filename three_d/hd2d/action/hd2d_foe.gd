@@ -1,6 +1,6 @@
 class_name HD2DFoe
 extends Node3D
-## A foe in real-time action combat, backed by a shared-core CCUnit (scripts/combat_core).
+## A foe in real-time action combat, backed by a shared-core CombatUnit (scripts/core/combat).
 ## It stalks a ring around the hero, takes an attack token from the fight director, winds up (a red ring on
 ## the ground shows where and when), lunges, recovers. Hits knock it back; launchers throw it into the air,
 ## where it floats on each aerial hit (a juggle) and falls with a real shadow under it, so fights use height.
@@ -12,7 +12,8 @@ const PS := 1.0 / 16.0
 const GRAVITY := 20.0
 const RING := 2.6
 
-var unit: CCUnit
+var unit: CombatUnit
+var airborne := false
 var sprite: PixelSprite3D
 var move_anim := "trot"
 var facing := "s"
@@ -45,11 +46,11 @@ var _ring_mat: StandardMaterial3D
 var _rng := RandomNumberGenerator.new()
 
 
-func setup(p_unit: CCUnit, sheet: String, lean: float, p_director: Node, size := 1.0) -> void:
+func setup(p_unit: CombatUnit, sheet: String, lean: float, p_director: Node, size := 1.0) -> void:
 	unit = p_unit
-	unit.node = self
+	unit.extra["node"] = self
 	director = p_director
-	_rng.seed = hash(String(unit.id))
+	_rng.seed = hash(unit.id)
 	_orbit = 1.0 if _rng.randf() < 0.5 else -1.0
 	sprite = PixelSprite3D.from_sheet(sheet, PS * size, lean)
 	sprite.set_rim(0.5)
@@ -68,8 +69,8 @@ func setup(p_unit: CCUnit, sheet: String, lean: float, p_director: Node, size :=
 func make_boss(def: Dictionary) -> void:
 	boss = def
 	unit.name = String(def.get("name", "Boss"))
-	unit.max_hp = int(unit.max_hp * float(def.get("hp_mult", 8.0)))
-	unit.hp = unit.max_hp
+	unit.base.hp = int(unit.base.hp * float(def.get("hp_mult", 8.0)))
+	unit.hp = unit.max_hp()
 	speed = float(def.get("speed", 2.2))
 	ring = float(def.get("ring", 3.4))
 	if def.has("tint"):
@@ -187,7 +188,7 @@ func _physics_process(delta: float) -> void:
 			if global_position.y <= ground_y and vy < 0.0:
 				global_position.y = ground_y
 				vy = 0.0
-				unit.airborne = false
+				airborne = false
 				HD2DFx.puff(get_parent(), global_position + Vector3(0, 0.1, 0), Color(0.9, 0.85, 0.7, 0.8), 10, 0.1)
 				if unit.alive():
 					_go(&"down")
@@ -198,10 +199,9 @@ func _physics_process(delta: float) -> void:
 				_go(&"stalk")
 	if state != &"air" and state != &"gone":
 		global_position.y = lerpf(global_position.y, ground_y, clampf(delta * 14.0, 0.0, 1.0))
-	unit.pos = global_position
-	unit.airborne = state == &"air"
-	_bar.visible = unit.hp < unit.max_hp
-	var r := unit.hp_ratio()
+	airborne = state == &"air"
+	_bar.visible = unit.hp < unit.max_hp()
+	var r := hp_ratio()
 	_bar_fill.scale.x = maxf(0.001, r)
 	_bar_fill.position.x = -(1.0 - r) * 0.42
 
@@ -268,7 +268,7 @@ func react(result: Dictionary, from: Vector3, aerial := false) -> void:
 	away = away.normalized() if away.length() > 0.01 else Vector3(0, 0, 1)
 	# a wind-up has armour: light hits land but do not stop the attack (launchers and big hits do)
 	if (state == &"windup" or state == &"lunge") and boss.is_empty() and float(result.get("launch", 0.0)) <= 0.0 \
-			and float(result.get("amount", 0)) < unit.max_hp * 0.2:
+			and float(result.get("amount", 0)) < unit.max_hp() * 0.2:
 		if bool(result.get("ko", false)):
 			_beaten()
 		return
@@ -318,7 +318,7 @@ func _damage() -> float:
 
 
 func _boss_phase() -> void:
-	if phase == 1 and unit.hp_ratio() <= float(boss.get("phase2_at", 0.5)):
+	if phase == 1 and hp_ratio() <= float(boss.get("phase2_at", 0.5)):
 		phase = 2
 		speed *= 1.3
 		sprite.set_tint(Color(String(boss.get("tint", "#ffffff"))).lerp(Color(1, 0.45, 0.4), 0.45))
@@ -403,7 +403,22 @@ func _face(p: Vector3) -> void:
 	var d := _flat(p - global_position)
 	if d.length() > 0.01:
 		facing = HD2DHero.dir8(Vector2(d.x, d.z))
-	unit.facing = d.normalized() if d.length() > 0.01 else unit.facing
+
+
+func hp_ratio() -> float:
+	return clampf(float(unit.hp) / float(maxi(1, unit.max_hp())), 0.0, 1.0)
+
+
+## Front, side or rear for CombatResolve, from where this foe faces.
+func flank_from(p: Vector3) -> String:
+	var to := _flat(p - global_position)
+	var names := {"e": Vector3(1, 0, 0), "se": Vector3(1, 0, 1), "s": Vector3(0, 0, 1), "sw": Vector3(-1, 0, 1),
+		"w": Vector3(-1, 0, 0), "nw": Vector3(-1, 0, -1), "n": Vector3(0, 0, -1), "ne": Vector3(1, 0, -1)}
+	var fd: Vector3 = (names.get(facing, Vector3(0, 0, 1)) as Vector3).normalized()
+	if to.length() < 0.01:
+		return "front"
+	var dot := to.normalized().dot(fd)
+	return "front" if dot > 0.4 else ("rear" if dot < -0.4 else "side")
 
 
 static func _flat(v: Vector3) -> Vector3:
