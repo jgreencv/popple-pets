@@ -1,0 +1,684 @@
+extends "res://three_d/hd2d/hd2d_slice.gd"
+## Popple Pets action combat lane: the Suiren slice's world, hero and Popples, with real-time action combat on
+## the shared combat core in place of the first-pass chain. Built on top of hd2d_slice.gd without changing it.
+##
+## Play:   open three_d/hd2d/action/action_arena.tscn, press F6. A pack of wild Popples comes at you in the meadow.
+## Keys:   WASD move, Shift run, Space jump, J / K / L the kit's three links (chain 3 to fuse; in the air they
+##         become aerial moves), C dodge (perfect if just before a hit), Q Divinity when the meter is full,
+##         Tab lock on, 1 / 2 / 3 Warrior, Light Bearer, Beast Tamer, N a new pack, M a swarm of 24, H help.
+## Checks: godot --headless --path . res://three_d/hd2d/action/action_arena.tscn -- --test   (exit 0 = all pass)
+## Film:   godot --path . res://three_d/hd2d/action/action_arena.tscn --write-movie /tmp/a.avi --fixed-fps 30 -- --film=warrior
+##         (also --film=classes)
+
+const PACK := ["kindlit", "ripplet", "gillbub", "koiloo"]
+
+var action: HD2DAction
+var foe_nodes: Array = []
+var beaten_count := 0
+var _hud_kit: Label
+var _hud_chain: Label
+var _hud_combo: Label
+var _meter_fill: ColorRect
+var _meter_label: Label
+var _hp_fill: ColorRect
+var _zoom := 1.0
+var _zoom_want := 1.0
+var _pitch_add := 0.0
+var _pitch_want := 0.0
+var _shake := 0.0
+var _cine_t := 0.0
+var _rng := RandomNumberGenerator.new()
+var boss_node: HD2DFoe
+var drops: Array = []
+var _boss_box: VBoxContainer
+var _boss_name: Label
+var _boss_fill: ColorRect
+
+
+func _ready() -> void:
+	_rng.seed = 7
+	for a in OS.get_cmdline_user_args():
+		var kv := String(a).trim_prefix("--").split("=", true, 1)
+		_args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	_inputs()
+	_action_inputs()
+	var cfg: Variant = JSON.parse_string(FileAccess.get_file_as_string(SLICE))
+	if not (cfg is Dictionary):
+		push_error("action arena: cannot read %s" % SLICE)
+		return
+	_build_view()
+	_build_world(cfg)
+	_build_actors(cfg)
+	_build_hud()
+	# the first-pass chain and the slice's roaming wilds step aside
+	chain.set_process_unhandled_input(false)
+	chain.set_physics_process(false)
+	for w: HD2DWild in wilds:
+		w.visible = false
+		w.process_mode = Node.PROCESS_MODE_DISABLED
+	action = HD2DAction.new()
+	action.name = "Action"
+	hero.add_child(action)
+	action.setup(hero, followers, vp, String(_args.get("kit", "warrior")))
+	action.impact.connect(func(s: float): _shake = maxf(_shake, s))
+	action.fused.connect(_on_fused)
+	action.divinity_started.connect(_on_divinity)
+	action.divinity_cast.connect(func(res: Dictionary): _flash(Color(String((res["def"] as Dictionary).get("color", "#ffffff"))).lerp(Color.WHITE, 0.6)))
+	action.perfect_dodge.connect(func(): _cine(0.6, 0.86, -4.0))
+	_build_action_hud()
+	help.text = "WASD move  Shift run  Space jump  J K L links (in the air too)  C dodge  Q Divinity\nTab lock on  1 2 3 Warrior / Light Bearer / Beast Tamer  N new pack  M swarm  H hide"
+	tod = float(_args.get("tod", 0.3))
+	_apply_tod()
+	_put_hero("meadow_mid")
+	_snap_camera()
+	if _args.has("test"):
+		_checks_action.call_deferred()
+	elif _args.has("film"):
+		match String(_args["film"]):
+			"classes":
+				_film_classes.call_deferred()
+			"boss":
+				_film_boss.call_deferred()
+			_:
+				_film_warrior.call_deferred()
+	else:
+		spawn_pack(hero.global_position + Vector3(5, 0, 0), 4, 4)
+
+
+func _action_inputs() -> void:
+	var add := func(nm: StringName, keys: Array, pads: Array) -> void:
+		if InputMap.has_action(nm):
+			return
+		InputMap.add_action(nm)
+		for k in keys:
+			var e := InputEventKey.new()
+			e.physical_keycode = k
+			InputMap.action_add_event(nm, e)
+		for b in pads:
+			var j := InputEventJoypadButton.new()
+			j.button_index = b
+			InputMap.action_add_event(nm, j)
+	add.call(&"act_dodge", [KEY_C], [JOY_BUTTON_LEFT_SHOULDER])
+	add.call(&"act_divinity", [KEY_Q], [JOY_BUTTON_RIGHT_STICK])
+	add.call(&"act_lock", [KEY_TAB], [JOY_BUTTON_LEFT_STICK])
+	add.call(&"act_kit_1", [KEY_1], [])
+	add.call(&"act_kit_2", [KEY_2], [])
+	add.call(&"act_kit_3", [KEY_3], [])
+	add.call(&"act_pack", [KEY_N], [])
+	add.call(&"act_swarm", [KEY_M], [])
+
+
+# --- foes ----------------------------------------------------------------------------------------------------
+
+func spawn_pack(center: Vector3, n: int, level := 4, radius := 2.5, species: Array = PACK) -> Array:
+	var out: Array = []
+	for i in n:
+		var sp := String(species[i % species.size()])
+		var a := TAU * float(i) / float(n) + _rng.randf() * 0.4
+		var r := radius * (0.6 + 0.4 * _rng.randf()) + (float(i) / 8.0)
+		var at := center + Vector3(cos(a) * r, 0, sin(a) * r)
+		out.append(spawn_foe(sp, level, at))
+	return out
+
+
+func spawn_foe(sp: String, level: int, at: Vector3, size := 1.0) -> HD2DFoe:
+	var f := HD2DFoe.new()
+	f.name = "Foe_%s_%d" % [sp, foe_nodes.size()]
+	vp.add_child(f)
+	f.setup(CCUnit.popple(sp, level), "res://assets/sprites/hd2d/%s.json" % sp, pitch, action, size)
+	f.global_position = Vector3(at.x, hero.global_position.y + 0.5, at.z)
+	f.ground_y = f._ground_at(f.global_position)
+	f.global_position.y = f.ground_y
+	f.beaten.connect(_on_foe_beaten)
+	foe_nodes.append(f)
+	action.foes.append(f)
+	HD2DFx.puff(vp, f.global_position + Vector3(0, 0.3, 0), Color(1, 0.85, 0.7, 0.8), 10, 0.1)
+	return f
+
+
+## A tower boss (data/combat_core/tower_bosses.json): announced, then it lands.
+func spawn_boss(id: String, at: Vector3) -> HD2DFoe:
+	var defs: Dictionary = _boss_defs()
+	var def: Dictionary = defs.get(id, {})
+	if def.is_empty():
+		return null
+	var f := spawn_foe(String(def.get("species", "kindlit")), int(def.get("level", 14)), at, float(def.get("size", 2.5)))
+	f.make_boss(def)
+	f.phase_changed.connect(_on_boss_phase)
+	boss_node = f
+	_boss_box.visible = true
+	_boss_name.text = String(def.get("name", id))
+	HD2DFx.puff(vp, f.global_position + Vector3(0, 0.6, 0), Color(String(def.get("tint", "#ffffff"))), 60, 0.22)
+	_shake = 1.4
+	return f
+
+
+func _boss_defs() -> Dictionary:
+	var v: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/combat_core/tower_bosses.json"))
+	return (v as Dictionary).get("bosses", {}) if v is Dictionary else {}
+
+
+func _on_boss_phase(f: HD2DFoe, _phase: int) -> void:
+	_cine(1.0, 0.95, -3.0)
+	spawn_pack(f.global_position, int(f.boss.get("adds", 3)), 6, 3.0)
+
+
+func _on_foe_beaten(f: HD2DFoe) -> void:
+	beaten_count += 1
+	if f == boss_node:
+		var drop: Dictionary = f.boss.get("drop", {})
+		drops.append(String(drop.get("name", "a box")))
+		HD2DFx.text(vp, f.global_position + Vector3(0, 2.0, 0), "%s beaten" % f.unit.name, Color(1, 0.9, 0.6), 1.8, 1.0, 2.5)
+		HD2DFx.text(vp, f.global_position + Vector3(0, 1.2, 0), "Drop: %s" % String(drop.get("name", "")), Color(0.8, 1, 0.9), 1.3, 0.8, 3.0)
+		_boss_box.visible = false
+		boss_node = null
+	knowledge[f.unit.species] = int(knowledge.get(f.unit.species, 0)) + 1
+	action.foes.erase(f)
+	foe_nodes.erase(f)
+	f.queue_free.call_deferred()
+
+
+func clear_foes() -> void:
+	for f: HD2DFoe in foe_nodes:
+		f.queue_free()
+	foe_nodes.clear()
+	action.foes.clear()
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	super(e)
+	if e.is_action_pressed(&"act_pack"):
+		spawn_pack(hero.global_position + Vector3(4, 0, 0), 4, 4)
+	elif e.is_action_pressed(&"act_swarm"):
+		spawn_pack(hero.global_position, 24, 3, 7.0)
+
+
+# --- camera: frames the fight, follows the height of a juggle, pushes in on fusions, pulls up for Divinity ----
+
+func _process(delta: float) -> void:
+	if hero == null or action == null:
+		return
+	_trail_t += delta
+	if _trail_t > 0.08 and hero.state == &"ground":
+		_trail_t = 0.0
+		if hero.global_position.distance_to(trail.back()) > 0.2:
+			trail.append(hero.global_position)
+			if trail.size() > 60:
+				trail.pop_front()
+	_combat_camera(delta)
+	_update_hud()
+
+
+func _combat_camera(delta: float) -> void:
+	var real := delta / maxf(Engine.time_scale, 0.05)
+	_cine_t = maxf(0.0, _cine_t - real)
+	if _cine_t <= 0.0:
+		var near := 0
+		var centre := Vector3.ZERO
+		for f: HD2DFoe in action.live_foes():
+			if f.global_position.distance_to(hero.global_position) < 9.0:
+				near += 1
+				centre += f.global_position
+		_zoom_want = 1.0 if near == 0 else clampf(0.82 + near * 0.025, 0.82, 1.2)
+		_pitch_want = 0.0
+	_zoom = lerpf(_zoom, _zoom_want, clampf(real * 3.0, 0.0, 1.0))
+	_pitch_add = lerpf(_pitch_add, _pitch_want, clampf(real * 3.0, 0.0, 1.0))
+	var want := hero.global_position + Vector3(0, 1.2, 0)
+	if action.lock and action.lock.state != &"gone":
+		want = want.lerp(action.lock.global_position + Vector3(0, 1.0, 0), 0.3)
+	var ground := hero.global_position.y
+	if hero.state == &"air":
+		ground = minf(hero.global_position.y, _cam_target.y - 1.2)
+		want.y = lerpf(ground + 1.2, hero.global_position.y + 1.2, 0.55)
+	_cam_target = _cam_target.lerp(want, clampf(real * 5.5, 0.0, 1.0))
+	var p := pitch + deg_to_rad(_pitch_add)
+	var dist := FOCUS_HEIGHT / (2.0 * tan(deg_to_rad(FOV) / 2.0)) * _zoom
+	var shake := Vector3.ZERO
+	if _shake > 0.01:
+		shake = Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), 0) * _shake * 0.18
+		_shake = maxf(0.0, _shake - real * 3.5)
+	cam.global_position = _cam_target + Vector3(0, sin(p), cos(p)) * dist + shake
+	cam.rotation = Vector3(-p, 0, 0)
+
+
+func _cine(t: float, zoom: float, pitch_add: float) -> void:
+	_cine_t = t
+	_zoom_want = zoom
+	_pitch_want = pitch_add
+
+
+func _on_fused(_f: Dictionary) -> void:
+	_cine(0.7, 0.78, -5.0)
+
+
+func _on_divinity(_def: Dictionary, _count: int) -> void:
+	_cine(2.4, 1.7, 14.0)
+
+
+func _flash(c: Color, a := 0.75, t := 0.6) -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 4
+	add_child(layer)
+	var r := ColorRect.new()
+	r.color = Color(c.r, c.g, c.b, a)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(r)
+	var tw := r.create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.tween_property(r, "color:a", 0.0, t)
+	tw.tween_callback(layer.queue_free)
+
+
+# --- HUD -----------------------------------------------------------------------------------------------------
+
+func _build_action_hud() -> void:
+	info.visible = false
+	var layer := CanvasLayer.new()
+	layer.layer = 6
+	add_child(layer)
+	var box := VBoxContainer.new()
+	box.position = Vector2(8, 6)
+	box.add_theme_constant_override(&"separation", 2)
+	layer.add_child(box)
+	_hud_kit = _label(box)
+	_hp_fill = _bar(box, Color(0.45, 0.9, 0.55))
+	var row := HBoxContainer.new()
+	box.add_child(row)
+	_meter_fill = _bar(row, Color(1.0, 0.85, 0.4))
+	_meter_label = _label(row)
+	_hud_chain = _label(box)
+	_boss_box = VBoxContainer.new()
+	_boss_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_boss_box.position = Vector2(-130, 8)
+	_boss_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_boss_box.visible = false
+	layer.add_child(_boss_box)
+	_boss_name = _label(_boss_box)
+	_boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_fill = _bar(_boss_box, Color(1.0, 0.45, 0.4), 260)
+	_hud_combo = Label.new()
+	_hud_combo.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_hud_combo.position = Vector2(-150, 8)
+	_hud_combo.size = Vector2(140, 40)
+	_hud_combo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_style(_hud_combo)
+	layer.add_child(_hud_combo)
+
+
+func _label(parent: Node) -> Label:
+	var l := Label.new()
+	_style(l)
+	parent.add_child(l)
+	return l
+
+
+func _style(l: Label) -> void:
+	l.add_theme_color_override(&"font_color", Color(1, 0.96, 0.88))
+	l.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.75))
+	l.add_theme_constant_override(&"shadow_offset_x", 1)
+	l.add_theme_constant_override(&"shadow_offset_y", 1)
+
+
+func _bar(parent: Node, c: Color, w := 120) -> ColorRect:
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(w, 7)
+	holder.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	parent.add_child(holder)
+	var bg := ColorRect.new()
+	bg.color = Color(0.08, 0.06, 0.12, 0.8)
+	bg.size = Vector2(w, 7)
+	holder.add_child(bg)
+	var fill := ColorRect.new()
+	fill.color = c
+	fill.position = Vector2(1, 1)
+	fill.size = Vector2(w - 2, 5)
+	holder.add_child(fill)
+	return fill
+
+
+func _update_hud() -> void:
+	var me := action.me
+	_hud_kit.text = "%s  Lv %d   HP %d/%d" % [String(CCKits.kit(action.kit).get("name", action.kit)), me.level, me.hp, me.max_hp]
+	_hp_fill.size.x = 118.0 * me.hp_ratio()
+	_meter_fill.size.x = 118.0 * me.divinity
+	var div := CCDivinity.for_kit(action.kit)
+	_meter_label.text = " %s" % ("Q  " + String(div.get("name", "")) if action.divinity_ready() else "Divinity %d%%" % int(me.divinity * 100))
+	_meter_fill.color = Color(1.0, 0.95, 0.6) if action.divinity_ready() else Color(1.0, 0.78, 0.35)
+	var k := CCKits.kit(action.kit)
+	var names := PackedStringArray()
+	for i in 3:
+		if i < action.chain.links.size():
+			var mv := CCKits.move(action.kit, String(action.chain.links[i]))
+			names.append("[%s]" % String(mv.get("name", action.chain.links[i])))
+		else:
+			names.append("[  ]")
+	var hint := ""
+	if not action.chain.links.is_empty():
+		var open := action.chain.open_fusions().map(func(f: Dictionary) -> String: return String(f["name"]))
+		if not open.is_empty():
+			hint = "  > " + " / ".join(PackedStringArray(open))
+	var keys := PackedStringArray()
+	for i in 3:
+		keys.append("%s %s" % [["J", "K", "L"][i], String(CCKits.link_move(action.kit, i, action.airborne()).get("name", ""))])
+	_hud_chain.text = "%s%s\n%s" % [" ".join(names), hint, "   ".join(keys)]
+	if boss_node and is_instance_valid(boss_node):
+		_boss_fill.size.x = 258.0 * boss_node.unit.hp_ratio()
+		_boss_name.text = "%s%s   Lv %d" % [boss_node.unit.name, "  (enraged)" if boss_node.phase > 1 else "", boss_node.unit.level]
+	_hud_combo.text = ("%d hits" % action.combo) if action.combo > 1 else ""
+	_hud_combo.text += "\n%d foes" % action.live_foes().size() if not action.live_foes().is_empty() else ""
+
+
+# --- scripted play for the checks and the films ---------------------------------------------------------------
+
+func _put_hero(point: String) -> void:
+	hero.velocity = Vector3.ZERO
+	hero.state = &"air"
+	hero.global_position = world.points.get("hd2d:%s" % point, hero.global_position) + Vector3(0, 0.1, 0)
+	for i in trail.size():
+		trail[i] = hero.global_position
+	for f in followers:
+		f.reset_to_hero()
+	_cam_target = hero.global_position + Vector3(0, 1.2, 0)
+
+
+func _links(slots: Array, gap := 0.17) -> void:
+	for s in slots:
+		action.press(int(s))
+		await _w(gap)
+	while not action.chain.links.is_empty():
+		await get_tree().process_frame
+
+
+func _walk_to(f: HD2DFoe, stop := 1.5, limit := 1.6) -> void:
+	var t := 0.0
+	while is_instance_valid(f) and f.state != &"gone" and t < limit:
+		var to := Vector3(f.global_position.x - hero.global_position.x, 0, f.global_position.z - hero.global_position.z)
+		if to.length() < stop:
+			break
+		hero.scripted_input = Vector2(to.x, to.z).normalized()
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	hero.scripted_input = Vector2.ZERO
+
+
+func _nearest() -> HD2DFoe:
+	var best: HD2DFoe = null
+	for f: HD2DFoe in action.live_foes():
+		if best == null or f.global_position.distance_to(hero.global_position) < best.global_position.distance_to(hero.global_position):
+			best = f
+	return best
+
+
+func _perfect_dodge(limit := 6.0) -> bool:
+	var t := 0.0
+	var before := action.perfect_dodges
+	while t < limit:
+		for f: HD2DFoe in action.live_foes():
+			if f.state == &"lunge" and f.global_position.distance_to(hero.global_position) < 1.7:
+				var away := Vector3(hero.global_position.x - f.global_position.x, 0, hero.global_position.z - f.global_position.z).normalized()
+				action.dodge(Vector2(-away.z, away.x))   # sideways through the swing
+				await _w(0.6)
+				return action.perfect_dodges > before
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	return false
+
+
+func _fight_on(slots: Array, rounds: int) -> void:
+	for i in rounds:
+		var f := _nearest()
+		if f == null:
+			return
+		await _walk_to(f)
+		await _links(slots)
+		await _w(0.12)
+
+
+func _checks_action() -> void:
+	hero.input_enabled = false
+	var fails := PackedStringArray()
+	await _w(0.5)
+	# warrior: a launcher carries the chain into the air and Skyfall fuses
+	var pack := spawn_pack(hero.global_position + Vector3(2.5, 0, 0), 3, 5, 1.0)
+	for f: HD2DFoe in pack:
+		f.unit.hp = f.unit.max_hp * 3
+	await _w(1.0)
+	await _walk_to(pack[0], 1.4)
+	await _links([1, 0, 1])
+	if not "Skyfall" in action.fusions_fired:
+		fails.append("warrior: Skyfall did not fuse (%s)" % [action.fusions_fired])
+	var lifted := 0.0
+	var juggled := 0
+	for f: HD2DFoe in pack:
+		lifted = maxf(lifted, f.max_air)
+		juggled += f.juggles
+	if lifted < 1.5:
+		fails.append("warrior: foes only rose %.2f" % lifted)
+	if action.air_hits < 1:
+		fails.append("warrior: no aerial hits")
+	await _w(0.4)
+	await _fight_on([0, 0, 0], 1)
+	if not "Tide Flurry" in action.fusions_fired:
+		fails.append("warrior: Tide Flurry did not fuse (%s)" % [action.fusions_fired])
+	# a perfect dodge
+	if not await _perfect_dodge():
+		fails.append("no perfect dodge (%d)" % action.perfect_dodges)
+	# Divinity: a swarm of 24, the meter full, 10 to 30 hit
+	clear_foes()
+	await _w(0.3)
+	spawn_pack(hero.global_position, 24, 3, 7.0)
+	await _w(1.0)
+	action.me.divinity = 1.0
+	action.cast_divinity()
+	await action.divinity_cast
+	if action.divinity_hits < 10 or action.divinity_hits > 30:
+		fails.append("divinity hit %d (want 10 to 30)" % action.divinity_hits)
+	await _w(1.0)
+	# the other kits fuse too
+	for k: String in ["light_bearer", "beast_tamer"]:
+		clear_foes()
+		action.set_kit(k)
+		var p2 := spawn_pack(hero.global_position + Vector3(2.5, 0, 0), 3, 4, 1.0)
+		for f: HD2DFoe in p2:
+			f.unit.hp = f.unit.max_hp * 3
+		await _w(0.9)
+		var n := action.fusions_fired.size()
+		await _walk_to(p2[0], 2.0)
+		await _links([0, 0, 0] if k == "light_bearer" else [1, 1, 2])
+		if action.fusions_fired.size() == n:
+			fails.append("%s: no fusion (%s)" % [k, action.fusions_fired])
+	if action.popple_hits < 1:
+		fails.append("Popples never landed a hit")
+	# a tower boss: soaks launches until its poise breaks, then staggers; enrages at half
+	clear_foes()
+	action.set_kit("warrior")
+	var b := spawn_boss("gusther", hero.global_position + Vector3(3.0, 0, 0))
+	await _w(1.0)
+	var tries := 0
+	while b.staggers == 0 and tries < 14:
+		await _walk_to(b, 2.4, 0.8)
+		await _links([0, 0, 0])
+		tries += 1
+	if b.staggers == 0:
+		fails.append("boss never staggered (poise %.0f)" % b.poise)
+	b.unit.hp = int(b.unit.max_hp * 0.45)
+	await _links([0])
+	await _w(0.3)
+	if b.phase != 2:
+		fails.append("boss did not enter phase 2")
+	if action.live_foes().size() < 2:
+		fails.append("boss phase 2 called no adds")
+	print("ACTION fusions: %s  hits %d  air hits %d  best combo %d  perfect %d  divinity %d  popple hits %d" % [
+		action.fusions_fired, action.hits, action.air_hits, action.best_combo, action.perfect_dodges, action.divinity_hits, action.popple_hits])
+	if fails.is_empty():
+		print("ACTION checks: all pass")
+	else:
+		print("ACTION checks FAILED:\n  " + "\n  ".join(fails))
+	get_tree().quit(0 if fails.is_empty() else 1)
+
+
+func _film_warrior() -> void:
+	_film_setup()
+	var results := PackedStringArray()
+	await _scene("meadow_mid", 0.3, "Action combat: a Warrior, a pack of wild Popples, the meadow outside Suiren")
+	_put_hero("meadow_mid")
+	var pack := spawn_pack(hero.global_position + Vector3(4.5, 0, 0.5), 4, 5, 1.6)
+	for f: HD2DFoe in pack:
+		f.unit.hp = f.unit.max_hp * 2
+	await _w(1.4)
+	_caption.text = "K Rising Cut throws a foe up and carries you with it"
+	await _walk_to(pack[0], 1.4)
+	action.press(1)
+	await _w(0.32)
+	_caption.text = "In the air J and K become Air Slash and Tide Dive: Skyfall"
+	await _links([0, 1], 0.24)
+	await _w(0.6)
+	_caption.text = "Slash, Slash, Slash flows straight into Tide Flurry"
+	await _fight_on([0, 0, 0], 1)
+	await _w(0.4)
+	_caption.text = "Slash, Iron Lunge, Slash: Riptide Pass cuts through the line"
+	await _fight_on([0, 2, 0], 1)
+	await _w(0.4)
+	_caption.text = "Iron Lunge, Rising Cut, Tide Dive: Undertow"
+	await _fight_on([2, 1, 1], 1)
+	await _w(0.4)
+	_caption.text = "A red ring means a lunge is coming. C dodges through it: a Perfect Dodge"
+	var pd := await _perfect_dodge(7.0)
+	_caption.text = "A Perfect Dodge slows time and makes the next hit a critical"
+	await _fight_on([0, 0, 0], 1)
+	results.append(_verdict("Chains fused", action.fusions_fired.size() >= 3, ", ".join(PackedStringArray(action.fusions_fired))))
+	results.append(_verdict("Air combat", action.air_hits >= 2, "%d aerial hits" % action.air_hits))
+	results.append(_verdict("Perfect dodge", pd, "%d" % action.perfect_dodges))
+	await _w(0.6)
+	clear_foes()
+	_caption.text = "A Popple zone swarms: 24 wild Popples"
+	spawn_pack(hero.global_position, 24, 3, 7.5)
+	await _w(2.6)
+	action.me.divinity = 1.0
+	_caption.text = "The Divinity meter is full (hits, fusions and perfect dodges fill it). Q"
+	await _w(1.0)
+	action.cast_divinity()
+	await action.divinity_cast
+	_caption.text = "Tide of a Thousand Edges: %d foes at once" % action.divinity_hits
+	await _w(2.4)
+	results.append(_verdict("Divinity", action.divinity_hits >= 10 and action.divinity_hits <= 30, "%d hit, cap 30" % action.divinity_hits))
+	_caption.text = "Then it is just you, your Popples and what is left"
+	await _fight_on([1, 0, 1], 2)
+	await _fight_on([0, 0, 0], 2)
+	results.append(_verdict("Best combo", action.best_combo >= 6, "%d hits" % action.best_combo))
+	await _results_card(results, "Warrior action combat")
+
+
+func _film_classes() -> void:
+	_film_setup()
+	var results := PackedStringArray()
+	await _scene("meadow_mid", 0.45, "The same buttons, three classes: Light Bearer")
+	_put_hero("meadow_mid")
+	action.set_kit("light_bearer")
+	var pack := spawn_pack(hero.global_position + Vector3(4.5, 0, 0), 4, 4, 1.4)
+	for f: HD2DFoe in pack:
+		f.unit.hp = f.unit.max_hp * 2
+	await _w(1.2)
+	_caption.text = "J Lumen Bolt from range. Three in a row: Prism Volley"
+	await _walk_to(pack[0], 4.5)
+	await _links([0, 0, 0], 0.2)
+	await _w(0.4)
+	_caption.text = "K Propulse launches, then Lumen Rain from the air: Halo Ascent"
+	await _fight_on([1, 0, 0], 1)
+	await _w(0.4)
+	_caption.text = "L Light Ward shields you and your Popples. Ward, Bolt, Ward: Sunwell mends"
+	await _fight_on([2, 0, 2], 1)
+	var lb := action.fusions_fired.size()
+	results.append(_verdict("Light Bearer fused", lb >= 2, ", ".join(PackedStringArray(action.fusions_fired))))
+	action.me.divinity = 1.0
+	_caption.text = "Dawn Verdict: a pillar of morning on every foe; allies inside it mend"
+	await _w(0.6)
+	spawn_pack(hero.global_position, 14, 3, 6.0)
+	await _w(1.0)
+	action.cast_divinity()
+	await action.divinity_cast
+	await _w(2.0)
+	results.append(_verdict("Dawn Verdict", action.divinity_hits >= 10, "%d hit" % action.divinity_hits))
+	clear_foes()
+	await _fade_to(1.0, 0.3)
+	action.set_kit("beast_tamer")
+	_put_hero("meadow_mid")
+	_snap_camera()
+	_caption.text = "Beast Tamer: your Popples are the weapon"
+	await _fade_to(0.0, 0.3)
+	pack = spawn_pack(hero.global_position + Vector3(4.5, 0, 0), 4, 4, 1.4)
+	for f: HD2DFoe in pack:
+		f.unit.hp = f.unit.max_hp * 2
+	await _w(1.2)
+	_caption.text = "K Sic sends a Popple in; Sic, Sic, Bond Stack: Pack Rush"
+	await _fight_on([1, 1, 2], 1)
+	await _w(0.4)
+	_caption.text = "Knife, Sic, then Knife Fan from the air: Hunter's Ladder"
+	await _fight_on([0, 1, 0], 1)
+	await _w(0.4)
+	_caption.text = "Bond, Bond, Sic: Thousand Paws"
+	await _fight_on([2, 2, 1], 1)
+	results.append(_verdict("Beast Tamer fused", action.fusions_fired.size() - lb >= 2, ", ".join(PackedStringArray(action.fusions_fired.slice(lb)))))
+	results.append(_verdict("Popples fought", action.popple_hits >= 4, "%d Popple hits" % action.popple_hits))
+	await _results_card(results, "Three classes")
+
+
+func _film_boss() -> void:
+	_film_setup()
+	var results := PackedStringArray()
+	var id := String(_args.get("boss", "gusther"))
+	await _scene("meadow_mid", 0.55, "Inside a region tower. The Popples here are beaten...")
+	_put_hero("meadow_mid")
+	await _w(1.0)
+	_caption.text = "The tower rumbles. Something powerful is coming."
+	for i in 3:
+		_shake = 1.2
+		await _w(0.5)
+	var b := spawn_boss(id, hero.global_position + Vector3(5.5, 0, 0))
+	_cine(1.6, 0.9, -4.0)
+	_caption.text = "%s has appeared" % b.unit.name
+	await _w(2.0)
+	_caption.text = "A boss shrugs off launches until its poise breaks. Chain into it"
+	var t := 0.0
+	var plan := [[0, 0, 0], [0, 2, 0], [2, 1, 1], [0, 0, 0]]
+	var i := 0
+	while is_instance_valid(b) and b.state != &"gone" and t < 55.0:
+		# read its tells: jump a shockwave, roll through a charge
+		if b.state == &"windup" and b.attack == "slam" and b._t > 0.62:
+			_caption.text = "A wide red ring is a shockwave: jump it"
+			hero.scripted_jump = true
+			await _w(0.6)
+			t += 0.6
+			continue
+		if b.state == &"lunge" and b.global_position.distance_to(hero.global_position) < 3.2:
+			_caption.text = "A charge: roll through it for a Perfect Dodge"
+			var away := Vector3(hero.global_position.x - b.global_position.x, 0, hero.global_position.z - b.global_position.z).normalized()
+			action.dodge(Vector2(-away.z, away.x))
+			await _w(0.5)
+			t += 0.5
+			continue
+		if b.state == &"air":
+			_caption.text = "Staggered: now it can be launched. Juggle it"
+			await _links([1, 0, 1], 0.2)
+			t += 1.2
+			continue
+		if b.phase > 1 and action.divinity_ready() == false and action.me.divinity < 1.0 and b.unit.hp_ratio() < 0.3:
+			action.me.divinity = 1.0
+		if action.divinity_ready() and b.unit.hp_ratio() < 0.3:
+			_caption.text = "Finish it with the Divinity"
+			action.cast_divinity()
+			await action.divinity_cast
+			await _w(0.8)
+			t += 2.5
+			continue
+		await _walk_to(b, 2.2, 0.8)
+		await _links(plan[i % plan.size()])
+		i += 1
+		await _w(0.1)
+		t += 1.6
+	await _w(2.4)
+	results.append(_verdict("Boss beaten", not is_instance_valid(b) or b.state == &"gone", "%s" % id.capitalize()))
+	results.append(_verdict("Drop", not drops.is_empty(), ", ".join(PackedStringArray(drops))))
+	await _results_card(results, "Tower boss")

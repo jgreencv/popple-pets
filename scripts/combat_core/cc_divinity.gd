@@ -63,7 +63,7 @@ static func cast(div: Dictionary, caster: CCUnit, units: Array, mode: StringName
 	var m := div.duplicate()
 	m["tag"] = "divinity"
 	for u: CCUnit in t["foes"]:
-		var r := CCResolve.hit(m, caster, u, mode, {"scale": 1.0}, rng)
+		var r := CCResolve.hit(m, caster, u, mode, {"scale": float(div.get("%s_scale" % mode, 1.0))}, rng)
 		(out["foes"] as Array).append({"unit": u, "result": r})
 	var heal := float(div.get("heal", 0.0))
 	if heal > 0.0:

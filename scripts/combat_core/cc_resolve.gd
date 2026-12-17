@@ -31,7 +31,8 @@ static func hit(m: Dictionary, attacker: CCUnit, defender: CCUnit, mode: StringN
 	if bool(m.get("mark", 0)):
 		defender.marks += int(m.get("mark", 1))
 	var gain: Dictionary = CCDivinity.charge_rules(mode)
-	attacker.charge(float(gain.get("hit", 0.035)) if mode == &"action" else 0.0)
+	if String(m.get("tag", "")) != "divinity":
+		attacker.charge(float(gain.get("hit", 0.015)) if mode == &"action" else 0.0)
 	defender.charge(float(gain.get("hurt", 0.0)))
 	return {
 		"amount": taken, "crit": r.crit, "type_mult": r.type_mult,
