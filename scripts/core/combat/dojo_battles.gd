@@ -80,6 +80,28 @@ static func dojo_cleared(dojo: Dictionary, cleared: Array) -> bool:
 	return true
 
 
+## The team that may take the field in a region, by the shared roster caps (Roster): masters by region reached
+## (1 in Hunto, 2 in region 2, 3 after), up to 3 Popples, 6 on the field. Masters come first in team order;
+## Popples whose master stays out stay out too.
+static func party(team: Array, region: String) -> Array:
+	var max_m := Roster.masters_in_fight({"masters": [{}, {}, {}], "regions_reached": [region]}, "turn_based")
+	var max_p := Roster.popples_in_fight("turn_based")
+	var kept_m: Array = []
+	for u: Dictionary in team:
+		if String(u.get("kind", "")) == "master" and kept_m.size() < max_m:
+			kept_m.append(String(u.get("id", "")))
+	var out: Array = []
+	var pops := 0
+	for u: Dictionary in team:
+		if String(u.get("kind", "")) == "master":
+			if kept_m.has(String(u.get("id", ""))):
+				out.append(u)
+		elif pops < max_p and (String(u.get("owner", "")) == "" or kept_m.has(String(u.get("owner", "")))):
+			out.append(u)
+			pops += 1
+	return out
+
+
 ## The battle cfg for one dojo fight: that fight's board (its own or the dojo's), the player's team on the board's
 ## ally_cells at `level`, and the foes on its foe_cells, scaled to the player.
 static func setup(dojo: Dictionary, battle_id: String, level: int, team: Array) -> Dictionary:
@@ -90,6 +112,7 @@ static func setup(dojo: Dictionary, battle_id: String, level: int, team: Array) 
 	var ally_cells: Array = cfg.get("ally_cells", [])
 	var foe_cells: Array = cfg.get("foe_cells", [])
 	var units: Array = []
+	team = party(team, String(dojo.get("region", "hunto")))
 	for i in team.size():
 		var u: Dictionary = (team[i] as Dictionary).duplicate(true)
 		u["level"] = level

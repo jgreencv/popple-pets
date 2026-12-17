@@ -87,3 +87,35 @@ Jump, knockback and falls, high ground, action scale, Divinity in both modes, CT
   not the card play ... I like the chaining of skills").
 - Gear is set in formation (before the first turn); in a fight the menu is read-only.
 - Light Contract in turn-based fights is not wired yet (the dojo v0.6 contract code is 2D).
+
+## Pass 3 (Dec 17): Light from Popple chain moves, party caps
+
+Jerome's rules: Divinity casts whenever the Light gauge fills, not once a battle. Light never comes from defeating
+enemies. It builds from chain moves with your Popples. Being near a Popple, or that Popple's own gauge filling,
+unlocks a chain move with you, and it plays a Resonance animation. Popples in the same set as you build more,
+Lillyflower first. Party caps: up to 3 masters and 3 Popples on the turn-based field, with masters per fight
+growing by region (1 in Hunto).
+
+- **Shared core**: the gauge is the systems lane's `LightGauge` (scripts/core/light_gauge.gd, data/light_gauge.json)
+  and its matching-set rule `ResonanceGear.resonance_mult`. New beside it: `PoppleChain`
+  (scripts/core/combat/popple_chain.gd, data/combat/popple_chain.json), which decides when a master's move is a
+  chain move and feeds the gauge. The action lane can use it with distances in world units.
+  - A Popple within 2 cells (3.0 units in action) chains with every link of the master's turn; it strikes alongside
+    on its first join, later joins are Resonance alone.
+  - A Popple farther away chains once its own bond gauge is full (its hits fill it, hits taken fill it a little);
+    that spends the bond.
+  - Each chain move adds player_move + popple_move + chain_link; a chain move that finishes a fusion adds finisher.
+    Kills and hits taken add nothing.
+- **Turn-based**: the HUD gauge is now LIGHT, Popples show a gold bond bar under their HP, the Resonance animation is
+  a ribbon of light between master and Popple with rings and "+N Light" (pink with a matching set). Divinity's button
+  shows whenever Light is full; casting empties it.
+- **Sets**: Ren wears three Lillyflower master pieces; Froggle and Gillbub wear the forged Lillyflower armband and
+  backpack. Two matching Popples give x1.30 on every gain. `CombatGear` reads `set:<set>:<slot>` and
+  `forge:<blueprint>` ids.
+- **Party caps**: `DojoBattles.party()` trims a team to `Roster` caps (1 master in Hunto, 3 Popples, 6 on the field).
+  Foes are not capped by masters (hall 4 keeps its three), but no side passes six.
+- **Popple AI** prefers cells within chain reach of its master.
+- Checks: 31 pass (11 new: no Light from kills or hits taken, chain by proximity, chain by full bond, set Resonance,
+  repeat Divinity, Hunto one master, field of six). Film: 9 of 9 pass; video Popple-TurnBased-pass3-light-chains.mp4.
+- Open: foes build Light too but cannot cast Divinity yet (no foe Divinity design); whether a close Popple should
+  chain with every link or once per turn is a tuning call.

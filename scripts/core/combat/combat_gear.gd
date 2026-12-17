@@ -19,7 +19,23 @@ static func data() -> Dictionary:
 
 
 ## An item by id (turn-based starter catalog first, then the Resonance catalog), as a Resonance item Dictionary.
+## "set:<set id>:<slot>[:master|popple]" is a set piece from ResonanceGear (for example "set:lillyflower:head");
+## "forge:<blueprint>" is a forged Popple piece (for example "forge:lillyflower_armband").
 static func item(id: String) -> Dictionary:
+	if id.begins_with("set:"):
+		var parts := id.split(":")
+		var piece := ResonanceGear.set_piece(parts[1], parts[2], parts[3] if parts.size() > 3 else "master") if parts.size() >= 3 else {}
+		if not piece.is_empty():
+			piece["id"] = id
+		return piece
+	if id.begins_with("forge:"):
+		# a Popple piece forged from its blueprint (for example "forge:lillyflower_armband")
+		var bp_id := id.substr(6)
+		var bp: Dictionary = ((ResonanceGear.data().get("popple_gear", {}) as Dictionary).get("blueprints", {}) as Dictionary).get(bp_id, {})
+		var made := ResonanceGear.forge(bp_id, (bp.get("forge", {}) as Dictionary).duplicate())
+		if not made.is_empty():
+			made["id"] = id
+		return made
 	var it: Dictionary = data().get("items", {}).get(id, {})
 	if it.is_empty():
 		it = (ResonanceGear.data().get("items", {}) as Dictionary).get(id, {})

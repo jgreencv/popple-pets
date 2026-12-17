@@ -1,10 +1,39 @@
 {
-  "_note": "Divinity: master-level spells opened by clearing a region tower (Jerome, Dec 17: like FFTA's whole-field spells). Turn-based: hits the whole field. Action: hits up to `cap` foes within `radius` units (cap clamped to 10..30). gauge_gain = points per event, gauge_max to cast. Read by scripts/core/combat/divinity.gd.",
-  "gauge_max": 100,
-  "gauge_gain": {"link": 8, "fusion": 22, "hit_taken": 6, "ko": 12},
-  "divinities": {
-    "tide_ascension": {"name": "Tide Ascension", "tower": "tower_r1_tide", "element": "water", "kind": "damage", "power": 70, "cap": 30, "radius": 14.0, "color": "#7fd0ff", "_lore": "the first tower's tide rises over the whole field"},
-    "dawn_veil":      {"name": "Dawn Veil",      "tower": "tower_r1_dawn", "element": "light", "kind": "heal",   "heal": 0.35, "cap": 30, "radius": 14.0, "color": "#fff3c0"},
-    "wild_chorus":    {"name": "Wild Chorus",    "tower": "tower_r1_wild", "element": "plant", "kind": "buff",   "buff": {"pwr": 1.25, "turns": 3}, "cap": 30, "radius": 14.0, "color": "#b8f0a0"}
+ "_note": "Divinity: master-level spells opened by clearing a region tower. Cast whenever the Light gauge is full (Jerome, Dec 17), as often as it fills; Light builds only from chain moves made with your Popples (data/combat/light.json, scripts/core/combat/light_gauge.gd). Turn-based: hits the whole field. Action: hits up to `cap` foes within `radius` units (cap clamped to 10..30). Read by scripts/core/combat/divinity.gd.",
+ "divinities": {
+  "tide_ascension": {
+   "name": "Tide Ascension",
+   "tower": "tower_r1_tide",
+   "element": "water",
+   "kind": "damage",
+   "power": 70,
+   "cap": 30,
+   "radius": 14.0,
+   "color": "#7fd0ff",
+   "_lore": "the first tower's tide rises over the whole field"
+  },
+  "dawn_veil": {
+   "name": "Dawn Veil",
+   "tower": "tower_r1_dawn",
+   "element": "light",
+   "kind": "heal",
+   "heal": 0.35,
+   "cap": 30,
+   "radius": 14.0,
+   "color": "#fff3c0"
+  },
+  "wild_chorus": {
+   "name": "Wild Chorus",
+   "tower": "tower_r1_wild",
+   "element": "plant",
+   "kind": "buff",
+   "buff": {
+    "pwr": 1.25,
+    "turns": 3
+   },
+   "cap": 30,
+   "radius": 14.0,
+   "color": "#b8f0a0"
   }
+ }
 }

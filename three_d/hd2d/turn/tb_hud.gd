@@ -318,7 +318,7 @@ func _build_gauge() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override(&"separation", 1)
 	wrap.add_child(v)
-	gauge_l = _label("DIVINITY", FS, Color("9fe0ff"))
+	gauge_l = _label("LIGHT", FS, Color("ffe9a8"))
 	v.add_child(gauge_l)
 	var holder := Control.new()
 	holder.custom_minimum_size = Vector2(80, 5)
@@ -339,10 +339,10 @@ func _build_gauge() -> void:
 
 func set_gauge(v: int, mx: int, name_text: String, ready: bool) -> void:
 	gauge_fill.size.x = 80.0 * clampf(float(v) / mx, 0.0, 1.0)
-	gauge_l.text = "DIVINITY %d%%" % int(100.0 * v / mx)
+	gauge_l.text = ("LIGHT FULL" if ready or v >= mx else "LIGHT %d%%" % int(100.0 * v / mx))
 	div_btn.visible = ready
 	div_btn.text = "D  %s" % name_text
-	gauge_fill.color = Color("bfefff") if ready else Color("7fd0ff")
+	gauge_fill.color = Color("fff6cf") if v >= mx else Color("ffd56a")
 
 
 # --- showcase banner, cast caption, target card -------------------------------------------------------------------

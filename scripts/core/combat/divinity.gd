@@ -24,12 +24,9 @@ static func get_def(id: String) -> Dictionary:
 	return out
 
 
+## The gauge is Light (scripts/core/combat/light_gauge.gd): it fills only from chain moves made with Popples.
 static func gauge_max() -> int:
-	return int(data().get("gauge_max", 100))
-
-
-static func gain(event: String) -> int:
-	return int(data().get("gauge_gain", {}).get(event, 0))
+	return int(LightGauge.cap())
 
 
 ## Divinities open to a player who has cleared `towers` (tower ids, e.g. "tower_r1_tide").

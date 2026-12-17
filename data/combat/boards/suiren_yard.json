@@ -113,7 +113,9 @@
     54
    ],
    "gear": {
-    "weapon": "driftwood_blade",
+    "weapon": "set:lillyflower:weapon",
+    "head": "set:lillyflower:head",
+    "necklace": "set:lillyflower:necklace",
     "body": "ferry_coat",
     "feet": "dock_sandals"
    },
@@ -149,7 +151,7 @@
     "bubble_jet"
    ],
    "gear": {
-    "armband": "reed_collar"
+    "armband": "forge:lillyflower_armband"
    },
    "owner": "ren",
    "sheet": "res://assets/sprites/hd2d/froggle.json",
@@ -225,7 +227,10 @@
    "facing": [
     0,
     -1
-   ]
+   ],
+   "gear": {
+    "backpack": "forge:lillyflower_backpack"
+   }
   },
   {
    "id": "kaito",
@@ -398,7 +403,8 @@
   "heron_charm",
   "spring_collar",
   "ember_collar",
-  "reed_backpack"
+  "reed_backpack",
+  "driftwood_blade"
  ],
  "_note_levels": "The demo board's team is 2 levels over its foes so the showcase battle can be won; dojo fights set every level from the player's.",
  "ally_cells": [

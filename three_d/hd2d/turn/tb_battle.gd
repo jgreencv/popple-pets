@@ -33,7 +33,10 @@ var mp := 0
 var moved := false
 var acted := false
 var chain: Array = []          ## skill ids cast this turn
-var gauge := 0
+var chains := {0: PoppleChain.new(), 1: PoppleChain.new()}  ## each side's Popple chains and Light (shared core)
+var chain_log: Array = []  ## every Popple chain move, for the checks
+var light_at_cast: Array = []  ## Light on the gauge each time Divinity was cast
+var light_log: Array = []  ## [event, Light before, Light after] for events that must not add Light
 var divinity_id := ""
 var selected := -1             ## skill index on the bar, -1 = moving
 var cursor := Vector2i(-1, -1)
@@ -96,6 +99,7 @@ func _ready() -> void:
 		a.place(Vector2i(int(ud["cell"][0]), int(ud["cell"][1])))
 		actors[u] = a
 		ct.append(_rng.randf_range(0.0, 30.0))
+	_setup_chains()
 	bag = (cfg.get("bag", []) as Array).duplicate()
 	var opened := Divinity.unlocked(cfg.get("towers_cleared", []))
 	divinity_id = String(opened[0]) if not opened.is_empty() else ""
@@ -189,7 +193,9 @@ func _build_hud() -> void:
 	hud.divinity_pressed.connect(func(): if _player_ready() and _divinity_ready(): _do_divinity())
 	menu = TBTeamMenu.new()
 	layer.add_child(menu)
-	menu.closed.connect(func(): _refresh_bar())
+	menu.closed.connect(func():
+		_setup_chains()  # new gear can change the matching sets
+		_refresh_bar())
 	hud.hide_bar()
 	_refresh_gauge()
 
@@ -305,6 +311,8 @@ func _take_turn() -> void:
 	moved = false
 	acted = false
 	chain.clear()
+	if cur.kind == "master":
+		(chains[cur.side] as PoppleChain).new_turn()
 	selected = -1
 	cur.tick_buffs()
 	var a: TBActor = actors[cur]
@@ -359,13 +367,41 @@ func _refresh_bar() -> void:
 	hud.set_chain(names, hint)
 
 
+## Each side's Popple chains: its master and the Popples out with them set the matching-set Resonance.
+func _setup_chains() -> void:
+	for side in [0, 1]:
+		var m: CombatUnit = null
+		for u: CombatUnit in units:
+			if u.side == side and u.kind == "master" and u.alive():
+				m = u
+				break
+		var pops: Array = units.filter(func(p: CombatUnit) -> bool: return m != null and p.kind == "popple" and p.owner_id == m.id)
+		(chains[side] as PoppleChain).setup(m, pops)
+
+
+## The player's party on this field against the shared roster caps (masters by region reached, Popples, field of six).
+func _party_counts(side: int) -> Dictionary:
+	var m := units.filter(func(u: CombatUnit) -> bool: return u.side == side and u.kind == "master").size()
+	var p := units.filter(func(u: CombatUnit) -> bool: return u.side == side and u.kind == "popple").size()
+	var region := String(cfg.get("region", "hunto"))
+	return {"masters": m, "popples": p, "max_masters": Roster.masters_in_fight({"masters": [{}, {}, {}], "regions_reached": [region]}, "turn_based"),
+		"max_popples": Roster.popples_in_fight("turn_based"), "field": int(((Roster.data().get("caps", {}) as Dictionary).get("turn_based", {}) as Dictionary).get("field", 6))}
+
+
+func _refresh_bonds() -> void:
+	for u: CombatUnit in units:
+		if u.kind == "popple":
+			(actors[u] as TBActor).set_bond(float((chains[u.side] as PoppleChain).bond(u)) / PoppleChain.bond_max())
+
+
 func _refresh_gauge() -> void:
+	_refresh_bonds()
 	var d := Divinity.get_def(divinity_id)
-	hud.set_gauge(gauge, Divinity.gauge_max(), String(d.get("name", "")), _divinity_ready())
+	hud.set_gauge(int(round((chains[0] as PoppleChain).light.value)), int(LightGauge.cap()), String(d.get("name", "")), _divinity_ready())
 
 
 func _divinity_ready() -> bool:
-	return divinity_id != "" and gauge >= Divinity.gauge_max() and cur != null and cur.side == 0 and cur.kind == "master"
+	return divinity_id != "" and cur != null and cur.side == 0 and cur.kind == "master" and (chains[0] as PoppleChain).ready()
 
 
 func _occupied(except: CombatUnit = null) -> Dictionary:
@@ -603,7 +639,9 @@ func _cast(u: CombatUnit, id: String, target: Vector2i) -> void:
 		HD2DFx.arc(vp, a.global_position + Vector3(0, 0.7, 0) + (tp - a.position).normalized() * 0.4, (tp - a.position).normalized(), col, 0.55)
 		landed = await _apply(u, sk, a.cell, target, step)
 		await get_tree().create_timer(0.2).timeout
-	gauge = mini(Divinity.gauge_max(), gauge + Divinity.gain("link"))
+	if landed and u.kind == "master":
+		var finisher := chain.size() == MAX_LINKS and not CombatSkills.fuse(chain).is_empty()
+		await _popple_chain(u, sk, target, step, finisher)
 	if landed and String(sk.get("kind", "")) != "support":
 		var gain := CombatSkills.momentum_mp()
 		mp += gain
@@ -616,6 +654,80 @@ func _cast(u: CombatUnit, id: String, target: Vector2i) -> void:
 	_refresh_bar()
 	await _cam_to(a.position + Vector3(0, 0.6, 0), 0.82, 0.3)
 	_check_end()
+
+
+## A master's landed link becomes a Popple chain move when a bonded Popple is within reach (proximity) or its
+## bond gauge is full: the Popple joins the link, Resonance plays between them and Light builds. Awaitable.
+func _popple_chain(u: CombatUnit, sk: Dictionary, target: Vector2i, step: int, finisher := false) -> void:
+	var lg: PoppleChain = chains[u.side]
+	var ua: TBActor = actors[u]
+	var p := lg.partner(u, units, "turn", func(q: CombatUnit) -> float:
+		return float(TBRules.manhattan((actors[q] as TBActor).cell, ua.cell)))
+	if p == null:
+		return
+	var pa: TBActor = actors[p]
+	var close := TBRules.manhattan(pa.cell, ua.cell) <= int(PoppleChain.proximity("turn"))
+	var res := lg.chain_move(u, p, close, finisher)
+	var t := _unit_at(target)
+	# the Popple joins the link: on its first join this turn it rushes in for a quick hit on a foe
+	if bool(res["first"]) and t != null and t.alive() and t.side != u.side and String(sk.get("kind", "")) != "support":
+		var land := _land_cell(pa.cell, target)
+		if land != pa.cell and TBRules.manhattan(pa.cell, target) > 1:
+			await pa.leap_to(land, 0.9, 0.24)
+		pa.face_dir(TBRules.facing_from(pa.cell, target))
+		pa.lunge_at(view.cell_pos(target), 0.25, 0.1)
+		await _hit(p, t, CombatSkills.get_skill(String(p.skills[0])), pa.cell, step, false, 0.5)
+	await _resonance_fx(ua, pa, float(res["resonance"]), int(round(float(res["gain"]))), bool(res["by_bond"]), bool(res["matching"]))
+	chain_log.append(res.merged({"master": u.id, "popple": p.id, "close": close, "finisher": finisher, "cast_index": light_at_cast.size()}))
+	log.append("%s chain move with %s: +%d Light (Resonance x%.2f%s%s)" % [u.name, p.name, int(round(float(res["gain"]))), float(res["resonance"]),
+		", Lillyflower match" if res["matching"] else "", ", full bond" if res["by_bond"] else ""])
+	_refresh_gauge()
+
+
+## Resonance between a master and a Popple: a ribbon of light between them, rings at their feet, the Light gained.
+## Brighter and pinker with a matching set (Lillyflower).
+func _resonance_fx(a: TBActor, b: TBActor, res: float, gain: int, by_bond: bool, matching := false) -> void:
+	var setc := Color("ffc8e6") if matching else Color("fff3c0")
+	var from := a.global_position + Vector3(0, 0.8, 0)
+	var to := b.global_position + Vector3(0, 0.5, 0)
+	var beads: Array = []
+	var n := 10
+	for i in n:
+		var mi := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(0.14, 0.14) * (1.0 + (res - 1.0))
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.albedo_color = setc
+		q.material = m
+		mi.mesh = q
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		vp.add_child(mi)
+		beads.append(mi)
+	var glow := OmniLight3D.new()
+	glow.light_color = setc
+	glow.omni_range = 3.0
+	glow.light_energy = 1.2 * res
+	vp.add_child(glow)
+	_ring(a.global_position, setc, 1.1)
+	_ring(b.global_position, setc, 0.9)
+	HD2DFx.text(vp, (from + to) * 0.5 + Vector3(0, 0.9, 0), ("Resonance x%.2f  set match" % res) if matching else ("Resonance x%.2f" % res if res > 1.01 else "Resonance"), setc, 1.1, 0.5, 1.1)
+	HD2DFx.text(vp, a.global_position + Vector3(0, a.height + 0.6, 0), "+%d Light" % gain, Color(1, 0.95, 0.7), 1.2, 0.7, 1.0)
+	if by_bond:
+		HD2DFx.text(vp, b.global_position + Vector3(0, b.height + 0.5, 0), "Bond full!", Color(1, 0.8, 0.5), 1.0, 0.6, 1.0)
+	var tw := create_tween()
+	tw.tween_method(func(k: float) -> void:
+		for i in n:
+			var f := fposmod(float(i) / n + k * 2.0, 1.0)
+			(beads[i] as Node3D).global_position = from.lerp(to, f) + Vector3(0, sin(f * PI) * 0.6, 0)
+		glow.global_position = from.lerp(to, 0.5) + Vector3(0, 0.6, 0), 0.0, 1.0, 0.7)
+	await tw.finished
+	for mi: Node in beads:
+		mi.queue_free()
+	glow.queue_free()
 
 
 ## Where a Leap lands: the free cell next to the target nearest the caster (any height).
@@ -708,6 +820,8 @@ func _hit(u: CombatUnit, t: CombatUnit, sk: Dictionary, from: Vector2i, step: in
 	var ctx := _ctx(u, t, from, ta.cell, step, fusion)
 	ctx["power_scale"] = scale
 	var r := CombatResolve.hit(sk, u, t, ctx)
+	if u.kind == "popple":
+		(chains[u.side] as PoppleChain).feed_bond(u, "hit")
 	var col := Color(1, 1, 1)
 	if r.type_mult > 1.01:
 		col = Color(1, 0.85, 0.4)
@@ -730,10 +844,9 @@ func _damage(t: CombatUnit, n: int, col: Color, note := "", from := Vector3.INF)
 		HD2DFx.text(vp, ta.global_position + Vector3(0, ta.height + 0.55, 0), note, Color(0.85, 0.95, 1.0), 0.9, 0.5, 0.9)
 	ta.recoil(from if from != Vector3.INF else ta.position + Vector3(0, 0, -1))
 	HD2DFx.puff(vp, ta.global_position + Vector3(0, 0.6, 0), Color(1, 0.95, 0.8, 0.9), 10, 0.09)
-	if t.side == 0:
-		gauge = mini(Divinity.gauge_max(), gauge + Divinity.gain("hit_taken"))
+	if t.kind == "popple":
+		(chains[t.side] as PoppleChain).feed_bond(t, "hit_taken")
 	if not t.alive():
-		gauge = mini(Divinity.gauge_max(), gauge + Divinity.gain("ko"))
 		ta.faint()
 		log.append("%s fainted" % t.name)
 	_refresh_gauge()
@@ -784,7 +897,6 @@ func _fusion(u: CombatUnit, f: Dictionary, target: Vector2i) -> void:
 	var a: TBActor = actors[u]
 	var col := Color(String(f.get("color", "#ffd27a")))
 	fusions_fired.append(String(f["name"]))
-	gauge = mini(Divinity.gauge_max(), gauge + Divinity.gain("fusion"))
 	log.append("%s fused %s" % [u.name, f["name"]])
 	hud.cast_caption("FUSION  %s" % f["name"], col)
 	await _cam_to(a.position.lerp(view.cell_pos(target), 0.5) + Vector3(0, 0.6, 0), 0.5, 0.25)
@@ -864,7 +976,7 @@ func _do_divinity() -> void:
 	_busy = true
 	var d := Divinity.get_def(divinity_id)
 	var col := Color(String(d.get("color", "#7fd0ff")))
-	gauge = 0
+	(chains[cur.side] as PoppleChain).spend()
 	acted = true
 	_refresh_gauge()
 	view.clear_marks()
@@ -1035,6 +1147,10 @@ func _ai_best(u: CombatUnit, may_move: bool) -> Dictionary:
 						score += 6.0 * nxt.size()
 				if c != a.cell:
 					score -= 0.5
+				if u.kind == "popple" and u.owner_id != "":
+					var owner: CombatUnit = units.filter(func(m: CombatUnit) -> bool: return m.id == u.owner_id).front() if units.any(func(m: CombatUnit) -> bool: return m.id == u.owner_id) else null
+					if owner != null and owner.alive() and TBRules.manhattan(c, (actors[owner] as TBActor).cell) <= int(PoppleChain.proximity("turn")):
+						score += 8.0  # Popples fight beside their master: that is where chain moves (and Light) come from
 				if score > bs:
 					bs = score
 					best = {"cell": c, "skill": String(id), "target": tc}
@@ -1116,8 +1232,22 @@ func _run_plan(plan: Array) -> void:
 				selected = -1
 				await get_tree().create_timer(0.2).timeout
 			"divinity":
+				if not _divinity_ready():
+					log.append("film step skipped: Divinity before Light is full")
+					continue
 				await get_tree().create_timer(0.4).timeout
+				light_at_cast.append((chains[cur.side] as PoppleChain).light.value)
 				await _do_divinity()
+			"light":
+				# Divinity once Light is full; until then another chain turn with the Popples
+				if _divinity_ready():
+					_say("Light is full: Divinity, the tide tower's spell, hits the whole field")
+					await get_tree().create_timer(0.4).timeout
+					light_at_cast.append((chains[cur.side] as PoppleChain).light.value)
+					await _do_divinity()
+				else:
+					_say("Light builds only from chain moves with Popples (Light %d of %d)" % [int((chains[cur.side] as PoppleChain).light.value), int(LightGauge.cap())])
+					await _film_fuse(st[1])
 			"fuse":
 				await _film_fuse(st[1])
 			"ledge":
@@ -1263,6 +1393,15 @@ func _ledge_plan(u: CombatUnit) -> Dictionary:
 	return best
 
 
+## Light added by chain moves before the first Divinity cast.
+func _gained_before_cast() -> float:
+	var g := 0.0
+	for c: Dictionary in chain_log:
+		if int(c.get("cast_index", 0)) == 0:
+			g += float(c["gain"])
+	return g
+
+
 func _film_setup() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 10
@@ -1306,8 +1445,8 @@ func _w(t: float) -> void:
 func _film() -> void:
 	_film_setup()
 	var ren: CombatUnit = units.filter(func(u: CombatUnit) -> bool: return u.id == "ren")[0]
-	var froggle: CombatUnit = units.filter(func(u: CombatUnit) -> bool: return u.id == "froggle")[0]
-	_say("Popple Pets  -  turn-based battle, first pass")
+	var fox: CombatUnit = units.filter(func(u: CombatUnit) -> bool: return u.id == "foxkit")[0]
+	_say("Popple Pets  -  turn-based battle, pass 3: Light and Popple chain moves")
 	await _fade_to(0.0, 0.6)
 	await _enter()
 	await _w(0.6)
@@ -1331,13 +1470,17 @@ func _film() -> void:
 	await _w(1.2)
 	var ap1 := ren.max_ap()
 	var mp1 := ren.max_mp()
-	menu.select_member(1)
+	menu.select_member(2)  # Fox Kit: Froggle keeps its Lillyflower armband for set Resonance
 	await _w(0.8)
-	var j0 := froggle.jump()
+	var j0 := fox.jump()
 	menu.select_row(0)
-	menu.cycle(1)
-	await _w(1.4)
-	var j1 := froggle.jump()
+	for n in 3:  # step through the armbands to the Spring Collar
+		menu.cycle(1)
+		await _w(0.7)
+		if fox.jump() > j0:
+			break
+	await _w(0.7)
+	var j1 := fox.jump()
 	menu.select_member(0)
 	menu.set_tab(1)
 	_say("Skills and the fusions they chain into")
@@ -1347,37 +1490,42 @@ func _film() -> void:
 	# the scripted turns; everyone else plays on the AI
 	_script = {
 		"ren": [
-			[["say", "Ren steps to the mound's edge (MP) and Tide Cleave knocks Kindlit off: a 2-level fall hurts"], ["ledge"], ["wait", 0.5], ["say", ""]],
-			[["say", "A chain of 3 skills (AP), with Koi Charm's extra AP"], ["fuse", ""], ["wait", 0.4], ["camera", 1], ["say", ""]],
-			[["say", "Divinity: the tide tower's spell hits the whole field"], ["divinity"], ["wait", 0.6], ["camera", -1], ["say", ""]],
+			[["say", "Ren steps to the mound's edge and Tide Cleave knocks Kindlit off. Froggle is close, so it joins: a chain move"], ["ledge"], ["wait", 0.5], ["say", ""]],
+			[["say", "Three links with the Popples beside Ren. Each Popple that joins builds Light; Lillyflower sets build more"], ["fuse", ""], ["wait", 0.4], ["camera", 1], ["say", ""]],
+			[["light", ""], ["wait", 0.6], ["camera", -1], ["say", ""]],
+			[["light", ""], ["wait", 0.6], ["say", ""]],
+			[["light", ""], ["wait", 0.6], ["say", ""]],
 		],
 	}
-	gauge = 50  # the film starts part way into a fight so Divinity is reached within two rounds
-	_refresh_gauge()
 	var turns := 0
-	while not over and turns < 34:
+	var after_cast := 0
+	while not over and turns < 40 and after_cast < 3:
 		var speeds := units.map(func(u: CombatUnit) -> int: return u.speed())
 		var alive := units.map(func(u: CombatUnit) -> bool: return u.alive())
 		var i := TBRules.next_turn(ct, speeds, alive)
 		cur = units[i]
-		if cur.id == "ren" and (_script["ren"] as Array).size() == 1:
-			gauge = maxi(gauge, Divinity.gauge_max())
 		await _take_turn()
 		ct[i] = float(ct[i]) - TBRules.ct_spent(moved, acted)
 		_check_end()
 		turns += 1
-		if (_script["ren"] as Array).is_empty() and turns > 8:
-			break
+		if not light_at_cast.is_empty():
+			after_cast += 1
 	var results := PackedStringArray()
 	results.append(_verdict("Gear sets AP and MP", mp1 == mp0 + 1 and ap1 == ap0 + 1, "Ferry-Step Boots MP %d to %d, Koi Charm AP %d to %d" % [mp0, mp1, ap0, ap1]))
-	results.append(_verdict("Gear sets Jump", j1 == j0 + 1, "Spring Collar: Froggle Jump %d to %d" % [j0, j1]))
+	results.append(_verdict("Gear sets Jump", j1 == j0 + 1, "Spring Collar: Fox Kit Jump %d to %d" % [j0, j1]))
 	results.append(_verdict("Fusion from a 3-link chain", fusions_fired.has("Rising Arc"), "fired: %s" % ", ".join(fusions_fired)))
-	results.append(_verdict("Divinity hits the whole field", log.any(func(l: String) -> bool: return l.contains("Divinity")), _last("Divinity")))
+	results.append(_verdict("Divinity hits the whole field once Light is full", not light_at_cast.is_empty() and float(light_at_cast[0]) >= LightGauge.cap(), _last("Divinity")))
+	results.append(_verdict("Light came only from Popple chain moves", not chain_log.is_empty() and not light_at_cast.is_empty() and is_equal_approx(float(light_at_cast[0]), minf(LightGauge.cap(), _gained_before_cast())),
+		"%d chain moves, %d KOs gave none" % [chain_log.size(), log.filter(func(l: String) -> bool: return l.contains("fainted") or l.contains("KO")).size()]))
+	var matched := chain_log.filter(func(c: Dictionary) -> bool: return bool(c["matching"]))
+	results.append(_verdict("Matching Lillyflower sets raise Resonance", not matched.is_empty() and float(matched[0]["resonance"]) > 1.0, "x%.2f, %d of %d chain moves with a matching Popple" % [float(matched[0]["resonance"]) if not matched.is_empty() else 1.0, matched.size(), chain_log.size()]))
+	var pc0 := _party_counts(0)
+	results.append(_verdict("Hunto: one master, field of six at most", int(pc0["masters"]) <= int(pc0["max_masters"]) and int(pc0["masters"]) + int(pc0["popples"]) <= int(pc0["field"]), "%d master, %d Popples" % [int(pc0["masters"]), int(pc0["popples"])]))
 	results.append(_verdict("Knockback off a ledge hurts", not falls.is_empty(), ", ".join(falls) if not falls.is_empty() else "no fall"))
 	results.append(_verdict("Every scripted step within the rules", not log.any(func(l: String) -> bool: return l.begins_with("film")), ", ".join(log.filter(func(l: String) -> bool: return l.begins_with("film"))) if log.any(func(l: String) -> bool: return l.begins_with("film")) else "AP, MP and range checked"))
 	await _fade_to(1.0, 0.5)
 	_caption.visible = true
-	_caption.text = "Turn-based first pass\n\n" + "\n".join(results)
+	_caption.text = "Turn-based pass 3: Light from Popple chain moves\n\n" + "\n".join(results)
 	_caption.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_caption.grow_vertical = Control.GROW_DIRECTION_BOTH
 	await _w(4.5)
@@ -1399,14 +1547,13 @@ func _film_dojo() -> void:
 	await _enter()
 	await _w(2.4)
 	_say("")
-	gauge = 60
 	var turns := 0
 	while not over and turns < int(_args.get("turns", 12)):
 		var speeds := units.map(func(u: CombatUnit) -> int: return u.speed())
 		var alive := units.map(func(u: CombatUnit) -> bool: return u.alive())
 		var i := TBRules.next_turn(ct, speeds, alive)
 		cur = units[i]
-		if cur.id == "ren" and divinity_id != "" and gauge >= Divinity.gauge_max():
+		if cur.id == "ren" and divinity_id != "" and (chains[0] as PoppleChain).ready():
 			_script["ren"] = [[["say", "Divinity at full: the whole field"], ["divinity"], ["say", ""]]]
 		await _take_turn()
 		ct[i] = float(ct[i]) - TBRules.ct_spent(moved, acted)
@@ -1418,7 +1565,7 @@ func _film_dojo() -> void:
 	_caption.visible = true
 	_caption.text = "Dojo fights: 4 hall battles to clear the dojo, 6 challenges any time\nFoes scale to your level (+1 to +5)\nBeating this set pays %d EXP here, %d in the open world" % [gained, open_world]
 	await _w(4.0)
-	print("TB dojo film done: %d EXP vs %d" % [gained, open_world])
+	print("TB dojo film done: %d EXP vs %d; %d Popple chain moves, Light %d, Divinity cast %d" % [gained, open_world, chain_log.size(), int((chains[0] as PoppleChain).light.value), log.filter(func(l: String) -> bool: return l.contains("cast Divinity")).size()])
 	get_tree().quit()
 
 
@@ -1477,6 +1624,56 @@ func _checks() -> void:
 	u.equip("charm", "koi_charm")
 	u.equip("feet", "ferry_step_boots")
 	check.call("gear AP and MP", u.max_ap() == ap0 + 1 and u.max_mp() == mp0 + 1, "AP %d to %d, MP %d to %d" % [ap0, u.max_ap(), mp0, u.max_mp()])
+	# Light: only Popple chain moves build it (shared LightGauge + PoppleChain), matching sets build more
+	var yard: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/combat/boards/suiren_yard.json"))
+	var ys := {}
+	for ud: Dictionary in yard.get("units", []):
+		ys[String(ud["id"])] = CombatUnit.from_dict(ud)
+	var ren: CombatUnit = ys["ren"]
+	var frog: CombatUnit = ys["froggle"]
+	var gill: CombatUnit = ys["gillbub"]
+	var fox: CombatUnit = ys["foxkit"]
+	var pc := PoppleChain.new()
+	pc.setup(ren, [frog, gill, fox])
+	check.call("defeating foes gives no Light", pc.light.add("kill") == 0.0 and pc.light.value == 0.0, "kill adds %.0f" % pc.light.add("kill"))
+	pc.feed_bond(frog, "hit_taken")
+	check.call("hits taken fill a Popple's bond, not Light", pc.light.value == 0.0 and pc.bond(frog) > 0, "bond %d, Light %.0f" % [pc.bond(frog), pc.light.value])
+	check.call("Lillyflower on Ren and two Popples raises Resonance", PoppleChain.matches(ren, frog) and not PoppleChain.matches(ren, fox) and pc.light.mult > 1.25, "x%.2f" % pc.light.mult)
+	var plain := PoppleChain.new()
+	plain.setup(CombatUnit.from_dict({"id": "ren", "kind": "master"}), [frog])
+	var units_t: Array = [ren, frog, gill, fox]
+	var dist := {frog: 1.0, gill: 5.0, fox: 6.0}
+	var dfn := func(q: CombatUnit) -> float: return float(dist.get(q, 99.0))
+	var p1 := pc.partner(ren, units_t, "turn", dfn)
+	var g1 := float(pc.chain_move(ren, frog, true)["gain"]) if p1 == frog else 0.0
+	var g0 := float(plain.chain_move(ren, frog, true)["gain"])
+	check.call("a close Popple turns a move into a chain move", p1 == frog and g1 > 0.0, "+%.1f Light with Froggle 1 cell away" % g1)
+	check.call("matching sets build more Light per chain move", g1 > g0, "%.1f vs %.1f with no set" % [g1, g0])
+	var again := pc.partner(ren, units_t, "turn", dfn)
+	var r_again := pc.chain_move(ren, frog, true) if again == frog else {}
+	check.call("a close Popple chains with every link, striking on the first", again == frog and not bool(r_again.get("first", true)), "second join is Resonance alone")
+	dist[frog] = 5.0
+	check.call("a far Popple without a full bond does not chain", pc.partner(ren, units_t, "turn", dfn) == null, "Froggle and Gillbub 5 cells away")
+	for i in 3:
+		pc.feed_bond(gill, "hit")
+	var p2 := pc.partner(ren, units_t, "turn", dfn)
+	var r2 := pc.chain_move(ren, gill, false) if p2 == gill else {}
+	check.call("a full bond lets a far Popple chain, and spends the bond", p2 == gill and bool(r2.get("by_bond", false)) and pc.bond(gill) == 0, "Gillbub bond %d after" % pc.bond(gill))
+	pc.new_turn()
+	dist[frog] = 1.0
+	var fills := 0
+	while not pc.ready() and fills < 40:
+		pc.chain_move(ren, frog, true, fills % 3 == 2)
+		pc.new_turn()
+		fills += 1
+	check.call("Divinity whenever Light fills, as often as it fills", pc.ready() and pc.spend() and not pc.ready() and pc.light.value == 0.0, "full after %d more chain moves" % fills)
+	# party caps from the shared roster
+	var two := [{"id": "a", "kind": "master"}, {"id": "b", "kind": "master"}, {"id": "pa", "kind": "popple", "owner": "a"},
+		{"id": "pb", "kind": "popple", "owner": "b"}, {"id": "pc", "kind": "popple", "owner": "a"}, {"id": "pd", "kind": "popple", "owner": "a"}, {"id": "pe", "kind": "popple", "owner": "a"}]
+	var hunto := DojoBattles.party(two, "hunto")
+	var gold := DojoBattles.party(two, "golden_reach")
+	check.call("Hunto fights take one master", hunto.filter(func(x: Dictionary) -> bool: return x["kind"] == "master").size() == 1 and hunto.size() == 4, "%d on the field in Hunto, %d later" % [hunto.size(), gold.size()])
+	check.call("the field tops out at six (3 masters + 3 Popples)", gold.size() <= 6 and Roster.field_size({"masters": [{}, {}, {}], "regions_reached": ["golden_reach"]}, "turn_based") == 6, "%d" % gold.size())
 	# board, Jump and knockback
 	var b := TBRules.Board.from_dict({"height": ["0120", "0000"], "terrain": ["gggg", "gg#g"]})
 	var r1 := TBRules.reach(b, Vector2i(0, 0), 3, 1, {}, {})

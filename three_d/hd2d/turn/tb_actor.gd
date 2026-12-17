@@ -16,6 +16,9 @@ var turner: Node3D               ## turns to the camera's yaw
 var ring: MeshInstance3D
 var bar_bg: MeshInstance3D
 var bar_fg: MeshInstance3D
+var bond_bg: MeshInstance3D
+var bond_fg: MeshInstance3D
+var bond := 0.0
 var move_anim := "walk"
 var attack_anim := "slash1"
 var cam_yaw := 0.0
@@ -62,6 +65,12 @@ func setup(u: CombatUnit, v: TBBoardView, lean: float) -> void:
 	bar_bg = _bar(Color(0.1, 0.07, 0.12, 0.85), Vector2(0.62, 0.09))
 	bar_fg = _bar(Color(0.45, 0.9, 0.6) if u.side == 0 else Color(1.0, 0.5, 0.42), Vector2(0.58, 0.05))
 	bar_fg.position.z = 0.001
+	if u.kind == "popple":
+		# the Popple's bond gauge, gold, under its HP: full lets it chain from anywhere
+		bond_bg = _bar(Color(0.1, 0.07, 0.12, 0.85), Vector2(0.62, 0.07))
+		bond_fg = _bar(Color(1.0, 0.82, 0.38), Vector2(0.58, 0.035))
+		bond_fg.material_override.render_priority = 7
+		bond_bg.material_override.render_priority = 6
 	idle()
 	update_bar()
 
@@ -85,6 +94,12 @@ func _bar(c: Color, sz: Vector2) -> MeshInstance3D:
 	return mi
 
 
+## The bond gauge, 0..1 (Popples only).
+func set_bond(f: float) -> void:
+	bond = clampf(f, 0.0, 1.0)
+	update_bar()
+
+
 func update_bar() -> void:
 	var f := clampf(float(unit.hp) / float(unit.max_hp()), 0.0, 1.0)
 	bar_fg.scale.x = maxf(0.001, f)
@@ -93,6 +108,12 @@ func update_bar() -> void:
 	bar_fg.position = Vector3(0, height + 0.25, 0) - right * 0.29 * (1.0 - f)
 	bar_fg.visible = unit.alive()
 	bar_bg.visible = unit.alive()
+	if bond_fg != null:
+		bond_bg.position = Vector3(0, height + 0.17, 0)
+		bond_fg.scale.x = maxf(0.001, bond)
+		bond_fg.position = Vector3(0, height + 0.17, 0) - right * 0.29 * (1.0 - bond)
+		bond_fg.visible = unit.alive() and bond > 0.0
+		bond_bg.visible = unit.alive()
 
 
 func place(c: Vector2i) -> void:
