@@ -48,11 +48,11 @@ Numbers and fusions are data: `data/combat/skills.json`.
   the field scale (x0.35, no variance).
 - `Divinity.targets(def, mode, caster, units, ctx)`: "turn" = every foe on the field; "action" = foes within the
   radius, nearest first, capped 10 to 30.
-- `DojoBattles`: dojo sets, level scaling, dojo EXP (x1.5 over the open world), dojo cleared after the 4 required.
+- `DojoBattles`: dojo sets, level scaling, dojo EXP (halls x1.5, challenges x1.25, the open world x1.0), dojo cleared after the 4 required.
 
 ## Dojo battle set
-`data/combat/dojos/suiren_dojo.json`: Trials 1-3 and the master (Old Nami), plus 6 extras. Foe level = player
-level + the fight's offset (+1 to +5). Play one with `-- --dojo=suiren --fight=trial_4 --level=8`.
+`data/combat/dojos/ironcrest_dojo.json` (the warrior road's dojo, named as in the story lane's PR 12): hall battles 1-3 and the master (Old Nami, a placeholder), plus 6 challenges. Halls pay x1.5 EXP, challenges x1.25. Foe level = player
+level + the fight's offset (+1 to +5). Play one with `-- --dojo=ironcrest --fight=hall_4 --level=8`.
 
 ## Checks
 `godot --headless --path . res://three_d/hd2d/turn/tb_battle.tscn -- --test`: 18 checks (fusions, gear AP/MP,

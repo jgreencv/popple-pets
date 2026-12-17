@@ -59,12 +59,16 @@ static func foes(dojo: Dictionary, battle_id: String, player_level: int) -> Arra
 	return out
 
 
-## EXP for beating `foe_units` (CombatUnit) in a dojo, using the shared KO formula and the dojo bonus.
-static func exp_for(dojo: Dictionary, foe_units: Array, in_dojo := true) -> int:
+## EXP for beating `foe_units` (CombatUnit) in a dojo, using the shared KO formula and the dojo bonus:
+## hall battles x exp_mult (1.5), challenges x challenge_exp_mult (1.25), the open world x1.0.
+static func exp_for(dojo: Dictionary, foe_units: Array, in_dojo := true, battle_id := "") -> int:
 	var total := 0
 	for u: CombatUnit in foe_units:
 		total += Stats.xp_for_ko(u.level, u.kind == "master")
-	var mult := float(dojo.get("exp_mult", 1.5)) if in_dojo else float(dojo.get("open_world_exp_mult", 1.0))
+	var mult := float(dojo.get("open_world_exp_mult", 1.0))
+	if in_dojo:
+		var hall := battle_id == "" or bool(battle(dojo, battle_id).get("required", true))
+		mult = float(dojo.get("exp_mult", 1.5)) if hall else float(dojo.get("challenge_exp_mult", 1.25))
 	return int(round(total * mult))
 
 

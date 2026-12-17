@@ -79,7 +79,7 @@ func _ready() -> void:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(String(_args.get("board", BOARD))))
 	cfg = d if d is Dictionary else {}
 	if _args.has("dojo"):
-		_dojo_setup(String(_args["dojo"]), String(_args.get("fight", "trial_1")), int(_args.get("level", 6)))
+		_dojo_setup(String(_args["dojo"]), String(_args.get("fight", "hall_1")), int(_args.get("level", 6)))
 	board = TBRules.Board.from_dict(cfg)
 	_build_view()
 	view = TBBoardView.new()
@@ -1308,11 +1308,11 @@ func _film_dojo() -> void:
 		ct[i] = float(ct[i]) - TBRules.ct_spent(moved, acted)
 		_check_end()
 		turns += 1
-	var gained := DojoBattles.exp_for(dojo, foes)
+	var gained := DojoBattles.exp_for(dojo, foes, true, String(_args.get("fight", "hall_1")))
 	var open_world := DojoBattles.exp_for(dojo, foes, false)
 	await _fade_to(1.0, 0.5)
 	_caption.visible = true
-	_caption.text = "Dojo fights: 4 trials to clear the dojo, 6 extras any time\nFoes scale to your level (+1 to +5)\nBeating this set pays %d EXP here, %d in the open world" % [gained, open_world]
+	_caption.text = "Dojo fights: 4 hall battles to clear the dojo, 6 challenges any time\nFoes scale to your level (+1 to +5)\nBeating this set pays %d EXP here, %d in the open world" % [gained, open_world]
 	await _w(4.0)
 	print("TB dojo film done: %d EXP vs %d" % [gained, open_world])
 	get_tree().quit()
@@ -1406,14 +1406,15 @@ func _checks() -> void:
 	var order := TBRules.preview([0.0, 0.0], [60, 30], [true, true], 6)
 	check.call("CT: speed 60 acts twice as often as 30", order.count(0) == 4 and order.count(1) == 2, str(order))
 	# dojo set: 4 required + 6 optional, foes scale with the player, dojo EXP beats the open world
-	var dj := DojoBattles.load_dojo("suiren")
+	var dj := DojoBattles.load_dojo("ironcrest")
 	check.call("dojo set: 4 required, 6 optional", DojoBattles.required(dj).size() == 4 and DojoBattles.optional(dj).size() == 6, "%d + %d" % [DojoBattles.required(dj).size(), DojoBattles.optional(dj).size()])
-	var f5: Array = DojoBattles.foes(dj, "trial_2", 5)
-	var f20: Array = DojoBattles.foes(dj, "trial_2", 20)
+	var f5: Array = DojoBattles.foes(dj, "hall_2", 5)
+	var f20: Array = DojoBattles.foes(dj, "hall_2", 20)
 	check.call("dojo foes scale with the player", int(f5[0]["level"]) == 6 and int(f20[0]["level"]) == 21, "Lv 5 player: %d, Lv 20 player: %d" % [int(f5[0]["level"]), int(f20[0]["level"])])
 	var fu: Array = f5.map(func(x: Dictionary) -> CombatUnit: return CombatUnit.from_dict(x))
 	check.call("dojo EXP beats the open world", DojoBattles.exp_for(dj, fu) > DojoBattles.exp_for(dj, fu, false), "%d vs %d" % [DojoBattles.exp_for(dj, fu), DojoBattles.exp_for(dj, fu, false)])
-	check.call("dojo cleared after the 4 required", DojoBattles.dojo_cleared(dj, ["trial_1", "trial_2", "trial_3", "trial_4"]) and not DojoBattles.dojo_cleared(dj, ["trial_1", "extra_1"]), "class advancement opens")
+	check.call("challenges pay less than halls, more than the field", DojoBattles.exp_for(dj, fu, true, "challenge_1") < DojoBattles.exp_for(dj, fu, true, "hall_1") and DojoBattles.exp_for(dj, fu, true, "challenge_1") > DojoBattles.exp_for(dj, fu, false), "x1.25")
+	check.call("dojo cleared after the 4 required", DojoBattles.dojo_cleared(dj, ["hall_1", "hall_2", "hall_3", "hall_4"]) and not DojoBattles.dojo_cleared(dj, ["hall_1", "challenge_1"]), "class advancement opens")
 	for l in res:
 		print("TB ", l)
 	print("TB checks: %s" % ("all pass" if ok_all else "FAILED"))
