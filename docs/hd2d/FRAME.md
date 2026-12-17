@@ -61,7 +61,7 @@ listed and comes next.
   its kind. Feisty ones over 60% HP refuse ("Too wild"). A held Popple joins you if fewer than 3 are out, otherwise it
   goes home. A notice card top right names what happened.
 - **Summon / recall (Q, pad D-pad up):** Popples rise on pillars of light and fade back to light when recalled.
-- **Character creator:** name, 5 races, 3 paths, 6 skin tones, 8 hairstyles, 10 hair colours, 6 eye styles, 6 eye
+- **Character creator:** name, race fixed to Hunfolk (other races join later as recruits), 3 paths, 6 skin tones, 8 hairstyles, 10 hair colours, 6 eye styles, 6 eye
   colours, Random, a lit turning preview and a pixel portrait.
 - **Autosave** to `user://hd2d_save.json` after a contract, on the way in or out of home, every 60 s and on quit:
   look, place, time of day, party, Popples at home, knowledge, contracted wilds, gear, inventory.

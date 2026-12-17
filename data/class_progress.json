@@ -63,5 +63,51 @@
  "advancement": {
   "per_region": 1,
   "_note": "Each region's class advancement clears through EXP (depth reaches the region's advance_depth). That opens the region's towers; depth and breadth carry over."
+ },
+ "transponders": {
+  "_doc": "Working spec (Jerome on a voice call, Dec 17; shared with Z World). A transponder is the nanite device that forms the player's weapons. It is the first thing a player picks, before the class (after Zeke's story, who uses rings). Affinity makes the matching path easier; any transponder can still take any class, just harder. Numbers are proposals. No UI yet.",
+  "pick_order": [
+   "transponder",
+   "class"
+  ],
+  "list": {
+   "rings": {
+    "name": "Rings",
+    "affinity": "sword_master",
+    "forms": [
+     "sword",
+     "spear"
+    ],
+    "note": "Rings usually do better with swords (Jerome). Zeke's transponder."
+   },
+   "watch": {
+    "name": "Watch set",
+    "affinity": "light_bearer",
+    "forms": [
+     "orb",
+     "staff"
+    ],
+    "wizard_extra": "grimoire",
+    "note": "For wizards, the watch plus a grimoire-like book that turns into nanites."
+   },
+   "whistle": {
+    "name": "Whistle",
+    "affinity": "beast_tamer",
+    "forms": [
+     "whip",
+     "call"
+    ],
+    "note": "Beast tamer affinity."
+   }
+  },
+  "affinity_exp_mult": {
+   "match": 1.0,
+   "off": 0.8
+  },
+  "switch_cost": {
+   "match": 1.0,
+   "off": 1.5,
+   "_note": "Switching into a class that matches your transponder costs the normal amount; any other class costs 1.5x (proposal)."
+  }
  }
 }

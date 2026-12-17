@@ -42,6 +42,18 @@ levels and boss boxes, a French tactics MMO's slot list) are feel only: nothing 
 - Tower 4 (the Lantern Crown) drops the crown piece; its boss is Orian (Jerome, Dec 17). Tower ids match the story
   lane: thunderkiln, cloudstair, drowned_spire, lantern_crown.
 
+The transponder is part of Resonance gear: the first master slot (`transponder`), with items `transponder_rings`, `transponder_watch` and `transponder_whistle`. Same gear in Popple Pets and Z World; only the look differs per world (Jerome, Dec 17). It may vary a little per class.
+
+## Matching sets and the Light gauge (Jerome, Dec 17)
+- You gain more Resonance when your Popples wear the same set as you. Lillyflower is the first set for both you and
+  your Popples (Popple armband, backpack and small crown are Lillyflower pieces).
+- A Popple matches when it wears 1+ piece of a set you wear 2+ pieces of. Each matching Popple out raises Light gained
+  by 15%, up to 3 (proposal). `ResonanceGear.matching_popples()` and `resonance_mult()`.
+- **Light gauge** (`scripts/core/light_gauge.gd`, `data/light_gauge.json`), shared combat core: Light builds from the
+  player's and Popples' chain moves (player move 4, Popple move 4, chain link 6, finisher 15; kills 0), up to 100.
+  A full gauge lets the player cast Divinity; casting empties it. Set `gauge.mult` from `resonance_mult()` at the
+  start of a fight. How Divinity is cast stays with the combat lanes.
+
 ## The model, for the combat lanes
 - Stats: `hp, pwr, grd, spr, spd` (the same keys as `Equipment`) plus `ap` and `mp` for the turn-based grid, and
   `exp` (percent more EXP).

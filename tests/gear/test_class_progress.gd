@@ -24,5 +24,8 @@ func _init() -> void:
 	check(ClassProgress.breadth(dojo).size() == 2 and ClassProgress.depth(0) == 1, "each hall won opens one class; depth still from EXP")
 	check(ClassProgress.dojo_cleared(4) and not ClassProgress.dojo_cleared(3), "4 battles clear a dojo")
 	check(ClassProgress.advanced("hunto", 5000) and not ClassProgress.advanced("hunto", 100), "advancement through EXP opens the towers, no dojo needed")
+	check(ClassProgress.transponders().size() == 3 and ClassProgress.affinity("rings") == "sword_master" and ClassProgress.affinity("watch") == "light_bearer" and ClassProgress.affinity("whistle") == "beast_tamer", "3 transponders with their affinities")
+	check(ClassProgress.transponder_exp_mult("rings", "sword_master") > ClassProgress.transponder_exp_mult("rings", "light_bearer"), "affinity makes the matching class easier")
+	check(ClassProgress.switch_cost("whistle", "sword_master") > 1.0 and ClassProgress.switch_cost("whistle", "beast_tamer") == 1.0, "any class can be taken, just harder off-affinity")
 	print("class progress: %s" % ("all pass" if failures == 0 else "%d failures" % failures))
 	quit(1 if failures else 0)

@@ -77,3 +77,24 @@ static func advanced(region: String, exp: int) -> bool:
 
 static func region_classes(region: String) -> int:
 	return int(data().get("classes_per_region", 4))
+
+
+## Transponders (Jerome, Dec 17): the nanite device that forms weapons, picked before the class.
+static func transponders() -> Dictionary:
+	return ((data().get("transponders", {}) as Dictionary).get("list", {}) as Dictionary)
+
+
+static func affinity(transponder: String) -> String:
+	return String((transponders().get(transponder, {}) as Dictionary).get("affinity", ""))
+
+
+## Class EXP multiplier from the transponder: the matching path grows at the normal rate, others slower.
+static func transponder_exp_mult(transponder: String, path: String) -> float:
+	var m: Dictionary = (data().get("transponders", {}) as Dictionary).get("affinity_exp_mult", {})
+	return float(m.get("match" if affinity(transponder) == path else "off", 1.0))
+
+
+## Cost multiplier to switch into a class path with this transponder (any path is allowed).
+static func switch_cost(transponder: String, path: String) -> float:
+	var m: Dictionary = (data().get("transponders", {}) as Dictionary).get("switch_cost", {})
+	return float(m.get("match" if affinity(transponder) == path else "off", 1.0))

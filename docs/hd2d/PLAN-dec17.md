@@ -83,6 +83,26 @@ Phase A, the zone comes with the roads in Phase C.
   dojo is optional; class advancement by EXP opens the towers.
 - The rival is Taiga (story lane).
 
+## Transponders (working spec, Jerome on a call, Dec 17)
+A transponder is the nanite device that forms the player's weapons, shared by Popple Pets and Z World. It is the
+first thing a player picks, before the class (after Zeke's story; Zeke uses rings).
+- **Rings:** Warrior affinity ("rings usually do better with swords").
+- **Watch set:** Light Bearer affinity; wizards add a grimoire-like book that turns into nanites.
+- **Whistle:** Beast Tamer affinity.
+Affinity makes the matching class easier (proposal: off-affinity class EXP x0.8, switching costs x1.5). Any
+transponder can take any class. Data: `data/class_progress.json` (transponders), rules in `ClassProgress`. No UI yet;
+the creator will gain a transponder step before Path.
+The transponder is part of Resonance gear: the first master slot (`transponder`), with items `transponder_rings`, `transponder_watch` and `transponder_whistle`. Same gear in Popple Pets and Z World; only the look differs per world (Jerome, Dec 17). It may vary a little per class.
+
+
+## Roster and party size (Jerome on a call, Dec 17)
+- You start as the region 1 race (Hunfolk, Hunto). Each region lets you recruit one master from that region's race
+  and classes, and you can swap your main character to any recruited master.
+- Masters per fight: 1 in Hunto, 2 in region 2, then capped at 3.
+- Turn-based: up to 3 masters + 3 Popples (6 on the field). Action combat: 1 master on the field, still 3 Popples.
+- Rules: `scripts/core/roster.gd` (`Roster`; the old `Party` class still holds the Popples), data `data/roster.json`,
+  test `tests/gear/test_roster.gd`. No roster screen yet.
+- The creator now fixes the starting race to Hunfolk (Jerome, Dec 17). Open: which race each later region gives.
+
 ## Open questions for Jerome
 - Do the towers replace the skyships as the way between regions, or come before them?
-- Keep the 5 races (Hunfolk, Sagiri, Rillkin, Iwabe, Yomayu)?
