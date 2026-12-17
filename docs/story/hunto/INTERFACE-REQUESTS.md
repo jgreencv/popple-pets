@@ -27,6 +27,10 @@ The story lane writes content only. These are the hooks the content in `data/sto
 17. **Set boxes and gear slots.** Lillyflower set boxes that roll for a set piece, with Resonance Gear slots: a full list for the tamer, three for Popples, and the sub-weapon slot for the tamer only. The Marketplace also sells set pieces. This is all the systems lane's; story only names the boxes.
 18. **Tower-only rare Popples.** Spawn lists per tower (`towers[].rare_popples`) that never appear outside the towers.
 
+19. **Make Believe Crown.** A head gear item every player owns from the first frame of both modes (+25% EXP while equipped, Jerome's number), granted in the Pale Keep by `cs_make_believe_crown`. The design is Make Believe's crown mark (`make-believe/star-to-crown` in the project files, with intro and idle-loop animations).
+20. **Crowns and fashion.** Head gear shows on the hero; crowns are the showpiece of each region set. A fashion (cosmetic) layer over gear is welcome.
+21. **Pale Keep arrival.** The crossing plays `cs_pale_keep_arrival`: the hero arrives as a light and takes shape before Lyra speaks.
+
 ## Content that still lives in act1.json
 
 These story lane follow-ups edit `act1.json` and are best done after PR 11 merges, so it doesn't conflict:

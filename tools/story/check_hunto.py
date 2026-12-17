@@ -133,7 +133,7 @@ for t in towers.get("towers", []):
     boss = t.get("boss")
     if boss and boss["id"] not in boxes:
         errors.append(f"towers.{t['id']}: boss '{boss['id']}' has no set box in rules.gear_set")
-for need in ("cs_boss_rumble", "cs_boss_appears"):
+for need in ("cs_boss_rumble", "cs_boss_appears", "cs_pale_keep_arrival", "cs_make_believe_crown"):
     if need not in scene_ids:
         errors.append(f"cutscenes: missing {need}")
 

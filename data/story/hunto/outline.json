@@ -13,6 +13,7 @@
    "A Light Contract is a promise, not a leash: the Popple agrees, and the bond gives it form in Hunto and gives you its strength (dream_keep first_contract).",
    "Calling a contracted Popple to your side is summoning: the white thread pulls it from wherever it rests to you. The stronger the bond, the more you can call at once (3 in the field, 6 on a dojo grid).",
    "The game Popple is a window. Sparks of Dora's line fall through it when Hunto needs them. That is how you got here (dream_keep dora_line).",
+   "Every spark that crosses over arrives in the Pale Keep first, as light, and takes shape there before it falls into Hunto. Lyra gives each one a Make Believe Crown.",
    "A Dark Contract skips the promise. The Popple is bound, emptied, and becomes a Hollow."
   ]
  },
@@ -49,7 +50,8 @@
     },
     {
      "id": "act1:keep_crossing",
-     "note": "unchanged; Lyra: Hunto's Light Contracts are thinning"
+     "note": "You appear in the Pale Keep as light and take shape (cutscene cs_pale_keep_arrival). Lyra: Hunto's Light Contracts are thinning. She gifts the Make Believe Crown (cs_make_believe_crown), then you fall through the clouds to Suiren.",
+     "then": "cutscene:cs_pale_keep_arrival"
     }
    ]
   },
@@ -239,7 +241,7 @@
    "beats": [
     {
      "id": "tower:lantern_crown",
-     "note": "floors 1 to 4"
+     "note": "floors 1 to 4; the optional boss Aurion (Lillyflower Crown Box) appears after enough defeats, like the other towers"
     },
     {
      "id": "cutscene:cs_ren_crown"
@@ -465,14 +467,17 @@
   "v07_ren_crown",
   "v07_hunto_clear",
   "v07_boss_seen_<boss>",
-  "v07_boss_down_<boss>"
+  "v07_boss_down_<boss>",
+  "v07_arrived_as_light",
+  "v07_got_make_believe_crown"
  ],
  "tower_bosses": {
   "_doc": "Jerome, Dec 17: optional boss-level Popples inside the towers; drops in towers.json rules.gear_set.",
   "list": [
    "gusther",
    "magnar",
-   "radium"
+   "radium",
+   "aurion"
   ]
  }
 }

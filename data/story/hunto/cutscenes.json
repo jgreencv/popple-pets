@@ -39,6 +39,88 @@
  },
  "scenes": [
   {
+   "id": "cs_pale_keep_arrival",
+   "when": "after act1 'night': the crossing into the Pale Keep (dream_keep.json visit 'crossing')",
+   "sets": "v07_arrived_as_light",
+   "music": "pale_keep",
+   "_doc": "Jerome, Dec 17: the player goes from the real world into the Pale Keep, appearing as light, and is then sent into the world of Popple, arriving in region 1. These shots stage the existing crossing lines; the gift (cs_make_believe_crown) plays inside it, before Lyra sends you down.",
+   "shots": [
+    {
+     "shot": 1,
+     "camera": "push_in",
+     "subject": "monitor",
+     "action": "the blue star on the sleeping hero's screen swells to fill the frame; white-out",
+     "dur": 1.5,
+     "sfx": "crossing_whoosh"
+    },
+    {
+     "shot": 2,
+     "camera": "wide",
+     "subject": "pale_keep",
+     "action": "white stone above a sea of cloud; a small blue-white light drifts down and settles on the stone",
+     "dur": 2.0
+    },
+    {
+     "shot": 3,
+     "camera": "orbit",
+     "subject": "hero",
+     "action": "the light stretches up into the hero's shape, the hero from the creator; the Dusk Mantle settles on their shoulders, seams glowing white",
+     "dur": 2.5,
+     "sfx": "form_from_light"
+    },
+    {
+     "shot": 4,
+     "camera": "medium",
+     "subject": "lyra",
+     "action": "Lyra turns from the edge of the clouds, surprised, then smiles",
+     "dur": 1.2
+    }
+   ],
+   "lines": "dream_keep.json crossing.lines (unchanged), then cutscene cs_make_believe_crown, then crossing.after_lines",
+   "then": "cs_make_believe_crown"
+  },
+  {
+   "id": "cs_make_believe_crown",
+   "when": "inside the Pale Keep crossing, after Lyra's line 'Find a Popple. Earn its trust.'",
+   "sets": "v07_got_make_believe_crown",
+   "uses": "item_get",
+   "item": {
+    "kind": "head_gear",
+    "id": "make_believe_crown",
+    "name": "Make Believe Crown",
+    "held": "Lyra sets it in the hero's hands; the hero raises it, then it settles on their head by itself",
+    "design": "Make Believe's own crown mark (project files make-believe/star-to-crown: MB_crown-for-head): a simple five-point crown, cream fill, bold ink outline. In game it keeps that silhouette in pale gold with a soft white glow; the intro and idle loop animations there can drive the reveal.",
+    "effect": "+25% EXP while equipped (Jerome, Dec 17; systems owns the number)",
+    "gift": "every player has it, from the start of both STORY and OPEN WORLD"
+   },
+   "card": {
+    "title": "MAKE BELIEVE CROWN",
+    "body": "A gift from the Pale Keep. Wear it and you learn faster: +25% EXP."
+   },
+   "react": "the hero's light flickers once, as if the crown recognized it",
+   "before_lines": [
+    [
+     "LYRA",
+     "Wait. Before you go."
+    ],
+    [
+     "LYRA",
+     "Everyone who comes through gets one of these. It was here before I was."
+    ],
+    [
+     "LYRA",
+     "It reminds you that you made this world up a little, too. You learn faster when you remember that."
+    ]
+   ],
+   "after_lines": [
+    [
+     "LYRA",
+     "It suits you. Now, Hunto."
+    ]
+   ],
+   "then": "dream_keep.json crossing.after_lines (the fall to Suiren), then act1 'wake'"
+  },
+  {
    "id": "cs_first_popple",
    "when": "the Froggle Light Contract confirm on the Suiren docks (after act1 tutorial step 'confirm')",
    "sets": "v07_got_popple",

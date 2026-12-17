@@ -50,8 +50,20 @@
      "box": "Radium's Lillyflower Necklace Box",
      "slot": "necklace",
      "for": "tamer, and Popples if necklace is one of their three slots (question for systems)"
+    },
+    {
+     "boss": "aurion",
+     "tower": "lantern_crown",
+     "box": "Aurion's Lillyflower Crown Box",
+     "slot": "head",
+     "for": "tamer"
     }
-   ]
+   ],
+   "crowns": {
+    "_doc": "Jerome, Dec 17: the last tower piece of each region is a crown, the head gear of the Resonance set. Crowns should be gorgeous, the showpiece of each set; gear changes the hero's look, and fashion (cosmetic) equips are welcome. Systems lane owns stats, slots and the fashion layer.",
+    "lillyflower_crown": "a circlet of white lily petals in pale gold, each petal edged with light; a small lantern-flame sits in the center petal and brightens as bonds grow"
+   },
+   "starter_crown": "The Make Believe Crown is every player's first head gear, gifted by Lyra in the Pale Keep (cutscenes.json cs_make_believe_crown)."
   }
  },
  "towers": [
@@ -322,8 +334,14 @@
     }
    ],
    "n": 4,
-   "boss": null,
-   "boss_note": "no fourth boss named yet (question for Jerome); Ren and the Warden are this tower's fights",
+   "boss": {
+    "id": "aurion",
+    "name": "Aurion",
+    "tbd": true,
+    "look": "a crowned lantern-moth spirit of the Crown's dark rooms; its wings are stained-glass panes and its crown burns brighter the more lanterns you relight",
+    "fight": "dims the floor's lanterns one by one and strikes from the dark; relight lanterns mid-fight to pin it in the light",
+    "box": "Aurion's Lillyflower Crown Box"
+   },
    "rare_popples": [
     "kageten",
     "hanzamaru",

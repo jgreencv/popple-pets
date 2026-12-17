@@ -1,25 +1,28 @@
 {
-  "_doc": "Title screen modes, story lane v0.7 proposal, Dec 17 2026. Jerome: keep the open world play we test at login, and add a story mode that takes the player through the start of the game. Systems lane owns the title scene and saves; this is the wording and what each mode starts with.",
-  "modes": [
-    {
-      "id": "story",
-      "label": "STORY",
-      "sub": "Begin in Kaiolu Bay. Find out how you got here.",
-      "starts_at": "outline.json chapter 0 (prologue)",
-      "flags": [],
-      "save_slot": "story"
-    },
-    {
-      "id": "open_world",
-      "label": "OPEN WORLD",
-      "sub": "Wake on the Suiren docks and go anywhere.",
-      "starts_at": "suiren docks",
-      "flags": "StoryAct1.skip_tutorial_flags() + v07_got_popple, v07_got_fox_kit, v07_got_map, v07_weapon_got",
-      "story_beats": "off: no cutscenes, no gates on the three roads or the road north; towers stay sunk until story reaches them",
-      "save_slot": "open_world",
-      "_note": "Same as today's test start. Kept on its own save so it never spoils a story save."
-    }
-  ],
-  "continue": { "label": "CONTINUE", "sub": "{mode} · {hero} · {place}" },
-  "first_launch_hint": "New here? Start with STORY."
+ "_doc": "Title screen modes, story lane v0.7 proposal, Dec 17 2026. Jerome: keep the open world play we test at login, and add a story mode that takes the player through the start of the game. Systems lane owns the title scene and saves; this is the wording and what each mode starts with.",
+ "modes": [
+  {
+   "id": "story",
+   "label": "STORY",
+   "sub": "Begin in Kaiolu Bay. Find out how you got here.",
+   "starts_at": "outline.json chapter 0 (prologue)",
+   "flags": [],
+   "save_slot": "story"
+  },
+  {
+   "id": "open_world",
+   "label": "OPEN WORLD",
+   "sub": "Wake on the Suiren docks and go anywhere.",
+   "starts_at": "suiren docks",
+   "flags": "StoryAct1.skip_tutorial_flags() + v07_got_popple, v07_got_fox_kit, v07_got_map, v07_weapon_got, v07_got_make_believe_crown (the crown is in every player's inventory in both modes)",
+   "story_beats": "off: no cutscenes, no gates on the three roads or the road north; towers stay sunk until story reaches them",
+   "save_slot": "open_world",
+   "_note": "Same as today's test start. Kept on its own save so it never spoils a story save."
+  }
+ ],
+ "continue": {
+  "label": "CONTINUE",
+  "sub": "{mode} · {hero} · {place}"
+ },
+ "first_launch_hint": "New here? Start with STORY."
 }

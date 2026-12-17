@@ -16,13 +16,14 @@ You learn your path in Suiren and prove it in your class dojo. Finishing that do
 - A Light Contract is a promise, not a leash. The Popple agrees, and the bond gives it form and gives you its strength.
 - Summoning is calling a contracted Popple along the white thread to your side. The stronger the bonds, the more you can call: 3 in the field, 6 on a dojo grid.
 - The game *Popple* is a window. Sparks of Dora's line fall through it when Hunto needs them. That is how you got here.
+- Every spark arrives in the Pale Keep first, as light, and takes shape there. Lyra gives each one a Make Believe Crown (+25% EXP while worn), then sends them down into Hunto.
 - A Dark Contract skips the promise. The Popple is bound, emptied, and becomes a Hollow.
 
 ## How region 1 plays, chapter by chapter
 
 | # | Chapter | Levels | What happens |
 |---|---|---|---|
-| 0 | The Spark | 1 | Light cutscene, the new character creator, Kaiolu Bay, logging in (the server ranking shows #1 Taiga), falling asleep, Lyra in the Pale Keep. |
+| 0 | The Spark | 1 | Light cutscene, the new character creator, Kaiolu Bay, logging in (the server ranking shows #1 Taiga), falling asleep. You arrive in the Pale Keep as light and take shape; Lyra gives you the **Make Believe Crown**, then you fall to Suiren. |
 | 1 | Wake in Suiren | 1 to 3 | Froggle contract, **first Popple cutscene**. Suzu's Fox Kit. The Lantern Keeper gives the **map cutscene**. Your path's gate, **first weapon cutscene**. |
 | 2 | Your Road | 2 to 4 | Your class road and its trial. Class dojo hall 1: you become your class. The rival meets you on the bridge and spars. The Hollows at the north gate open the road north. |
 | 3 | The Road North | 4 to 17 | Act 1's ten towns and element dojos, unchanged. Each element seal opens the next hall of your class dojo. Hall 4 is your path master. **Class evolution cutscene.** |
@@ -84,13 +85,15 @@ Suggested order follows the road from Hanyao, where the towers rise. Any of the 
 | 1 | Thunderkiln, outside Hanyao | Only those who strike true may climb | **Gusther**, a storm beast whose gusts arrive before it does | Lillyflower Weapon Box | Kamitoki, a storm-maned kiln boar | Heaven's Kiln |
 | 2 | Cloudstair, above Kirimori | Only those who can wait may climb | **Magnar**, a golem of lodestone and old ice | Lillyflower Sub-weapon Box (tamer only) | Yukibane, a six-winged frost crane | Hoarfrost Veil |
 | 3 | The Drowned Spire, off Suiren | Only those who carry others may climb | **Radium**, a deep-water leviathan that glows from inside | Lillyflower Necklace Box | Shiomaru, a whale-turtle of tide pools | Tidefall |
-| 4 | The Lantern Crown, Tomoshibi | Only those who keep the light for others may climb | none named yet | none yet | Tomoshi, a moth of a thousand lanterns (after Ren) | Thousand Lanterns |
+| 4 | The Lantern Crown, Tomoshibi | Only those who keep the light for others may climb | **Aurion** (name tbd), a crowned lantern-moth that dims the lights | Lillyflower Crown Box (head gear) | Tomoshi, a moth of a thousand lanterns (after Ren) | Thousand Lanterns |
 
 ### Tower bosses (Jerome, Dec 17)
 
 - Defeating Popples anywhere in a tower fills a hidden count. At about half and four fifths the tower rumbles ("Something powerful is stirring above you"). At the full count a banner reads "GUSTHER HAS APPEARED".
 - Boss fights are optional, in action combat, and repeatable. Each drops its own Lillyflower set box plus random drops. Opening a box is a pull for the set piece.
 - Set pieces also come through ordinary play and the Marketplace, so a player never has to farm a boss.
+- The last piece of every region's set is a **crown**, the head gear, and crowns are the showpiece: gorgeous, and they change the hero's look. Fashion (cosmetic) equips are welcome too.
+- Every player starts with the **Make Believe Crown** from the Pale Keep: Make Believe's own five-point crown mark in pale gold, +25% EXP while worn.
 - The tamer (the "master") has the full gear slot list. Popples have three slots. The sub-weapon slot is the tamer's only. The gear system itself is the systems lane's.
 
 ## Divinity
@@ -111,6 +114,7 @@ It fills a Divine Gauge from your Popples' hits, not from Essence. Allies are he
 
 Every "you got something" moment uses one shared **item get** template: the world dims, the hero lifts the item overhead, the Popples react, and a name card slides in. Our own staging, built once by systems.
 
+- **Pale Keep:** you arrive as light and take shape, then the Make Believe Crown item get.
 - **Item gets:** first Popple (Froggle), Fox Kit, Lantern Map, first weapon (three versions, one per path), and the class crest.
 - **Story scenes:** rival intro, class evolution, the towers rise (seven shots, one per tower plus the map and the black boat), tower entry, the boss rumble and the boss's appearance, Divinity get, Ren at the Crown, and the region close.
 
@@ -123,18 +127,21 @@ Every "you got something" moment uses one shared **item get** template: the worl
 | `data/story/hunto/class_roads.json` | Suiren as a crossroads, the Popple House interior, three roads, three class dojos with 4 halls each, new evolutions |
 | `data/story/hunto/towers.json` | four towers, five floors each, bosses, rare Popples, the Lillyflower set boxes, tower rules |
 | `data/story/hunto/divinity.json` | Divinity lore, four Divinities, proposed numbers |
-| `data/story/hunto/cutscenes.json` | item get template and 16 cutscenes with shots and lines |
+| `data/story/hunto/cutscenes.json` | item get template and 18 cutscenes with shots and lines |
 | `data/story/hunto/story_mode.json` | STORY and OPEN WORLD on the title screen |
 | `docs/story/hunto/INTERFACE-REQUESTS.md` | hooks the systems lane needs to add |
 
+## Decided
+
+- **Warrior** is the first path's name (Jerome, Dec 17). The data still maps `warrior` to `sword_master` so saves keep working.
+- **The Lantern Crown gets a fourth boss and box**, and that box is the crown, the head gear (Jerome, Dec 17).
+
 ## Open choices (suggested pick first)
 
-1. **Is the first path called Warrior?** The game calls it Sword Master (working name). *Suggest: Warrior,* as you said it. The data maps `warrior` to `sword_master` so saves keep working.
-2. **What does "4 classes per region" mean?** *Suggest:* four halls in your class dojo, one class each, evolving at hall 4. The other reading is four separate class dojos per region.
-3. **Who is the rival?** *Suggest: a new character, Taiga,* because Bram already has a strong ally beat in Ishikiri. Bram could be the rival instead, but his Ishikiri scene would need rewriting.
-4. **Is Divinity separate from Covenant Bloom (the Lv 60 finisher)?** *Suggest: separate.* Divinity comes from towers; Covenant Bloom stays the class finisher.
-5. **Can the first three towers be taken in any order?** *Suggest: yes,* with Thunderkiln, Cloudstair, Drowned Spire as the suggested order and the Lantern Crown last. If the order is fixed, the weapon box comes first as you described.
-6. **Should the 100-floor co-op Tower Dojo get a different name** so there are not two kinds of tower? *Suggest: "the Ladder"*, with "towers" kept for these four.
-7. **Names to confirm:** the three class dojos, masters and first weapons; the four towers and Wardens; Lillyflower spelling (one l or two); the Thread Captains; the three new evolutions.
-8. **Does the Lantern Crown get a fourth boss and box?** *Suggest: yes,* a fourth Lillyflower piece (armor) so the region set has four boxes.
-9. **Which three slots do Popples have?** For the systems lane; the necklace box is marked as usable by Popples if necklace is one of them.
+1. **What does "4 classes per region" mean?** *Suggest:* four halls in your class dojo, one class each, evolving at hall 4. The other reading is four separate class dojos per region.
+2. **Who is the rival?** *Suggest: a new character, Taiga,* because Bram already has a strong ally beat in Ishikiri. Bram could be the rival instead, but his Ishikiri scene would need rewriting.
+3. **Is Divinity separate from Covenant Bloom (the Lv 60 finisher)?** *Suggest: separate.* Divinity comes from towers; Covenant Bloom stays the class finisher.
+4. **Can the first three towers be taken in any order?** *Suggest: yes,* with Thunderkiln, Cloudstair, Drowned Spire as the suggested order and the Lantern Crown last.
+5. **Should the 100-floor co-op Tower Dojo get a different name** so there are not two kinds of tower? *Suggest: "the Ladder"*, with "towers" kept for these four.
+6. **Which three slots do Popples have?** For the systems lane; the necklace box is marked as usable by Popples if necklace is one of them.
+7. **Names to confirm:** the three class dojos, masters and first weapons; the four towers and Wardens; the fourth boss (Aurion); Lillyflower spelling (one l or two); the Thread Captains; the three new evolutions.
