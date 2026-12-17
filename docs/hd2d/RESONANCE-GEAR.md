@@ -35,12 +35,12 @@ levels and boss boxes, a French tactics MMO's slot list) are feel only: nothing 
 - The first three towers of a region can be taken in any order; the crown tower comes after.
 
 ## How we read it (please check)
-- **Lillyflower** is the name of region 1's set (Hunto), so Gusther drops "Gusther's Lillyflower Blade" in a box.
-  It could instead be a fourth boss or one piece's name.
+- **Lillyflower** is Hunto's set, spread across the towers (confirmed by Jerome, Dec 17), so Gusther drops
+  "Gusther's Lillyflower Blade" in a box.
 - **"Each boss drops its own version"**: each tower's boss drops that tower's piece, with a small lean of its own
   (Gusther power, Magnar guard, Radium spirit). It could also mean every boss drops every piece.
-- Tower 4 drops the crown; "Lantern Crown" is the crown piece, and its boss is called "The Crown Keeper" for
-  now until it has a name.
+- Tower 4 (the Lantern Crown) drops the crown piece; its boss is Orian (Jerome, Dec 17). Tower ids match the story
+  lane: thunderkiln, cloudstair, drowned_spire, lantern_crown.
 
 ## The model, for the combat lanes
 - Stats: `hp, pwr, grd, spr, spd` (the same keys as `Equipment`) plus `ap` and `mp` for the turn-based grid, and

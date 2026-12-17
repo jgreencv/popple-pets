@@ -203,7 +203,7 @@
   }
  },
  "towers": {
-  "hunto_1": {
+  "thunderkiln": {
    "region": "hunto",
    "order": 1,
    "boss": "gusther",
@@ -214,7 +214,7 @@
    ],
    "master": "TBD"
   },
-  "hunto_2": {
+  "cloudstair": {
    "region": "hunto",
    "order": 2,
    "boss": "magnar",
@@ -225,7 +225,7 @@
    ],
    "master": "TBD"
   },
-  "hunto_3": {
+  "drowned_spire": {
    "region": "hunto",
    "order": 3,
    "boss": "radium",
@@ -236,10 +236,10 @@
    ],
    "master": "TBD"
   },
-  "hunto_4": {
+  "lantern_crown": {
    "region": "hunto",
    "order": 4,
-   "boss": "crown_keeper",
+   "boss": "orian",
    "piece": "head",
    "boss_after": 45,
    "rare_popples": [
@@ -273,8 +273,8 @@
    },
    "box_chance": 0.25
   },
-  "crown_keeper": {
-   "name": "The Crown Keeper",
+  "orian": {
+   "name": "Orian",
    "tbd": true,
    "version": {
     "spr": 1,
@@ -434,5 +434,6 @@
    "stat_growth_per_level": 0.1
   }
  },
- "tower_order": "The first three towers of a region can be taken in any order (Jerome, Dec 17); the fourth (the crown) comes after."
+ "tower_order": "The first three towers of a region can be taken in any order (Jerome, Dec 17); the fourth (the crown) comes after.",
+ "towers_note": "Tower ids and order match the story lane (data/story/hunto/towers.json): Thunderkiln, Cloudstair and the Drowned Spire in any order, then the Lantern Crown. Boss names: Gusther, Magnar, Radium, Orian (Jerome, Dec 17)."
 }

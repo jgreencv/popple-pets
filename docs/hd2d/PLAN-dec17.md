@@ -75,12 +75,14 @@ Action combat and Turn-based combat (the grids and Divinity in battle) run side 
 The old Step 2 (a Popple zone with chase, knowledge and contracts) feeds phases A and C: contracts now come in
 Phase A, the zone comes with the roads in Phase C.
 
+## Settled (Jerome, Dec 17)
+- Warrior is the Sword Master path renamed (the id stays `sword_master` so saves keep working).
+- Lillyflower is Hunto's set, one piece per tower boss: Gusther (Thunderkiln, weapon), Magnar (Cloudstair,
+  sub-weapon), Radium (Drowned Spire, necklace), Orian (Lantern Crown, the crown). First three in any order.
+- 4 classes per region = the 4 halls of your path's class dojo, each opening one class (story lane, PR 12). The
+  dojo is optional; class advancement by EXP opens the towers.
+- The rival is Taiga (story lane).
+
 ## Open questions for Jerome
-- Region 1's fourth class: which one? Is the tower 4 boss named? (Our reading: the Lantern Crown is the crown
-  piece, its boss is still to be named.)
-- Is "Warrior" the new name for the Sword Master path?
-- 4 classes per region: are they the 3 starting paths plus one class of that region, or 4 class dojos that
-  replace the elemental dojos?
 - Do the towers replace the skyships as the way between regions, or come before them?
-- Resonance gear: is Lillyflower the region 1 set? Does each boss drop one piece, or every piece in its own version? (docs/hd2d/RESONANCE-GEAR.md)
 - Keep the 5 races (Hunfolk, Sagiri, Rillkin, Iwabe, Yomayu)?

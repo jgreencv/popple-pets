@@ -37,9 +37,9 @@ func _init() -> void:
 	var neck := ResonanceGear.set_piece("lillyflower", "necklace", "master", "radium")
 	var t := ResonanceGear.totals({"weapon": w, "offhand": off, "necklace": neck})
 	check(int(t["ap"]) == 2, "3-piece Lillyflower + Echo III = 2 AP (got %d)" % int(t["ap"]))
-	check(ResonanceGear.boss_due("hunto_1", 30) and not ResonanceGear.boss_due("hunto_1", 29), "Gusther comes after 30")
-	check(ResonanceGear.boss_lines("hunto_2")[1] == "Magnar has appeared.", "boss cutscene line")
-	var d := ResonanceGear.boss_drop("hunto_3", "lillyflower", 0.1)
+	check(ResonanceGear.boss_due("thunderkiln", 30) and not ResonanceGear.boss_due("thunderkiln", 29), "Gusther comes after 30")
+	check(ResonanceGear.boss_lines("cloudstair")[1] == "Magnar has appeared.", "boss cutscene line")
+	var d := ResonanceGear.boss_drop("drowned_spire", "lillyflower", 0.1)
 	check(d["box"]["slot"] == "necklace" and d["box"]["version"] == "radium", "Radium drops the necklace box")
 	check(ResonanceGear.open_box(d["box"], "master")["name"] == "Radium's Lillyflower Pendant", "open the box")
 	var mats := {"root_amber": 3, "glow_moss": 2}
@@ -58,8 +58,8 @@ func _init() -> void:
 	var start := ResonanceGear.starting_inventory()
 	check(start.size() == 1 and start[0]["given_at"] == "pale_keep" and start[0]["equip"], "start with the crown, from the Pale Keep")
 	check(int(ResonanceGear.totals({"head": crown})["exp"]) == 25, "+25% EXP in totals")
-	var lc := ResonanceGear.set_piece("lillyflower", "head", "master", "crown_keeper")
-	check(lc["name"] == "The Crown Keeper's Lantern Crown" and lc["look"] == "lantern_crown", "tower 4 drops the Lantern Crown")
+	var lc := ResonanceGear.set_piece("lillyflower", "head", "master", "orian")
+	check(lc["name"] == "Orian's Lantern Crown" and lc["look"] == "lantern_crown", "tower 4 drops the Lantern Crown")
 	var fash := {"id": "f1", "slot": "fashion_head", "look": "flower_hat", "stats": {}}
 	check(ResonanceGear.shown_look({"head": crown, "fashion_head": fash}, "head") == "flower_hat", "fashion wins the look")
 	check(int(ResonanceGear.totals({"head": crown, "fashion_head": fash})["exp"]) == 25, "fashion adds no stats")
