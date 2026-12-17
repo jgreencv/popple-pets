@@ -82,7 +82,7 @@ New rank: **Thread Captain**, one per tower: Moro, Tsurara, Raijo and Kasumi (th
 
 They are tall enough to see from anywhere in Hunto. Each has five floors: a gate with a carved rule, an action floor, a puzzle floor, the captain on a grid, and the tower master fight (the Warden's trial), which clears the tower. Every floor has a Guild lantern to rest and save. Rare Popples live only in the towers. The 100-floor co-op Tower Dojo is out of scope for now.
 
-Suggested order follows the road from Hanyao, where the towers rise. Any of the first three can be climbed first.
+The first three can be climbed in any order (Jerome, Dec 17); the numbers are only the suggested route from Hanyao.
 
 | # | Tower | Rule on the gate | Boss (optional) | Set box | Tower master | Divinity |
 |---|---|---|---|---|---|---|
@@ -98,7 +98,8 @@ Suggested order follows the road from Hanyao, where the towers rise. Any of the 
 - Set pieces also come through ordinary play and the Marketplace, so a player never has to farm a boss.
 - The last piece of every region's set is a **crown**, the head gear, and crowns are the showpiece: gorgeous, and they change the hero's look. Fashion (cosmetic) equips are welcome too.
 - Every player starts with the **Make Believe Crown** from the Pale Keep: Make Believe's own five-point crown mark in pale gold, +25% EXP while worn.
-- The tamer (the "master") has the full gear slot list. Popples have three slots. The sub-weapon slot is the tamer's only. The gear system itself is the systems lane's.
+- The tamer (the "master") has the full gear slot list, and the sub-weapon slot is the tamer's only.
+- Popples have three slots: armband, backpack and a smaller crown. Their gear drops mostly in the towers and is forged and upgraded with materials harvested in the dungeons. The gear system itself is the systems lane's.
 
 ## Divinity
 
@@ -142,11 +143,11 @@ Every "you got something" moment uses one shared **item get** template: the worl
 - **Taiga is the rival** (Jerome, Dec 17).
 - **The Lillyflower set comes first,** found across Hunto's four towers (Jerome, Dec 17).
 - **Co-op Tower Dojo:** out of scope for now, so no rename.
+- **The first three towers go in any order,** and the Hollow Accord appears across your travels whatever you pick (Jerome, Dec 17).
+- **Popple gear:** armband, backpack and small crown, mostly from towers, forged and upgraded with dungeon materials (Jerome, Dec 17).
 - **Four classes per region; the class dojo is optional** and gives breadth, while EXP gives depth (Jerome, Dec 17). See Classes above.
 
 ## Open choices (suggested pick first)
 
 1. **Is Divinity separate from Covenant Bloom (the Lv 60 finisher)?** *Suggest: separate.* Divinity comes from towers; Covenant Bloom stays the class finisher.
-2. **Can the first three towers be taken in any order?** *Suggest: yes,* with Thunderkiln, Cloudstair, Drowned Spire as the suggested order and the Lantern Crown last.
-3. **Which three slots do Popples have?** For the systems lane; the necklace box is marked as usable by Popples if necklace is one of them.
-4. **Names to confirm:** the three class dojos, masters and first weapons; the four towers and Wardens; the fourth boss (Aurion); the Thread Captains; the three new evolutions.
+2. **Names to confirm:** the three class dojos, masters and first weapons; the four towers and Wardens; the fourth boss (Aurion); the Thread Captains; the three new evolutions.
