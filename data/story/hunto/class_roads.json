@@ -1,0 +1,220 @@
+{
+  "_doc": "Region 1 (Hunto) first town, the three class roads and the three class dojos. Story lane v0.7 proposal, Dec 17 2026 (Jerome: 'the initial area spreads in three directions with separate paths for each class'; 'each region has 4 different classes the user learns and progresses through'). Positions: 'map' is the 0-100 Hunto travel map (data/world/hunto.json); 'marker' names a StoryMarkers child the environment adds in Suiren. Class ids are the existing ones in data/classes and data/class_paths.json; ids marked new are proposals. Path 'warrior' is today's sword_master (see path_ids).",
+  "path_ids": {
+    "_note": "Jerome calls the first path 'warrior' (Dec 17). Saves and data/classes still use sword_master; this map keeps both working until systems renames it.",
+    "warrior": "sword_master",
+    "light_bearer": "light_bearer",
+    "beast_tamer": "beast_tamer"
+  },
+  "first_town": {
+    "area": "suiren",
+    "name": "Suiren",
+    "map": [22, 82],
+    "shape": "A canal town on stilts at the meeting of three waters. The north gate leads to the road north. The west, east and south edges each open onto one class road, so the town is a crossroads with the Lily-Arch Bridge at its heart.",
+    "landmarks": [
+      { "id": "bridge", "marker": "spot_bridge", "name": "The Lily-Arch Bridge", "note": "existing look-around spot; rival meeting place" },
+      { "id": "house", "marker": "spot_house", "name": "The Popple House", "note": "existing; rest and save. Interior per Jerome's reference below" },
+      { "id": "dojo", "marker": "spot_dojo", "name": "The Ember Tide Dojo", "note": "existing element dojo 1 (fire)" },
+      { "id": "keeper", "marker": "keeper", "name": "The Lantern Keeper's pier", "note": "the map is given here" },
+      { "id": "north_gate", "marker": "north_gate", "name": "North Gate", "note": "existing; Hollows run-in, then the road north" },
+      { "id": "west_gate", "marker": "west_gate", "name": "West Gate (the Breakwater)", "path": "warrior", "note": "new; a stone breakwater out to the sea cliffs" },
+      { "id": "east_gate", "marker": "east_gate", "name": "East Gate (the Lamplighters' Steps)", "path": "light_bearer", "note": "new; lantern-lined steps up the headland" },
+      { "id": "south_pier", "marker": "south_pier", "name": "South Pier (the Lilypad Ferry)", "path": "beast_tamer", "note": "new; a ferry raft pulled by a Whalesy to Moss Isle" }
+    ],
+    "popple_house_interior": {
+      "_doc": "From Jerome's reference (Dec 17): a cozy hollow inside a giant tree. Systems lane builds the room; this is the story dressing and the inspect lines.",
+      "look": "Inside the trunk of a great old tree. A round window with a cross frame looks out on the night sky; vines and broad leaves hang over it. The floor is packed earth ringed by cut root-stumps used as stools. Two straw nest beds in the middle, one per Popple, with tufts of grass around them. A mossy opening on the left leads back out to the canal.",
+      "inspect": {
+        "window": "The window is round so the moon fits in it exactly once a month. Lantern Guild joke. Probably.",
+        "nest": "Fresh straw. Someone fluffed it for {popple} before you even arrived.",
+        "stumps": "Each stump has a name scratched into it. Tamers who slept here before you. The oldest one just says D.",
+        "door": "The canal is right outside. You can hear the frogs from bed."
+      },
+      "rest_line": [["", "You lie back on the straw. {popple} curls up in the nest beside you, and the window fills with stars."]]
+    }
+  },
+  "roads": [
+    {
+      "id": "road_breakwater",
+      "path": "warrior",
+      "name": "Breakwater Steps",
+      "tbd": true,
+      "from": "suiren:west_gate",
+      "to": "ironcrest_dojo",
+      "map": [12, 86],
+      "levels": [2, 4],
+      "look": "A stone breakwater, then steps cut into black sea cliffs. Spray on every step. Old training posts with sword marks in them.",
+      "wilds": ["kilnboar", "pebblub", "scalbie"],
+      "trial": "The tide rises along the steps on a timer. Get past three training posts before the water reaches you; each post takes three clean hits with your new weapon.",
+      "hollow_trace": "A blank mask wedged between two rocks, salt-crusted. Someone came this way before you."
+    },
+    {
+      "id": "road_lamplighter",
+      "path": "light_bearer",
+      "name": "Lamplighters' Steps",
+      "tbd": true,
+      "from": "suiren:east_gate",
+      "to": "dawnlamp_sanctum",
+      "map": [32, 86],
+      "levels": [2, 4],
+      "look": "Switchback steps up a grassy headland, a stone lantern on every bend. Most of them are dark.",
+      "wilds": ["lumawick", "glimby", "flickwing"],
+      "trial": "Relight the dark lanterns on the way up with your first light. Each one you light pushes back the evening mist; the last bend is lit only if you lit them all.",
+      "hollow_trace": "One lantern has been smashed, and a violet thread is still tied to its post."
+    },
+    {
+      "id": "road_lilypad",
+      "path": "beast_tamer",
+      "name": "Lilypad Crossing",
+      "tbd": true,
+      "from": "suiren:south_pier",
+      "to": "wildheart_grove",
+      "map": [22, 94],
+      "levels": [2, 4],
+      "look": "A ferry raft, then stepping stones and giant lily pads across a warm lagoon to Moss Isle. Fireflies. Something big breathing under the water.",
+      "wilds": ["mossbit", "hopsy", "ripplet"],
+      "trial": "The last stretch has no stones. Your Popples have to make the crossing with you: call them, read where they want to go, and follow. Push them and they scatter; wait and they lead.",
+      "hollow_trace": "An empty cage on the far shore, its door hanging open. The lock was cut from the inside."
+    }
+  ],
+  "class_dojos": [
+    {
+      "id": "ironcrest_dojo",
+      "path": "warrior",
+      "name": "Ironcrest Dojo",
+      "tbd": true,
+      "master": "master_gaku",
+      "map": [8, 88],
+      "look": "A training hall on top of the sea cliff, its floor open to the sky. Waves hit the cliff and spray over the mats. Weapons hang from driftwood racks.",
+      "halls": [
+        {
+          "n": 1, "id": "hall_tide", "name": "Hall of the First Cut",
+          "teaches": { "class": "sword_master_{weapon}", "label": "Warrior" },
+          "requires": { "flags": ["v07_weapon_got"] },
+          "trial": "Spar with Master Gaku's head student on a wet floor. Learn your weapon's three basics, then land one hit on the student.",
+          "pre": [["MASTER GAKU", "You carry that like it might bite you. Good. It might."], ["MASTER GAKU", "A Warrior is a promise kept with a tool. Show me the tool first."]],
+          "post": [["MASTER GAKU", "Clumsy. Honest. That is the right order."], ["MASTER GAKU", "Come back when the road has taught you something. The second hall opens when you hold a dojo seal."]]
+        },
+        {
+          "n": 2, "id": "hall_stance", "name": "Hall of Stance",
+          "teaches": { "class": "swordsman|archer|brawler", "by_weapon": { "sword": "swordsman", "bow": "archer", "spear": "brawler" }, "label": "your weapon's class" },
+          "requires": { "seals": 1 },
+          "trial": "Hold a line with your Popples for five turns on the tactics grid while the tide floods the low squares.",
+          "pre": [["MASTER GAKU", "One seal. So the road did teach you something. Now stand still and let it teach you more."]],
+          "post": [["MASTER GAKU", "You did not move when moving was easy. That is stance."]]
+        },
+        {
+          "n": 3, "id": "hall_edge", "name": "Hall of the Edge",
+          "teaches": { "class": "blade_master|reedlancer|spring_monk", "by_weapon": { "sword": "blade_master", "spear": "blade_master", "bow": "reedlancer" }, "alt": "spring_monk", "label": "your advanced class" },
+          "requires": { "seals": 2 },
+          "trial": "Beat three of Gaku's students in a row on the grid without healing between fights.",
+          "pre": [["MASTER GAKU", "The Hollows have been sharpening their own blades. I hear one of them came up my steps."]],
+          "post": [["MASTER GAKU", "Three in a row. You fight like someone who has people waiting for them."]]
+        },
+        {
+          "n": 4, "id": "hall_crest", "name": "Hall of the Crest",
+          "teaches": { "class": "tidebreaker", "new": true, "label": "Tidebreaker (Hunto evolution)" },
+          "requires": { "seals": 3 },
+          "trial": "Master Gaku himself, on the open cliff top in a storm, with your full roster.",
+          "pre": [["MASTER GAKU", "Three seals. Then there is nothing left to teach you but me."]],
+          "post": [["MASTER GAKU", "Ha! The sea and I both lost today."], ["MASTER GAKU", "Take the crest. And look north, {hero}. Something under Hunto just woke up."]],
+          "after": "cs_class_evolution, then cs_towers_rise"
+        }
+      ]
+    },
+    {
+      "id": "dawnlamp_sanctum",
+      "path": "light_bearer",
+      "name": "Dawnlamp Sanctum",
+      "tbd": true,
+      "master": "sister_akari",
+      "map": [36, 88],
+      "look": "An old lighthouse on the headland, turned into a school. Each floor is a lens room; the light at the top has not turned in years.",
+      "halls": [
+        {
+          "n": 1, "id": "hall_spark", "name": "The Spark Room",
+          "teaches": { "class": "light_bearer", "label": "Light Bearer" },
+          "requires": { "flags": ["v07_weapon_got"] },
+          "trial": "Push a single mote of light through a maze of lenses to the wick, then use the same light in a short fight.",
+          "pre": [["SISTER AKARI", "Everyone wants to throw light. Almost no one wants to aim it."], ["SISTER AKARI", "Aim first, {hero}. Then we will see about throwing."]],
+          "post": [["SISTER AKARI", "It went where you asked. Do you know how rare that is on the first try?"], ["SISTER AKARI", "The next room opens when you carry a dojo seal. Go and get one."]]
+        },
+        {
+          "n": 2, "id": "hall_lens", "name": "The Lens Room",
+          "teaches": { "class": "wizard", "label": "Wizard" },
+          "requires": { "seals": 1 },
+          "trial": "Fight on a grid where your spells bend through lens tiles; place your Popples so every bolt reaches.",
+          "pre": [["SISTER AKARI", "Light travels straight until something gives it a reason not to. Be the reason."]],
+          "post": [["SISTER AKARI", "You bent it around your own Popple instead of through it. Kind. And correct."]]
+        },
+        {
+          "n": 3, "id": "hall_prism", "name": "The Prism Room",
+          "teaches": { "class": "lumen_lancer|ink_sage|storm_caller", "choice": true, "label": "pick your advanced class" },
+          "requires": { "seals": 2 },
+          "trial": "Choose your branch at the prism, then clear its matching floor: spears of light, written wards, or a storm in a bottle.",
+          "pre": [["SISTER AKARI", "A prism does not take sides. It shows you that there were always sides. Choose one."]],
+          "post": [["SISTER AKARI", "I would have chosen differently. That is exactly why it should be yours."]]
+        },
+        {
+          "n": 4, "id": "hall_lamp", "name": "The Lamp Room",
+          "teaches": { "class": "dawnkeeper", "new": true, "label": "Dawnkeeper (Hunto evolution)" },
+          "requires": { "seals": 3 },
+          "trial": "Sister Akari at the top of the lighthouse while you turn the great lamp for the first time in years.",
+          "pre": [["SISTER AKARI", "Three seals. The lamp has been waiting longer than I have."]],
+          "post": [["SISTER AKARI", "It turns. It actually turns."], ["SISTER AKARI", "Look where the beam lands, {hero}. Those shapes on the horizon were not there this morning."]],
+          "after": "cs_class_evolution, then cs_towers_rise"
+        }
+      ]
+    },
+    {
+      "id": "wildheart_grove",
+      "path": "beast_tamer",
+      "name": "Wildheart Grove",
+      "tbd": true,
+      "master": "old_moku",
+      "map": [22, 96],
+      "look": "A ring of giant trees on Moss Isle. The dojo floor is the space between their roots. Popples nap everywhere, and nobody minds.",
+      "halls": [
+        {
+          "n": 1, "id": "hall_roots", "name": "The Roots",
+          "teaches": { "class": "beast_tamer", "label": "Beast Tamer" },
+          "requires": { "flags": ["v07_weapon_got"] },
+          "trial": "Win a short fight without striking once yourself: only calls, only your Popples.",
+          "pre": [["OLD MOKU", "Shh. You will wake him. ...No, the big one. Don't look up."], ["OLD MOKU", "A Beast Tamer fights the way a good host cooks. For everyone else first."]],
+          "post": [["OLD MOKU", "Your hands stayed still and your Popples did not feel alone. That is the whole lesson. The rest is detail."], ["OLD MOKU", "Come back with a dojo seal. The trees will want to see it."]]
+        },
+        {
+          "n": 2, "id": "hall_canopy", "name": "The Canopy",
+          "teaches": { "class": "tender", "label": "Tender" },
+          "requires": { "seals": 1 },
+          "trial": "Keep all of your Popples standing for six turns while wild packs come in waves.",
+          "pre": [["OLD MOKU", "One seal. Now let's see if you can keep a team whole, not just win with it."]],
+          "post": [["OLD MOKU", "Nobody fell. Look at them. They are proud of you, and they don't even know why."]]
+        },
+        {
+          "n": 3, "id": "hall_hollow", "name": "The Hollow Tree",
+          "teaches": { "class": "lantern_warden|saddle_knight", "choice": true, "label": "pick your advanced class" },
+          "requires": { "seals": 2 },
+          "trial": "Choose to guard (Lantern Warden) or ride (Saddle Knight), then clear the hollow tree's floor that way.",
+          "pre": [["OLD MOKU", "Some tamers stand in front of their Popples. Some ride with them. Neither is wrong. Both are forever."]],
+          "post": [["OLD MOKU", "Ah. I thought you might. Good."]]
+        },
+        {
+          "n": 4, "id": "hall_crown", "name": "The Crown",
+          "teaches": { "class": "packheart", "new": true, "label": "Packheart (Hunto evolution)" },
+          "requires": { "seals": 3 },
+          "trial": "Old Moku and the big one, finally awake, in the canopy at moonrise.",
+          "pre": [["OLD MOKU", "Three seals. All right. Wake him up. Gently."]],
+          "post": [["OLD MOKU", "He likes you. He has never liked anybody."], ["OLD MOKU", "Hear that? The ground is humming. Something very old in Hunto has decided you are ready."]],
+          "after": "cs_class_evolution, then cs_towers_rise"
+        }
+      ]
+    }
+  ],
+  "evolutions_new": {
+    "_doc": "Proposed Hunto rank-4 classes (one per path). Systems decide their skills; story only needs the name and the crest.",
+    "tidebreaker": { "path": "warrior", "crest": "a breaking wave over crossed blades", "fantasy": "a Warrior who fights in front of a storm and does not move" },
+    "dawnkeeper": { "path": "light_bearer", "crest": "a lighthouse lens with one ray", "fantasy": "a caster who holds the light for everyone on the field" },
+    "packheart": { "path": "beast_tamer", "crest": "a tree ring with paw prints in it", "fantasy": "a tamer whose Popples move as one heart" }
+  }
+}

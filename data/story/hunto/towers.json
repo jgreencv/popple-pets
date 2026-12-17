@@ -1,0 +1,95 @@
+{
+  "_doc": "Region 1 (Hunto) towers. Story lane v0.7 proposal, Dec 17 2026. Jerome: once you finish your class dojo, the region's 4 towers open; they reach into the sky; you must clear each tower in a region to go on to the next region; a faction races you for them because of the power they give; clearing a tower opens Divinity. These are NOT the 100-floor co-op Tower Dojo in data/tower_dojo.json (that is a ladder mode). 'map' is the 0-100 Hunto travel map. Floor 'kind' is a hint for systems: field = action combat area, grid = tactics grid fight, puzzle = traversal or light puzzle, story = a talk or cutscene.",
+  "rules": {
+    "open_when": "the hero clears hall 4 of their class dojo (flag v07_class_dojo_done); cs_towers_rise plays and all four towers appear on the map at once",
+    "order": "Drowned Spire, Cloudstair and Thunderkiln in any order. Lantern Crown opens after those three and the fourth element seal (Lantern River, Tomoshibi).",
+    "region_exit": "all four towers cleared, then the Lantern Hall gives the skyship ticket to Hoshirai (act1.json ren 'lantern_hall' beat moves after tower 4)",
+    "levels": "towers sit in the top of Hunto's band, 17 to 22, whatever town they stand next to",
+    "the_race": "Each tower has a Thread Captain climbing it from the far side. Floor 4 is where the two climbs meet. If the hero loses there, nothing is lost: retry from the floor's lantern.",
+    "after_clear": "the tower's top burns with its element's light for the rest of the game, seen from anywhere in Hunto; its Warden can be visited for rematches",
+    "save": "every floor has a Guild lantern: rest, save, swap roster"
+  },
+  "towers": [
+    {
+      "id": "drowned_spire",
+      "name": "The Drowned Spire",
+      "tbd": true,
+      "element": "water",
+      "map": [6, 78],
+      "near": "suiren",
+      "reach": "off the coast west of Suiren; reached by swimming on Whalesy from the Breakwater",
+      "look": "A spiral of coral and old stone that rose straight out of the sea, still streaming water. Its top is lost in rain cloud.",
+      "warden": "warden_tide",
+      "captain": "captain_moro",
+      "divinity": "tidefall",
+      "floors": [
+        { "n": 1, "id": "gate", "kind": "story", "name": "The Tide Gate", "note": "The door opens only when the tide is out. A carved line reads: Only those who carry others may climb." },
+        { "n": 2, "id": "flooded_halls", "kind": "field", "name": "Flooded Halls", "note": "Rooms fill and drain on a rhythm. Water Popple packs; swim or wait." },
+        { "n": 3, "id": "bell_chamber", "kind": "puzzle", "name": "The Bell Chamber", "note": "Ring the drowned bells in the order the current carries sound. Each bell drains one level of the tower." },
+        { "n": 4, "id": "race", "kind": "grid", "name": "Where the Climbs Meet", "note": "Captain Moro on a grid that floods row by row." },
+        { "n": 5, "id": "warden", "kind": "grid", "name": "Shiomaru's Pool", "note": "The Warden's trial. Win, and Tidefall is yours." }
+      ]
+    },
+    {
+      "id": "cloudstair",
+      "name": "Cloudstair",
+      "tbd": true,
+      "element": "frost",
+      "map": [8, 36],
+      "near": "kirimori",
+      "reach": "above the tea terraces; the stair starts where the mist is thickest and goes up through it",
+      "look": "A pale stair that winds around nothing at all, up through cloud. You only see the tower when the mist parts.",
+      "warden": "warden_hoarfrost",
+      "captain": "captain_tsurara",
+      "divinity": "hoarfrost_veil",
+      "floors": [
+        { "n": 1, "id": "gate", "kind": "story", "name": "The Mist Gate", "note": "Carved line: Only those who can wait may climb. The door opens after you stand still for ten seconds." },
+        { "n": 2, "id": "frost_stair", "kind": "field", "name": "The Frost Stair", "note": "Slick steps, wind gusts; frost packs that wait for you to slip." },
+        { "n": 3, "id": "mirror_ice", "kind": "puzzle", "name": "Mirror Ice", "note": "Walk the reflection, not the floor. Your Popples see the true path first." },
+        { "n": 4, "id": "race", "kind": "grid", "name": "Where the Climbs Meet", "note": "Captain Tsurara on a grid of slick ice and frozen pillars." },
+        { "n": 5, "id": "warden", "kind": "grid", "name": "Yukibane's Roost", "note": "The Warden's trial. Win, and Hoarfrost Veil is yours." }
+      ]
+    },
+    {
+      "id": "thunderkiln",
+      "name": "Thunderkiln",
+      "tbd": true,
+      "element": "lightning",
+      "map": [76, 40],
+      "near": "hanyao",
+      "reach": "east of Hanyao's walls, between the dragon kilns and the river; it rose through the old kiln yards",
+      "look": "A tower shaped like a stack of kilns, each level glowing hotter, with a storm tied to its tip like a flag.",
+      "warden": "warden_thunderkiln",
+      "captain": "captain_raijo",
+      "divinity": "heavens_kiln",
+      "floors": [
+        { "n": 1, "id": "gate", "kind": "story", "name": "The Kiln Gate", "note": "Carved line: Only those who strike true may climb. The door takes one perfect hit." },
+        { "n": 2, "id": "charge_yard", "kind": "field", "name": "Charge Yard", "note": "Conductive plates and storm rods; lightning packs." },
+        { "n": 3, "id": "kiln_stack", "kind": "puzzle", "name": "The Kiln Stack", "note": "Route lightning down the stack to fire each kiln in turn before it cools." },
+        { "n": 4, "id": "race", "kind": "grid", "name": "Where the Climbs Meet", "note": "Captain Raijo and {rival} together; the rival took the Accord's shortcut (see outline)." },
+        { "n": 5, "id": "warden", "kind": "grid", "name": "Kamitoki's Crown", "note": "The Warden's trial. Win, and Heaven's Kiln is yours." }
+      ]
+    },
+    {
+      "id": "lantern_crown",
+      "name": "The Lantern Crown",
+      "tbd": true,
+      "element": "light",
+      "map": [62, 60],
+      "near": "town_10",
+      "reach": "rose under the Lantern Hall at Tomoshibi and lifted half the river town with it; the old roots hang from its sides",
+      "look": "The tallest of the four. A tower of stacked paper-lantern rooms, most of them dark, held together by roots. The top is a crown of light.",
+      "warden": "warden_lantern",
+      "captain": "captain_kasumi",
+      "divinity": "thousand_lanterns",
+      "requires": { "towers": ["drowned_spire", "cloudstair", "thunderkiln"], "dojos": ["lantern_river"] },
+      "floors": [
+        { "n": 1, "id": "gate", "kind": "story", "name": "The Crown Gate", "note": "Carved line: Only those who keep the light for others may climb. The door is already open. Someone got here first." },
+        { "n": 2, "id": "dark_rooms", "kind": "field", "name": "The Dark Rooms", "note": "Relight each lantern room as you go; Hollow Popples in the dark ones." },
+        { "n": 3, "id": "root_ward", "kind": "puzzle", "name": "The Root Ward", "note": "Roots shift when you look away. Your Popples hold the path open behind you." },
+        { "n": 4, "id": "race", "kind": "grid", "name": "Where the Climbs Meet", "note": "Captain Kasumi. {rival} arrives mid-fight and turns on the Accord." },
+        { "n": 5, "id": "ren", "kind": "grid", "name": "The Crown", "note": "Ren has bound the Warden with a Dark Contract and holds thirty Popples on violet threads. You and {rival} free them, then the Warden's trial. Win, and Thousand Lanterns is yours." }
+      ]
+    }
+  ]
+}

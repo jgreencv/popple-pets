@@ -1,0 +1,33 @@
+# Region 1 story: interface requests for the systems lane
+
+The story lane writes content only. These are the hooks the content in `data/story/hunto/` needs from engine code. Each one says what the story needs, not how to build it. Where an older v0.6 hook already covers part of it, that hook is named.
+
+## Must have for chapters 0 to 2
+
+1. **Item get cutscene player.** One reusable scene that plays `cutscenes.json item_get` with an item, a card and a react line. It needs a two-handed overhead hold pose on every hero sheet (30 px HD-2D and 2D) and a "Popples look up" reaction on the follower sheets.
+2. **Cutscene runner for shot lists.** It plays `scenes[].shots` (camera, subject, action, dur) with lines, sfx and music, has one-tap skip, and sets `sets` flags even on skip. The `three_d/story/director.gd` on origin/test may already cover most of it.
+3. **Character creator to story handoff.** After the new creator: the path id (`warrior | light_bearer | beast_tamer`) and the weapon (`sword | spear | bow` for Warrior) in Game state. `class_roads.json path_ids` maps `warrior` to today's `sword_master`.
+4. **Three new gates in Suiren:** StoryMarkers `west_gate`, `east_gate`, `south_pier`, and `keeper`. Only the hero's own path gate opens, and the others say "Not your road. Yet." on a closed gate (like `say_road_closed`).
+5. **Three class road areas and three class dojo areas** (`class_roads.json roads[]`, `class_dojos[]`) on the Hunto map, with the road trials as described. The South Pier needs a ferry ride.
+6. **Class halls as dojo fights.** Each hall is a dojo fight with `pre` and `post` lines (same shape as `TownBeats.play_dojo`). It is gated by `requires.flags` or `requires.seals` (count of element seals) and grants the class in `teaches`. When the gate is `choice`, show a pick of the listed classes. This replaces the level-based unlocks in `data/class_paths.json` for these classes in story mode.
+7. **Rival unit.** A named trainer driven by `cast.json rival`, whose path is `counter[hero_path]`, with fights per `outline.json rival_fights` (field spar, grid, grid, ally).
+8. **Title screen modes.** STORY and OPEN WORLD per `story_mode.json`, on separate save slots, with autosave on both.
+
+## Needed for chapters 3 to 5
+
+9. **Lantern travel.** From any Guild lantern, travel back to your class dojo, and later to any tower you have seen.
+10. **Seal-count events.** After each element dojo win, tell the player "Your class dojo has a new hall open." when the next hall unlocks.
+11. **Towers.** Four tower areas, five floors each, with a lantern (rest, save, roster swap) on every floor. They stay hidden until `v07_towers_risen` and show as faint marks on the map before that. The Lantern Crown is gated by `towers.json requires`.
+12. **Divinity.** An equippable field-wide spell set from `divinity.json` (proposed numbers there): whole grid in turn-based, 10 to 30 targets in action combat, a Divine Gauge, and allies spared.
+13. **Captured Popples on the field.** The Crown fight has thirty bound Popples that you free (break the thread) and that then join the rival's side. Thousand Lanterns breaks threads.
+14. **Ally rival unit** in the Crown fight.
+15. **Act 1 reorder.** The `ren` beat `lantern_hall` (skyship ticket) and the Pale Keep `act_close` visit move after `v07_hunto_clear`. The new Pale Keep visits `towers_risen` and `first_divinity` are listed in `outline.json keep_visits_new`, in the dream_keep.json line format.
+
+## Content that still lives in act1.json
+
+These story lane follow-ups edit `act1.json` and are best done after PR 11 merges, so it doesn't conflict:
+
+- Bring the v0.6.1 Act 1 lines (Fox Kit gift) from origin/test onto the main line.
+- The login screen shows `#1 {rival}` on the server ranking.
+- Add one Bram line in Ishikiri: the vats are "for the towers".
+- Replace `choose` with the systems creator in `opening.order`.

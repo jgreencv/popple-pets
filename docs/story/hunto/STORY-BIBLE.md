@@ -1,0 +1,129 @@
+# Popple Pets, region 1 (Hunto): story bible v0.7
+
+Story lane, Dec 17, 2026. Built on the Act 1 already in `data/story/act1.json` and `data/dream_keep.json`, with Jerome's Dec 17 vision layered on top. Everything a game reads is in `data/story/hunto/`. Run `python3 tools/story/check_hunto.py` to check it.
+
+Names marked *tbd* in the data are working names. Open choices are at the end, each with a suggested pick.
+
+## The premise
+
+You fall asleep playing the online game *Popple* and wake inside it, on the Suiren docks in Hunto. You carry the line of Dora, who made the first Light Contract. Light Contracts are thinning, and the Hollow Accord binds Popples with Dark Contracts instead.
+
+You learn your path in Suiren and prove it in your class dojo. Finishing that dojo raises four towers that Dora sank long ago. Each tower holds a Warden and the Divinity it lends. The Hollow Accord, and your rival, race you to the top.
+
+## Why Popples are summoned, and how you got here
+
+- A Popple is a spark of Essence that only takes a body when someone believes in it.
+- A Light Contract is a promise, not a leash. The Popple agrees, and the bond gives it form and gives you its strength.
+- Summoning is calling a contracted Popple along the white thread to your side. The stronger the bonds, the more you can call: 3 in the field, 6 on a dojo grid.
+- The game *Popple* is a window. Sparks of Dora's line fall through it when Hunto needs them. That is how you got here.
+- A Dark Contract skips the promise. The Popple is bound, emptied, and becomes a Hollow.
+
+## How region 1 plays, chapter by chapter
+
+| # | Chapter | Levels | What happens |
+|---|---|---|---|
+| 0 | The Spark | 1 | Light cutscene, the new character creator, Kaiolu Bay, logging in (the server ranking shows #1 Taiga), falling asleep, Lyra in the Pale Keep. |
+| 1 | Wake in Suiren | 1 to 3 | Froggle contract, **first Popple cutscene**. Suzu's Fox Kit. The Lantern Keeper gives the **map cutscene**. Your path's gate, **first weapon cutscene**. |
+| 2 | Your Road | 2 to 4 | Your class road and its trial. Class dojo hall 1: you become your class. The rival meets you on the bridge and spars. The Hollows at the north gate open the road north. |
+| 3 | The Road North | 4 to 17 | Act 1's ten towns and element dojos, unchanged. Each element seal opens the next hall of your class dojo. Hall 4 is your path master. **Class evolution cutscene.** |
+| 4 | The Towers Rise | 17 to 21 | **Four towers rise across Hunto.** Lyra explains the Wardens and Divinity. Drowned Spire, Cloudstair and Thunderkiln in any order. The rival takes the Accord's shortcut. The 4th element seal opens the last tower. |
+| 5 | The Lantern Crown | 21 to 22 | Ren has bound the last Warden and thirty Popples. The rival turns and fights with you. Thousand Lanterns. Skyship ticket to Hoshirai. |
+
+## The first town: Suiren as a crossroads
+
+Suiren sits where three waters meet. The north gate leads to the road north. The other three edges each open one class road:
+
+- **West Gate (the Breakwater) > Breakwater Steps > Ironcrest Dojo.** Warrior. Sea cliffs, a tide that floods the steps, Master Gaku.
+- **East Gate (the Lamplighters' Steps) > Lamplighters' Steps > Dawnlamp Sanctum.** Light Bearer. A headland of dark stone lanterns you relight on the way up, an old lighthouse, Sister Akari.
+- **South Pier (the Lilypad Ferry) > Lilypad Crossing > Wildheart Grove.** Beast Tamer. A lagoon of lily pads to Moss Isle, a ring of giant trees, Old Moku and a Popple the size of a house.
+
+The other two gates say "Not your road. Yet." The Popple House interior follows Jerome's reference: a hollow inside a great tree, a round cross-framed window, two straw nests and root-stump stools.
+
+## Classes: 4 per path in each region
+
+Each class dojo has four halls, one class each. Hall 1 opens at once. Halls 2, 3 and 4 open with your 1st, 2nd and 3rd element dojo seal, so the class story runs alongside the road north.
+
+| Hall | Warrior (Ironcrest) | Light Bearer (Dawnlamp) | Beast Tamer (Wildheart) |
+|---|---|---|---|
+| 1 | Warrior (sword, spear or bow) | Light Bearer | Beast Tamer |
+| 2 | Swordsman / Archer / Brawler, by weapon | Wizard | Tender |
+| 3 | Blade Master / Reedlancer | your pick: Lumen Lancer, Ink Sage or Storm Caller | your pick: Lantern Warden or Saddle Knight |
+| 4 | **Tidebreaker** (new) | **Dawnkeeper** (new) | **Packheart** (new) |
+
+Hall 4 is the evolution. It plays the class evolution cutscene, then the towers rise.
+
+## The rival: Taiga (tbd)
+
+He came from the real world too, about a month of Hunto time earlier. He is #1 on the HUNTO server and already has a name in town. He always takes the path that counters yours: Light Bearer beats Warrior at range, Warrior cuts through a Beast Tamer's pack, and a Beast Tamer's pack overwhelms a Light Bearer.
+
+He treats Popples like a loadout. His own Popple never looks at him.
+
+1. **The bridge in Suiren:** a spar after your hall 1.
+2. **The Kanaoka mine:** a grid fight; he can't work out why checking on your Popples keeps working.
+3. **Thunderkiln floor 4:** he took Captain Raijo's shortcut and two of his Popples are on violet threads. You win; he makes Raijo cut them loose.
+4. **The Lantern Crown:** he sees Ren holding thirty Popples on threads, says "That's not a team. That's a cage," and fights beside you. The freed Popples choose him.
+
+His arc sets up region 2, Hoshirai, where everyone thinks a bond is a score.
+
+## The faction: the Hollow Accord, racing for the towers
+
+Ren could never raise the towers himself; only Dora's line can. That is why he let your Popple go in Hanyao. Once the towers are up, each Thread Captain climbs from the far side, and the climbs meet on floor 4.
+
+Ren's goal: put every Warden's Divinity on a Dark Contract. One would bind every Popple in a field; all four would bind every Popple in Hunto. He calls it "no one left behind."
+
+New rank: **Thread Captain**, one per tower: Moro, Tsurara, Raijo and Kasumi (the only Hollow who shows her face).
+
+## The towers
+
+They are tall enough to see from anywhere in Hunto. Each has five floors: a gate with a carved rule, an action floor, a puzzle floor, the captain on a grid, and the Warden's trial. Every floor has a Guild lantern to rest and save. These are separate from the 100-floor co-op Tower Dojo.
+
+| Tower | Near | Rule on the gate | Warden | Divinity |
+|---|---|---|---|---|
+| The Drowned Spire | off Suiren (swim on Whalesy) | Only those who carry others may climb | Shiomaru, a whale-turtle of tide pools | Tidefall |
+| Cloudstair | above Kirimori's mist | Only those who can wait may climb | Yukibane, a six-winged frost crane | Hoarfrost Veil |
+| Thunderkiln | outside Hanyao's walls | Only those who strike true may climb | Kamitoki, a storm-maned kiln boar | Heaven's Kiln |
+| The Lantern Crown | under Tomoshibi's Lantern Hall | Only those who keep the light for others may climb | Tomoshi, a moth of a thousand lanterns | Thousand Lanterns |
+
+## Divinity
+
+A Warden lends its Divinity the way a Popple agrees to a contract. A Divinity is a master-level spell over the whole field:
+
+- **Turn-based:** it hits every foe on the grid, once per battle.
+- **Action combat:** it hits 10 to 30 Popples or enemies around you, more as your bonds grow.
+
+It fills a Divine Gauge from your Popples' hits, not from Essence. Allies are healed or shielded, never hit. Numbers are proposals for the systems lane.
+
+- **Tidefall:** a ring of sea falls inward as one wave.
+- **Hoarfrost Veil:** six wings of snow freeze every foe mid-move.
+- **Heaven's Kiln:** kiln mouths in the clouds drop a bolt on every foe at once.
+- **Thousand Lanterns:** lanterns rise across the field, burning foes, healing friends, and breaking any Dark Contract thread.
+
+## Cutscenes (`cutscenes.json`)
+
+Every "you got something" moment uses one shared **item get** template: the world dims, the hero lifts the item overhead, the Popples react, and a name card slides in. Our own staging, built once by systems.
+
+- **Item gets:** first Popple (Froggle), Fox Kit, Lantern Map, first weapon (three versions, one per path), and the class crest.
+- **Story scenes:** rival intro, class evolution, the towers rise (seven shots, one per tower plus the map and the black boat), tower entry, Divinity get, Ren at the Crown, and the region close.
+
+## Files
+
+| File | What it holds |
+|---|---|
+| `data/story/hunto/outline.json` | chapters and beats (pointing into act1.json where a beat exists), rival fights, faction beats, new Pale Keep visits, new flags |
+| `data/story/hunto/cast.json` | rival, class masters, gate wardens, Thread Captains, tower Wardens |
+| `data/story/hunto/class_roads.json` | Suiren as a crossroads, the Popple House interior, three roads, three class dojos with 4 halls each, new evolutions |
+| `data/story/hunto/towers.json` | four towers, five floors each, tower rules |
+| `data/story/hunto/divinity.json` | Divinity lore, four Divinities, proposed numbers |
+| `data/story/hunto/cutscenes.json` | item get template and 14 cutscenes with shots and lines |
+| `data/story/hunto/story_mode.json` | STORY and OPEN WORLD on the title screen |
+| `docs/story/hunto/INTERFACE-REQUESTS.md` | hooks the systems lane needs to add |
+
+## Open choices (suggested pick first)
+
+1. **Is the first path called Warrior?** The game calls it Sword Master (working name). *Suggest: Warrior,* as you said it. The data maps `warrior` to `sword_master` so saves keep working.
+2. **What does "4 classes per region" mean?** *Suggest:* four halls in your class dojo, one class each, evolving at hall 4. The other reading is four separate class dojos per region.
+3. **Who is the rival?** *Suggest: a new character, Taiga,* because Bram already has a strong ally beat in Ishikiri. Bram could be the rival instead, but his Ishikiri scene would need rewriting.
+4. **Is Divinity separate from Covenant Bloom (the Lv 60 finisher)?** *Suggest: separate.* Divinity comes from towers; Covenant Bloom stays the class finisher.
+5. **Can the first three towers be taken in any order?** *Suggest: yes,* with the Lantern Crown last.
+6. **Should the 100-floor co-op Tower Dojo get a different name** so there are not two kinds of tower? *Suggest: "the Ladder"*, with "towers" kept for these four.
+7. **Names to confirm:** the three class dojos, masters and first weapons; the four towers and Wardens; the Thread Captains; the three new evolutions.
