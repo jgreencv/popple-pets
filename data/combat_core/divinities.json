@@ -1,0 +1,10 @@
+{
+  "_note": "Divinity: master-level field spells (FFTA-style totema reach). Unlocked by clearing a region tower; one per kit, more per tower later. radius in world units (= cells on the grid). cap = most units hit (10 to 30). charge: how the 0..1 meter fills in each mode (action: per hit / per fusion / per perfect dodge; turn: per AP spent / per KO). side = who it hits: foe, ally (heals) or both. Both lanes cast through CCDivinity.cast().",
+  "unlock": {"towers_cleared": 1},
+  "charge": {"action": {"hit": 0.035, "fusion": 0.14, "perfect_dodge": 0.12, "hurt": 0.02}, "turn": {"ap_spent": 0.05, "ko": 0.15}},
+  "divinities": {
+    "tide_of_a_thousand_edges": {"name": "Tide of a Thousand Edges", "kit": "warrior", "element": "water", "kind": "physical", "power": 120, "radius": 13.0, "cap": 30, "side": "foe", "launch": 3.5, "color": "#6fc6ff", "text": "Every blade of water in the field rises at once."},
+    "dawn_verdict": {"name": "Dawn Verdict", "kit": "light_bearer", "element": "light", "kind": "spirit", "power": 110, "radius": 14.0, "cap": 30, "side": "both", "heal": 0.3, "launch": 2.0, "color": "#ffe27a", "text": "A pillar of morning falls on every foe; allies inside it mend."},
+    "stampede_of_the_bond": {"name": "Stampede of the Bond", "kit": "beast_tamer", "element": "earth", "kind": "physical", "power": 115, "radius": 12.0, "cap": 20, "side": "foe", "launch": 2.6, "color": "#ffb36a", "text": "Every Popple you have bonded charges through the field."}
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "_note": "Shared combat core (scripts/combat_core). One kit per class family, read by BOTH the real-time action lane and the turn-based lane. Units: 1 world unit = 1 grid cell. power feeds Damage.compute (action mode scales it by 0.35). range / size / reach / lunge / launch / knock are world units (cells on the grid). time = seconds the move takes in action mode; ap = action points in turn-based mode; cd_turns = turn-based cooldown. tag = the link name the chain matcher reads (fusions). air = the version used while airborne (action) or from a ledge 2+ above the target (grid). Numbers are a first pass to tune.",
+  "class_to_kit": {
+    "sword_master_sword": "warrior", "swordsman": "warrior", "blade_master": "warrior", "sword_master_spear": "warrior",
+    "reedlancer": "warrior", "brawler": "warrior", "banner_knight": "warrior", "saddle_knight": "warrior", "wave_duelist": "warrior",
+    "light_bearer": "light_bearer", "lumen_lancer": "light_bearer", "lantern_warden": "light_bearer", "wizard": "light_bearer", "storm_caller": "light_bearer", "ink_sage": "light_bearer", "spring_monk": "light_bearer",
+    "beast_tamer": "beast_tamer", "tender": "beast_tamer", "tinker": "beast_tamer", "ferrywright": "beast_tamer", "archer": "beast_tamer", "sword_master_bow": "beast_tamer"
+  },
+  "kits": {
+    "warrior": {
+      "name": "Warrior", "class": "sword_master_sword", "element": "water", "divinity": "tide_of_a_thousand_edges",
+      "links": ["slash", "rise", "lunge"],
+      "moves": {
+        "slash":   {"name": "Slash", "tag": "slash", "kind": "physical", "power": 34, "ap": 2, "cd_turns": 0, "anim": "slash1", "time": 0.30, "lunge": 0.6, "range": 1.6, "shape": {"type": "cone", "size": 1.8, "angle": 80}, "knock": 0.35, "air": "air_slash", "color": "#d8f4ff"},
+        "air_slash": {"name": "Air Slash", "tag": "air_slash", "kind": "physical", "power": 30, "ap": 2, "cd_turns": 0, "anim": "slash2", "time": 0.26, "lunge": 0.5, "range": 1.8, "shape": {"type": "cone", "size": 2.0, "angle": 90}, "hover": 3.2, "keep_air": true, "color": "#d8f4ff"},
+        "rise":    {"name": "Rising Cut", "tag": "rise", "kind": "physical", "power": 40, "ap": 3, "cd_turns": 1, "anim": "rising", "time": 0.40, "lunge": 0.8, "range": 1.8, "shape": {"type": "cone", "size": 1.9, "angle": 70}, "launch": 3.0, "rise": 9.0, "air": "dive", "color": "#9fe0ff"},
+        "dive":    {"name": "Tide Dive", "tag": "dive", "kind": "physical", "power": 46, "ap": 3, "cd_turns": 1, "anim": "slash2", "time": 0.36, "lunge": 0.4, "range": 2.4, "shape": {"type": "circle", "size": 2.4}, "slam": -22.0, "knock": 1.2, "color": "#6fc6ff"},
+        "lunge":   {"name": "Iron Lunge", "tag": "lunge", "kind": "physical", "power": 38, "ap": 3, "cd_turns": 1, "anim": "slash1", "time": 0.34, "lunge": 4.0, "range": 5.0, "shape": {"type": "line", "size": 4.5, "width": 1.2}, "knock": 0.8, "pierce": true, "air": "air_lunge", "color": "#ffffff"},
+        "air_lunge": {"name": "Sky Lunge", "tag": "air_lunge", "kind": "physical", "power": 36, "ap": 3, "cd_turns": 1, "anim": "slash1", "time": 0.30, "lunge": 3.5, "range": 4.5, "shape": {"type": "line", "size": 4.0, "width": 1.4}, "hover": 2.0, "keep_air": true, "pierce": true, "color": "#ffffff"}
+      },
+      "fusions": [
+        {"name": "Tide Flurry",  "links": ["slash", "slash", "slash"], "kind": "single", "power": 60, "color": "#9fe0ff"},
+        {"name": "Skyfall",      "links": ["rise", "air_slash", "dive"], "kind": "circle", "size": 3.2, "power": 90, "color": "#6fc6ff"},
+        {"name": "Sky Ladder",   "links": ["rise", "air_slash", "air_slash"], "kind": "launch", "power": 70, "launch": 4.0, "color": "#bfe8ff"},
+        {"name": "Riptide Pass", "links": ["slash", "lunge", "slash"], "kind": "line", "size": 6.0, "power": 72, "color": "#ffffff"},
+        {"name": "Undertow",     "links": ["lunge", "rise", "dive"], "kind": "circle", "size": 3.6, "power": 96, "color": "#3fa7ff"}
+      ]
+    },
+    "light_bearer": {
+      "name": "Light Bearer", "class": "light_bearer", "element": "light", "divinity": "dawn_verdict",
+      "links": ["bolt", "propulse", "ward"],
+      "moves": {
+        "bolt":     {"name": "Lumen Bolt", "tag": "bolt", "kind": "spirit", "power": 32, "ap": 2, "cd_turns": 0, "anim": "slash2", "time": 0.28, "lunge": 0.0, "range": 8.0, "shape": {"type": "line", "size": 8.0, "width": 0.9}, "knock": 0.3, "bolt": true, "air": "air_bolt", "color": "#fff3b0"},
+        "air_bolt": {"name": "Lumen Rain", "tag": "air_bolt", "kind": "spirit", "power": 26, "ap": 2, "cd_turns": 0, "anim": "slash2", "time": 0.30, "lunge": 0.0, "range": 7.0, "shape": {"type": "circle", "size": 2.0, "at_target": true}, "hover": 4.0, "keep_air": true, "bolt": true, "color": "#fff3b0"},
+        "propulse": {"name": "Propulse", "tag": "propulse", "kind": "spirit", "power": 30, "ap": 3, "cd_turns": 1, "anim": "rising", "time": 0.32, "lunge": 3.0, "range": 3.6, "shape": {"type": "cone", "size": 2.0, "angle": 90}, "launch": 2.4, "rise": 8.0, "air": "air_propulse", "color": "#ffe27a"},
+        "air_propulse": {"name": "Sky Propulse", "tag": "air_propulse", "kind": "spirit", "power": 28, "ap": 3, "cd_turns": 1, "anim": "rising", "time": 0.28, "lunge": 2.6, "range": 3.2, "shape": {"type": "cone", "size": 2.0, "angle": 100}, "rise": 6.0, "keep_air": true, "color": "#ffe27a"},
+        "ward":     {"name": "Light Ward", "tag": "ward", "kind": "spirit", "power": 24, "ap": 3, "cd_turns": 2, "anim": "slash1", "time": 0.36, "lunge": 0.0, "range": 2.8, "shape": {"type": "circle", "size": 2.8}, "knock": 1.6, "shield": 0.35, "air": "ward", "color": "#fffbe0"}
+      },
+      "fusions": [
+        {"name": "Prism Volley", "links": ["bolt", "bolt", "bolt"], "kind": "line", "size": 10.0, "power": 64, "color": "#fff3b0"},
+        {"name": "Halo Ascent",  "links": ["propulse", "air_bolt", "air_bolt"], "kind": "circle", "size": 3.4, "power": 84, "color": "#ffe27a"},
+        {"name": "Sunwell",      "links": ["ward", "bolt", "ward"], "kind": "circle", "size": 4.0, "power": 70, "heal": 0.2, "color": "#fffbe0"},
+        {"name": "Comet Line",   "links": ["bolt", "propulse", "air_propulse"], "kind": "launch", "power": 80, "launch": 3.6, "color": "#ffd27a"}
+      ]
+    },
+    "beast_tamer": {
+      "name": "Beast Tamer", "class": "beast_tamer", "element": "earth", "divinity": "stampede_of_the_bond",
+      "links": ["knife", "sic", "bond"],
+      "moves": {
+        "knife": {"name": "Kunoichi Knife", "tag": "knife", "kind": "physical", "power": 28, "ap": 2, "cd_turns": 0, "anim": "slash1", "time": 0.24, "lunge": 0.4, "range": 4.5, "shape": {"type": "line", "size": 4.5, "width": 0.8}, "knock": 0.2, "bolt": true, "air": "air_knife", "color": "#e8d8ff"},
+        "air_knife": {"name": "Knife Fan", "tag": "air_knife", "kind": "physical", "power": 24, "ap": 2, "cd_turns": 0, "anim": "slash2", "time": 0.26, "lunge": 0.0, "range": 4.0, "shape": {"type": "cone", "size": 4.0, "angle": 110}, "hover": 3.0, "keep_air": true, "color": "#e8d8ff"},
+        "sic":   {"name": "Sic", "tag": "sic", "kind": "physical", "power": 36, "ap": 3, "cd_turns": 1, "anim": "slash2", "time": 0.30, "lunge": 0.2, "range": 7.0, "shape": {"type": "single", "size": 7.0}, "launch": 2.8, "popple": "dash", "air": "sic", "color": "#ffc98a"},
+        "bond":  {"name": "Bond Stack", "tag": "bond", "kind": "physical", "power": 30, "ap": 4, "cd_turns": 2, "anim": "rising", "time": 0.34, "lunge": 0.0, "range": 6.0, "shape": {"type": "single", "size": 6.0}, "popple": "pack", "mark": 1, "air": "bond", "color": "#ffd2a0"}
+      },
+      "fusions": [
+        {"name": "Pack Rush",       "links": ["sic", "sic", "bond"], "kind": "pack", "power": 84, "color": "#ffd2a0"},
+        {"name": "Hunter's Ladder", "links": ["knife", "sic", "air_knife"], "kind": "launch", "power": 70, "launch": 3.4, "color": "#e8d8ff"},
+        {"name": "Thousand Paws",   "links": ["bond", "bond", "sic"], "kind": "circle", "size": 3.6, "power": 92, "color": "#ffb36a"},
+        {"name": "Kunai Storm",     "links": ["knife", "knife", "knife"], "kind": "cone", "size": 5.0, "angle": 120, "power": 58, "color": "#e8d8ff"}
+      ]
+    }
+  }
+}
