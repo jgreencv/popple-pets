@@ -429,7 +429,7 @@ func _perfect_dodge(limit := 6.0) -> bool:
 		if _args.has("verbose") and int(t * 10) % 5 == 0:
 			print("pd t%.1f ", action.live_foes().map(func(f): return "%s %.1f" % [f.state, f.global_position.distance_to(hero.global_position)]))
 		for f: HD2DFoe in action.live_foes():
-			if f.state == &"lunge" and f.global_position.distance_to(hero.global_position) < 2.3:
+			if f.state == &"lunge" and (f == near or f.global_position.distance_to(hero.global_position) < 2.3):
 				var away := Vector3(hero.global_position.x - f.global_position.x, 0, hero.global_position.z - f.global_position.z).normalized()
 				action.dodge(Vector2(-away.z, away.x))   # sideways through the swing
 				await _w(0.6)
