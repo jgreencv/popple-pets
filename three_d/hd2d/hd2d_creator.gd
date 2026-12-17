@@ -255,7 +255,7 @@ func _refresh() -> void:
 		(marks[ROWS[i]] as Label).visible = i == row
 	var styles := HD2DLook.style_names()
 	look.race = Roster.start_race()
-	(values["race"] as Label).text = "%s  (others join later)" % HD2DLook.race_name(look.race)
+	(values["race"] as Label).text = "%s (start)" % HD2DLook.race_name(look.race)
 	(values["path"] as Label).text = String(HD2DLook.PATH_NAMES[look.path])
 	(values["skin"] as Label).text = "Tone %d of %d" % [look.skin + 1, HD2DLook.SKINS.size()]
 	(values["hair"] as Label).text = "%s (%d of %d)" % [styles[look.hair], look.hair + 1, styles.size()]
@@ -265,7 +265,7 @@ func _refresh() -> void:
 	(swatches["skin"] as ColorRect).color = HD2DLook.SKINS[look.skin]
 	(swatches["hair_color"] as ColorRect).color = HD2DLook.HAIR_COLORS[look.hair_color]
 	(swatches["eye_color"] as ColorRect).color = HD2DLook.EYE_COLORS[look.eye_color]
-	about.text = "%s\n%s" % [HD2DLook.race_line(look.race), HD2DLook.PATH_LINES[look.path]]
+	about.text = "%s Other races join as you travel." % HD2DLook.PATH_LINES[look.path]
 	portrait.show_look(look)
 	look.apply(hero.sprite)
 
