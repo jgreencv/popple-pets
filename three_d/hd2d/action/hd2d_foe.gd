@@ -17,7 +17,7 @@ var airborne := false
 var sprite: PixelSprite3D
 var move_anim := "trot"
 var facing := "s"
-var state: StringName = &"enter"   ## enter, stalk, windup, lunge, recover, hurt, air, down, gone
+var state: StringName = &"enter"   ## enter, stalk, windup, lunge, recover, hurt, air, down, pinned, gone
 var director: Node                 ## HD2DAction: tokens, hero, hero_hurt()
 var world: HD2DWorld               ## for where it may stand (no water)
 var speed := 2.6
@@ -29,12 +29,17 @@ var hits_taken := 0
 var juggles := 0                   ## hits taken while airborne (tests, film)
 var max_air := 0.0                 ## highest it was thrown (tests, film)
 var ring := RING                   ## how close it stalks
-var boss := {}                     ## data/combat_core/tower_bosses.json entry, when a tower boss
+var boss := {}                     ## data/combat/action_bosses.json entry, when a tower boss or master
 var poise := 0.0                   ## a boss soaks this much before it staggers
 var staggers := 0
 var phase := 1
 var attack := "swipe"
 var slams_dodged := 0              ## shockwaves the hero jumped or rolled through (tests, film)
+var dmg_scale := 1.0               ## damage it takes is scaled by this (Orian in the dark takes very little)
+var dark := false                  ## a tower master in the dark picks its dark attacks (Orian: strike from the dark)
+var hover := 0.0                   ## the sprite floats this high (Orian is a moth)
+var pinned_t := 0.0                ## pinned in the light: it cannot move or attack, and launchers lift it
+var pins := 0
 var _atk_i := 0
 var _t := 0.0
 var _orbit := 1.0
@@ -72,6 +77,7 @@ func make_boss(def: Dictionary) -> void:
 	unit.base.hp = int(unit.base.hp * float(def.get("hp_mult", 8.0)))
 	unit.hp = unit.max_hp()
 	speed = float(def.get("speed", 2.2))
+	hover = float(def.get("hover", 0.0))
 	ring = float(def.get("ring", 3.4))
 	if def.has("tint"):
 		sprite.set_tint(Color(String(def["tint"])))
@@ -129,6 +135,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_t += delta
 	_cool = maxf(0.0, _cool - delta)
+	pinned_t = maxf(0.0, pinned_t - delta)
 	ground_y = _ground_at(global_position)
 	var h := hero()
 	match state:
@@ -149,7 +156,7 @@ func _physics_process(delta: float) -> void:
 			_ring_mat.albedo_color.a = 0.25 + 0.6 * k
 			var rr := (0.6 + k * 0.9) if attack != "slam" else (float(boss.get("slam_radius", 4.0)) / 0.55) * (0.25 + 0.75 * k)
 			_ring.scale = Vector3(rr, 0.05, rr)
-			sprite.position.y = absf(sin(_t * 22.0)) * (0.06 if attack != "slam" else 0.25 * k)
+			sprite.position.y = hover + absf(sin(_t * 22.0)) * (0.06 if attack != "slam" else 0.25 * k)
 			if _t > wind:
 				_ring_mat.albedo_color.a = 0.0
 				sprite.position.y = 0.0
@@ -196,10 +203,17 @@ func _physics_process(delta: float) -> void:
 					_beaten()
 		&"down":
 			if _t > 0.55:
+				_go(&"pinned" if pinned_t > 0.0 else &"stalk")
+		&"pinned":
+			sprite.play("idle", facing)
+			sprite.position.y = hover * 0.35 + sin(_t * 30.0) * 0.04
+			if pinned_t <= 0.0:
 				_go(&"stalk")
 	if state != &"air" and state != &"gone":
 		global_position.y = lerpf(global_position.y, ground_y, clampf(delta * 14.0, 0.0, 1.0))
 	airborne = state == &"air"
+	if hover > 0.0 and state != &"windup" and state != &"pinned" and state != &"enter":
+		sprite.position.y = lerpf(sprite.position.y, hover + sin(_t * 2.6) * 0.18, clampf(delta * 6.0, 0.0, 1.0))
 	_bar.visible = unit.hp < unit.max_hp()
 	var r := hp_ratio()
 	_bar_fill.scale.x = maxf(0.001, r)
@@ -227,10 +241,22 @@ func _stalk(h: Node3D, delta: float) -> void:
 		has_token = true
 		attack = "swipe"
 		if not boss.is_empty():
-			var atks: Array = boss.get("attacks", ["swipe"])
+			var atks: Array = boss.get("dark_attacks", boss.get("attacks", ["swipe"])) if dark else boss.get("attacks", ["swipe"])
 			attack = String(atks[_atk_i % atks.size()])
 			_atk_i += 1
 		_go(&"windup")
+
+
+## Pinned in the light (Orian): it stops where it is for `t` seconds and can be launched without breaking poise.
+func pin(t: float) -> void:
+	if state == &"gone":
+		return
+	pins += 1
+	pinned_t = maxf(pinned_t, t)
+	_release()
+	_ring_mat.albedo_color.a = 0.0
+	if state != &"air":
+		_go(&"pinned")
 
 
 ## Attacks now (films and tutorials): skips the wait for a token.
@@ -278,7 +304,13 @@ func react(result: Dictionary, from: Vector3, aerial := false) -> void:
 	var knock := float(result.get("knock", 0.3))
 	if not boss.is_empty():
 		_boss_phase()
-		if state != &"air":
+		if pinned_t > 0.0 and state != &"air":
+			# pinned in the light: hits land without breaking its hold, and any launcher lifts it
+			if launch <= 0.0:
+				if bool(result.get("ko", false)):
+					_beaten()
+				return
+		elif state != &"air":
 			poise += float(result.get("amount", 1))
 			if poise >= float(boss.get("poise", 80)):
 				poise = 0.0

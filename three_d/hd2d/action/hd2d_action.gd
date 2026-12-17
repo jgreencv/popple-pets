@@ -385,7 +385,7 @@ func _apply(m: Dictionary, f: HD2DFoe, step: int, fusion: bool, strength := 0.35
 	var src: Node3D = att.extra.get("node", hero)
 	var r := CombatResolve.hit(m, att, f.unit, {"mode": "action", "chain_step": step, "fusion": fusion, "power_scale": scale,
 		"height_diff": int(round(src.global_position.y - f.global_position.y)), "flank": f.flank_from(src.global_position)})
-	var amount := r.amount
+	var amount := maxi(1, int(round(r.amount * f.dmg_scale)))
 	f.unit.hp = maxi(0, f.unit.hp - amount)
 	var info := {"amount": amount, "launch": float(m.get("launch", 0.0)), "knock": float(m.get("knock", 0.3)), "ko": not f.unit.alive()}
 	f.react(info, src.global_position, bool(m.get("aerial", false)))

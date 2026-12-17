@@ -29,6 +29,7 @@ var _shake := 0.0
 var _cine_t := 0.0
 var _rng := RandomNumberGenerator.new()
 var boss_node: HD2DFoe
+var orian_fight: OrianFight          ## the Lantern Crown's master fight, while Orian is out
 var drops: Array = []
 var _boss_box: VBoxContainer
 var _boss_name: Label
@@ -90,7 +91,10 @@ func _ready() -> void:
 			"classes":
 				_film_classes.call_deferred()
 			"boss":
-				_film_boss.call_deferred()
+				if String(_args.get("boss", "")) == "orian":
+					_film_orian.call_deferred()
+				else:
+					_film_boss.call_deferred()
 			_:
 				_film_warrior.call_deferred()
 	else:
@@ -138,12 +142,12 @@ func spawn_pack(center: Vector3, n: int, level := 4, radius := 2.5, species: Arr
 	return out
 
 
-func spawn_foe(sp: String, level: int, at: Vector3, size := 1.0) -> HD2DFoe:
+func spawn_foe(sp: String, level: int, at: Vector3, size := 1.0, sheet := "") -> HD2DFoe:
 	var f := HD2DFoe.new()
 	f.name = "Foe_%s_%d" % [sp, foe_nodes.size()]
 	vp.add_child(f)
 	f.world = world
-	f.setup(HD2DAction.popple_unit(sp, level, 1), "res://assets/sprites/hd2d/%s.json" % sp, pitch, action, size)
+	f.setup(HD2DAction.popple_unit(sp, level, 1), sheet if sheet != "" else "res://assets/sprites/hd2d/%s.json" % sp, pitch, action, size)
 	f.global_position = Vector3(at.x, hero.global_position.y + 0.5, at.z)
 	f.ground_y = f._ground_at(f.global_position)
 	f.global_position.y = f.ground_y
@@ -160,8 +164,16 @@ func spawn_boss(id: String, at: Vector3) -> HD2DFoe:
 	var def: Dictionary = defs.get(id, {})
 	if def.is_empty():
 		return null
-	var f := spawn_foe(String(def.get("species", "kindlit")), int(def.get("level", 14)), at, float(def.get("size", 2.5)))
+	var f := spawn_foe(String(def.get("species", "kindlit")), int(def.get("level", 14)), at, float(def.get("size", 2.5)),
+		String(def.get("sheet", "")))
 	f.make_boss(def)
+	if id == "orian":
+		orian_fight = OrianFight.new()
+		orian_fight.name = "OrianFight"
+		vp.add_child(orian_fight)
+		var c := OrianFight.find_center(world, hero.global_position.lerp(at, 0.5), float(def.get("lantern_ring", 6.0)))
+		c.y = hero.global_position.y
+		orian_fight.setup(action, f, def, c, vp)
 	f.phase_changed.connect(_on_boss_phase)
 	boss_node = f
 	_boss_box.visible = true
@@ -201,6 +213,11 @@ func clear_foes() -> void:
 		f.queue_free()
 	foe_nodes.clear()
 	action.foes.clear()
+	boss_node = null
+	_boss_box.visible = false
+	if orian_fight:
+		orian_fight.queue_free()
+		orian_fight = null
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -383,6 +400,10 @@ func _update_hud() -> void:
 	if boss_node and is_instance_valid(boss_node):
 		_boss_fill.size.x = 258.0 * boss_node.hp_ratio()
 		_boss_name.text = "%s%s   Lv %d" % [boss_node.unit.name, "  (enraged)" if boss_node.phase > 1 else "", boss_node.unit.level]
+		if orian_fight and orian_fight.orian == boss_node:
+			var st := "pinned" if boss_node.pinned_t > 0.0 else ("in the dark" if boss_node.dark else "in the light")
+			_boss_name.text += "   Lanterns %d/%d   %s%s" % [orian_fight.lit_count(), orian_fight.lanterns.size(), st,
+				("   Eclipse %.1f" % orian_fight.eclipse_left) if orian_fight.eclipse_left >= 0.0 else ""]
 	_hud_combo.text = ("%d hits" % action.combo) if action.combo > 1 else ""
 	_hud_combo.text += "\n%d foes" % action.live_foes().size() if not action.live_foes().is_empty() else ""
 
@@ -595,6 +616,7 @@ func _checks_action() -> void:
 		fails.append("boss did not enter phase 2")
 	if action.live_foes().size() < 2:
 		fails.append("boss phase 2 called no adds")
+	await _checks_orian(fails)
 	print("ACTION fusions: %s  hits %d  air hits %d  best combo %d  perfect %d  divinity %d  healed %d  popple hits %d" % [
 		action.fusions_fired, action.hits, action.air_hits, action.best_combo, action.perfect_dodges, action.divinity_hits,
 		action.divinity_healed, action.popple_hits])
@@ -603,6 +625,241 @@ func _checks_action() -> void:
 	else:
 		print("ACTION checks FAILED:\n  " + "\n  ".join(fails))
 	get_tree().quit(0 if fails.is_empty() else 1)
+
+
+## Orian, master of the Lantern Crown: dark halves the hurt, lanterns dim, a touch relights and pins, the Eclipse.
+func _checks_orian(fails: PackedStringArray) -> void:
+	clear_foes()
+	await _w(0.3)
+	action.set_kit("warrior")
+	var b := spawn_boss("orian", hero.global_position + Vector3(4.0, 0, 0))
+	var of := orian_fight
+	await _w(1.2)
+	if of == null or of.lanterns.size() != 6 or of.lit_count() != 6:
+		fails.append("orian: lanterns not set up (%s)" % ("none" if of == null else "%d/%d" % [of.lit_count(), of.lanterns.size()]))
+		return
+	var l0: Dictionary = of.lanterns[0]
+	var lp: Vector3 = l0["pos"]
+	# in a lantern's light it takes full damage; in the dark a fifth
+	b.global_position = Vector3(lp.x + 1.0, b.global_position.y, lp.z)
+	await _w(0.1)
+	var lit_scale := b.dmg_scale
+	var far := Vector3.ZERO
+	for l: Dictionary in of.lanterns:
+		far += (l["pos"] as Vector3) / of.lanterns.size()
+	b.global_position = Vector3(far.x, b.global_position.y, far.z)
+	await _w(0.1)
+	if not b.dark or b.dmg_scale > 0.3 or lit_scale < 0.95:
+		fails.append("orian: dark %s scale %.2f, in light %.2f" % [b.dark, b.dmg_scale, lit_scale])
+	var before := b.unit.hp
+	action._apply(CombatSkills.get_skill("strike"), b, 0, false)
+	var dark_hit := before - b.unit.hp
+	b.global_position = Vector3(lp.x + 1.0, b.global_position.y, lp.z)
+	await _w(0.1)
+	before = b.unit.hp
+	action._apply(CombatSkills.get_skill("strike"), b, 0, false)
+	var lit_hit := before - b.unit.hp
+	if dark_hit * 2 > lit_hit:
+		fails.append("orian: a hit in the dark did %d, in the light %d" % [dark_hit, lit_hit])
+	# it dims a lantern on its own
+	of._dim_t = 99.0
+	await _w(0.2)
+	if of.lit_count() != 5:
+		fails.append("orian: did not dim a lantern (%d lit)" % of.lit_count())
+	# touching a dark lantern relights it, and pins Orian when it is close
+	var dark_l: Dictionary = {}
+	for l: Dictionary in of.lanterns:
+		if not l["lit"]:
+			dark_l = l
+	var dp: Vector3 = dark_l["pos"]
+	b.global_position = Vector3(dp.x + 2.0, b.global_position.y, dp.z)
+	hero.global_position = Vector3(dp.x, dp.y + 0.2, dp.z)
+	hero.velocity = Vector3.ZERO
+	await _w(0.25)
+	if not dark_l["lit"] or of.relights < 1:
+		fails.append("orian: touching a dark lantern did not relight it")
+	if b.pinned_t <= 0.0 or b.state != &"pinned":
+		fails.append("orian: not pinned in the light (state %s)" % b.state)
+	# pinned, a launcher lifts it without breaking poise
+	var leap := action.action_skill("leap", false)
+	action._apply(leap, b, 0, false)
+	await _w(0.05)
+	if b.state != &"air":
+		fails.append("orian: a launcher did not lift it while pinned (state %s)" % b.state)
+	await _w(2.0)
+	# every lantern dark starts the Eclipse; a relight breaks it and pins Orian
+	b.pinned_t = 0.0
+	hero.global_position = Vector3(far.x, hero.global_position.y + 0.3, far.z)
+	await _w(0.2)
+	for l: Dictionary in of.lanterns:
+		of.dim(l)
+	if of.eclipse_left < 0.0:
+		fails.append("orian: no Eclipse with every lantern dark")
+	of.relight(of.lanterns[2])
+	if of.eclipses_broken != 1 or b.pinned_t <= 0.0:
+		fails.append("orian: relighting did not break the Eclipse (%d broken)" % of.eclipses_broken)
+	# a Divinity is light: it relights every lantern
+	for l: Dictionary in of.lanterns:
+		of.dim(l)
+	of._end_eclipse(true)
+	action.fill_light()
+	action.cast_divinity()
+	await action.divinity_cast
+	await _w(0.2)
+	if of.lit_count() != of.lanterns.size():
+		fails.append("orian: the Divinity relit %d of %d lanterns" % [of.lit_count(), of.lanterns.size()])
+	# beaten, it drops the crown box
+	var pins := of.pins
+	var stats := [of.relights, of.eclipses, of.eclipses_broken]
+	b.unit.hp = 1
+	b.pinned_t = 0.0
+	b.state = &"stalk"
+	action._apply(CombatSkills.get_skill("strike"), b, 0, false)
+	await _w(2.5)
+	if not "Orian's Lillyflower Crown Box" in drops:
+		fails.append("orian: no crown box (%s)" % [drops])
+	print("ORIAN dark hit %d, lit hit %d, relights %d, pins %d, eclipses %d broken %d" % [dark_hit, lit_hit, stats[0], pins, stats[1], stats[2]])
+
+
+func _walk_to_point(p: Vector3, stop := 0.4, limit := 2.5) -> void:
+	var t := 0.0
+	while t < limit:
+		var to := Vector3(p.x - hero.global_position.x, 0, p.z - hero.global_position.z)
+		if to.length() < stop:
+			break
+		hero.scripted_input = Vector2(to.x, to.z).normalized()
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	hero.scripted_input = Vector2.ZERO
+
+
+func _film_orian() -> void:
+	_film_setup()
+	var results := PackedStringArray()
+	await _scene("meadow_mid", 0.97, "The Lantern Crown: the top of tower 4, after dark")
+	_put_hero("meadow_mid")
+	env.ambient_light_energy = 0.28
+	sun.light_energy = 0.22
+	await _w(1.0)
+	_caption.text = "The tower rumbles. Something powerful stirs above"
+	for k in 3:
+		_shake = 1.2
+		await _w(0.5)
+	var b := spawn_boss("orian", hero.global_position + Vector3(5.0, 0, 0))
+	var of := orian_fight
+	_cine(1.6, 0.9, -4.0)
+	_caption.text = "Orian, master of the Lantern Crown, has appeared"
+	await _w(2.4)
+	_caption.text = "It dims the lanterns one by one and strikes from the dark"
+	var t := 0.0
+	var cast_once := false
+	var plan := [["strike", "strike", "strike"], ["cleave", "strike", "leap"], ["leap", "strike", "call"]]
+	var i := 0
+	var dark_tip := false
+	var light_tip := false
+	while is_instance_valid(b) and b.state != &"gone" and t < 150.0:
+		var d := b.global_position.distance_to(hero.global_position)
+		if _args.has("verbose"):
+			print("orian t%.1f hp %d/%d state %s dark %s lit %d pins %d phase %d light %.0f d %.1f ecl %.1f" % [t, b.unit.hp, b.unit.max_hp(),
+				b.state, b.dark, of.lit_count(), b.pins, b.phase, action.light.value, d, of.eclipse_left])
+		if of.eclipse_left >= 0.0:
+			_caption.text = "Every lantern is dark: relight one before the Eclipse lands"
+			var dl := _nearest_lantern(of, false)
+			if not dl.is_empty():
+				await _walk_to_point(dl["pos"], 0.5, 3.0)
+			t += 1.0
+			await _w(0.2)
+			continue
+		if b.state == &"windup" and d < 3.6 and b._t > 0.3:
+			if b.attack == "slam":
+				hero.scripted_jump = true
+			else:
+				var away := Vector3(hero.global_position.x - b.global_position.x, 0, hero.global_position.z - b.global_position.z).normalized()
+				action.dodge(Vector2(-away.z, away.x))
+			await _w(0.5)
+			t += 0.5
+			continue
+		if b.state == &"air":
+			_caption.text = "Lifted out of its hold: juggle it"
+			await _chain(["strike", "strike", "call"])
+			t += 1.2
+			continue
+		if b.pinned_t > 0.0:
+			_caption.text = "Pinned in the light: it takes more, and a launcher lifts it"
+			await _walk_to(b, 2.0, 0.8)
+			await _chain(["leap", "strike", "call"])
+			t += 1.5
+			continue
+		if b.phase > 1 and not cast_once and action.divinity_ready():
+			cast_once = true
+			_caption.text = "A Divinity is light: every lantern relights at once"
+			action.cast_divinity()
+			await action.divinity_cast
+			await _w(1.0)
+			t += 2.5
+			continue
+		if b.dark:
+			var dl := _nearest_lantern(of, false)
+			if not dl.is_empty():
+				var lp: Vector3 = dl["pos"]
+				if not dark_tip:
+					dark_tip = true
+					_caption.text = "In the dark it takes almost nothing. Wait by a dark lantern"
+				else:
+					_caption.text = "Wait by a dark lantern for it to come close"
+				var wait_at := lp + (hero.global_position - lp).normalized() * 2.2
+				await _walk_to_point(wait_at, 0.4, 2.0)
+				var w := 0.0
+				while w < 4.0 and is_instance_valid(b) and b.state != &"gone" \
+						and _flat_d(b.global_position, lp) > float(b.boss.get("pin_radius", 4.4)) - 1.4 and of.eclipse_left < 0.0:
+					if b.state == &"windup" and b._t > 0.3:
+						break
+					await _w(0.1)
+					w += 0.1
+				_caption.text = "Relight it as Orian comes in: pinned in the light"
+				await _walk_to_point(lp, 0.5, 1.5)
+				t += w + 2.0
+				continue
+			# every lantern lit, but Orian keeps to the dark middle: draw it to the light
+			var ll := _nearest_lantern(of, true)
+			if not ll.is_empty():
+				_caption.text = "Draw it out to the lantern light"
+				await _walk_to_point(ll["pos"], 1.2, 2.0)
+				await _w(0.6)
+				t += 2.6
+				continue
+		if not light_tip:
+			light_tip = true
+			_caption.text = "In the lantern light it can be hurt"
+		await _walk_to(b, 2.2, 0.8)
+		await _chain(plan[i % plan.size()])
+		i += 1
+		await _w(0.1)
+		t += 1.6
+	await _w(2.6)
+	results.append(_verdict("Orian beaten", not is_instance_valid(b) or b.state == &"gone", "%.0f s" % t))
+	results.append(_verdict("Lanterns relit", of.relights >= 2, "%d" % of.relights))
+	results.append(_verdict("Pinned in the light", of.pins >= 2, "%d times" % of.pins))
+	results.append(_verdict("Eclipse", of.eclipses >= 1, "%d, broken %d" % [of.eclipses, of.eclipses_broken]))
+	results.append(_verdict("Drop", "Orian's Lillyflower Crown Box" in drops, ", ".join(PackedStringArray(drops))))
+	await _results_card(results, "Tower master: Orian")
+
+
+func _nearest_lantern(of: OrianFight, lit: bool) -> Dictionary:
+	var best: Dictionary = {}
+	var bd := INF
+	for l: Dictionary in of.lanterns:
+		if bool(l["lit"]) != lit:
+			continue
+		var d := _flat_d(l["pos"], hero.global_position)
+		if d < bd:
+			bd = d
+			best = l
+	return best
+
+
+static func _flat_d(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
 func _film_warrior() -> void:
