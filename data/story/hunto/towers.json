@@ -3,7 +3,7 @@
  "rules": {
   "open_when": "the hero's class clears Hunto's class advancement through EXP (flag v07_class_advanced_hunto); cs_class_evolution then cs_towers_rise play and all four towers appear on the map at once. The class dojo is optional and not required.",
   "order": "Thunderkiln, Cloudstair and the Drowned Spire in any order (Jerome, Dec 17); the numbers 1 to 3 are only the suggested route from Hanyao. Lantern Crown opens after those three and the fourth element seal (Lantern River, Tomoshibi). The Hollow Accord shows up across your travels whatever order you pick.",
-  "region_exit": "all four towers cleared, then the Lantern Hall gives the skyship ticket to Hoshirai (act1.json ren 'lantern_hall' beat moves after tower 4)",
+  "region_exit": "all four towers cleared, then the Lantern Hall beat (act1.json ren 'lantern_hall', moved after tower 4) gives Ren's lantern instead of a skyship ticket. Travel to Hoshirai goes through the Pale Keep: Lyra sends you on as light, the same way you first arrived. Jerome, Dec 17 (on a call): 'There's no such things as skyships.' The Pale Keep route is the story lane's reading, to confirm.",
   "levels": "towers sit in the top of Hunto's band, 17 to 22, whatever town they stand next to",
   "the_race": "Each tower has a Thread Captain climbing it from the far side. Floor 4 is where the two climbs meet. If the hero loses there, nothing is lost: retry from the floor's lantern.",
   "after_clear": "the tower's top burns with its element's light for the rest of the game, seen from anywhere in Hunto; its Warden can be visited for rematches",
@@ -75,7 +75,8 @@
     "source": "mostly dropped in the towers",
     "growth": "forged and upgraded with materials harvested in the dungeons",
     "story_note": "Lillyflower Popple pieces: a petal armband, a lily-pad backpack and a small lily crown (names tbd)"
-   }
+   },
+   "for_popples": "Lillyflower is the first set for the player and for Popples in Hunto (Jerome, Dec 17): Popple pieces in the set's armband, backpack and small crown slots. Matching sets raise Resonance (see divinity.json light_gauge)."
   }
  },
  "towers": [

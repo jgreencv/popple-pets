@@ -251,7 +251,7 @@
     },
     {
      "id": "act1:lantern_hall",
-     "note": "act1 ren 'lantern_hall' now plays here: skyship ticket"
+     "note": "act1 ren 'lantern_hall' now plays here: Ren's lantern (no skyship; travel to Hoshirai is through the Pale Keep)"
     },
     {
      "id": "act1:act_close",
@@ -481,5 +481,11 @@
   "depth": "class rank from EXP earned anywhere; dojo battles pay the most",
   "region_advancement": "each region has a class advancement to clear through EXP (proposal for Hunto: class rank 4, around hero Lv 17). Clearing it plays cs_class_evolution and raises the towers.",
   "dojo_battles": "4 hall battles + 6 optional challenges per dojo, turn-based, level-scaled, any time"
+ },
+ "region_travel": {
+  "_doc": "Jerome, Dec 17 (on a call): 'There's no such things as skyships.' Story lane reading, to confirm.",
+  "rule": "There are no skyships in Popple Pets. You leave a region through the Pale Keep: Lyra sends you on as light, and you arrive in the next region the way you first arrived in Suiren.",
+  "within_region": "Guild lanterns (lantern travel) and Ren's barge on the Lantern River, as before.",
+  "unlock": "Ren's lantern from the Lantern Hall after all four towers; the act_close Pale Keep visit ends with the crossing."
  }
 }

@@ -18,10 +18,10 @@ The story lane writes content only. These are the hooks the content in `data/sto
 9. **Lantern travel.** From any Guild lantern, travel back to your class dojo, and later to any tower you have seen.
 10. **Dojo challenge board and class advancement.** Six optional challenges per class dojo (`class_dojos[].challenges`), turn-based, level-scaled and repeatable at any time, paying more EXP than field fights. A per-region class advancement cleared through EXP (proposal for Hunto: class rank 4, around Lv 17). When it clears, it plays `cs_class_evolution` and then `cs_towers_rise`.
 11. **Towers.** Four tower areas, five floors each, with a lantern (rest, save, roster swap) on every floor. They stay hidden until `v07_towers_risen` and show as faint marks on the map before that. The Lantern Crown is gated by `towers.json requires`.
-12. **Divinity.** An equippable field-wide spell set from `divinity.json` (proposed numbers there): whole grid in turn-based, 10 to 30 targets in action combat, a Divine Gauge, and allies spared.
+12. **Divinity.** An equippable field-wide spell set from `divinity.json` (proposed numbers there): whole grid in turn-based, 10 to 30 targets in action combat, a Light gauge that refills for repeat casts (hook 23), and allies spared.
 13. **Captured Popples on the field.** The Crown fight has thirty bound Popples that you free (break the thread) and that then join the rival's side. Thousand Lanterns breaks threads.
 14. **Ally rival unit** in the Crown fight.
-15. **Act 1 reorder.** The `ren` beat `lantern_hall` (skyship ticket) and the Pale Keep `act_close` visit move after `v07_hunto_clear`. The new Pale Keep visits `towers_risen` and `first_divinity` are listed in `outline.json keep_visits_new`, in the dream_keep.json line format.
+15. **Act 1 reorder.** The `ren` beat `lantern_hall` (now Ren's lantern, no skyship ticket) and the Pale Keep `act_close` visit move after `v07_hunto_clear`. The new Pale Keep visits `towers_risen` and `first_divinity` are listed in `outline.json keep_visits_new`, in the dream_keep.json line format.
 
 16. **Tower boss loop.** A per-tower count of Popples defeated. At the `rumble_at` fractions it plays `cs_boss_rumble` (one line per stage). At the full count it spawns the tower's boss (`towers.json towers[].boss`) on the hero's floor and plays `cs_boss_appears`. The fight is optional, in action combat, and repeatable. It drops the tower's set box (`rules.gear_set.boxes`) plus random drops. Numbers are proposals.
 17. **Set boxes and gear slots.** Lillyflower set boxes that roll for a set piece, with Resonance Gear slots: a full list for the tamer, and the sub-weapon slot for the tamer only. Popples get three slots (armband, backpack, small crown), with gear that drops mostly in towers and is forged and upgraded with dungeon materials. The Marketplace also sells set pieces. This is all the systems lane's; story only names the boxes.
@@ -32,6 +32,8 @@ The story lane writes content only. These are the hooks the content in `data/sto
 21. **Pale Keep arrival.** The crossing plays `cs_pale_keep_arrival`: the hero arrives as a light and takes shape before Lyra speaks.
 
 22. **Blooms (working idea).** At Lv 60 each Divinity evolves into a Bloom (`divinity.json` bloom), replacing the standalone Covenant Bloom card. A Bloom adds a lasting area effect, a chain-effect move in action combat, and a turn-based chain reaction that casts other masters' Blooms on the same field. Open refinement questions are listed there.
+23. **Light gauge and Resonance moves (working spec).** Divinity casts whenever a Light gauge fills, not once per battle. Light comes from Resonance moves (chained moves between the hero and nearby Popples, or fired when a Popple fills its own gauge), each with an animation, not from defeats alone. Matching sets between hero and Popples (Lillyflower first) raise Resonance. Open questions in `divinity.json light_gauge.refine`.
+24. **No skyships.** Remove the skyship dock and ticket: `data/regions.json` (`skyship_dock`), the `skyship_mast_colossal` prop in `prop_kit.json` and `areas/hanyao.json`, and `tools/world` (`design_more.py`, `gen_world.py`, `spec.py`). Region travel goes through the Pale Keep (`outline.json region_travel`). The Hanyao mast can become another landmark of the systems lane's choosing.
 
 ## Content that still lives in act1.json
 
@@ -41,3 +43,4 @@ These story lane follow-ups edit `act1.json` and are best done after PR 11 merge
 - The login screen shows `#1 {rival}` on the server ranking.
 - Add one Bram line in Ishikiri: the vats are "for the towers".
 - Replace `choose` with the systems creator in `opening.order`.
+- Change the Lantern Hall's `skyship_ticket` gift and the Grand Lamplighter's skyship line to Ren's lantern, with Lyra's crossing in the act_close visit.

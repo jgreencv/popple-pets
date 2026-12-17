@@ -9,17 +9,17 @@
   "_doc": "Numbers to tune (systems lane).",
   "turn_based": {
    "area": "whole field",
-   "uses": 1,
-   "per": "battle"
+   "uses": "each time the Light gauge fills",
+   "per": "gauge fill, not once per battle"
   },
   "action": {
    "area_radius_cells": 8,
    "max_targets_min": 10,
    "max_targets_max": 30,
    "targets_scale_with": "average bond of the Popples out with you",
-   "cooldown_s": 120
+   "casts": "each time the Light gauge fills"
   },
-  "charge": "a Divine Gauge that fills from your Popples' hits and from Light Contract moments, not from Essence",
+  "charge": "the Light gauge (see light_gauge). Beating enemies alone does not fill it.",
   "equip": "one Divinity set at a time, swapped at any Guild lantern",
   "relation_to_covenant_bloom": "Folded in (Jerome, Dec 17, working idea): at Lv 60 each Divinity evolves into its Bloom, which replaces the standalone Covenant Bloom card. See 'bloom' below.",
   "ally_rule": "allies in the area are healed or shielded instead of hit, so a Divinity never hurts your own side"
@@ -129,6 +129,24 @@
    "Can an enemy master's Bloom trigger in a chain, or only allies'?",
    "Does a chained Bloom cost its owner their one cast per battle?",
    "Is the chain-effect move in action combat a follow-up button, or automatic?"
+  ]
+ },
+ "light_gauge": {
+  "status": "working spec (Jerome, Dec 17, on a call: 'we're going to have to figure out Divinity')",
+  "rule": "Divinity casts whenever its gauge fills, not once per battle. The gauge is Light.",
+  "light_from": "Resonance moves, not simply from beating enemies. A Resonance move is a chained move between you and your Popples: it fires when you are close enough to your Popples, or when a Popple fills its own gauge. Each one is 'acting on the light contract' and has its own animation.",
+  "resonance_from_sets": "You gain more Resonance when your Popples wear the same set as you. In Hunto the first set for both is Lillyflower.",
+  "story_hook": [
+   "LYRA",
+   "The light you carry isn't yours alone. Fight beside them, move with them, and it will gather. When it's full, ask for a Divinity."
+  ],
+  "refine": [
+   "How close is close enough for a Resonance move in action combat, and what counts as close in turn-based battles?",
+   "Does each Popple have its own gauge, how does it fill, and does a full Popple gauge fire the chained move by itself or on a button?",
+   "How much Light does one Resonance move give, and how many moves fill the gauge?",
+   "How does set matching scale: per matching piece, per Popple in the set, or only a full set?",
+   "Does Light carry between battles, or start empty each fight?",
+   "With Blooms at Lv 60, does a Bloom use the same gauge, and does a chained Bloom from another master empty their gauge?"
   ]
  }
 }

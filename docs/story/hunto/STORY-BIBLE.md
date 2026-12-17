@@ -28,7 +28,7 @@ You learn your path in Suiren, and your class dojo is there whenever you want to
 | 2 | Your Road | 2 to 4 | Your class road and its trial, ending at your class dojo. Hall 1 is optional. The rival meets you on the bridge and spars. The Hollows at the north gate open the road north. |
 | 3 | The Road North | 4 to 17 | Act 1's ten towns and element dojos, unchanged. Your class dojo stays open the whole way, with level-scaled battles and the best EXP. Clearing Hunto's class advancement through EXP plays the **class evolution cutscene.** |
 | 4 | The Towers Rise | 17 to 21 | **Four towers rise across Hunto.** Lyra explains the Wardens and Divinity. Thunderkiln, Cloudstair and the Drowned Spire, each with an optional boss (Gusther, Magnar, Radium) and its Lillyflower set box. The rival takes the Accord's shortcut. The 4th element seal opens the last tower. |
-| 5 | The Lantern Crown | 21 to 22 | Ren has bound the last Warden and thirty Popples. The rival turns and fights with you. Thousand Lanterns. Skyship ticket to Hoshirai. |
+| 5 | The Lantern Crown | 21 to 22 | Ren has bound the last Warden and thirty Popples. The rival turns and fights with you. Thousand Lanterns. Ren's lantern, then the Pale Keep sends you on to Hoshirai as light. |
 
 ## The first town: Suiren as a crossroads
 
@@ -105,15 +105,24 @@ The first three can be climbed in any order (Jerome, Dec 17); the numbers are on
 
 A Warden lends its Divinity the way a Popple agrees to a contract. A Divinity is a master-level spell over the whole field:
 
-- **Turn-based:** it hits every foe on the grid, once per battle.
+- **Turn-based:** it hits every foe on the grid, each time the Light gauge fills.
 - **Action combat:** it hits 10 to 30 Popples or enemies around you, more as your bonds grow.
 
-It fills a Divine Gauge from your Popples' hits, not from Essence. Allies are healed or shielded, never hit. Numbers are proposals for the systems lane.
+It casts whenever its Light gauge fills (see below). Allies are healed or shielded, never hit. Numbers are proposals for the systems lane.
 
 - **Tidefall:** a ring of sea falls inward as one wave.
 - **Hoarfrost Veil:** six wings of snow freeze every foe mid-move.
 - **Heaven's Kiln:** kiln mouths in the clouds drop a bolt on every foe at once.
 - **Thousand Lanterns:** lanterns rise across the field, burning foes, healing friends, and breaking any Dark Contract thread.
+
+### The Light gauge and Resonance (working spec, Jerome, Dec 17)
+
+Divinity casts whenever its gauge fills, not once per battle. The gauge is **Light**, and beating enemies alone doesn't fill it.
+
+- **Resonance moves** fill it. A Resonance move is a chained move between you and your Popples. It fires when you are close enough to your Popples, or when a Popple fills its own gauge. Each one is acting on the light contract, with its own animation.
+- **Matching sets** give more Resonance: you gain more when your Popples wear the same set as you. In Hunto the first set for both is **Lillyflower**.
+
+To refine (also in `divinity.json` light_gauge.refine): how close is close enough in each mode; how a Popple's own gauge fills and whether its chained move is automatic; how much Light one move gives; how set matching scales (per piece, per Popple, or full set only); whether Light carries between battles; and whether Blooms share the same gauge.
 
 ### Blooms at level 60 (working idea, Jerome, Dec 17)
 
@@ -148,6 +157,8 @@ Every "you got something" moment uses one shared **item get** template: the worl
 
 ## Decided
 
+- **No skyships** in Popple Pets (Jerome, Dec 17, on a call). You leave a region through the Pale Keep, where Lyra sends you on as light. The Pale Keep route is my reading, to confirm.
+- **Divinity runs on Light:** it casts whenever the Light gauge fills, and Resonance moves with your Popples fill it, with more for matching sets (working spec, Jerome, Dec 17).
 - **Warrior** is the first path's name (Jerome, Dec 17). The data still maps `warrior` to `sword_master` so saves keep working.
 - **The Lantern Crown gets a fourth boss and box**, and that box is the crown, the head gear (Jerome, Dec 17).
 - **Taiga is the rival** (Jerome, Dec 17).

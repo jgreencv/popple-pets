@@ -755,7 +755,7 @@
      "...I used to be really good at rankings."
     ]
    ],
-   "then": "act1.json ren 'lantern_hall' (skyship ticket), then the Pale Keep 'act_close' visit"
+   "then": "act1.json ren 'lantern_hall' (Ren's lantern, no skyship ticket), then the Pale Keep 'act_close' visit, where Lyra sends you on to Hoshirai as light"
   }
  ]
 }
