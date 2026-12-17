@@ -1,0 +1,135 @@
+{
+  "_note": "Popple Pets HD-2D Step 1 slice. Areas keep their 2D data; this file only says where each sits in 3D (cells), what to carve to join them, the relief the 3D world adds (terraces, crates, rock to climb) and the party. 1 cell = 1 unit. Read by three_d/hd2d/hd2d_slice.gd.",
+  "places": [
+    {
+      "area": "suiren",
+      "scene": "res://scenes/world/suiren_docks.tscn",
+      "at": [
+        0,
+        0
+      ]
+    },
+    {
+      "area": "road_1_2",
+      "at": [
+        0,
+        -60
+      ],
+      "crop": [
+        0,
+        0,
+        100,
+        60
+      ]
+    }
+  ],
+  "spawn": {
+    "area": "suiren",
+    "point": "spawn"
+  },
+  "party": [
+    {
+      "name": "Froggle",
+      "sheet": "res://assets/sprites/v6/p01-froggle.json",
+      "move": "hop"
+    },
+    {
+      "name": "FoxKit",
+      "sheet": "res://assets/sprites/v6/foxkit.json",
+      "move": "trot"
+    }
+  ],
+  "carve": [
+    {
+      "area": "road_1_2",
+      "rect": [
+        0,
+        56,
+        100,
+        4
+      ],
+      "to": "~",
+      "_note": "the road's bottom lip becomes the river that runs along Suiren's north edge"
+    },
+    {
+      "area": "road_1_2",
+      "rect": [
+        44,
+        33,
+        3,
+        27
+      ],
+      "to": "bridge",
+      "_note": "a footbridge from Suiren's north gate over the river to the road meadow"
+    }
+  ],
+  "blocks": [
+    {
+      "area": "suiren",
+      "rect": [
+        41,
+        31,
+        4,
+        3
+      ],
+      "height": 3.0,
+      "top": "rock",
+      "climb": true,
+      "_note": "rock outcrop in the south meadow, below the pond: climb it"
+    },
+    {
+      "area": "suiren",
+      "rect": [
+        38,
+        32,
+        2,
+        2
+      ],
+      "height": 1.0,
+      "top": "stone",
+      "_note": "a step to jump on"
+    },
+    {
+      "area": "suiren",
+      "rect": [
+        22,
+        32,
+        3,
+        2
+      ],
+      "height": 2.0,
+      "top": "grass",
+      "_note": "a ledge: jump, grab, pull up"
+    },
+    {
+      "area": "suiren",
+      "rect": [
+        25,
+        9,
+        2,
+        2
+      ],
+      "height": 1.6,
+      "top": "wood",
+      "_note": "the lookout deck on the north boardwalk"
+    }
+  ],
+  "points": {
+    "climb_test": [
+      43.0,
+      34.6
+    ],
+    "crates": [
+      9.5,
+      12.55
+    ],
+    "bridge": [
+      45.5,
+      1.5
+    ],
+    "ledge_test": [
+      23.5,
+      34.6
+    ]
+  }
+}

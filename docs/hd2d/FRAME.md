@@ -1,0 +1,46 @@
+# Popple Pets HD-2D: the frame (Step 0) and the Suiren slice (Step 1)
+
+Direction (Jerome, Dec 17): a 2D pixel game inside a 3D world, so perspective and light are real.
+This file records the Step 0 choices made to start building. Each is a default that can change; the ones
+marked **Jerome** are his call.
+
+## Step 0: the frame
+
+| Choice | Default now | Why |
+|---|---|---|
+| Renderer | Compatibility (gl_compatibility), unchanged, on every platform | Real 3D sun shadows, lantern light, glow and fog all run on it, and Mac, PC, iPhone and web keep one look. |
+| Platforms | Mac, PC, iPhone, web, as today | Nothing in the slice needs more. |
+| UI grid | 480x270 units | The game already runs at 960x540 with stretch 2, so the UI is 480x270 today. |
+| 3D pixel frame | 960x540, shown 2x (1080p); F2 shows 480x270 for comparison | Today's 32 px tiles and props stay pixel-for-pixel; hero44 (drawn for 480x270) shows at a clean 2x. |
+| World units | 1 cell = 1 unit; camera 36 degrees down, FOV 20, about 30 x 17 cells in view | Same framing as the 2D game. |
+| Hero size | hero44 art as it is: 44 px on the 480x270 grid, about 2.75 cells tall | No redraw needed to start. |
+| Popple size | small tier, about 40% of the hero's height | A first size tier; more tiers come with the sheet factory (Step 4). |
+| Where 3D lives | `three_d/` in this project; the 3D slice from z-world is back in Pets unchanged | The toon 3D prototype stays for reference; the HD-2D path is `three_d/hd2d/`. |
+| How 3D is made | From the 2D data at load: Suiren's own scene and the road's area data, plus `data/world/hd2d/suiren_slice.json` for placement, joins and relief | Areas stay one source of truth; no hand-built 3D scenes. |
+
+**Jerome:**
+1. Hero size. The gap canvas suggested about 30 px; the slice uses today's 44 px art. Going smaller means new sheets.
+2. Desktop extras. Switching desktop to Forward+ (keeping Compatibility on iPhone and web) would add ambient
+   occlusion, volumetric fog and engine depth of field, at the cost of two looks to tune.
+3. Retire the toon 3D models (`three_d/models`, `three_d/slice1`) once the HD-2D path covers what they show.
+
+## Step 1: Suiren in 3D light
+
+Open `three_d/hd2d/hd2d_slice.tscn` and press F6.
+
+- Suiren (from `scenes/world/suiren_docks.tscn`) and the west 100 cells of Road 1-2 (from its area data) as one lit
+  3D diorama, joined by a footbridge over the river from Suiren's north gate.
+- The hero, Froggle and Fox Kit at the new scale, shaded by real lights through their normal maps, casting pixel
+  shadows. Froggle and Fox Kit follow on the hero's trail (up to 3 can be out).
+- Walk, run, jump, crates to stand on, a 2-high ledge to grab and pull up, and a rock outcrop to climb and mantle.
+- Midday to dusk: sun height and colour, sky, fog, water, and 42 lanterns and window glows that come on at dusk.
+- Tilt-shift depth of field on top, as a post pass that works on the Compatibility renderer.
+
+Shots from the scripted tour are in `shots/`.
+
+## What is not done yet
+
+- The hero sheet has no jump, hang or climb frames; the slice borrows walk frames.
+- Props are flat cards with guessed collider heights; houses cannot be climbed or entered.
+- No touch controls in the 3D slice yet, and the title screen does not link to it.
+- The rest of Road 1-2 and the other towns wait for chunk streaming (Step 4).

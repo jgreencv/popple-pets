@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://three_d/hd2d/hd2d_slice.gd" id="1_slice"]
+
+[node name="HD2DSlice" type="Node"]
+script = ExtResource("1_slice")

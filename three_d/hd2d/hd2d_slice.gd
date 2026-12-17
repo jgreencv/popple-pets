@@ -1,0 +1,423 @@
+extends Node
+## Popple Pets HD-2D, Step 1: Suiren and the first road as one lit 3D diorama with the pixel hero, Froggle and
+## Fox Kit. The 3D world renders into a 960x540 SubViewport (the game's pixel frame) shown at 2x, with a
+## tilt-shift pass on top. Light runs from midday to dusk; lanterns come on as the sun drops.
+##
+## Play: open the project in Godot 4.7, open three_d/hd2d/hd2d_slice.tscn, press F6.
+## Keys: WASD / arrows move, Shift run, Space jump (and mantle), push into rock to climb, Space on a wall leaps
+## off, T plays or pauses the day, [ and ] scrub the time, F2 switches the frame between 960x540 and 480x270,
+## H hides the help. Pad: left stick, A jump, B run.
+## Capture: godot --path . res://three_d/hd2d/hd2d_slice.tscn -- --shots=/tmp/hd2d   (scripted tour, saves PNGs)
+## Checks:  godot --headless --path . res://three_d/hd2d/hd2d_slice.tscn -- --test  (exit code 0 = all pass)
+
+const SLICE := "res://data/world/hd2d/suiren_slice.json"
+const FRAME := Vector2i(960, 540)
+const FOCUS_HEIGHT := 17.0  ## world units visible top to bottom at the hero (about 30 x 17 cells, as in 2D)
+const FOV := 20.0
+
+var vp: SubViewport
+var world: HD2DWorld
+var hero: HD2DHero
+var followers: Array[HD2DFollower] = []
+var trail: Array = []
+var cam: Camera3D
+var sun: DirectionalLight3D
+var env: Environment
+var sky_mat: ProceduralSkyMaterial
+var display: TextureRect
+var post: ShaderMaterial
+var help: Label
+var info: Label
+var tod := 0.35          ## 0 midday, 1 late dusk
+var tod_playing := false
+var tod_rate := 1.0 / 90.0
+var pitch := deg_to_rad(36.0)
+var _cam_target := Vector3.ZERO
+var _trail_t := 0.0
+var _water_mat: ShaderMaterial
+var _args := {}
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		var kv := String(a).trim_prefix("--").split("=", true, 1)
+		_args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	_inputs()
+	var cfg: Variant = JSON.parse_string(FileAccess.get_file_as_string(SLICE))
+	if not (cfg is Dictionary):
+		push_error("HD2D: cannot read %s" % SLICE)
+		return
+	_build_view()
+	_build_world(cfg)
+	_build_actors(cfg)
+	_build_hud()
+	if _args.has("tod"):
+		tod = float(_args["tod"])
+	_apply_tod()
+	_snap_camera()
+	if _args.has("shots"):
+		_tour.call_deferred(String(_args["shots"]))
+	elif _args.has("test"):
+		_checks.call_deferred()
+
+
+func _inputs() -> void:
+	var add := func(nm: StringName, keys: Array, pads: Array) -> void:
+		if InputMap.has_action(nm):
+			return
+		InputMap.add_action(nm)
+		for k in keys:
+			var e := InputEventKey.new()
+			e.physical_keycode = k
+			InputMap.action_add_event(nm, e)
+		for b in pads:
+			var j := InputEventJoypadButton.new()
+			j.button_index = b
+			InputMap.action_add_event(nm, j)
+	add.call(&"hd2d_jump", [KEY_SPACE], [JOY_BUTTON_A])
+	add.call(&"hd2d_run", [KEY_SHIFT], [JOY_BUTTON_B])
+	add.call(&"hd2d_time", [KEY_T], [JOY_BUTTON_Y])
+	add.call(&"hd2d_frame", [KEY_F2], [])
+	add.call(&"hd2d_help", [KEY_H], [JOY_BUTTON_BACK])
+	add.call(&"hd2d_earlier", [KEY_BRACKETLEFT], [JOY_BUTTON_LEFT_SHOULDER])
+	add.call(&"hd2d_later", [KEY_BRACKETRIGHT], [JOY_BUTTON_RIGHT_SHOULDER])
+
+
+func _build_view() -> void:
+	vp = SubViewport.new()
+	vp.name = "Frame3D"
+	vp.size = FRAME
+	vp.own_world_3d = true
+	vp.msaa_3d = Viewport.MSAA_DISABLED
+	vp.positional_shadow_atlas_size = 2048
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(vp)
+	var layer := CanvasLayer.new()
+	layer.layer = 0
+	add_child(layer)
+	display = TextureRect.new()
+	display.texture = vp.get_texture()
+	display.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	display.stretch_mode = TextureRect.STRETCH_SCALE
+	display.expand_mode = TextureRect.EXPAND_IGNORE_SIZE  # the project stretches the UI 2x, so fill what is visible
+	display.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	post = ShaderMaterial.new()
+	post.shader = preload("res://three_d/hd2d/tilt_shift.gdshader")
+	display.material = post
+	layer.add_child(display)
+	cam = Camera3D.new()
+	cam.fov = FOV
+	cam.near = 4.0
+	cam.far = 160.0
+	vp.add_child(cam)
+	sun = DirectionalLight3D.new()
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 95.0
+	sun.shadow_bias = 0.04
+	sun.shadow_normal_bias = 1.2
+	vp.add_child(sun)
+	env = Environment.new()
+	env.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	sky_mat = ProceduralSkyMaterial.new()
+	sky.sky_material = sky_mat
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_white = 6.0
+	env.glow_enabled = true
+	env.glow_intensity = 0.55
+	env.glow_bloom = 0.08
+	env.glow_hdr_threshold = 0.9
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_depth_begin = 52.0
+	env.fog_depth_end = 140.0
+	env.fog_density = 0.6
+	var we := WorldEnvironment.new()
+	we.environment = env
+	vp.add_child(we)
+
+
+func _build_world(cfg: Dictionary) -> void:
+	world = HD2DWorld.new()
+	world.name = "World"
+	world.cam_pitch = pitch
+	vp.add_child(world)
+	var places: Array = []
+	for p in cfg.get("places", []):
+		var id := String(p["area"])
+		var a: HD2DArea = HD2DArea.from_scene(id, String(p["scene"])) if p.has("scene") else HD2DArea.from_data(id)
+		var at: Array = p.get("at", [0, 0])
+		var d := {"area": a, "at": Vector2i(int(at[0]), int(at[1]))}
+		if p.get("crop") is Array:
+			var c: Array = p["crop"]
+			d["crop"] = Rect2i(int(c[0]), int(c[1]), int(c[2]), int(c[3]))
+		places.append(d)
+	world.build(places, cfg)
+	_water_mat = world.water_material
+
+
+func _build_actors(cfg: Dictionary) -> void:
+	hero = HD2DHero.new()
+	hero.name = "Hero"
+	vp.add_child(hero)
+	hero.setup(pitch)
+	var sp: Dictionary = cfg.get("spawn", {})
+	var key := "%s:%s" % [sp.get("area", "suiren"), sp.get("point", "spawn")]
+	var at: Vector3 = world.points.get(key, Vector3(8, 0, 10.5))
+	hero.global_position = at + Vector3(0.0, 0.1, 0.0)
+	for i in 40:
+		trail.append(hero.global_position)
+	var party: Array = cfg.get("party", [])
+	for i in party.size():
+		var pd: Dictionary = party[i]
+		var f := HD2DFollower.new()
+		f.name = String(pd.get("name", "Popple%d" % i))
+		vp.add_child(f)
+		f.setup(hero, trail, String(pd["sheet"]), String(pd.get("move", "hop")), 6 + i * 6, pitch)
+		f.global_position = at + Vector3(-1.2 - i, 0, 0.8)
+		followers.append(f)
+
+
+func _build_hud() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 5
+	add_child(layer)
+	info = Label.new()
+	info.position = Vector2(8, 6)
+	info.add_theme_color_override(&"font_color", Color(1, 0.96, 0.88))
+	info.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.7))
+	layer.add_child(info)
+	help = Label.new()
+	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	help.position.x = 8
+	help.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	help.text = "WASD move  Shift run  Space jump  climb: push into rock\nT day/dusk  [ ] time  F2 480/960 frame  H hide"
+	help.add_theme_color_override(&"font_color", Color(1, 0.96, 0.88, 0.9))
+	help.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.7))
+	layer.add_child(help)
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e.is_action_pressed(&"hd2d_time"):
+		tod_playing = not tod_playing
+	elif e.is_action_pressed(&"hd2d_frame"):
+		vp.size = Vector2i(480, 270) if vp.size.x == 960 else FRAME
+	elif e.is_action_pressed(&"hd2d_help"):
+		help.visible = not help.visible
+
+
+func _process(delta: float) -> void:
+	if hero == null:
+		return
+	if tod_playing:
+		tod = fposmod(tod + delta * tod_rate, 1.0)
+		_apply_tod()
+	var scrub := Input.get_axis(&"hd2d_earlier", &"hd2d_later")
+	if absf(scrub) > 0.1:
+		tod = clampf(tod + scrub * delta * 0.25, 0.0, 1.0)
+		_apply_tod()
+	_trail_t += delta
+	if _trail_t > 0.08 and hero.state == &"ground":
+		_trail_t = 0.0
+		if hero.global_position.distance_to(trail.back()) > 0.2:
+			trail.append(hero.global_position)
+			if trail.size() > 60:
+				trail.pop_front()
+	_follow_camera(delta)
+	info.text = "Suiren  %s  %s" % [_clock(), "(T: playing)" if tod_playing else ""]
+
+
+func _clock() -> String:
+	var mins := int(lerpf(12.0 * 60.0, 19.5 * 60.0, tod))
+	return "%d:%02d %s" % [((mins / 60) - 1) % 12 + 1, mins % 60, "PM"]
+
+
+func _cam_offset() -> Vector3:
+	var dist := FOCUS_HEIGHT / (2.0 * tan(deg_to_rad(FOV) / 2.0))
+	return Vector3(0, sin(pitch), cos(pitch)) * dist
+
+
+func _snap_camera() -> void:
+	_cam_target = hero.global_position + Vector3(0, 1.2, 0)
+	cam.global_position = _cam_target + _cam_offset()
+	cam.rotation = Vector3(-pitch, 0, 0)
+
+
+func _follow_camera(delta: float) -> void:
+	var want := hero.global_position + Vector3(0, 1.2, 0)
+	_cam_target = _cam_target.lerp(want, clampf(delta * 5.0, 0.0, 1.0))
+	cam.global_position = _cam_target + _cam_offset()
+	cam.rotation = Vector3(-pitch, 0, 0)
+
+
+## Midday (0) to late dusk (1): sun height and colour, sky, ambient, fog, lanterns, water, the post grade.
+func _apply_tod() -> void:
+	var t := clampf(tod, 0.0, 1.0)
+	var elev := lerpf(62.0, 6.0, t)
+	var yaw := lerpf(-25.0, -68.0, t)
+	sun.rotation_degrees = Vector3(-elev, yaw, 0.0)
+	var noon := Color(1.0, 0.97, 0.9)
+	var gold := Color(1.0, 0.78, 0.52)
+	var dusk := Color(1.0, 0.5, 0.4)
+	sun.light_color = noon.lerp(gold, clampf(t / 0.6, 0.0, 1.0)) if t < 0.6 else gold.lerp(dusk, (t - 0.6) / 0.4)
+	sun.light_energy = lerpf(1.3, 0.42, smoothstep(0.3, 1.0, t))
+	var amb_day := Color(0.62, 0.7, 0.86)
+	var amb_dusk := Color(0.46, 0.38, 0.7)
+	env.ambient_light_color = amb_day.lerp(amb_dusk, smoothstep(0.35, 1.0, t))
+	env.ambient_light_energy = lerpf(0.6, 0.5, t)
+	var top_day := Color(0.36, 0.58, 0.9)
+	var hor_day := Color(0.78, 0.86, 0.95)
+	var top_dusk := Color(0.2, 0.17, 0.4)
+	var hor_dusk := Color(0.98, 0.58, 0.42)
+	var k := smoothstep(0.3, 1.0, t)
+	sky_mat.sky_top_color = top_day.lerp(top_dusk, k)
+	sky_mat.sky_horizon_color = hor_day.lerp(hor_dusk, k)
+	sky_mat.ground_horizon_color = sky_mat.sky_horizon_color.darkened(0.2)
+	sky_mat.ground_bottom_color = top_day.lerp(top_dusk, k).darkened(0.3)
+	env.fog_light_color = sky_mat.sky_horizon_color.lerp(Color(0.5, 0.45, 0.7), 0.4)
+	var lamp := smoothstep(0.45, 0.85, t)
+	for i in world.lights.size():
+		world.lights[i].light_energy = float(world.lantern_meta[i]) * lamp * 3.2
+		world.lights[i].visible = lamp > 0.01
+	if _water_mat:
+		_water_mat.set_shader_parameter(&"deep", Color(0.16, 0.32, 0.46).lerp(Color(0.12, 0.13, 0.3), k))
+		_water_mat.set_shader_parameter(&"shallow", Color(0.34, 0.56, 0.66).lerp(Color(0.5, 0.36, 0.5), k))
+	post.set_shader_parameter(&"grade", Color(1, 1, 1).lerp(Color(1.04, 0.97, 1.02), k))
+	if hero and hero.sprite:
+		hero.sprite.set_rim(lerpf(0.2, 0.9, lamp))
+
+
+# --- scripted tour (capture and smoke test) -------------------------------------------------------------------
+
+func _tour(dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	hero.input_enabled = false
+	help.visible = false
+	var steps: Array = [
+		{"tod": 0.15, "wait": 1.0, "shot": "01_docks_midday"},
+		{"move": Vector2(1, 0), "wait": 1.2},
+		{"move": Vector2.ZERO, "tod": 0.62, "wait": 0.8, "shot": "02_docks_golden"},
+		{"to": "climb_test", "wait": 0.5},
+		{"move": Vector2(0, -1), "wait": 0.7, "shot": "03_climbing"},
+		{"wait": 1.6},
+		{"move": Vector2.ZERO, "wait": 0.6, "shot": "04_on_the_rock"},
+		{"to": "crates", "wait": 0.4},
+		{"move": Vector2(0, -1), "jump": true, "wait": 0.42},
+		{"move": Vector2.ZERO, "wait": 0.6, "shot": "05_on_a_crate"},
+		{"to": "spawn", "tod": 0.95, "wait": 1.2, "shot": "06_docks_dusk"},
+		{"to": "bridge", "tod": 0.8, "wait": 1.0},
+		{"move": Vector2(0, -1), "wait": 2.5},
+		{"move": Vector2.ZERO, "wait": 0.6, "shot": "07_road_north"},
+		{"frame": Vector2i(480, 270), "wait": 0.6, "shot": "08_road_480x270"},
+	]
+	for s: Dictionary in steps:
+		if s.has("tod"):
+			tod = float(s["tod"])
+			_apply_tod()
+		if s.has("frame"):
+			vp.size = s["frame"]
+		if s.has("to"):
+			var p: Vector3 = world.points.get("hd2d:%s" % s["to"], world.points.get("suiren:%s" % s["to"], hero.global_position))
+			hero.global_position = p + Vector3(0, 0.2, 0)
+			hero.velocity = Vector3.ZERO
+			hero.state = &"air"
+			for i in trail.size():
+				trail[i] = hero.global_position
+			_snap_camera()
+		if s.has("move"):
+			hero.scripted_input = s["move"]
+		if s.get("jump", false):
+			hero.scripted_jump = true
+		await get_tree().create_timer(float(s.get("wait", 0.5))).timeout
+		if s.has("shot"):
+			await RenderingServer.frame_post_draw
+			var img := get_viewport().get_texture().get_image()
+			var path := dir.path_join("%s.png" % s["shot"])
+			img.save_png(path)
+			print("HD2D shot %s hero %s state %s" % [path, hero.global_position, hero.state])
+	print("HD2D tour done")
+	get_tree().quit()
+
+
+# --- movement checks (headless) -----------------------------------------------------------------------------------
+
+func _checks() -> void:
+	hero.input_enabled = false
+	var fails := PackedStringArray()
+	var put := func(point: String) -> void:
+		hero.global_position = world.points["hd2d:%s" % point] + Vector3(0, 0.1, 0)
+		hero.velocity = Vector3.ZERO
+		hero.state = &"air"
+		hero.scripted_input = Vector2.ZERO
+	var wait := func(t: float) -> void:
+		await get_tree().create_timer(t).timeout
+	# walk: the hero moves and stays on the ground
+	put.call("crates")
+	await wait.call(0.4)
+	var x0 := hero.global_position.x
+	hero.scripted_input = Vector2(1, 0)
+	await wait.call(0.8)
+	hero.scripted_input = Vector2.ZERO
+	if hero.global_position.x - x0 < 1.5 or hero.state != &"ground":
+		fails.append("walk: moved %.2f, state %s" % [hero.global_position.x - x0, hero.state])
+	# jump onto a crate
+	put.call("crates")
+	await wait.call(0.4)
+	hero.scripted_input = Vector2(0, -1)
+	hero.scripted_jump = true
+	await wait.call(0.42)
+	hero.scripted_input = Vector2.ZERO
+	await wait.call(0.6)
+	if hero.global_position.y < 0.5:
+		fails.append("crate: hero y %.2f (expected on top of a crate)" % hero.global_position.y)
+	# ledge: push into a 2-high ledge, grab it, pull up
+	put.call("ledge_test")
+	await wait.call(0.4)
+	hero.scripted_input = Vector2(0, -1)
+	for i in 6:
+		await wait.call(0.1)
+		if _args.has("verbose"):
+			print("ledge t%d %s %s" % [i, hero.global_position, hero.state])
+	hero.scripted_input = Vector2.ZERO
+	await wait.call(0.3)
+	if absf(hero.global_position.y - 2.0) > 0.25:
+		fails.append("ledge: hero y %.2f state %s (expected 2.0 on the ledge)" % [hero.global_position.y, hero.state])
+	# climb: push into the rock, climb, mantle over the top
+	put.call("climb_test")
+	await wait.call(0.4)
+	hero.scripted_input = Vector2(0, -1)
+	await wait.call(2.6)
+	hero.scripted_input = Vector2.ZERO
+	await wait.call(0.3)
+	if absf(hero.global_position.y - 3.0) > 0.25:
+		fails.append("climb: hero y %.2f state %s (expected 3.0 on the rock)" % [hero.global_position.y, hero.state])
+	# water stops you
+	put.call("crates")
+	await wait.call(0.3)
+	hero.scripted_input = Vector2(0, 1)
+	await wait.call(1.0)
+	if hero.global_position.z > 13.2:
+		fails.append("water: hero walked to z %.2f (the bay starts at 13)" % hero.global_position.z)
+	# the party keeps up
+	for f in followers:
+		if f.global_position.distance_to(hero.global_position) > 12.0:
+			fails.append("follow: %s is %.1f away" % [f.name, f.global_position.distance_to(hero.global_position)])
+	# day to dusk turns the lanterns on
+	tod = 0.1
+	_apply_tod()
+	var lit_day := world.lights.filter(func(l): return l.visible).size()
+	tod = 0.95
+	_apply_tod()
+	var lit_dusk := world.lights.filter(func(l): return l.visible).size()
+	if lit_day != 0 or lit_dusk < 10:
+		fails.append("lanterns: %d lit at midday, %d at dusk" % [lit_day, lit_dusk])
+	if fails.is_empty():
+		print("HD2D checks: all pass (walk, crate, ledge, climb, water, follow, lanterns; %d cells, %d lights)" % [world.cells.size(), world.lights.size()])
+	else:
+		for f in fails:
+			print("HD2D FAIL ", f)
+	get_tree().quit(0 if fails.is_empty() else 1)
