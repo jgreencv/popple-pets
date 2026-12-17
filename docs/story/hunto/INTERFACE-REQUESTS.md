@@ -31,6 +31,8 @@ The story lane writes content only. These are the hooks the content in `data/sto
 20. **Crowns and fashion.** Head gear shows on the hero; crowns are the showpiece of each region set. A fashion (cosmetic) layer over gear is welcome.
 21. **Pale Keep arrival.** The crossing plays `cs_pale_keep_arrival`: the hero arrives as a light and takes shape before Lyra speaks.
 
+22. **Blooms (working idea).** At Lv 60 each Divinity evolves into a Bloom (`divinity.json` bloom), replacing the standalone Covenant Bloom card. A Bloom adds a lasting area effect, a chain-effect move in action combat, and a turn-based chain reaction that casts other masters' Blooms on the same field. Open refinement questions are listed there.
+
 ## Content that still lives in act1.json
 
 These story lane follow-ups edit `act1.json` and are best done after PR 11 merges, so it doesn't conflict:

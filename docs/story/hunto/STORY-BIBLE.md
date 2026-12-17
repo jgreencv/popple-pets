@@ -115,6 +115,16 @@ It fills a Divine Gauge from your Popples' hits, not from Essence. Allies are he
 - **Heaven's Kiln:** kiln mouths in the clouds drop a bolt on every foe at once.
 - **Thousand Lanterns:** lanterns rise across the field, burning foes, healing friends, and breaking any Dark Contract thread.
 
+### Blooms at level 60 (working idea, Jerome, Dec 17)
+
+At level 60 every Divinity evolves into a Bloom, and the old Covenant Bloom folds into this. A Bloom:
+
+- leaves a lasting area effect after the cast, such as clear water that slows foes or lanterns that keep healing allies;
+- gains a chain-effect move in action combat that chains through foes;
+- can set off a chain reaction in turn-based combat: if other masters are on the field when a Bloom is cast, their Blooms cast too.
+
+To refine (also in `divinity.json` bloom.refine): which Divinities bloom; how long the area lasts; which masters count for the chain (players only, or allies like Taiga); whether enemy Blooms can chain; whether a chained Bloom uses up its owner's cast; and whether the action chain is a button or automatic.
+
 ## Cutscenes (`cutscenes.json`)
 
 Every "you got something" moment uses one shared **item get** template: the world dims, the hero lifts the item overhead, the Popples react, and a name card slides in. Our own staging, built once by systems.
@@ -143,11 +153,11 @@ Every "you got something" moment uses one shared **item get** template: the worl
 - **Taiga is the rival** (Jerome, Dec 17).
 - **The Lillyflower set comes first,** found across Hunto's four towers (Jerome, Dec 17).
 - **Co-op Tower Dojo:** out of scope for now, so no rename.
+- **Divinity and Covenant Bloom:** Divinities evolve into Blooms at level 60, and Covenant Bloom folds into that (working idea, Jerome, Dec 17).
 - **The first three towers go in any order,** and the Hollow Accord appears across your travels whatever you pick (Jerome, Dec 17).
 - **Popple gear:** armband, backpack and small crown, mostly from towers, forged and upgraded with dungeon materials (Jerome, Dec 17).
 - **Four classes per region; the class dojo is optional** and gives breadth, while EXP gives depth (Jerome, Dec 17). See Classes above.
 
 ## Open choices (suggested pick first)
 
-1. **Is Divinity separate from Covenant Bloom (the Lv 60 finisher)?** *Suggest: separate.* Divinity comes from towers; Covenant Bloom stays the class finisher.
-2. **Names to confirm:** the three class dojos, masters and first weapons; the four towers and Wardens; the Thread Captains; the three new evolutions.
+1. **Names to confirm:** the three class dojos, masters and first weapons; the four towers and Wardens; the Thread Captains; the three new evolutions.
