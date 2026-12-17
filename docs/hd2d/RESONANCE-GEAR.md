@@ -42,6 +42,8 @@ levels and boss boxes, a French tactics MMO's slot list) are feel only: nothing 
 - Tower 4 (the Lantern Crown) drops the crown piece; its boss is Orian (Jerome, Dec 17). Tower ids match the story
   lane: thunderkiln, cloudstair, drowned_spire, lantern_crown.
 
+The transponder is part of Resonance gear: the first master slot (`transponder`), with items `transponder_rings`, `transponder_watch` and `transponder_whistle`. Same gear in Popple Pets and Z World; only the look differs per world (Jerome, Dec 17). It may vary a little per class.
+
 ## The model, for the combat lanes
 - Stats: `hp, pwr, grd, spr, spd` (the same keys as `Equipment`) plus `ap` and `mp` for the turn-based grid, and
   `exp` (percent more EXP).

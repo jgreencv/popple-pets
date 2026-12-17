@@ -15,7 +15,7 @@ func check(cond: bool, msg: String) -> void:
 
 func _init() -> void:
 	print("resonance gear tests")
-	check(ResonanceGear.slots_for("master").size() == 13, "master has 13 slots")
+	check(ResonanceGear.slots_for("master").size() == 14 and ResonanceGear.slots_for("master")[0] == "transponder", "master has 14 slots, transponder first")
 	check(ResonanceGear.slots_for("popple") == ["armband", "backpack", "small_crown"], "Popples: armband, backpack, small crown")
 	var w := ResonanceGear.set_piece("lillyflower", "weapon", "master", "gusther")
 	check(w.get("name", "") == "Gusther's Lillyflower Blade", "Gusther's version of the weapon")

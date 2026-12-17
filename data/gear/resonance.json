@@ -12,6 +12,7 @@
  ],
  "slots": {
   "master": [
+   "transponder",
    "weapon",
    "offhand",
    "head",
@@ -308,6 +309,51 @@
    "unique": true,
    "no_levels": true,
    "about": "A gift from the Pale Keep. The Make Believe crown: cream with a black line, three points. +25% EXP while worn."
+  },
+  "transponder_rings": {
+   "name": "Rings",
+   "slot": "transponder",
+   "transponder": "rings",
+   "affinity": "sword_master",
+   "stats": {
+    "pwr": 2
+   },
+   "looks": {
+    "popple_pets": "transponder_rings",
+    "z_world": "zw_transponder_rings"
+   },
+   "unique": true,
+   "_note": "Base stats are placeholders; levels follow the normal Resonance table."
+  },
+  "transponder_watch": {
+   "name": "Watch set",
+   "slot": "transponder",
+   "transponder": "watch",
+   "affinity": "light_bearer",
+   "stats": {
+    "spr": 2
+   },
+   "looks": {
+    "popple_pets": "transponder_watch",
+    "z_world": "zw_transponder_watch"
+   },
+   "unique": true,
+   "_note": "Base stats are placeholders; levels follow the normal Resonance table."
+  },
+  "transponder_whistle": {
+   "name": "Whistle",
+   "slot": "transponder",
+   "transponder": "whistle",
+   "affinity": "beast_tamer",
+   "stats": {
+    "spd": 2
+   },
+   "looks": {
+    "popple_pets": "transponder_whistle",
+    "z_world": "zw_transponder_whistle"
+   },
+   "unique": true,
+   "_note": "Base stats are placeholders; levels follow the normal Resonance table."
   }
  },
  "starting_inventory": [
@@ -435,5 +481,6 @@
   }
  },
  "tower_order": "The first three towers of a region can be taken in any order (Jerome, Dec 17); the fourth (the crown) comes after.",
- "towers_note": "Tower ids and order match the story lane (data/story/hunto/towers.json): Thunderkiln, Cloudstair and the Drowned Spire in any order, then the Lantern Crown. Boss names: Gusther, Magnar, Radium, Orian (Jerome, Dec 17)."
+ "towers_note": "Tower ids and order match the story lane (data/story/hunto/towers.json): Thunderkiln, Cloudstair and the Drowned Spire in any order, then the Lantern Crown. Boss names: Gusther, Magnar, Radium, Orian (Jerome, Dec 17).",
+ "transponder_note": "The transponder is the first Resonance slot (Jerome, Dec 17): picked before the class, it forms the weapon and carries path affinity (data/class_progress.json). Shared by Popple Pets and Z World; only its look differs per world. It may vary a little per class. It cannot be unequipped, only swapped (later)."
 }

@@ -92,6 +92,8 @@ first thing a player picks, before the class (after Zeke's story; Zeke uses ring
 Affinity makes the matching class easier (proposal: off-affinity class EXP x0.8, switching costs x1.5). Any
 transponder can take any class. Data: `data/class_progress.json` (transponders), rules in `ClassProgress`. No UI yet;
 the creator will gain a transponder step before Path.
+The transponder is part of Resonance gear: the first master slot (`transponder`), with items `transponder_rings`, `transponder_watch` and `transponder_whistle`. Same gear in Popple Pets and Z World; only the look differs per world (Jerome, Dec 17). It may vary a little per class.
+
 
 ## Open questions for Jerome
 - Do the towers replace the skyships as the way between regions, or come before them?
