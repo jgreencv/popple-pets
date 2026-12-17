@@ -57,7 +57,7 @@ The other two gates say "Not your road. Yet." The Popple House interior follows 
 
 Six challenges per dojo, for example Ironcrest's Low Tide (the floor drains a row a turn) and One Blade (your hero alone against a full team). All 18 are in `class_roads.json`.
 
-## The rival: Taiga (tbd)
+## The rival: Taiga
 
 He came from the real world too, about a month of Hunto time earlier. He is #1 on the HUNTO server and already has a name in town. He always takes the path that counters yours: Light Bearer beats Warrior at range, Warrior cuts through a Beast Tamer's pack, and a Beast Tamer's pack overwhelms a Light Bearer.
 
@@ -80,7 +80,7 @@ New rank: **Thread Captain**, one per tower: Moro, Tsurara, Raijo and Kasumi (th
 
 ## The towers
 
-They are tall enough to see from anywhere in Hunto. Each has five floors: a gate with a carved rule, an action floor, a puzzle floor, the captain on a grid, and the tower master fight (the Warden's trial), which clears the tower. Every floor has a Guild lantern to rest and save. Rare Popples live only in the towers. These are separate from the 100-floor co-op Tower Dojo.
+They are tall enough to see from anywhere in Hunto. Each has five floors: a gate with a carved rule, an action floor, a puzzle floor, the captain on a grid, and the tower master fight (the Warden's trial), which clears the tower. Every floor has a Guild lantern to rest and save. Rare Popples live only in the towers. The 100-floor co-op Tower Dojo is out of scope for now.
 
 Suggested order follows the road from Hanyao, where the towers rise. Any of the first three can be climbed first.
 
@@ -139,13 +139,14 @@ Every "you got something" moment uses one shared **item get** template: the worl
 
 - **Warrior** is the first path's name (Jerome, Dec 17). The data still maps `warrior` to `sword_master` so saves keep working.
 - **The Lantern Crown gets a fourth boss and box**, and that box is the crown, the head gear (Jerome, Dec 17).
+- **Taiga is the rival** (Jerome, Dec 17).
+- **The Lillyflower set comes first,** found across Hunto's four towers (Jerome, Dec 17).
+- **Co-op Tower Dojo:** out of scope for now, so no rename.
 - **Four classes per region; the class dojo is optional** and gives breadth, while EXP gives depth (Jerome, Dec 17). See Classes above.
 
 ## Open choices (suggested pick first)
 
-1. **Who is the rival?** *Suggest: a new character, Taiga,* because Bram already has a strong ally beat in Ishikiri. Bram could be the rival instead, but his Ishikiri scene would need rewriting.
-2. **Is Divinity separate from Covenant Bloom (the Lv 60 finisher)?** *Suggest: separate.* Divinity comes from towers; Covenant Bloom stays the class finisher.
-3. **Can the first three towers be taken in any order?** *Suggest: yes,* with Thunderkiln, Cloudstair, Drowned Spire as the suggested order and the Lantern Crown last.
-4. **Should the 100-floor co-op Tower Dojo get a different name** so there are not two kinds of tower? *Suggest: "the Ladder"*, with "towers" kept for these four.
-5. **Which three slots do Popples have?** For the systems lane; the necklace box is marked as usable by Popples if necklace is one of them.
-6. **Names to confirm:** the three class dojos, masters and first weapons; the four towers and Wardens; the fourth boss (Aurion); Lillyflower spelling (one l or two); the Thread Captains; the three new evolutions.
+1. **Is Divinity separate from Covenant Bloom (the Lv 60 finisher)?** *Suggest: separate.* Divinity comes from towers; Covenant Bloom stays the class finisher.
+2. **Can the first three towers be taken in any order?** *Suggest: yes,* with Thunderkiln, Cloudstair, Drowned Spire as the suggested order and the Lantern Crown last.
+3. **Which three slots do Popples have?** For the systems lane; the necklace box is marked as usable by Popples if necklace is one of them.
+4. **Names to confirm:** the three class dojos, masters and first weapons; the four towers and Wardens; the fourth boss (Aurion); the Thread Captains; the three new evolutions.

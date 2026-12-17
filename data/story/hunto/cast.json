@@ -46,9 +46,9 @@
  "rival": {
   "id": "taiga",
   "name": "Taiga",
-  "tbd": true,
+  "tbd": false,
   "handle": "TAIGA",
-  "_why": "Bram is already the hero's ally in Ishikiri (act1.json town_8), so the rival is new. Swap 'id' and 'name' here to use someone else; every rival line reads {rival}.",
+  "_why": "Confirmed by Jerome, Dec 17 ('i like the rival name of taiga'). Bram stays the hero's ally in Ishikiri.",
   "from": "the real world, like the hero. Rank #1 on the HUNTO server of the game Popple.",
   "crossed_over": "about a month of Hunto time before the hero, so he already knows the roads and has a name in town",
   "race": "sagiri",
