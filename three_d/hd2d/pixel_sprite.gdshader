@@ -15,6 +15,19 @@ uniform vec4 tint : source_color = vec4(1.0);
 uniform float rim_light = 0.0;      // adds a warm edge glow from the rim mask (B channel), for dusk readability
 uniform vec3 rim_color : source_color = vec3(1.0, 0.72, 0.45);
 uniform float self_light = 0.0;     // a little unlit floor so faces never go fully black
+// Character creator looks (HD2DLook): a mask (R hair, G skin) recolours drawn hair and skin keeping their shading,
+// and a hairstyle overlay in grey levels is tinted with the hair colour (tools/hd2d/make_hero_looks.py).
+uniform bool has_look = false;
+uniform sampler2D look_tex : filter_nearest, repeat_disable;
+uniform bool has_hair = false;
+uniform sampler2D hair_tex : filter_nearest, repeat_disable;
+uniform vec3 hair_color : source_color = vec3(0.51, 0.30, 0.18);
+uniform vec3 skin_color : source_color = vec3(0.92, 0.72, 0.57);
+uniform float hair_ref = 0.35;
+uniform float skin_ref = 0.77;
+uniform float hair_mid = 0.62;
+uniform bool has_head = false;       // head gear (a crown, a hat) in its own colours, over the hair
+uniform sampler2D head_tex : source_color, filter_nearest, repeat_disable;
 
 void fragment() {
 	vec2 uv = UV;
@@ -23,11 +36,35 @@ void fragment() {
 	}
 	vec2 suv = region.xy + uv * region.zw;
 	vec4 c = texture(albedo_tex, suv);
+	bool flat_n = false;
+	if (has_look) {
+		vec4 mk = texture(look_tex, suv);
+		float lum = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+		if (mk.r > 0.5) {
+			c.rgb = clamp(hair_color * (lum / hair_ref), 0.0, 1.0);
+		} else if (mk.g > 0.5) {
+			c.rgb = clamp(skin_color * (lum / skin_ref), 0.0, 1.0);
+		}
+		if (has_hair) {
+			vec4 h = texture(hair_tex, suv);
+			if (h.a > 0.5) {
+				flat_n = c.a < 0.5;
+				c = vec4(clamp(hair_color * (h.r / hair_mid), 0.0, 1.0), 1.0);
+			}
+		}
+	}
+	if (has_head) {
+		vec4 g = texture(head_tex, suv);
+		if (g.a > 0.5) {
+			flat_n = flat_n || c.a < 0.5;
+			c = vec4(g.rgb, 1.0);
+		}
+	}
 	ALBEDO = c.rgb * tint.rgb;
 	ALPHA = c.a * tint.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	ROUGHNESS = 1.0;
-	if (has_normal) {
+	if (has_normal && !flat_n) {
 		vec3 n = texture(normal_tex, suv).rgb;
 		vec2 nxy = (n.rg * 2.0 - 1.0) * normal_strength;
 		if (flip_h) {

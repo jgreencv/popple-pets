@@ -1,0 +1,439 @@
+{
+ "_doc": "Resonance gear (Jerome, Dec 17; docs/hd2d/RESONANCE-GEAR.md). Gear levels up with shards from beaten Popples; towers hold rare Popples and optional bosses that drop set-piece boxes. Numbers are first-pass proposals for the combat lanes to balance. Names Jerome gave: the Lillyflower set (region 1, our reading) and the tower bosses Gusther, Magnar, Radium. Crowns (Dec 17): each region's fourth tower drops its crown, the head piece of that region's set; every player starts with the Make Believe crown, a gift in the Pale Keep (+25% EXP). Gear and fashion items carry a `look` that changes how the character appears. Popple gear (Dec 17): a Popple's three slots are armband, backpack and a small crown; Popple equips drop mostly in towers as blueprints, are forged, and are upgraded with materials harvested in dungeons (not shards).",
+ "stats": [
+  "hp",
+  "pwr",
+  "grd",
+  "spr",
+  "spd",
+  "ap",
+  "mp",
+  "exp"
+ ],
+ "slots": {
+  "master": [
+   "weapon",
+   "offhand",
+   "head",
+   "body",
+   "legs",
+   "feet",
+   "charm",
+   "necklace",
+   "ring_1",
+   "ring_2",
+   "earring_1",
+   "earring_2",
+   "belt"
+  ],
+  "popple": [
+   "armband",
+   "backpack",
+   "small_crown"
+  ],
+  "fashion": [
+   "fashion_head",
+   "fashion_body",
+   "fashion_weapon",
+   "fashion_back"
+  ]
+ },
+ "slot_names": {
+  "weapon": "Weapon",
+  "offhand": "Sub-weapon",
+  "head": "Head",
+  "body": "Body",
+  "legs": "Legs",
+  "feet": "Feet",
+  "charm": "Charm",
+  "necklace": "Necklace",
+  "ring_1": "Ring",
+  "ring_2": "Ring",
+  "earring_1": "Earring",
+  "earring_2": "Earring",
+  "belt": "Belt",
+  "fashion_head": "Fashion: head",
+  "fashion_body": "Fashion: outfit",
+  "fashion_weapon": "Fashion: weapon",
+  "fashion_back": "Fashion: back",
+  "armband": "Armband",
+  "backpack": "Backpack",
+  "small_crown": "Small crown"
+ },
+ "levels": {
+  "max": 20,
+  "names": {
+   "16": "Echo I",
+   "17": "Echo II",
+   "18": "Echo III",
+   "19": "Echo IV",
+   "20": "Echo V"
+  },
+  "chance": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   0.9,
+   0.8,
+   0.7,
+   0.6,
+   0.5,
+   0.42,
+   0.35,
+   0.28,
+   0.22,
+   0.17,
+   0.13,
+   0.25,
+   0.16,
+   0.1,
+   0.06,
+   0.03
+  ],
+  "resonance_per_fail": 0.02,
+  "resonance_cap": 0.5,
+  "shards": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   2,
+   2,
+   2,
+   3,
+   3,
+   4,
+   4,
+   5,
+   6,
+   7,
+   8,
+   1,
+   1,
+   2,
+   2,
+   3
+  ],
+  "shard_kind_from": 16,
+  "stat_growth_per_level": 0.06,
+  "echo_ap_at": 18,
+  "echo_mp_at": 20
+ },
+ "shards": {
+  "resonance_shard": {
+   "name": "Resonance shard",
+   "from": "any beaten Popple",
+   "drop": {
+    "common": 0.25,
+    "rare": 1.0,
+    "tower": 1.0
+   }
+  },
+  "tower_shard": {
+   "name": "Tower shard",
+   "from": "Popples and bosses inside a tower",
+   "drop": {
+    "tower": 0.35,
+    "boss": 1.0
+   }
+  }
+ },
+ "sets": {
+  "lillyflower": {
+   "name": "Lillyflower",
+   "region": "hunto",
+   "pieces": {
+    "weapon": {
+     "name": "Lillyflower Blade",
+     "for": [
+      "master"
+     ],
+     "stats": {
+      "pwr": 6,
+      "spd": 1
+     }
+    },
+    "offhand": {
+     "name": "Lillyflower Ward",
+     "for": [
+      "master"
+     ],
+     "stats": {
+      "grd": 5,
+      "hp": 6
+     }
+    },
+    "necklace": {
+     "name": "Lillyflower Pendant",
+     "for": [
+      "master"
+     ],
+     "stats": {
+      "spr": 4,
+      "hp": 8
+     }
+    },
+    "head": {
+     "name": "Lantern Crown",
+     "for": [
+      "master"
+     ],
+     "stats": {
+      "spr": 3,
+      "hp": 6,
+      "ap": 0
+     },
+     "look": "lantern_crown"
+    }
+   },
+   "bonus": {
+    "2": {
+     "hp": 10
+    },
+    "3": {
+     "ap": 1
+    },
+    "4": {
+     "mp": 1
+    }
+   }
+  }
+ },
+ "towers": {
+  "thunderkiln": {
+   "region": "hunto",
+   "order": 1,
+   "boss": "gusther",
+   "piece": "weapon",
+   "boss_after": 30,
+   "rare_popples": [
+    "TBD"
+   ],
+   "master": "TBD"
+  },
+  "cloudstair": {
+   "region": "hunto",
+   "order": 2,
+   "boss": "magnar",
+   "piece": "offhand",
+   "boss_after": 35,
+   "rare_popples": [
+    "TBD"
+   ],
+   "master": "TBD"
+  },
+  "drowned_spire": {
+   "region": "hunto",
+   "order": 3,
+   "boss": "radium",
+   "piece": "necklace",
+   "boss_after": 40,
+   "rare_popples": [
+    "TBD"
+   ],
+   "master": "TBD"
+  },
+  "lantern_crown": {
+   "region": "hunto",
+   "order": 4,
+   "boss": "orian",
+   "piece": "head",
+   "boss_after": 45,
+   "rare_popples": [
+    "TBD"
+   ],
+   "master": "TBD"
+  }
+ },
+ "bosses": {
+  "gusther": {
+   "name": "Gusther",
+   "version": {
+    "pwr": 2,
+    "spd": 1
+   },
+   "box_chance": 0.35
+  },
+  "magnar": {
+   "name": "Magnar",
+   "version": {
+    "grd": 2,
+    "hp": 6
+   },
+   "box_chance": 0.3
+  },
+  "radium": {
+   "name": "Radium",
+   "version": {
+    "spr": 2,
+    "ap": 0
+   },
+   "box_chance": 0.25
+  },
+  "orian": {
+   "name": "Orian",
+   "tbd": true,
+   "version": {
+    "spr": 1,
+    "hp": 4
+   },
+   "box_chance": 0.2
+  }
+ },
+ "boss_cutscene": [
+  "The tower rumbles. Something powerful stirs above.",
+  "{boss} has appeared."
+ ],
+ "sources": [
+  "tower boss boxes",
+  "normal play drops",
+  "the marketplace"
+ ],
+ "stat_notes": {
+  "exp": "percent more experience while worn (not raised by levels)"
+ },
+ "fashion_rule": "A fashion item changes only the look of its slot (fashion_head over head, fashion_body over body, fashion_weapon over weapon, fashion_back is look only). No stats.",
+ "items": {
+  "make_believe_crown": {
+   "name": "Make Believe Crown",
+   "slot": "head",
+   "owner_kind": "master",
+   "stats": {
+    "exp": 25
+   },
+   "look": "make_believe_crown",
+   "unique": true,
+   "no_levels": true,
+   "about": "A gift from the Pale Keep. The Make Believe crown: cream with a black line, three points. +25% EXP while worn."
+  }
+ },
+ "starting_inventory": [
+  {
+   "item": "make_believe_crown",
+   "given_at": "pale_keep",
+   "equip": true,
+   "note": "Gifted when you arrive in the Pale Keep as light, before you cross into the Popple world. Open world without the story gives it on arrival."
+  }
+ ],
+ "materials": {
+  "root_amber": {
+   "name": "Root amber",
+   "from": "tower and dungeon roots"
+  },
+  "glow_moss": {
+   "name": "Glow moss",
+   "from": "damp dungeon floors"
+  },
+  "lantern_silk": {
+   "name": "Lantern silk",
+   "from": "moth Popples in towers"
+  },
+  "star_flake": {
+   "name": "Star flake",
+   "from": "tower bosses, rare"
+  }
+ },
+ "popple_gear": {
+  "_doc": "Blueprints drop mostly in towers (bosses and rare tower Popples). Forging a blueprint costs materials and makes the item at level 0; upgrading it costs materials too.",
+  "blueprints": {
+   "lillyflower_armband": {
+    "name": "Lillyflower Armband",
+    "slot": "armband",
+    "stats": {
+     "pwr": 3,
+     "spd": 1
+    },
+    "forge": {
+     "root_amber": 3,
+     "glow_moss": 2
+    }
+   },
+   "lillyflower_backpack": {
+    "name": "Lillyflower Backpack",
+    "slot": "backpack",
+    "stats": {
+     "hp": 10,
+     "grd": 2
+    },
+    "forge": {
+     "lantern_silk": 3,
+     "root_amber": 2
+    }
+   },
+   "lillyflower_small_crown": {
+    "name": "Lillyflower Small Crown",
+    "slot": "small_crown",
+    "stats": {
+     "spr": 3,
+     "ap": 0
+    },
+    "forge": {
+     "star_flake": 1,
+     "lantern_silk": 2,
+     "glow_moss": 2
+    },
+    "look": "small_lantern_crown"
+   }
+  },
+  "drop": {
+   "tower_popple": 0.04,
+   "tower_boss": 0.5,
+   "field": 0.005
+  },
+  "upgrade": {
+   "max": 10,
+   "chance": [
+    1.0,
+    1.0,
+    0.9,
+    0.8,
+    0.7,
+    0.6,
+    0.5,
+    0.4,
+    0.3,
+    0.2
+   ],
+   "materials": [
+    {
+     "root_amber": 1
+    },
+    {
+     "root_amber": 2
+    },
+    {
+     "glow_moss": 2
+    },
+    {
+     "glow_moss": 3
+    },
+    {
+     "lantern_silk": 2
+    },
+    {
+     "lantern_silk": 3
+    },
+    {
+     "root_amber": 3,
+     "glow_moss": 3
+    },
+    {
+     "lantern_silk": 4
+    },
+    {
+     "star_flake": 1,
+     "lantern_silk": 2
+    },
+    {
+     "star_flake": 2
+    }
+   ],
+   "stat_growth_per_level": 0.1
+  }
+ },
+ "tower_order": "The first three towers of a region can be taken in any order (Jerome, Dec 17); the fourth (the crown) comes after.",
+ "towers_note": "Tower ids and order match the story lane (data/story/hunto/towers.json): Thunderkiln, Cloudstair and the Drowned Spire in any order, then the Lantern Crown. Boss names: Gusther, Magnar, Radium, Orian (Jerome, Dec 17)."
+}

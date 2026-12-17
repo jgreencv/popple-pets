@@ -1,0 +1,67 @@
+{
+ "_doc": "Class progress (Jerome, Dec 17; docs/hd2d/PLAN-dec17.md, Classes). Breadth = class derivatives (branches and their skills) that a class dojo opens; optional. Depth = class level, grown only by class EXP from play. Dojo battles give more EXP. Class advancement clears once per region. Numbers are first-pass proposals. Aligned Dec 17 with the story lane (data/story/hunto/class_roads.json): each path's class dojo has 4 halls; each hall won opens one of the region's 4 classes for your path. Path id sword_master is shown as Warrior.",
+ "classes_per_region": 4,
+ "regions": {
+  "hunto": {
+   "dojos": {
+    "sword_master": {
+     "dojo": "ironcrest_dojo",
+     "halls": [
+      "hall_tide",
+      "hall_stance",
+      "hall_edge",
+      "hall_crest"
+     ]
+    },
+    "light_bearer": {
+     "dojo": "dawnlamp_sanctum",
+     "halls": [
+      "hall_spark",
+      "hall_lens",
+      "hall_prism",
+      "hall_lamp"
+     ]
+    },
+    "beast_tamer": {
+     "dojo": "wildheart_grove",
+     "halls": [
+      "hall_roots",
+      "hall_canopy",
+      "hall_hollow",
+      "hall_crown"
+     ]
+    }
+   },
+   "advance_depth": 15,
+   "_note": "Class names per hall come from the story lane. Advancing the class through EXP (depth 15, proposal) opens Hunto's four towers; the dojo is not required."
+  }
+ },
+ "dojo": {
+  "optional": true,
+  "battles_required": 4,
+  "battles_optional": 6,
+  "scales_with_level": true,
+  "_battles_note": "The battles themselves are the turn-based lane's.",
+  "_breadth_note": "Breadth = halls won: each hall battle won opens one class derivative for your path."
+ },
+ "exp": {
+  "source_mult": {
+   "field": 1.0,
+   "wild_fight": 1.0,
+   "contract": 1.2,
+   "dojo": 1.5,
+   "dojo_optional": 1.25,
+   "tower": 1.4
+  },
+  "depth_curve": {
+   "base": 40,
+   "growth": 1.18,
+   "max_depth": 30
+  },
+  "_mult_note": "Dojo multipliers match the story lane's proposal (x1.5 hall battles, x1.25 challenges)."
+ },
+ "advancement": {
+  "per_region": 1,
+  "_note": "Each region's class advancement clears through EXP (depth reaches the region's advance_depth). That opens the region's towers; depth and breadth carry over."
+ }
+}
