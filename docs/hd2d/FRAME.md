@@ -38,9 +38,25 @@ Open `three_d/hd2d/hd2d_slice.tscn` and press F6.
 
 Shots from the scripted tour are in `shots/`.
 
+### Following, wild Popples and chained fighting (first pass)
+
+- **Following:** Froggle and Fox Kit walk the hero's own footsteps, keep a set gap, run faster the further back they
+  fall, hop up and down wherever the hero climbed or jumped, and step aside instead of standing on the hero. They only
+  puff back to the hero if more than 24 cells behind (a teleport, say). Popple sizes are unchanged.
+- **Wild Popples** in the meadow have a temperament. Curious ones (Gillbub, Koiloo) come over, trade hearts with your
+  Popples and circle them; shy ones (Ripplet) run and hide; feisty ones (Kindlit) puff up and come for you.
+- **Chained fighting** (feel only, nothing copied): Strike (J, pad X), Leap (K, pad Y) and Call (L, pad RB) fill a
+  chain of 3 that plays back to back. Four chains fuse into a finisher: Strike-Strike-Strike = Tide Flurry,
+  Strike-Strike-Leap = Rising Arc, Call-Call-Strike = Pack Rush, Leap-Strike-Call = Lantern Burst. Your Popples
+  join in on the target. A beaten wild puffs away, gives +1 knowledge of that kind and comes back later.
+  Moves and fusions are data: `data/world/hd2d/chain_moves.json`.
+
 ## What is not done yet
 
 - The 30 px sheets are shrunk from the existing art, and the jump, fall, climb and hang rows are assembled from existing poses. Drawn 30 px frames would be sharper, faces most of all.
 - Props are flat cards with guessed collider heights; houses cannot be climbed or entered.
 - No touch controls in the 3D slice yet, and the title screen does not link to it.
+- Fighting is a first pass: the hero's HP simply refills at 0, wilds only live in the meadow, and the turn-based
+  dojo grid is still to come.
+- Pad Y and the shoulders no longer move the time of day (they are Leap and Call now); T, [ and ] still do.
 - The rest of Road 1-2 and the other towns wait for chunk streaming (Step 4).

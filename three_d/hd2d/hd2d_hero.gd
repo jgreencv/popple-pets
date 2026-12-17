@@ -25,6 +25,7 @@ var facing := "s"
 var state: StringName = &"ground"  ## ground, air, hang, climb, mantle
 var climb_normal := Vector3.ZERO
 var input_enabled := true
+var attack_lock := 0.0  ## seconds left in a chain move: input waits, the move's lunge carries
 var scripted_input := Vector2.ZERO  ## for the demo run and tests
 var scripted_run := false
 var scripted_jump := false
@@ -103,8 +104,11 @@ func _physics_process(delta: float) -> void:
 
 
 func _do_move(mv: Vector2, delta: float) -> void:
+	attack_lock = maxf(0.0, attack_lock - delta)
+	if attack_lock > 0.0:
+		mv = Vector2.ZERO
 	var want := Vector3(mv.x, 0, mv.y) * (RUN if _run_held() else WALK)
-	var hv := Vector3(velocity.x, 0, velocity.z).move_toward(want, ACCEL * delta)
+	var hv := Vector3(velocity.x, 0, velocity.z).move_toward(want, (10.0 if attack_lock > 0.0 else ACCEL) * delta)
 	velocity.x = hv.x
 	velocity.z = hv.z
 	if is_on_floor():
@@ -122,6 +126,8 @@ func _do_move(mv: Vector2, delta: float) -> void:
 	if mv.length() > 0.1:
 		facing = dir8(mv)
 	move_and_slide()
+	if attack_lock > 0.0:
+		return
 	# pushing into a wall: climb it if it is climbable, or grab its ledge when the top is within reach
 	var push := Vector3(mv.x, 0, mv.y)
 	if push.length() > 0.5 and _regrab_lock <= 0.0:
@@ -265,7 +271,7 @@ func _drop_off() -> void:
 
 
 func _animate(mv: Vector2) -> void:
-	if sprite == null:
+	if sprite == null or attack_lock > 0.0:
 		return
 	var anims: Dictionary = sprite.sheet.get("anims", {})
 	var has_air := anims.has("jump_s")

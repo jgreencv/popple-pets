@@ -121,7 +121,7 @@
    ],
    "count": 6,
    "fps": 12,
-   "loop": true
+   "loop": false
   },
   "attack_e": {
    "row": 7,
@@ -135,7 +135,7 @@
    ],
    "count": 6,
    "fps": 12,
-   "loop": true
+   "loop": false
   },
   "attack_n": {
    "row": 8,
@@ -149,7 +149,7 @@
    ],
    "count": 6,
    "fps": 12,
-   "loop": true
+   "loop": false
   }
  },
  "frames": [

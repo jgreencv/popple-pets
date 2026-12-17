@@ -86,7 +86,7 @@ def build(name, rows, cell_out, anchor_out, dirs, mirror, fps, target, k_src_h):
             frames.append({"anim": anim, "i": c, "x": c * cw, "y": r * ch, "w": cw, "h": ch})
         base = anim.rsplit("_", 1)[0]
         anims[anim] = {"row": r, "frames": idx, "count": len(idx), "fps": fps.get(base, 8),
-                       "loop": base not in ("jump", "fall", "hang")}
+                       "loop": base not in ("jump", "fall", "hang", "slash1", "slash2", "rising", "attack")}
     png = os.path.join(OUT, name + ".png")
     sheet.save(png, optimize=True)
     meta = {"image": name + ".png", "cell": list(cell_out), "anchor": list(anchor_out), "columns": cols,
@@ -127,14 +127,27 @@ def main():
     # climb and hang face the wall (back view): walk_n steps with an alternating 1 px reach
     rows.append(("climb_n", [f(B, 9, c, -1 if c % 2 else 0) for c in (1, 3, 5, 7)]))
     rows.append(("hang_n", [f(B, 9, 0, -2)]))
-    made.append(build("hero-boy", rows, (32, 40), (16, 38), dirs, {"sw": "se", "w": "e", "nw": "ne"},
-                      {"idle": 5, "walk": 10, "run": 14, "jump": 10, "fall": 6, "climb": 8, "hang": 1}, 30, 88))
+    # strikes for the chain fights: slash1 / slash2 / the rising slash, 5 directions each
+    for base, start, count in (("slash1", 10, 5), ("slash2", 15, 5), ("rising", 20, 6)):
+        for i, d in enumerate(dirs):
+            rows.append(("%s_%s" % (base, d), [f(A, start + i, c) for c in range(count)]))
+    made.append(build("hero-boy", rows, (44, 44), (22, 42), dirs, {"sw": "se", "w": "e", "nw": "ne"},
+                      {"idle": 5, "walk": 10, "run": 14, "jump": 10, "fall": 6, "climb": 8, "hang": 1,
+                       "slash1": 16, "slash2": 16, "rising": 14}, 30, 88))
 
     # --- Popples: v6 to a small tier ------------------------------------------------------------------------------
-    for src, out, visible, target in (("p01-froggle", "froggle", 22.0, 14), ("foxkit", "foxkit", 36.0, 18)):
+    # party Popples, then the wild cast for the first Popple interactions (same small tier)
+    for src, out, visible, target in (("p01-froggle", "froggle", 22.0, 14), ("foxkit", "foxkit", 36.0, 18),
+                                      ("p02-ripplet", "ripplet", 0.0, 15), ("p04-koiloo", "koiloo", 0.0, 16),
+                                      ("p06-kindlit", "kindlit", 0.0, 15), ("p05-gillbub", "gillbub", 0.0, 15)):
         meta = json.load(open(os.path.join(SP, "v6", src + ".json")))
         img = load(os.path.join(SP, "v6", src + ".png"))
         ppal = palette_of(img, 24)
+        if visible <= 0.0:  # measure the drawn height of the first idle frame
+            cw, ch = meta["cell"]
+            a0 = img[0:ch, 0:cw, 3] > 0.5
+            ys = np.nonzero(a0.any(axis=1))[0]
+            visible = float(ys.max() - ys.min() + 1)
         pk = target / visible
         S = (img, tuple(meta["cell"]), tuple(meta["anchor"]))
         prow = []

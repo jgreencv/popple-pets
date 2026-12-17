@@ -20,6 +20,9 @@ const FOV := 20.0
 var vp: SubViewport
 var world: HD2DWorld
 var hero: HD2DHero
+var chain: HD2DChain
+var wilds: Array = []
+var knowledge := {}  ## species -> beaten count (the road to its Light Contract)
 var followers: Array[HD2DFollower] = []
 var trail: Array = []
 var cam: Camera3D
@@ -62,7 +65,15 @@ func _ready() -> void:
 	elif _args.has("test"):
 		_checks.call_deferred()
 	elif _args.has("film"):
-		_film.call_deferred()
+		match String(_args["film"]):
+			"follow":
+				_film_follow.call_deferred()
+			"meet":
+				_film_meet.call_deferred()
+			"fight":
+				_film_fight.call_deferred()
+			_:
+				_film.call_deferred()
 
 
 func _inputs() -> void:
@@ -80,11 +91,14 @@ func _inputs() -> void:
 			InputMap.action_add_event(nm, j)
 	add.call(&"hd2d_jump", [KEY_SPACE], [JOY_BUTTON_A])
 	add.call(&"hd2d_run", [KEY_SHIFT], [JOY_BUTTON_B])
-	add.call(&"hd2d_time", [KEY_T], [JOY_BUTTON_Y])
+	add.call(&"hd2d_time", [KEY_T], [])
+	add.call(&"hd2d_strike", [KEY_J], [JOY_BUTTON_X])
+	add.call(&"hd2d_leap", [KEY_K], [JOY_BUTTON_Y])
+	add.call(&"hd2d_call", [KEY_L], [JOY_BUTTON_RIGHT_SHOULDER])
 	add.call(&"hd2d_frame", [KEY_F2], [])
 	add.call(&"hd2d_help", [KEY_H], [JOY_BUTTON_BACK])
-	add.call(&"hd2d_earlier", [KEY_BRACKETLEFT], [JOY_BUTTON_LEFT_SHOULDER])
-	add.call(&"hd2d_later", [KEY_BRACKETRIGHT], [JOY_BUTTON_RIGHT_SHOULDER])
+	add.call(&"hd2d_earlier", [KEY_BRACKETLEFT], [])
+	add.call(&"hd2d_later", [KEY_BRACKETRIGHT], [])
 
 
 func _build_view() -> void:
@@ -183,7 +197,30 @@ func _build_actors(cfg: Dictionary) -> void:
 		vp.add_child(f)
 		f.setup(hero, trail, String(pd["sheet"]), String(pd.get("move", "hop")), 6 + i * 6, pitch)
 		f.global_position = at + Vector3(-1.2 - i, 0, 0.8)
+		f.world = world
+		f.slot = i
 		followers.append(f)
+	chain = HD2DChain.new()
+	chain.name = "Chain"
+	chain.hero = hero
+	chain.party = followers
+	hero.add_child(chain)
+	for wd: Dictionary in cfg.get("wilds", []):
+		var w := HD2DWild.new()
+		var wat: Array = wd["at"]
+		var home := Vector3(float(wat[0]), 0.0, float(wat[1]))
+		w.name = "Wild_%s" % wd["species"]
+		w.setup(String(wd["species"]), String(wd["sheet"]), String(wd.get("temperament", "curious")),
+			int(wd.get("level", 3)), home, pitch, hero, followers, world)
+		vp.add_child(w)
+		w.defeated.connect(_on_wild_beaten)
+		wilds.append(w)
+	chain.wilds = wilds
+
+
+func _on_wild_beaten(w: HD2DWild) -> void:
+	knowledge[w.species] = int(knowledge.get(w.species, 0)) + 1
+	HD2DFx.text(vp, w.global_position + Vector3(0, 1.0, 0), "+1 %s knowledge" % w.species.capitalize(), Color(0.75, 1, 0.8), 1.0, 1.0, 1.6)
 
 
 func _build_hud() -> void:
@@ -199,7 +236,7 @@ func _build_hud() -> void:
 	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	help.position.x = 8
 	help.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	help.text = "WASD move  Shift run  Space jump  climb: push into rock\nT day/dusk  [ ] time  F2 480/960 frame  H hide"
+	help.text = "WASD move  Shift run  Space jump  climb: push into rock\nJ strike  K leap  L call: chain 3 to fuse  T day/dusk  H hide"
 	help.add_theme_color_override(&"font_color", Color(1, 0.96, 0.88, 0.9))
 	help.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.7))
 	layer.add_child(help)
@@ -232,7 +269,11 @@ func _process(delta: float) -> void:
 			if trail.size() > 60:
 				trail.pop_front()
 	_follow_camera(delta)
-	info.text = "Suiren  %s  %s" % [_clock(), "(T: playing)" if tod_playing else ""]
+	var links := PackedStringArray()
+	for i in 3:
+		links.append("[%s]" % (String(chain.moves[chain.chain[i]]["name"]) if i < chain.chain.size() else "   "))
+	info.text = "Suiren  %s  %s\nHP %d/%d   Chain %s" % [_clock(), "(T: playing)" if tod_playing else "",
+		int(chain.hp), int(chain.max_hp), " ".join(links)]
 
 
 func _clock() -> String:
@@ -331,6 +372,8 @@ func _tour(dir: String) -> void:
 			hero.state = &"air"
 			for i in trail.size():
 				trail[i] = hero.global_position
+			for f in followers:
+				f.reset_to_hero()
 			_snap_camera()
 		if s.has("move"):
 			hero.scripted_input = s["move"]
@@ -357,6 +400,8 @@ func _checks() -> void:
 		hero.velocity = Vector3.ZERO
 		hero.state = &"air"
 		hero.scripted_input = Vector2.ZERO
+		for f in followers:
+			f.reset_to_hero()
 	var wait := func(t: float) -> void:
 		await get_tree().create_timer(t).timeout
 	# walk: the hero moves and stays on the ground
@@ -399,6 +444,13 @@ func _checks() -> void:
 	await wait.call(0.3)
 	if absf(hero.global_position.y - 3.0) > 0.25:
 		fails.append("climb: hero y %.2f state %s (expected 3.0 on the rock)" % [hero.global_position.y, hero.state])
+	hero.scripted_input = Vector2(1, 0)
+	await wait.call(0.35)
+	hero.scripted_input = Vector2.ZERO
+	await wait.call(1.2)
+	for f in followers:
+		if absf(f.global_position.y - 3.0) > 0.3 or f.blinks > 0:
+			fails.append("follow up the rock: %s y %.2f, hops %d, blinks %d" % [f.name, f.global_position.y, f.hops, f.blinks])
 	# water stops you
 	put.call("crates")
 	await wait.call(0.3)
@@ -433,7 +485,7 @@ var _caption: Label
 var _fade: ColorRect
 
 
-func _film() -> void:
+func _film_setup() -> void:
 	hero.input_enabled = false
 	help.visible = false
 	var layer := CanvasLayer.new()
@@ -455,8 +507,15 @@ func _film() -> void:
 	_caption.add_theme_constant_override(&"shadow_offset_x", 1)
 	_caption.add_theme_constant_override(&"shadow_offset_y", 1)
 	layer.add_child(_caption)
-	var w := func(t: float) -> void:
-		await get_tree().create_timer(t).timeout
+
+
+func _w(t: float) -> void:
+	await get_tree().create_timer(t).timeout
+
+
+func _film() -> void:
+	_film_setup()
+	var w := _w
 	# 1. docks at midday
 	var results := PackedStringArray()
 	await _scene("spawn", 0.18, "Test 1, walk and run on the docks (midday)")
@@ -566,7 +625,7 @@ func _scene(point: String, p_tod: float, caption: String) -> void:
 	for i in trail.size():
 		trail[i] = hero.global_position
 	for f in followers:
-		f.global_position = hero.global_position + Vector3(-1.2, 0, 0.8)
+		f.reset_to_hero()
 	_snap_camera()
 	_caption.text = caption
 	await get_tree().create_timer(0.15).timeout
@@ -577,3 +636,171 @@ func _fade_to(a: float, t: float) -> void:
 	var tw := create_tween()
 	tw.tween_property(_fade, "color:a", a, t)
 	await tw.finished
+
+
+## Film: the party follows through everything the hero does (walk, run, crates, a ledge, a rock, a drop, a bridge).
+func _film_follow() -> void:
+	_film_setup()
+	var results := PackedStringArray()
+	var far := [0.0]  # an array, so the lambda below can update it
+	var watch := func() -> void:
+		for f in followers:
+			far[0] = maxf(far[0], f._path_length())
+	await _scene("spawn", 0.3, "Follow 1, weaving along the docks between lanterns and crates")
+	for mv in [Vector2(1, 0), Vector2(1, 0.6), Vector2(1, -0.6), Vector2(1, 0)]:
+		hero.scripted_input = mv
+		for i in 8:
+			await _w(0.1)
+			watch.call()
+	hero.scripted_input = Vector2.ZERO
+	await _w(1.0)
+	await _scene("crates", 0.35, "Follow 2, up onto a crate: Froggle and Fox Kit hop up after you")
+	await _w(0.5)
+	hero.scripted_input = Vector2(0, -1)
+	hero.scripted_jump = true
+	await _w(0.42)
+	hero.scripted_input = Vector2.ZERO
+	await _w(1.6)
+	await _scene("ledge_test", 0.45, "Follow 3, a ledge taller than you: they hop where you pulled up")
+	await _w(0.4)
+	hero.scripted_input = Vector2(0, -1)
+	await _w(0.55)
+	hero.scripted_input = Vector2(1, 0)
+	await _w(0.3)
+	hero.scripted_input = Vector2.ZERO
+	await _w(1.6)
+	var up := 0
+	for f in followers:
+		up += 1 if absf(f.global_position.y - 2.0) < 0.3 else 0
+	results.append(_verdict("Up the ledge", up == followers.size(), "%d of %d Popples on top" % [up, followers.size()]))
+	await _w(1.0)
+	await _scene("climb_test", 0.55, "Follow 4, a rock you climb: they wait at the foot, then hop up")
+	await _w(0.4)
+	hero.scripted_input = Vector2(0, -1)
+	await _w(2.4)
+	hero.scripted_input = Vector2(1, 0)
+	await _w(0.35)
+	hero.scripted_input = Vector2.ZERO
+	await _w(1.8)
+	up = 0
+	for f in followers:
+		up += 1 if absf(f.global_position.y - 3.0) < 0.3 else 0
+	results.append(_verdict("Up the rock", up == followers.size(), "%d of %d Popples on top" % [up, followers.size()]))
+	await _w(0.6)
+	_caption.text = "Follow 5, jump down: they hop down after you"
+	hero.scripted_input = Vector2(0, 1)
+	await _w(1.2)
+	hero.scripted_input = Vector2.ZERO
+	await _w(1.8)
+	if _args.has("verbose"):
+		print("down: hero %s %s; " % [hero.global_position, hero.state], followers.map(func(f): return [f.global_position, f.steps.size(), f.busy]))
+	var down := 0
+	for f in followers:
+		down += 1 if f.global_position.y < 0.3 else 0
+	results.append(_verdict("Back down", down == followers.size(), "%d of %d Popples down" % [down, followers.size()]))
+	await _w(0.8)
+	await _scene("bridge", 0.68, "Follow 6, running over the footbridge: they keep up")
+	hero.scripted_input = Vector2(0, -1)
+	hero.scripted_run = true
+	for i in 40:
+		await _w(0.1)
+		watch.call()
+	hero.scripted_run = false
+	hero.scripted_input = Vector2.ZERO
+	await _w(1.0)
+	var blinks := 0
+	for f in followers:
+		blinks += f.blinks
+	results.append(_verdict("Keeps up running", far[0] < 6.0, "farthest %.1f cells behind" % far[0]))
+	results.append(_verdict("Never lost", blinks == 0, "%d blinks back to the hero" % blinks))
+	await _results_card(results, "Following")
+
+
+## Film: wild Popples meet your Popples (curious greet, shy flee, feisty puff up).
+func _film_meet() -> void:
+	_film_setup()
+	var results := PackedStringArray()
+	await _scene("meadow_west", 0.4, "Meet 1, a curious Gillbub comes over to say hello")
+	hero.scripted_input = Vector2(-1, 0)
+	await _w(0.6)
+	hero.scripted_input = Vector2.ZERO
+	await _w(5.5)
+	results.append(_verdict("Curious greets", _wild("gillbub").greeted > 0, "%d greeting" % _wild("gillbub").greeted))
+	await _w(0.8)
+	await _scene("meadow_west", 0.45, "Meet 2, a shy Ripplet runs and hides")
+	hero.scripted_input = Vector2(1, 0)
+	await _w(1.4)
+	hero.scripted_input = Vector2.ZERO
+	await _w(3.0)
+	results.append(_verdict("Shy flees", _wild("ripplet").fled > 0, "fled %d time" % _wild("ripplet").fled))
+	await _w(0.6)
+	await _scene("meadow_east", 0.5, "Meet 3, a curious Koiloo circles your Popples")
+	hero.scripted_input = Vector2(-1, 0)
+	await _w(1.0)
+	hero.scripted_input = Vector2.ZERO
+	await _w(5.0)
+	results.append(_verdict("Curious circles", _wild("koiloo").greeted > 0, "%d greeting" % _wild("koiloo").greeted))
+	await _scene("meadow_mid", 0.55, "Meet 4, a feisty Kindlit puffs up and comes for you")
+	await _w(0.3)
+	hero.scripted_input = Vector2(1, 0)
+	await _w(0.6)
+	hero.scripted_input = Vector2.ZERO
+	await _w(1.6)
+	results.append(_verdict("Feisty challenges", _wild("kindlit").in_fight(), "state %s" % _wild("kindlit").state))
+	await _results_card(results, "Popple meetings")
+
+
+## Film: a real-time chain fight with the feisty Kindlit; the Popples out with you join in.
+func _film_fight() -> void:
+	_film_setup()
+	var results := PackedStringArray()
+	var k := _wild("kindlit")
+	k.max_hp = 120.0  # long enough to show all four fusions
+	k.hp = k.max_hp
+	await _scene("meadow_mid", 0.5, "Fight, a feisty Kindlit chases you until it is beaten")
+	hero.scripted_input = Vector2(1, 0)
+	await _w(0.9)
+	hero.scripted_input = Vector2.ZERO
+	await _w(2.0)
+	var plan := [
+		["strike", "strike", "strike", "Chain: Strike, Strike, Strike = Tide Flurry"],
+		["call", "call", "strike", "Chain: Call, Call, Strike = Pack Rush (your Popples rush in)"],
+		["leap", "strike", "call", "Chain: Leap, Strike, Call = Lantern Burst"],
+		["strike", "strike", "leap", "Chain: Strike, Strike, Leap = Rising Arc"],
+	]
+	for c in plan:
+		if k.state == &"gone":
+			break
+		_caption.text = String(c[3])
+		for i in 3:
+			chain.press(String(c[i]))
+			await _w(0.3)
+		await _w(1.4)
+	while k.state != &"gone" and k.hp > 0:
+		_caption.text = "Finishing it: Strike, Strike, Strike"
+		for i in 3:
+			chain.press("strike")
+			await _w(0.3)
+		await _w(1.2)
+	await _w(1.6)
+	results.append(_verdict("Fusions fired", chain.fusions_fired.size() >= 4, ", ".join(chain.fusions_fired)))
+	results.append(_verdict("Kindlit beaten", k.state == &"gone", "+%d Kindlit knowledge" % int(knowledge.get("kindlit", 0))))
+	results.append(_verdict("Popples joined in", chain.hits_landed > 12, "%d hits landed" % chain.hits_landed))
+	await _results_card(results, "Chain fight")
+
+
+func _wild(species: String) -> HD2DWild:
+	for w: HD2DWild in wilds:
+		if w.species == species:
+			return w
+	return null
+
+
+func _results_card(results: PackedStringArray, title: String) -> void:
+	await _fade_to(1.0, 0.5)
+	_caption.text = "%s results\n%s" % [title, "\n".join(results)]
+	_caption.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_caption.grow_vertical = Control.GROW_DIRECTION_BOTH
+	await _w(4.5)
+	print("HD2D film done\n", "\n".join(results))
+	get_tree().quit()

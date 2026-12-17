@@ -132,6 +132,61 @@
     "ledge_test": [
       23.5,
       34.6
+    ],
+    "meadow_west": [
+      14.5,
+      34.4
+    ],
+    "meadow_mid": [
+      25.5,
+      34.6
+    ],
+    "meadow_east": [
+      39.6,
+      35.3
     ]
-  }
+  },
+  "wilds": [
+    {
+      "species": "kindlit",
+      "sheet": "res://assets/sprites/hd2d/kindlit.json",
+      "temperament": "feisty",
+      "at": [
+        30.5,
+        34.0
+      ],
+      "level": 4
+    },
+    {
+      "species": "koiloo",
+      "sheet": "res://assets/sprites/hd2d/koiloo.json",
+      "temperament": "curious",
+      "at": [
+        35.5,
+        34.2
+      ],
+      "level": 3
+    },
+    {
+      "species": "ripplet",
+      "sheet": "res://assets/sprites/hd2d/ripplet.json",
+      "temperament": "shy",
+      "at": [
+        18.5,
+        33.6
+      ],
+      "level": 3
+    },
+    {
+      "species": "gillbub",
+      "sheet": "res://assets/sprites/hd2d/gillbub.json",
+      "temperament": "curious",
+      "at": [
+        11.0,
+        33.5
+      ],
+      "level": 2
+    }
+  ],
+  "_wilds_note": "First pass of wild Popples in Suiren's south meadow, for Popple-to-Popple reactions and the first chain fights. Popple zones (spawn, cluster, chase, respawn) come in Step 2."
 }
