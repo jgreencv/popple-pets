@@ -34,7 +34,7 @@
     {
      "id": "creator",
      "kind": "creation",
-     "note": "Systems lane's new character creator (color, race, look, 5 to 10 hairstyles, eyes, name), then path and weapon. Replaces act1 'choose'."
+     "note": "Systems lane's new character creator (color, look, 5 to 10 hairstyles, eyes, name), with race locked to Hunfolk at the start (Jerome, Dec 17), then path and weapon. Replaces act1 'choose'."
     },
     {
      "id": "act1:home",
@@ -487,5 +487,45 @@
   "rule": "There are no skyships in Popple Pets. You leave a region through the Pale Keep: Lyra sends you on as light, and you arrive in the next region the way you first arrived in Suiren.",
   "within_region": "Guild lanterns (lantern travel) and Ren's barge on the Lantern River, as before.",
   "unlock": "Ren's lantern from the Lantern Hall after all four towers; the act_close Pale Keep visit ends with the crossing."
+ },
+ "races_and_party": {
+  "_doc": "Jerome, Dec 17 (on a call, speech-to-text): you start as the region 1 race, the creator is limited to it at the start; across regions you meet other classes and add one master per region to your team, and you can switch your main character to them. All five races stay, met region by region. 'Hunksfolk' in the transcript is read as Hunfolk (data/races_classes.json).",
+  "start_race": "hunfolk",
+  "creator_rule": "At the start the creator offers Hunfolk only. Other races are never picked in the creator; you meet them as recruits.",
+  "recruits": {
+   "rule": "One recruitable master per region, of that region's race and a class you have not got yet. They join your team as a master, not a Popple, with their own Popples.",
+   "hunto": {
+    "who": "taiga",
+    "when": "after the Lantern Crown, once he has fought beside you",
+    "why": "story lane reading: he is already a Hunfolk master of the class that counters yours, and the Crown fight turns him to your side",
+    "status": "suggested"
+   },
+   "later_regions_suggested": [
+    {
+     "region": "hoshirai",
+     "race": "sagiri"
+    },
+    {
+     "region": "golden_reach",
+     "race": "rillkin"
+    },
+    {
+     "region": "region 4 (tbd)",
+     "race": "iwabe"
+    },
+    {
+     "region": "region 5 (tbd)",
+     "race": "yomayu"
+    }
+   ]
+  },
+  "main_swap": "Once a recruit joins, you can switch your main character to them at any Guild lantern. The story still treats Dora's line as yours (proposal).",
+  "refine": [
+   "Which race and class each later region's master is (the list above is only a suggested order).",
+   "Do races' homelands in races_classes.json (all now inside Hunto) move to their regions?",
+   "Does a swapped-in master keep their own level and Popples, or share yours?",
+   "Can recruits fight beside you in the same battle, or only swap in?",
+   "Is Taiga the right Hunto recruit, or should Hunto's be someone new?"
+  ]
  }
 }

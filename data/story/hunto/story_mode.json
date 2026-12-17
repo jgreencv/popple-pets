@@ -24,5 +24,6 @@
   "label": "CONTINUE",
   "sub": "{mode} · {hero} · {place}"
  },
- "first_launch_hint": "New here? Start with STORY."
+ "first_launch_hint": "New here? Start with STORY.",
+ "creator_race": "Both modes start with Hunfolk only in the creator; other races come as recruits, one per region (Jerome, Dec 17)."
 }

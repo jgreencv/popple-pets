@@ -68,7 +68,8 @@
    "warrior": "light_bearer",
    "light_bearer": "beast_tamer",
    "beast_tamer": "warrior"
-  }
+  },
+  "recruit": "Proposed Hunto recruit (Jerome, Dec 17: one master per region joins your team): after the Lantern Crown, Taiga joins as a master you can switch to. Story lane reading, to confirm."
  },
  "class_masters": [
   {
