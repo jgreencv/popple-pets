@@ -17,6 +17,7 @@ const SPEED := 2.2
 const RESPAWN := 14.0
 
 var species := ""
+var sheet_path := ""
 var temperament := "curious"
 var level := 3
 var max_hp := 30.0
@@ -25,7 +26,7 @@ var home := Vector3.ZERO
 var sprite: PixelSprite3D
 var move_anim := "hop"
 var facing := "s"
-var state: StringName = &"wander"  ## wander, notice, greet, flee, hide, puff, chase, fight, hurt, gone
+var state: StringName = &"wander"  ## wander, notice, greet, flee, hide, puff, chase, fight, hurt, gone, held (a contract)
 var hero: HD2DHero
 var party: Array = []
 var world: HD2DWorld
@@ -44,6 +45,7 @@ var _rng := RandomNumberGenerator.new()
 func setup(p_species: String, sheet: String, p_temper: String, p_level: int, p_home: Vector3, lean: float,
 		p_hero: HD2DHero, p_party: Array, p_world: HD2DWorld) -> void:
 	species = p_species
+	sheet_path = sheet
 	temperament = p_temper
 	level = p_level
 	max_hp = 18.0 + level * 6.0

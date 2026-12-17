@@ -15,6 +15,9 @@ const MAX_SPEED := 11.0
 const BLINK_DIST := 24.0       ## path length behind the hero that counts as lost
 
 var hero: HD2DHero
+var species := ""             ## for the party record (summon, recall, save)
+var sheet_path := ""
+var label := ""               ## the name shown to the player
 var world: HD2DWorld          ## for picking a clear spot beside the hero
 var slot := 0                  ## which side of the hero to stand on when crowded
 var spacing := 1.4             ## path distance behind the hero
@@ -36,6 +39,8 @@ var _last := Vector3.ZERO
 func setup(p_hero: HD2DHero, _unused: Array, sheet: String, p_move_anim: String, p_lag: int, lean: float) -> void:
 	hero = p_hero
 	spacing = 1.2 + float(p_lag) / 6.0 * 0.9
+	if sheet_path == "":
+		sheet_path = sheet
 	sprite = PixelSprite3D.from_sheet(sheet, POPPLE_PS, lean)
 	sprite.set_rim(0.5)
 	add_child(sprite)
