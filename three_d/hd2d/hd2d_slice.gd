@@ -8,6 +8,8 @@ extends Node
 ## off, T plays or pauses the day, [ and ] scrub the time, F2 switches the frame between 960x540 and 480x270,
 ## H hides the help. Pad: left stick, A jump, B run.
 ## Capture: godot --path . res://three_d/hd2d/hd2d_slice.tscn -- --shots=/tmp/hd2d   (scripted tour, saves PNGs)
+## Film:    godot --path . res://three_d/hd2d/hd2d_slice.tscn --write-movie /tmp/hd2d.avi --fixed-fps 30 -- --film
+##          (a captioned walkthrough; quits when done)
 ## Checks:  godot --headless --path . res://three_d/hd2d/hd2d_slice.tscn -- --test  (exit code 0 = all pass)
 
 const SLICE := "res://data/world/hd2d/suiren_slice.json"
@@ -59,6 +61,8 @@ func _ready() -> void:
 		_tour.call_deferred(String(_args["shots"]))
 	elif _args.has("test"):
 		_checks.call_deferred()
+	elif _args.has("film"):
+		_film.call_deferred()
 
 
 func _inputs() -> void:
@@ -164,7 +168,7 @@ func _build_actors(cfg: Dictionary) -> void:
 	hero = HD2DHero.new()
 	hero.name = "Hero"
 	vp.add_child(hero)
-	hero.setup(pitch)
+	hero.setup(pitch, String(cfg.get("hero_sheet", "res://assets/sprites/hd2d/hero-boy.json")))
 	var sp: Dictionary = cfg.get("spawn", {})
 	var key := "%s:%s" % [sp.get("area", "suiren"), sp.get("point", "spawn")]
 	var at: Vector3 = world.points.get(key, Vector3(8, 0, 10.5))
@@ -421,3 +425,155 @@ func _checks() -> void:
 		for f in fails:
 			print("HD2D FAIL ", f)
 	get_tree().quit(0 if fails.is_empty() else 1)
+
+
+# --- captioned walkthrough for review (run with --write-movie) -----------------------------------------------------
+
+var _caption: Label
+var _fade: ColorRect
+
+
+func _film() -> void:
+	hero.input_enabled = false
+	help.visible = false
+	var layer := CanvasLayer.new()
+	layer.layer = 10
+	add_child(layer)
+	_fade = ColorRect.new()
+	_fade.color = Color(0.05, 0.04, 0.08, 1.0)
+	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_fade)
+	_caption = Label.new()
+	_caption.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_caption.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_caption.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_caption.position.y -= 14
+	_caption.add_theme_color_override(&"font_color", Color(1, 0.96, 0.88))
+	_caption.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.85))
+	_caption.add_theme_constant_override(&"shadow_offset_x", 1)
+	_caption.add_theme_constant_override(&"shadow_offset_y", 1)
+	layer.add_child(_caption)
+	var w := func(t: float) -> void:
+		await get_tree().create_timer(t).timeout
+	# 1. docks at midday
+	var results := PackedStringArray()
+	await _scene("spawn", 0.18, "Test 1, walk and run on the docks (midday)")
+	var x0 := hero.global_position.x
+	hero.scripted_input = Vector2(1, 0)
+	await w.call(3.0)
+	hero.scripted_run = true
+	await w.call(2.2)
+	hero.scripted_run = false
+	hero.scripted_input = Vector2.ZERO
+	await w.call(0.4)
+	results.append(_verdict("Walk and run", hero.global_position.x - x0 > 12.0 and hero.state == &"ground", "moved %.1f cells" % (hero.global_position.x - x0)))
+	await w.call(1.2)
+	# 2. crate
+	await _scene("crates", 0.3, "Test 2, jump onto a crate")
+	await w.call(0.6)
+	hero.scripted_input = Vector2(0, -1)
+	hero.scripted_jump = true
+	await w.call(0.42)
+	hero.scripted_input = Vector2.ZERO
+	await w.call(0.6)
+	results.append(_verdict("Jump onto a crate", hero.global_position.y > 0.5, "feet at %.2f" % hero.global_position.y))
+	await w.call(1.4)
+	# 3. ledge
+	await _scene("ledge_test", 0.45, "Test 3, grab a ledge taller than the hero and pull up")
+	await w.call(0.6)
+	hero.scripted_input = Vector2(0, -1)
+	await w.call(0.55)
+	hero.scripted_input = Vector2.ZERO
+	await w.call(0.4)
+	results.append(_verdict("Ledge grab", absf(hero.global_position.y - 2.0) < 0.25, "feet at %.2f, ledge 2.00" % hero.global_position.y))
+	await w.call(1.4)
+	# 4. climb
+	await _scene("climb_test", 0.55, "Test 4, climb the rock and mantle over the top")
+	await w.call(0.6)
+	hero.scripted_input = Vector2(0, -1)
+	await w.call(2.4)
+	hero.scripted_input = Vector2(1, 0)
+	await w.call(0.4)
+	hero.scripted_input = Vector2.ZERO
+	await w.call(0.3)
+	results.append(_verdict("Climb", absf(hero.global_position.y - 3.0) < 0.25, "feet at %.2f, rock 3.00" % hero.global_position.y))
+	await w.call(1.4)
+	await _scene("crates", 0.6, "Test 5, the bay stops you")
+	hero.scripted_input = Vector2(0, 1)
+	await w.call(1.2)
+	hero.scripted_input = Vector2.ZERO
+	results.append(_verdict("Water stops you", hero.global_position.z < 13.2, "stopped at z %.2f, bay at 13" % hero.global_position.z))
+	await w.call(1.6)
+	# 5. footbridge
+	await _scene("bridge", 0.68, "Test 6, Froggle and Fox Kit follow over the footbridge")
+	hero.scripted_input = Vector2(0, -1)
+	await w.call(5.5)
+	hero.scripted_input = Vector2.ZERO
+	await w.call(0.6)
+	var far := 0.0
+	for f in followers:
+		far = maxf(far, f.global_position.distance_to(hero.global_position))
+	results.append(_verdict("Party follows", far < 6.0, "farthest %.1f cells behind" % far))
+	await w.call(1.2)
+	# 6. midday to dusk
+	await _scene("spawn", 0.25, "Test 7, midday to dusk: lanterns and windows come on")
+	hero.scripted_input = Vector2(1, 0)
+	var t0 := 0.25
+	for i in 90:
+		tod = lerpf(t0, 1.0, i / 89.0)
+		_apply_tod()
+		if i == 40:
+			hero.scripted_input = Vector2.ZERO
+		await w.call(0.1)
+	results.append(_verdict("Lanterns at dusk", world.lights.filter(func(l): return l.visible).size() >= 10, "%d lights on" % world.lights.filter(func(l): return l.visible).size()))
+	await w.call(1.6)
+	# 7. frame compare
+	_caption.text = "960x540 frame (today's art, pixel for pixel)"
+	await w.call(3.0)
+	vp.size = Vector2i(480, 270)
+	_caption.text = "480x270 frame, for comparison"
+	await w.call(3.0)
+	vp.size = FRAME
+	await _fade_to(1.0, 0.5)
+	_caption.text = "Results at %s\n%s" % [String(_args.get("label", "30 px")), "\n".join(results)]
+	_caption.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_caption.grow_vertical = Control.GROW_DIRECTION_BOTH
+	await w.call(5.0)
+	print("HD2D film done\n", "\n".join(results))
+	get_tree().quit()
+
+
+func _verdict(name: String, ok: bool, detail: String) -> String:
+	var line := "%s: %s (%s)" % [name, "PASS" if ok else "FAIL", detail]
+	_caption.text = line
+	print("HD2D film check ", line)
+	return line
+
+
+func _scene(point: String, p_tod: float, caption: String) -> void:
+	await _fade_to(1.0, 0.35)
+	tod = p_tod
+	_apply_tod()
+	hero.scripted_input = Vector2.ZERO
+	hero.scripted_run = false
+	hero.velocity = Vector3.ZERO
+	hero.state = &"air"
+	hero.global_position = world.points.get("hd2d:%s" % point, world.points.get("suiren:%s" % point, hero.global_position)) + Vector3(0, 0.1, 0)
+	if point == "spawn":
+		hero.global_position = world.points["suiren:spawn"] + Vector3(0, 0.1, 0)
+	for i in trail.size():
+		trail[i] = hero.global_position
+	for f in followers:
+		f.global_position = hero.global_position + Vector3(-1.2, 0, 0.8)
+	_snap_camera()
+	_caption.text = caption
+	await get_tree().create_timer(0.15).timeout
+	await _fade_to(0.0, 0.35)
+
+
+func _fade_to(a: float, t: float) -> void:
+	var tw := create_tween()
+	tw.tween_property(_fade, "color:a", a, t)
+	await tw.finished

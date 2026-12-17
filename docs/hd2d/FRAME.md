@@ -13,13 +13,13 @@ marked **Jerome** are his call.
 | UI grid | 480x270 units | The game already runs at 960x540 with stretch 2, so the UI is 480x270 today. |
 | 3D pixel frame | 960x540, shown 2x (1080p); F2 shows 480x270 for comparison | Today's 32 px tiles and props stay pixel-for-pixel; hero44 (drawn for 480x270) shows at a clean 2x. |
 | World units | 1 cell = 1 unit; camera 36 degrees down, FOV 20, about 30 x 17 cells in view | Same framing as the 2D game. |
-| Hero size | hero44 art as it is: 44 px on the 480x270 grid, about 2.75 cells tall | No redraw needed to start. |
-| Popple size | small tier, about 40% of the hero's height | A first size tier; more tiers come with the sheet factory (Step 4). |
+| Hero size | **30 px on the 480x270 grid (Jerome, Dec 17)**, about 1.9 cells tall; new sheet `assets/sprites/hd2d/hero-boy` | Made by `tools/hd2d/make_sheets_30.py` from the v5 art; adds jump, fall, climb and hang rows. |
+| Popple size | small tier on the same grid: Froggle 14 px, Fox Kit 18 px (`assets/sprites/hd2d/`) | Same tool; more tiers come with the sheet factory (Step 4). |
 | Where 3D lives | `three_d/` in this project; the 3D slice from z-world is back in Pets unchanged | The toon 3D prototype stays for reference; the HD-2D path is `three_d/hd2d/`. |
 | How 3D is made | From the 2D data at load: Suiren's own scene and the road's area data, plus `data/world/hd2d/suiren_slice.json` for placement, joins and relief | Areas stay one source of truth; no hand-built 3D scenes. |
 
 **Jerome:**
-1. Hero size. The gap canvas suggested about 30 px; the slice uses today's 44 px art. Going smaller means new sheets.
+1. Hero size: decided, 30 px with new sheets.
 2. Desktop extras. Switching desktop to Forward+ (keeping Compatibility on iPhone and web) would add ambient
    occlusion, volumetric fog and engine depth of field, at the cost of two looks to tune.
 3. Retire the toon 3D models (`three_d/models`, `three_d/slice1`) once the HD-2D path covers what they show.
@@ -40,7 +40,7 @@ Shots from the scripted tour are in `shots/`.
 
 ## What is not done yet
 
-- The hero sheet has no jump, hang or climb frames; the slice borrows walk frames.
+- The 30 px sheets are shrunk from the existing art, and the jump, fall, climb and hang rows are assembled from existing poses. Drawn 30 px frames would be sharper, faces most of all.
 - Props are flat cards with guessed collider heights; houses cannot be climbed or entered.
 - No touch controls in the 3D slice yet, and the title screen does not link to it.
 - The rest of Road 1-2 and the other towns wait for chunk streaming (Step 4).

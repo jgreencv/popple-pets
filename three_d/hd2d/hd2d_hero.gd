@@ -12,9 +12,13 @@ const ACCEL := 30.0
 const JUMP_V := 8.2
 const GRAVITY := 24.0
 const CLIMB_SPEED := 2.4
-const REACH := 2.7        ## how high above the feet the hands can grab a ledge
 const MANTLE_TIME := 0.32
-const HERO_PS := 1.0 / 16.0  ## hero44 is drawn for 480x270, so 16 texels per cell on the 960x540 frame
+const HERO_PS := 1.0 / 16.0  ## hero sheets are drawn for the 480x270 grid: 16 texels per cell
+
+## Body measures follow the sheet's drawn height (target_height): 30 px -> about 1.9 cells tall.
+var body_h := 2.0      ## collision capsule height
+var reach := 2.7       ## how high above the feet the hands can grab a ledge
+var hang_drop := 2.35  ## feet below the ledge top while hanging
 
 var sprite: PixelSprite3D
 var facing := "s"
@@ -34,19 +38,23 @@ var _regrab_lock := 0.0
 
 
 func _ready() -> void:
-	var cs := CollisionShape3D.new()
-	var cap := CapsuleShape3D.new()
-	cap.radius = 0.34
-	cap.height = 2.0
-	cs.shape = cap
-	cs.position.y = 1.0
-	add_child(cs)
 	floor_snap_length = 0.3
 	floor_max_angle = deg_to_rad(50.0)
 
 
-func setup(lean: float, sheet := "res://assets/sprites/hero44/boy.json") -> void:
+func setup(lean: float, sheet := "res://assets/sprites/hd2d/hero-boy.json") -> void:
 	sprite = PixelSprite3D.from_sheet(sheet, HERO_PS, lean)
+	var tall := float(sprite.sheet.get("target_height", 44)) * HERO_PS
+	body_h = tall * 0.8
+	reach = tall * 0.83 + 0.45
+	hang_drop = tall * 0.92
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.3 if tall < 2.2 else 0.34
+	cap.height = body_h
+	cs.shape = cap
+	cs.position.y = body_h / 2.0
+	add_child(cs)
 	sprite.set_rim(0.6)
 	add_child(sprite)
 	sprite.play("idle", facing)
@@ -117,12 +125,12 @@ func _do_move(mv: Vector2, delta: float) -> void:
 	# pushing into a wall: climb it if it is climbable, or grab its ledge when the top is within reach
 	var push := Vector3(mv.x, 0, mv.y)
 	if push.length() > 0.5 and _regrab_lock <= 0.0:
-		var hit := _wall_ahead(push.normalized(), 1.0)
+		var hit := _wall_ahead(push.normalized(), body_h * 0.45)
 		if not hit.is_empty():
 			_push_t += delta
 			var top := _ledge_top(hit)
 			var feet := global_position.y
-			if hit["grab"] and top > -INF and top - feet <= REACH and top - feet > 0.55 and (state == &"air" or top - feet > 1.2):
+			if hit["grab"] and top > -INF and top - feet <= reach and top - feet > 0.55 and (state == &"air" or top - feet > 1.2):
 				_start_hang(hit, top)
 				return
 			if hit["climb"] and (_push_t > 0.12 or state == &"air"):
@@ -156,8 +164,8 @@ func _wall_ahead(dir: Vector3, y: float, length := 0.75) -> Dictionary:
 func _ledge_top(hit: Dictionary) -> float:
 	var space := get_world_3d().direct_space_state
 	var p: Vector3 = hit["pos"] - (hit["normal"] as Vector3) * 0.3
-	var from := Vector3(p.x, global_position.y + REACH + 0.6, p.z)
-	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * (REACH + 0.6))
+	var from := Vector3(p.x, global_position.y + reach + 0.6, p.z)
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * (reach + 0.6))
 	q.exclude = [get_rid()]
 	var r := space.intersect_ray(q)
 	if r.is_empty() or (r["normal"] as Vector3).y < 0.7:
@@ -169,7 +177,7 @@ func _start_hang(hit: Dictionary, top: float) -> void:
 	climb_normal = hit["normal"]
 	velocity = Vector3.ZERO
 	var wall: Vector3 = hit["pos"]
-	global_position = Vector3(wall.x, top - 2.35, wall.z) + climb_normal * 0.36
+	global_position = Vector3(wall.x, top - hang_drop, wall.z) + climb_normal * 0.36
 	facing = dir8(Vector2(-climb_normal.x, -climb_normal.z))
 	_set_state(&"hang")
 
@@ -209,8 +217,8 @@ func _do_climb(mv: Vector2, _delta: float) -> void:
 	move_and_slide()
 	var dir3 := Vector3(into.x, 0, into.y)
 	# still on the wall? hands at the top: mantle over
-	var chest := _wall_ahead(dir3, 1.4, 0.7)
-	var hands := _wall_ahead(dir3, 2.2, 0.7)
+	var chest := _wall_ahead(dir3, body_h * 0.65, 0.7)
+	var hands := _wall_ahead(dir3, body_h * 1.05, 0.7)
 	if chest.is_empty() and hands.is_empty():
 		_drop_off()
 		return
@@ -223,7 +231,7 @@ func _do_climb(mv: Vector2, _delta: float) -> void:
 
 func _begin_mantle() -> void:
 	var dir3 := -climb_normal
-	var hit := _wall_ahead(dir3, 1.0, 0.9)
+	var hit := _wall_ahead(dir3, body_h * 0.45, 0.9)
 	var top := _ledge_top(hit) if not hit.is_empty() else global_position.y + 2.0
 	if top == -INF:
 		top = global_position.y + 2.0
@@ -259,19 +267,29 @@ func _drop_off() -> void:
 func _animate(mv: Vector2) -> void:
 	if sprite == null:
 		return
+	var anims: Dictionary = sprite.sheet.get("anims", {})
+	var has_air := anims.has("jump_s")
 	match state:
 		&"climb":
-			sprite.play("walk", "n")
+			sprite.play("climb" if anims.has("climb_n") else "walk", "n")
 			sprite.playing = velocity.length() > 0.2
-		&"hang", &"mantle":
-			sprite.play("walk", "n")
-			sprite.playing = state == &"mantle"
-			if state == &"hang":
+		&"hang":
+			if anims.has("hang_n"):
+				sprite.play("hang", "n")
+			else:
+				sprite.play("walk", "n")
 				sprite.hold(1)
+		&"mantle":
+			sprite.play("climb" if anims.has("climb_n") else "walk", "n")
+			sprite.playing = true
 		&"air":
-			sprite.play("walk", facing)
-			sprite.playing = false
-			sprite.hold(2 if velocity.y > 0.0 else 5)
+			if has_air:
+				sprite.playing = true
+				sprite.play("jump" if velocity.y > 0.0 else "fall", facing)
+			else:
+				sprite.play("walk", facing)
+				sprite.playing = false
+				sprite.hold(2 if velocity.y > 0.0 else 5)
 		_:
 			sprite.playing = true
 			var hs := Vector2(velocity.x, velocity.z).length()

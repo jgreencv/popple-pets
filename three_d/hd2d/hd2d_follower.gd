@@ -4,7 +4,7 @@ extends Node3D
 ## round walls the same way, snaps to the ground under it, and pops back beside the hero after a climb.
 
 const SPEED := 6.5
-const POPPLE_PS := 1.0 / 26.0  ## v6 Popples (64 px cells) at the small size tier: about 40% of the hero's height
+const POPPLE_PS := 1.0 / 16.0  ## Popple sheets for the 480x270 grid, like the hero (16 texels per cell)
 
 var hero: HD2DHero
 var trail: Array  ## shared Array[Vector3], newest last

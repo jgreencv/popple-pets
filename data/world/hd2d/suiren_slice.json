@@ -27,15 +27,17 @@
     "area": "suiren",
     "point": "spawn"
   },
+  "hero_sheet": "res://assets/sprites/hd2d/hero-boy.json",
+  "_hero_sheet_note": "30 px hero for the 480x270 grid (Jerome, Dec 17). The 44 px art is res://assets/sprites/hero44/boy.json",
   "party": [
     {
       "name": "Froggle",
-      "sheet": "res://assets/sprites/v6/p01-froggle.json",
+      "sheet": "res://assets/sprites/hd2d/froggle.json",
       "move": "hop"
     },
     {
       "name": "FoxKit",
-      "sheet": "res://assets/sprites/v6/foxkit.json",
+      "sheet": "res://assets/sprites/hd2d/foxkit.json",
       "move": "trot"
     }
   ],

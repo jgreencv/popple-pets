@@ -17,6 +17,7 @@ Pixel sprites in a lit 3D world, built at load from the 2D game's own data. See 
 
 **Checks:** `godot --headless --path . res://three_d/hd2d/hd2d_slice.tscn -- --test` (walk, crate, ledge, climb,
 water, followers, lanterns; exit code 0 when all pass).
+**Film:** `godot --path . res://three_d/hd2d/hd2d_slice.tscn --write-movie /tmp/hd2d.avi --fixed-fps 30 -- --film` (the same checks, captioned, with a results card).
 **Shots:** `godot --path . res://three_d/hd2d/hd2d_slice.tscn -- --shots=/tmp/hd2d`.
 
 | File | Does |
