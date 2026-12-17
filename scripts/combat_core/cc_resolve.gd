@@ -3,6 +3,7 @@ extends RefCounted
 ## One hit, the same maths in both modes: Damage.compute with height, flank, airborne juggle and the fusion
 ## bonus. mode &"action" scales power by Damage.ACTION_POWER_SCALE (combat.md 3.2); mode &"turn" does not.
 ## The result says what each lane should show: amount, crit, type multiplier, launch, knock, KO.
+## ctx: fusion (x1.5), force_crit (a perfect-dodge reward), scale (extra power scale), element (a kit's).
 
 const JUGGLE := 1.15   ## a target in the air takes a little more
 
@@ -18,6 +19,8 @@ static func hit(m: Dictionary, attacker: CCUnit, defender: CCUnit, mode: StringN
 		"combo": bool(ctx.get("fusion", false)),
 		"terrain": JUGGLE if defender.airborne else 1.0,
 		"no_variance": mode == &"action",
+		"force_crit": bool(ctx.get("force_crit", false)),
+		"shield": 0.0,
 	}
 	if mode == &"action":
 		opts["power_scale"] = Damage.ACTION_POWER_SCALE * float(ctx.get("scale", 1.0))
