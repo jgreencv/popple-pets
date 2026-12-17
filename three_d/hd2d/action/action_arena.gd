@@ -116,7 +116,11 @@ func spawn_pack(center: Vector3, n: int, level := 4, radius := 2.5, species: Arr
 		var sp := String(species[i % species.size()])
 		var a := TAU * float(i) / float(n) + _rng.randf() * 0.4
 		var r := radius * (0.6 + 0.4 * _rng.randf()) + (float(i) / 8.0)
-		var at := center + Vector3(cos(a) * r, 0, sin(a) * r)
+		var at := center + Vector3(cos(a) * r * 1.4, 0, sin(a) * r * 0.45)   # the meadow is a long strip
+		for k in 12:
+			if HD2DFoe.land_ok(world, at):
+				break
+			at = at.lerp(center, 0.25)
 		out.append(spawn_foe(sp, level, at))
 	return out
 
@@ -125,6 +129,7 @@ func spawn_foe(sp: String, level: int, at: Vector3, size := 1.0) -> HD2DFoe:
 	var f := HD2DFoe.new()
 	f.name = "Foe_%s_%d" % [sp, foe_nodes.size()]
 	vp.add_child(f)
+	f.world = world
 	f.setup(CCUnit.popple(sp, level), "res://assets/sprites/hd2d/%s.json" % sp, pitch, action, size)
 	f.global_position = Vector3(at.x, hero.global_position.y + 0.5, at.z)
 	f.ground_y = f._ground_at(f.global_position)
@@ -289,8 +294,10 @@ func _build_action_hud() -> void:
 	_meter_label = _label(row)
 	_hud_chain = _label(box)
 	_boss_box = VBoxContainer.new()
-	_boss_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_boss_box.position = Vector2(-130, 8)
+	_boss_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_boss_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_boss_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_boss_box.position.y -= 46
 	_boss_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	_boss_box.visible = false
 	layer.add_child(_boss_box)

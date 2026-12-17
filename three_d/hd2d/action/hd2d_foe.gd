@@ -18,6 +18,7 @@ var move_anim := "trot"
 var facing := "s"
 var state: StringName = &"enter"   ## enter, stalk, windup, lunge, recover, hurt, air, down, gone
 var director: Node                 ## HD2DAction: tokens, hero, hero_hurt()
+var world: HD2DWorld               ## for where it may stand (no water)
 var speed := 2.6
 var vy := 0.0
 var ground_y := 0.0
@@ -291,7 +292,7 @@ func react(result: Dictionary, from: Vector3, aerial := false) -> void:
 
 
 func _damage() -> float:
-	var base := 5.0 + unit.level
+	var base := 3.0 + unit.level * 0.8
 	if not boss.is_empty():
 		base = 8.0 + unit.level * 0.8
 		if attack == "charge":
@@ -354,11 +355,20 @@ func _go(s: StringName) -> void:
 
 func _slide(step: Vector3) -> void:
 	var next := global_position + step
+	if not land_ok(world, next):
+		return
 	var gy := _ground_at(next)
 	if absf(gy - ground_y) > 0.6 and state != &"air":
 		return  # no walking off ledges; launches and knock-ups can still carry it
 	global_position.x = next.x
 	global_position.z = next.z
+
+
+static func land_ok(w: HD2DWorld, p: Vector3) -> bool:
+	if w == null:
+		return true
+	var d: Variant = w.cells.get(Vector2i(floori(p.x), floori(p.z)))
+	return d is Dictionary and String((d as Dictionary).get("code", "")) != "~"
 
 
 func _ground_at(p: Vector3) -> float:
