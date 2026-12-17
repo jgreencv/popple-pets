@@ -363,10 +363,10 @@ func _update_hud() -> void:
 	var names := {"warrior": "Warrior", "light_bearer": "Light Bearer", "beast_tamer": "Beast Tamer"}
 	_hud_kit.text = "%s  Lv %d   HP %d/%d" % [names.get(action.kit, action.kit), me.level, me.hp, me.max_hp()]
 	_hp_fill.size.x = 118.0 * clampf(float(me.hp) / float(me.max_hp()), 0.0, 1.0)
-	var g := float(action.gauge) / float(Divinity.gauge_max())
+	var g := action.light.ratio()
 	_meter_fill.size.x = 118.0 * g
 	var div := action.divinity_def()
-	_meter_label.text = " %s" % ("Q  " + String(div.get("name", "")) if action.divinity_ready() else "Divinity %d%%" % int(g * 100))
+	_meter_label.text = " %s" % ("Q  " + String(div.get("name", "")) if action.divinity_ready() else "Light %d%%" % int(g * 100))
 	_meter_fill.color = Color(1.0, 0.95, 0.6) if action.divinity_ready() else Color(1.0, 0.78, 0.35)
 	var shown := PackedStringArray()
 	for i in 3:
@@ -474,6 +474,18 @@ func _fight_with(ids: Array, rounds: int, stop := 1.5) -> void:
 		await _w(0.12)
 
 
+## Keep chaining with your Popples until the Light gauge fills (at most `tries` fused chains). Returns whether it filled.
+func _earn_light(tries := 4) -> bool:
+	var n := 0
+	while not action.light.full() and n < tries:
+		if _nearest() == null:
+			_tough_pack(hero.global_position + Vector3(2.5, 0, 0), 3, 4, 1.0)
+			await _w(0.8)
+		await _fight_with(["leap", "strike", "call"], 1)
+		n += 1
+	return action.light.full()
+
+
 func _tough_pack(at: Vector3, n: int, level: int, radius: float, mult := 3) -> Array:
 	var pack := spawn_pack(at, n, level, radius)
 	for f: HD2DFoe in pack:
@@ -489,9 +501,30 @@ func _checks_action() -> void:
 	var pack := _tough_pack(hero.global_position + Vector3(2.5, 0, 0), 3, 5, 1.0)
 	await _w(1.0)
 	await _walk_to(pack[0], 1.4)
+	action.light.value = 0.0
 	await _chain(["leap", "strike", "call"])
 	if not "Lantern Burst" in action.fusions_fired:
 		fails.append("warrior: Lantern Burst did not fuse (%s)" % [action.fusions_fired])
+	# Light: three links, a commanded Popple move and the finisher; Jerome's rule is Resonance moves, not kills
+	var chain_light := action.light.value
+	if chain_light < 25.0 or chain_light > 50.0:
+		fails.append("light: a fused chain gave %.0f (want about 35)" % chain_light)
+	var nips := action.popple_hits
+	await _w(2.6)
+	if action.popple_hits > nips and action.light.value != chain_light:
+		fails.append("light: the Popples' own nips added Light (%.0f to %.0f)" % [chain_light, action.light.value])
+	if float((LightGauge.data().get("gain", {}) as Dictionary).get("kill", 0)) != 0.0:
+		fails.append("light: kills give Light")
+	# matching Lillyflower set: master wears 2 pieces, one Popple wears one, so Light gains x1.15
+	var keep_gear := action.gear
+	action.gear = {"weapon": {"set": "lillyflower"}, "necklace": {"set": "lillyflower"}}
+	action.popple_loadouts = [{"armband": {"set": "lillyflower"}}]
+	action.refresh_resonance()
+	if absf(action.light.mult - 1.15) > 0.001:
+		fails.append("light: matching set mult %.2f (want 1.15)" % action.light.mult)
+	action.gear = keep_gear
+	action.popple_loadouts = []
+	action.refresh_resonance()
 	var lifted := 0.0
 	for f: HD2DFoe in pack:
 		lifted = maxf(lifted, f.max_air)
@@ -508,12 +541,14 @@ func _checks_action() -> void:
 		fails.append("warrior: Breakwater did not fuse (%s)" % [action.fusions_fired])
 	if not await _perfect_dodge():
 		fails.append("no perfect dodge (%d)" % action.perfect_dodges)
-	# Divinity: a swarm of 24, the gauge full, 10 to 30 hit
+	# Divinity: a swarm of 24, the Light gauge filled by the chains above, 10 to 30 hit
+	if not await _earn_light():
+		fails.append("four more fused chains never filled the Light gauge (%d%%)" % int(action.light.ratio() * 100))
+		action.fill_light()
 	clear_foes()
 	await _w(0.3)
 	spawn_pack(hero.global_position, 24, 3, 7.0)
 	await _w(1.0)
-	action.gauge = Divinity.gauge_max()
 	action.cast_divinity()
 	await action.divinity_cast
 	if action.divinity_hits < 10 or action.divinity_hits > 30:
@@ -536,7 +571,7 @@ func _checks_action() -> void:
 	# a heal Divinity mends your side
 	action.set_kit("light_bearer")
 	action.me.hp = action.me.max_hp() / 3
-	action.gauge = Divinity.gauge_max()
+	action.fill_light()
 	action.cast_divinity()
 	await action.divinity_cast
 	if action.divinity_healed <= 0:
@@ -601,12 +636,17 @@ func _film_warrior() -> void:
 	results.append(_verdict("Air combat", action.air_hits >= 2, "%d aerial hits" % action.air_hits))
 	results.append(_verdict("Perfect dodge", pd, "%d" % action.perfect_dodges))
 	await _w(0.6)
+	if not action.light.full():
+		_caption.text = "Chains with your Popples fill the Light gauge, not kills"
+	var earned: bool = await _earn_light()
+	if not earned:
+		action.fill_light()
+	results.append(_verdict("Light from chains", earned, "full from links, Popple moves and fusions"))
 	clear_foes()
 	_caption.text = "A Popple zone swarms: 24 wild Popples"
 	spawn_pack(hero.global_position, 24, 3, 7.5)
 	await _w(2.6)
-	action.gauge = Divinity.gauge_max()
-	_caption.text = "Links, fusions and hits fill the Divinity gauge. Q"
+	_caption.text = "The Light gauge is full, so the Divinity is ready. Q"
 	await _w(1.0)
 	action.cast_divinity()
 	await action.divinity_cast
@@ -641,7 +681,8 @@ func _film_classes() -> void:
 	var lb := action.fusions_fired.size()
 	results.append(_verdict("Light Bearer fused", lb >= 2, ", ".join(PackedStringArray(action.fusions_fired))))
 	action.me.hp = action.me.max_hp() / 3
-	action.gauge = Divinity.gauge_max()
+	if not action.light.full():
+		action.fill_light()
 	_caption.text = "Dawn Veil: light on the whole field, and your side mends"
 	await _w(0.6)
 	action.cast_divinity()
@@ -711,7 +752,6 @@ func _film_boss() -> void:
 			continue
 		if b.phase > 1 and not cast_once and (b.hp_ratio() < 0.35 or t > 40.0):
 			cast_once = true
-			action.gauge = Divinity.gauge_max()
 			if action.divinity_ready():
 				_caption.text = "Finish it with the Divinity"
 				action.cast_divinity()

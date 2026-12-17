@@ -11,10 +11,10 @@ extends Node
 ##     cancel window flows straight into the next, so a chain never stops to wait.
 ##   - In the air the same buttons play aerial versions that count as the same link: a launcher throws a foe up and
 ##     carries you with it, aerial hits hold you both up (a juggle), a dive slams the ground.
-##   - A full chain whose order matches a fusion fires it on top. Every link and fusion fills the Divinity gauge.
-##   - C dodges (ground or air) and cancels any move; just before a hit it is a Perfect Dodge: slow motion, gauge,
+##   - A full chain whose order matches a fusion fires it on top. Links, the Popples' commanded moves and fusion finishers fill the Light gauge.
+##   - C dodges (ground or air) and cancels any move; just before a hit it is a Perfect Dodge: slow motion,
 ##     and the next hit lands at x1.5.
-##   - Q casts the Divinity when the gauge is full: up to 10 to 30 foes within its radius.
+##   - Q casts the Divinity whenever the Light gauge is full: up to 10 to 30 foes within its radius.
 ##   - The Popples out with you join in; Beast Tamer skills command them.
 
 signal link_added(links: Array)
@@ -25,6 +25,7 @@ signal divinity_started(def: Dictionary, count: int)
 signal divinity_cast(result: Dictionary)
 signal hero_hp_changed(hp: int, max_hp: int)
 signal kit_changed(kit: String)
+signal light_full()                             ## the Light gauge just filled: Divinity is ready
 
 const MOVES := "res://data/combat/action_moves.json"
 const BUFFER := 0.35          ## a press waits this long for its turn
@@ -46,7 +47,8 @@ var me: CombatUnit
 var kit := "warrior"
 var skills: Array = []                        ## the kit's skill ids, one per button
 var links: Array = []                         ## the chain so far (skill ids)
-var gauge := 0                                ## Divinity gauge, 0..Divinity.gauge_max()
+var light := LightGauge.new()                 ## the shared Light gauge (PR 11): Resonance moves fill it, Divinity spends it
+var popple_loadouts: Array = []               ## the Popples' worn gear, for set Resonance (empty until Popples wear gear)
 var divinity_id := ""
 var towers: Array = []                        ## cleared tower ids (systems / story lanes); testing opens all
 var testing := true
@@ -125,6 +127,7 @@ func set_kit(k: String) -> void:
 		"types": [Elements.name_of(cd.element).to_lower()] if cd else ["neutral"], "base": [s.hp, s.pwr, s.grd, s.spr, s.spd], "gear": gear})
 	me.hp = maxi(1, int(round(me.max_hp() * keep)))
 	me.extra["node"] = hero
+	refresh_resonance()
 	skills = CombatSkills.class_kit(k)
 	divinity_id = String(((moves.get("divinity", {}) as Dictionary).get("kit_default", {}) as Dictionary).get(k, "tide_ascension"))
 	links.clear()
@@ -158,6 +161,9 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func press(slot: int) -> void:
+	# a skill pressed while hanging on a ledge or climbing in a fight lets go, so it plays as an aerial move
+	if (hero.state == &"hang" or hero.state == &"climb") and in_fight() and not casting:
+		hero._drop_off()
 	if casting or slot < 0 or slot >= skills.size() or not (hero.state == &"ground" or hero.state == &"air"):
 		return
 	_queue.append([slot, _now])
@@ -268,8 +274,23 @@ func _end_chain() -> void:
 	link_added.emit(links)
 
 
-func _gain(event: String) -> void:
-	gauge = mini(Divinity.gauge_max(), gauge + Divinity.gain(event))
+## Light comes from Resonance moves only (Jerome, Dec 17): your chain links, the Popples' commanded moves and
+## fusion finishers. Kills, hits taken and the Popples' own nips give none. Matching Lillyflower sets multiply it.
+func _gain(kind: String) -> void:
+	var was_full := light.full()
+	light.add(kind)
+	if light.full() and not was_full:
+		light_full.emit()
+
+
+func refresh_resonance() -> void:
+	light.mult = ResonanceGear.resonance_mult(gear, popple_loadouts)
+
+
+## For tests and films: fill the Light gauge to the brim.
+func fill_light() -> void:
+	light.value = LightGauge.cap()
+	light_full.emit()
 
 
 func _play_link(slot: int) -> void:
@@ -280,7 +301,7 @@ func _play_link(slot: int) -> void:
 		return
 	links.append(id)
 	link_added.emit(links)
-	_gain("link")
+	_gain("player_move" if links.size() == 1 else "chain_link")
 	_fuse_next = CombatSkills.fuse(links) if links.size() == 3 else {}
 	_move = m
 	_move["step"] = links.size() - 1
@@ -368,8 +389,6 @@ func _apply(m: Dictionary, f: HD2DFoe, step: int, fusion: bool, strength := 0.35
 	f.unit.hp = maxi(0, f.unit.hp - amount)
 	var info := {"amount": amount, "launch": float(m.get("launch", 0.0)), "knock": float(m.get("knock", 0.3)), "ko": not f.unit.alive()}
 	f.react(info, src.global_position, bool(m.get("aerial", false)))
-	if info["ko"]:
-		_gain("ko")
 	hits += 1
 	if f.airborne or bool(m.get("aerial", false)):
 		air_hits += 1
@@ -417,6 +436,7 @@ func _popple_move(m: Dictionary, mode: String) -> void:
 	var t := _target if _target else _pick_target(7.0)
 	if t == null:
 		return
+	_gain("popple_move")
 	if mode == "pack" and m.has("buff"):
 		_support(m)
 	var pick: Array = party.duplicate()
@@ -447,7 +467,7 @@ func _popple_move(m: Dictionary, mode: String) -> void:
 func _fuse(f: Dictionary) -> void:
 	fusions_fired.append(String(f.get("name", "Fusion")))
 	fused.emit(f)
-	_gain("fusion")
+	_gain("finisher")
 	var over: Dictionary = (moves.get("fusions", {}) as Dictionary).get(String(f.get("id", "")), {})
 	var c := Color(String(f.get("color", "#ffd27a")))
 	HD2DFx.text(fx_root, hero.global_position + Vector3(0, 2.2, 0), String(f.get("name", "")), c, 1.6, 0.7, 1.4)
@@ -533,7 +553,6 @@ func hero_hurt(from: HD2DFoe, dmg: float) -> void:
 		_ward[me] = maxf(0.0, w - 0.12)
 	me.hp = maxi(0, me.hp - taken)
 	hero_hp_changed.emit(me.hp, me.max_hp())
-	_gain("hit_taken")
 	HD2DFx.text(fx_root, hero.global_position + Vector3(0, 2.0, 0), str(taken), Color(1, 0.45, 0.4))
 	hero.sprite.mat.set_shader_parameter(&"tint", Color(1.0, 0.55, 0.55))
 	var tw := hero.create_tween()
@@ -553,7 +572,6 @@ func hero_hurt(from: HD2DFoe, dmg: float) -> void:
 func _perfect() -> void:
 	perfect_dodges += 1
 	perfect_dodge.emit()
-	_gain("fusion")
 	_crit_buff = 1.5
 	HD2DFx.text(fx_root, hero.global_position + Vector3(0, 2.1, 0), "Perfect", Color(0.6, 1, 1), 1.3, 0.6, 1.0)
 	HD2DFx.puff(fx_root, hero.global_position + Vector3(0, 0.8, 0), Color(0.6, 1, 1, 0.9), 30, 0.14)
@@ -567,7 +585,7 @@ func divinity_open() -> bool:
 
 
 func divinity_ready() -> bool:
-	return gauge >= Divinity.gauge_max() and divinity_open()
+	return light.full() and divinity_open()
 
 
 func divinity_def() -> Dictionary:
@@ -579,7 +597,7 @@ func cast_divinity() -> bool:
 		return false
 	if not divinity_ready():
 		HD2DFx.text(fx_root, hero.global_position + Vector3(0, 2.0, 0),
-			"Divinity %d%%" % int(100.0 * gauge / Divinity.gauge_max()) if divinity_open() else "Clear its tower first", Color(0.85, 0.85, 1.0), 0.9)
+			"Light %d%%" % int(100.0 * light.ratio()) if divinity_open() else "Clear its tower first", Color(0.85, 0.85, 1.0), 0.9)
 		return false
 	_cast.call_deferred()
 	return true
@@ -644,7 +662,7 @@ func _cast() -> void:
 				HD2DFx.text(fx_root, positions[u] + Vector3(0, 1.6, 0), "Power up", Color(0.75, 1, 0.6))
 	divinity_hits = targets.size()
 	divinity_healed = healed
-	gauge = 0
+	light.spend()
 	hero_hp_changed.emit(me.hp, me.max_hp())
 	impact.emit(1.4)
 	_hitstop(0.14)
