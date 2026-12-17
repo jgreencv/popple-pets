@@ -12,6 +12,7 @@
  ],
  "slots": {
   "master": [
+   "transponder",
    "weapon",
    "offhand",
    "head",
@@ -199,11 +200,17 @@
     "4": {
      "mp": 1
     }
-   }
+   },
+   "popple_pieces": [
+    "lillyflower_armband",
+    "lillyflower_backpack",
+    "lillyflower_small_crown"
+   ],
+   "_popple_note": "Lillyflower comes in Popple versions too (armband, backpack, small crown), forged from blueprints (Jerome, Dec 17)."
   }
  },
  "towers": {
-  "hunto_1": {
+  "thunderkiln": {
    "region": "hunto",
    "order": 1,
    "boss": "gusther",
@@ -214,7 +221,7 @@
    ],
    "master": "TBD"
   },
-  "hunto_2": {
+  "cloudstair": {
    "region": "hunto",
    "order": 2,
    "boss": "magnar",
@@ -225,7 +232,7 @@
    ],
    "master": "TBD"
   },
-  "hunto_3": {
+  "drowned_spire": {
    "region": "hunto",
    "order": 3,
    "boss": "radium",
@@ -236,10 +243,10 @@
    ],
    "master": "TBD"
   },
-  "hunto_4": {
+  "lantern_crown": {
    "region": "hunto",
    "order": 4,
-   "boss": "crown_keeper",
+   "boss": "orian",
    "piece": "head",
    "boss_after": 45,
    "rare_popples": [
@@ -273,8 +280,8 @@
    },
    "box_chance": 0.25
   },
-  "crown_keeper": {
-   "name": "The Crown Keeper",
+  "orian": {
+   "name": "Orian",
    "tbd": true,
    "version": {
     "spr": 1,
@@ -308,6 +315,51 @@
    "unique": true,
    "no_levels": true,
    "about": "A gift from the Pale Keep. The Make Believe crown: cream with a black line, three points. +25% EXP while worn."
+  },
+  "transponder_rings": {
+   "name": "Rings",
+   "slot": "transponder",
+   "transponder": "rings",
+   "affinity": "sword_master",
+   "stats": {
+    "pwr": 2
+   },
+   "looks": {
+    "popple_pets": "transponder_rings",
+    "z_world": "zw_transponder_rings"
+   },
+   "unique": true,
+   "_note": "Base stats are placeholders; levels follow the normal Resonance table."
+  },
+  "transponder_watch": {
+   "name": "Watch set",
+   "slot": "transponder",
+   "transponder": "watch",
+   "affinity": "light_bearer",
+   "stats": {
+    "spr": 2
+   },
+   "looks": {
+    "popple_pets": "transponder_watch",
+    "z_world": "zw_transponder_watch"
+   },
+   "unique": true,
+   "_note": "Base stats are placeholders; levels follow the normal Resonance table."
+  },
+  "transponder_whistle": {
+   "name": "Whistle",
+   "slot": "transponder",
+   "transponder": "whistle",
+   "affinity": "beast_tamer",
+   "stats": {
+    "spd": 2
+   },
+   "looks": {
+    "popple_pets": "transponder_whistle",
+    "z_world": "zw_transponder_whistle"
+   },
+   "unique": true,
+   "_note": "Base stats are placeholders; levels follow the normal Resonance table."
   }
  },
  "starting_inventory": [
@@ -349,7 +401,8 @@
     "forge": {
      "root_amber": 3,
      "glow_moss": 2
-    }
+    },
+    "set": "lillyflower"
    },
    "lillyflower_backpack": {
     "name": "Lillyflower Backpack",
@@ -361,7 +414,8 @@
     "forge": {
      "lantern_silk": 3,
      "root_amber": 2
-    }
+    },
+    "set": "lillyflower"
    },
    "lillyflower_small_crown": {
     "name": "Lillyflower Small Crown",
@@ -375,7 +429,8 @@
      "lantern_silk": 2,
      "glow_moss": 2
     },
-    "look": "small_lantern_crown"
+    "look": "small_lantern_crown",
+    "set": "lillyflower"
    }
   },
   "drop": {
@@ -434,5 +489,14 @@
    "stat_growth_per_level": 0.1
   }
  },
- "tower_order": "The first three towers of a region can be taken in any order (Jerome, Dec 17); the fourth (the crown) comes after."
+ "tower_order": "The first three towers of a region can be taken in any order (Jerome, Dec 17); the fourth (the crown) comes after.",
+ "towers_note": "Tower ids and order match the story lane (data/story/hunto/towers.json): Thunderkiln, Cloudstair and the Drowned Spire in any order, then the Lantern Crown. Boss names: Gusther, Magnar, Radium, Orian (Jerome, Dec 17).",
+ "transponder_note": "The transponder is the first Resonance slot (Jerome, Dec 17): picked before the class, it forms the weapon and carries path affinity (data/class_progress.json). Shared by Popple Pets and Z World; only its look differs per world. It may vary a little per class. It cannot be unequipped, only swapped (later).",
+ "set_resonance": {
+  "_doc": "Matching-set Resonance (Jerome, Dec 17): you gain more Resonance when your Popples wear the same set as you. A Popple counts as matching when it wears at least popple_min pieces of a set that the master wears at least master_min pieces of. Each matching Popple out with you raises Light gained (see data/light_gauge.json). Numbers are proposals.",
+  "master_min": 2,
+  "popple_min": 1,
+  "per_matching_popple": 0.15,
+  "max_matching": 3
+ }
 }

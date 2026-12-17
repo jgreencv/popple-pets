@@ -75,12 +75,36 @@ Action combat and Turn-based combat (the grids and Divinity in battle) run side 
 The old Step 2 (a Popple zone with chase, knowledge and contracts) feeds phases A and C: contracts now come in
 Phase A, the zone comes with the roads in Phase C.
 
+## Settled (Jerome, Dec 17)
+- Warrior is the Sword Master path renamed (the id stays `sword_master` so saves keep working).
+- Lillyflower is Hunto's set, one piece per tower boss: Gusther (Thunderkiln, weapon), Magnar (Cloudstair,
+  sub-weapon), Radium (Drowned Spire, necklace), Orian (Lantern Crown, the crown). First three in any order.
+- 4 classes per region = the 4 halls of your path's class dojo, each opening one class (story lane, PR 12). The
+  dojo is optional; class advancement by EXP opens the towers.
+- The rival is Taiga (story lane).
+
+## Transponders (working spec, Jerome on a call, Dec 17)
+A transponder is the nanite device that forms the player's weapons, shared by Popple Pets and Z World. It is the
+first thing a player picks, before the class (after Zeke's story; Zeke uses rings).
+- **Rings:** Warrior affinity ("rings usually do better with swords").
+- **Watch set:** Light Bearer affinity; wizards add a grimoire-like book that turns into nanites.
+- **Whistle:** Beast Tamer affinity.
+Affinity makes the matching class easier (proposal: off-affinity class EXP x0.8, switching costs x1.5). Any
+transponder can take any class. Data: `data/class_progress.json` (transponders), rules in `ClassProgress`. No UI yet;
+the creator will gain a transponder step before Path.
+The transponder is part of Resonance gear: the first master slot (`transponder`), with items `transponder_rings`, `transponder_watch` and `transponder_whistle`. Same gear in Popple Pets and Z World; only the look differs per world (Jerome, Dec 17). It may vary a little per class.
+
+
+## Roster and party size (Jerome on a call, Dec 17)
+- You start as the region 1 race (Hunfolk, Hunto). Each region lets you recruit one master from that region's race
+  and classes, and you can swap your main character to any recruited master.
+- Masters per fight: 1 in Hunto, 2 in region 2, then capped at 3.
+- Turn-based: up to 3 masters + 3 Popples (6 on the field). Action combat: 1 master on the field, still 3 Popples.
+- Rules: `scripts/core/roster.gd` (`Roster`; the old `Party` class still holds the Popples), data `data/roster.json`,
+  test `tests/gear/test_roster.gd`. No roster screen yet.
+- Open: which race each later region gives; whether the creator should lock the starting race to Hunfolk (it offers
+  all 5 today).
+
 ## Open questions for Jerome
-- Region 1's fourth class: which one? Is the tower 4 boss named? (Our reading: the Lantern Crown is the crown
-  piece, its boss is still to be named.)
-- Is "Warrior" the new name for the Sword Master path?
-- 4 classes per region: are they the 3 starting paths plus one class of that region, or 4 class dojos that
-  replace the elemental dojos?
 - Do the towers replace the skyships as the way between regions, or come before them?
-- Resonance gear: is Lillyflower the region 1 set? Does each boss drop one piece, or every piece in its own version? (docs/hd2d/RESONANCE-GEAR.md)
 - Keep the 5 races (Hunfolk, Sagiri, Rillkin, Iwabe, Yomayu)?

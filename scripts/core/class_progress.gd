@@ -7,9 +7,9 @@ extends RefCounted
 ## Depth: the class's own level, grown only by class EXP from play. Dojo battles (turn-based, level-scaled, 4 to
 ##   clear and 6 optional; the turn-based lane builds them) give the most EXP. Gear EXP (the Make Believe crown's
 ##   +25%) multiplies every gain.
-## Advancement: one per region cleared.
+## Advancement: once per region, when depth reaches that region's advance_depth; it opens the region's towers.
 ##
-## state = {class_id, exp: int, dojos_cleared: [class ids], regions_cleared: int}
+## state = {class_id (path id, e.g. sword_master shown as Warrior), exp: int, halls_won: [hall ids], region: String}
 
 const PATH := "res://data/class_progress.json"
 
@@ -48,25 +48,53 @@ static func depth(exp: int) -> int:
 	return d
 
 
-## Derivatives open to this state: those each cleared class dojo opens. Without a dojo, none.
+## Breadth: halls won in this path's class dojo for the region (each hall opens one of the region's 4 classes).
+## Without the dojo, 0.
 static func breadth(state: Dictionary) -> Array:
-	var opens: Dictionary = (data().get("dojo", {}) as Dictionary).get("opens_derivatives", {})
+	var dojo := path_dojo(String(state.get("region", "hunto")), String(state.get("class_id", "")))
 	var out := []
-	for c in state.get("dojos_cleared", []):
-		for b in opens.get(String(c), []):
-			if not out.has(b):
-				out.append(b)
+	for h in dojo.get("halls", []):
+		if (state.get("halls_won", []) as Array).has(h):
+			out.append(h)
 	return out
 
 
-## Clearing a class dojo: 4 battles won (the optional 6 add EXP, not breadth).
+static func path_dojo(region: String, path: String) -> Dictionary:
+	var r: Dictionary = (data().get("regions", {}) as Dictionary).get(region, {})
+	return (r.get("dojos", {}) as Dictionary).get(path, {})
+
+
+## Clearing a class dojo: its 4 hall battles won (the optional 6 add EXP, not breadth).
 static func dojo_cleared(battles_won: int) -> bool:
 	return battles_won >= int((data().get("dojo", {}) as Dictionary).get("battles_required", 4))
 
 
-static func advancements(state: Dictionary) -> int:
-	return int(state.get("regions_cleared", 0)) * int((data().get("advancement", {}) as Dictionary).get("per_region", 1))
+## The region's class advancement clears through EXP alone; it opens the region's towers.
+static func advanced(region: String, exp: int) -> bool:
+	var r: Dictionary = (data().get("regions", {}) as Dictionary).get(region, {})
+	return depth(exp) >= int(r.get("advance_depth", 15))
 
 
-static func region_classes(region: String) -> Array:
-	return ((data().get("regions", {}) as Dictionary).get(region, {}) as Dictionary).get("classes", [])
+static func region_classes(region: String) -> int:
+	return int(data().get("classes_per_region", 4))
+
+
+## Transponders (Jerome, Dec 17): the nanite device that forms weapons, picked before the class.
+static func transponders() -> Dictionary:
+	return ((data().get("transponders", {}) as Dictionary).get("list", {}) as Dictionary)
+
+
+static func affinity(transponder: String) -> String:
+	return String((transponders().get(transponder, {}) as Dictionary).get("affinity", ""))
+
+
+## Class EXP multiplier from the transponder: the matching path grows at the normal rate, others slower.
+static func transponder_exp_mult(transponder: String, path: String) -> float:
+	var m: Dictionary = (data().get("transponders", {}) as Dictionary).get("affinity_exp_mult", {})
+	return float(m.get("match" if affinity(transponder) == path else "off", 1.0))
+
+
+## Cost multiplier to switch into a class path with this transponder (any path is allowed).
+static func switch_cost(transponder: String, path: String) -> float:
+	var m: Dictionary = (data().get("transponders", {}) as Dictionary).get("switch_cost", {})
+	return float(m.get("match" if affinity(transponder) == path else "off", 1.0))

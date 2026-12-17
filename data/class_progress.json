@@ -1,24 +1,113 @@
 {
-  "_doc": "Class progress (Jerome, Dec 17; docs/hd2d/PLAN-dec17.md, Classes). Breadth = class derivatives (branches and their skills) that a class dojo opens; optional. Depth = class level, grown only by class EXP from play. Dojo battles give more EXP. Class advancement clears once per region. Numbers are first-pass proposals.",
-  "classes_per_region": 4,
-  "regions": {
-    "hunto": {"classes": ["sword_master", "light_bearer", "beast_tamer", "TBD"], "_note": "Reading: the 3 starting paths plus one class of the region (TBD). The class dojos sit on Suiren's three roads; the fourth is TBD."}
-  },
-  "dojo": {
-    "optional": true,
-    "battles_required": 4,
-    "battles_optional": 6,
-    "scales_with_level": true,
-    "_battles_note": "The battles themselves are the turn-based lane's.",
-    "opens_derivatives": {
-      "sword_master": ["swordsman", "archer", "brawler"],
-      "light_bearer": ["wizard", "tender"],
-      "beast_tamer": ["tinker", "tender"]
+ "_doc": "Class progress (Jerome, Dec 17; docs/hd2d/PLAN-dec17.md, Classes). Breadth = class derivatives (branches and their skills) that a class dojo opens; optional. Depth = class level, grown only by class EXP from play. Dojo battles give more EXP. Class advancement clears once per region. Numbers are first-pass proposals. Aligned Dec 17 with the story lane (data/story/hunto/class_roads.json): each path's class dojo has 4 halls; each hall won opens one of the region's 4 classes for your path. Path id sword_master is shown as Warrior.",
+ "classes_per_region": 4,
+ "regions": {
+  "hunto": {
+   "dojos": {
+    "sword_master": {
+     "dojo": "ironcrest_dojo",
+     "halls": [
+      "hall_tide",
+      "hall_stance",
+      "hall_edge",
+      "hall_crest"
+     ]
+    },
+    "light_bearer": {
+     "dojo": "dawnlamp_sanctum",
+     "halls": [
+      "hall_spark",
+      "hall_lens",
+      "hall_prism",
+      "hall_lamp"
+     ]
+    },
+    "beast_tamer": {
+     "dojo": "wildheart_grove",
+     "halls": [
+      "hall_roots",
+      "hall_canopy",
+      "hall_hollow",
+      "hall_crown"
+     ]
     }
+   },
+   "advance_depth": 15,
+   "_note": "Class names per hall come from the story lane. Advancing the class through EXP (depth 15, proposal) opens Hunto's four towers; the dojo is not required."
+  }
+ },
+ "dojo": {
+  "optional": true,
+  "battles_required": 4,
+  "battles_optional": 6,
+  "scales_with_level": true,
+  "_battles_note": "The battles themselves are the turn-based lane's.",
+  "_breadth_note": "Breadth = halls won: each hall battle won opens one class derivative for your path."
+ },
+ "exp": {
+  "source_mult": {
+   "field": 1.0,
+   "wild_fight": 1.0,
+   "contract": 1.2,
+   "dojo": 1.5,
+   "dojo_optional": 1.25,
+   "tower": 1.4
   },
-  "exp": {
-    "source_mult": {"field": 1.0, "wild_fight": 1.0, "contract": 1.2, "dojo": 1.6, "dojo_optional": 1.8, "tower": 1.4},
-    "depth_curve": {"base": 40, "growth": 1.18, "max_depth": 30}
+  "depth_curve": {
+   "base": 40,
+   "growth": 1.18,
+   "max_depth": 30
   },
-  "advancement": {"per_region": 1, "_note": "Clearing a region (its towers) clears one class advancement; depth and breadth carry over."}
+  "_mult_note": "Dojo multipliers match the story lane's proposal (x1.5 hall battles, x1.25 challenges)."
+ },
+ "advancement": {
+  "per_region": 1,
+  "_note": "Each region's class advancement clears through EXP (depth reaches the region's advance_depth). That opens the region's towers; depth and breadth carry over."
+ },
+ "transponders": {
+  "_doc": "Working spec (Jerome on a voice call, Dec 17; shared with Z World). A transponder is the nanite device that forms the player's weapons. It is the first thing a player picks, before the class (after Zeke's story, who uses rings). Affinity makes the matching path easier; any transponder can still take any class, just harder. Numbers are proposals. No UI yet.",
+  "pick_order": [
+   "transponder",
+   "class"
+  ],
+  "list": {
+   "rings": {
+    "name": "Rings",
+    "affinity": "sword_master",
+    "forms": [
+     "sword",
+     "spear"
+    ],
+    "note": "Rings usually do better with swords (Jerome). Zeke's transponder."
+   },
+   "watch": {
+    "name": "Watch set",
+    "affinity": "light_bearer",
+    "forms": [
+     "orb",
+     "staff"
+    ],
+    "wizard_extra": "grimoire",
+    "note": "For wizards, the watch plus a grimoire-like book that turns into nanites."
+   },
+   "whistle": {
+    "name": "Whistle",
+    "affinity": "beast_tamer",
+    "forms": [
+     "whip",
+     "call"
+    ],
+    "note": "Beast tamer affinity."
+   }
+  },
+  "affinity_exp_mult": {
+   "match": 1.0,
+   "off": 0.8
+  },
+  "switch_cost": {
+   "match": 1.0,
+   "off": 1.5,
+   "_note": "Switching into a class that matches your transponder costs the normal amount; any other class costs 1.5x (proposal)."
+  }
+ }
 }

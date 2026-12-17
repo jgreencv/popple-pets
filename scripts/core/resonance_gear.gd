@@ -107,7 +107,7 @@ static func forge(blueprint_id: String, bag: Dictionary) -> Dictionary:
 	var stats := _zero()
 	_add(stats, bp.get("stats", {}))
 	return {"id": blueprint_id, "name": String(bp.get("name", blueprint_id)), "slot": String(bp.get("slot", "")),
-		"owner_kind": "popple", "set": "", "version": "", "level": 0, "resonance": 0.0, "stats": stats,
+		"owner_kind": "popple", "set": String(bp.get("set", "")), "version": "", "level": 0, "resonance": 0.0, "stats": stats,
 		"look": String(bp.get("look", ""))}
 
 
@@ -271,3 +271,36 @@ static func _add(to: Dictionary, add: Variant) -> void:
 		return
 	for k in (add as Dictionary):
 		to[k] = int(to.get(k, 0)) + int(add[k])
+
+
+
+## Pieces per set in a loadout (fashion left out).
+static func set_counts(loadout: Dictionary) -> Dictionary:
+	var out := {}
+	for slot in loadout:
+		if String(slot).begins_with("fashion_"):
+			continue
+		var sid := String((loadout[slot] as Dictionary).get("set", ""))
+		if sid != "":
+			out[sid] = int(out.get(sid, 0)) + 1
+	return out
+
+
+## Matching-set Resonance: how many of the Popples out wear the same set as the master (Jerome, Dec 17).
+static func matching_popples(master_loadout: Dictionary, popple_loadouts: Array) -> int:
+	var r: Dictionary = data().get("set_resonance", {})
+	var mine := set_counts(master_loadout)
+	var n := 0
+	for pl in popple_loadouts:
+		var theirs := set_counts(pl)
+		for sid in theirs:
+			if int(mine.get(sid, 0)) >= int(r.get("master_min", 2)) and int(theirs[sid]) >= int(r.get("popple_min", 1)):
+				n += 1
+				break
+	return mini(n, int(r.get("max_matching", 3)))
+
+
+## Multiplier on Light gained from matching sets: 1 + per_matching_popple x matching Popples.
+static func resonance_mult(master_loadout: Dictionary, popple_loadouts: Array) -> float:
+	var r: Dictionary = data().get("set_resonance", {})
+	return 1.0 + float(r.get("per_matching_popple", 0.15)) * matching_popples(master_loadout, popple_loadouts)
