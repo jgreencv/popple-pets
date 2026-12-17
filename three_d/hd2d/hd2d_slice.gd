@@ -23,7 +23,15 @@ var hero: HD2DHero
 var chain: HD2DChain
 var wilds: Array = []
 var knowledge := {}  ## species -> beaten count (the road to its Light Contract)
-var followers: Array[HD2DFollower] = []
+var followers: Array = []  ## Popples out with you (shared with the chain and the wilds)
+var notice: HD2DNotice
+var bond: HD2DBond
+var look := HD2DLook.new()
+var contracted: Array = []       ## wild species you have made a Light Contract with (they are with you now)
+var saving := false              ## autosave on: off in tests, films and shots
+var saves := 0                   ## counted for tests
+var _autosave_t := 0.0
+const AUTOSAVE_EVERY := 60.0
 var trail: Array = []
 var cam: Camera3D
 var sun: DirectionalLight3D
@@ -56,6 +64,7 @@ func _ready() -> void:
 	_build_world(cfg)
 	_build_actors(cfg)
 	_build_hud()
+	_boot()
 	if _args.has("tod"):
 		tod = float(_args["tod"])
 	_apply_tod()
@@ -72,6 +81,10 @@ func _ready() -> void:
 				_film_meet.call_deferred()
 			"fight":
 				_film_fight.call_deferred()
+			"light":
+				_film_light.call_deferred()
+			"creator":
+				_film_creator_end.call_deferred()
 			_:
 				_film.call_deferred()
 
@@ -95,6 +108,8 @@ func _inputs() -> void:
 	add.call(&"hd2d_strike", [KEY_J], [JOY_BUTTON_X])
 	add.call(&"hd2d_leap", [KEY_K], [JOY_BUTTON_Y])
 	add.call(&"hd2d_call", [KEY_L], [JOY_BUTTON_RIGHT_SHOULDER])
+	add.call(&"hd2d_contract", [KEY_E], [JOY_BUTTON_LEFT_SHOULDER])
+	add.call(&"hd2d_summon", [KEY_Q], [JOY_BUTTON_DPAD_UP])
 	add.call(&"hd2d_frame", [KEY_F2], [])
 	add.call(&"hd2d_help", [KEY_H], [JOY_BUTTON_BACK])
 	add.call(&"hd2d_earlier", [KEY_BRACKETLEFT], [])
@@ -194,6 +209,9 @@ func _build_actors(cfg: Dictionary) -> void:
 		var pd: Dictionary = party[i]
 		var f := HD2DFollower.new()
 		f.name = String(pd.get("name", "Popple%d" % i))
+		f.species = String(pd.get("species", String(f.name).to_lower()))
+		f.sheet_path = String(pd["sheet"])
+		f.label = String(pd.get("label", f.name))
 		vp.add_child(f)
 		f.setup(hero, trail, String(pd["sheet"]), String(pd.get("move", "hop")), 6 + i * 6, pitch)
 		f.global_position = at + Vector3(-1.2 - i, 0, 0.8)
@@ -216,6 +234,93 @@ func _build_actors(cfg: Dictionary) -> void:
 		w.defeated.connect(_on_wild_beaten)
 		wilds.append(w)
 	chain.wilds = wilds
+	notice = HD2DNotice.new()
+	notice.name = "Notice"
+	add_child(notice)
+	bond = HD2DBond.new()
+	bond.name = "Bond"
+	bond.slice = self
+	bond.vp = vp
+	bond.hero = hero
+	bond.followers = followers
+	bond.wilds = wilds
+	bond.knowledge = knowledge
+	bond.notice = notice
+	bond.world = world
+	bond.lean = pitch
+	add_child(bond)
+
+
+## Start as the menu or creator asked (HD2DSave.boot), or carry on from the save file when the scene is run on its
+## own. Tests, films and shots never read or write the save.
+func _boot() -> void:
+	var tooling := _args.has("test") or _args.has("shots") or (_args.has("film") and String(_args["film"]) != "creator")
+	var b: Dictionary = HD2DSave.boot
+	HD2DSave.boot = {}
+	if _args.has("look"):  # films: --look=name,race,path,skin,hair,hair_color,eyes,eye_color
+		var p := String(_args["look"]).split(",")
+		var keys := ["name", "race", "path", "skin", "hair", "hair_color", "eyes", "eye_color"]
+		var d := {}
+		for i in mini(p.size(), keys.size()):
+			d[keys[i]] = p[i] if i < 3 else int(p[i])
+		look = HD2DLook.from_dict(d)
+	if tooling:
+		look.apply(hero.sprite)
+		return
+	saving = true
+	var mode := String(b.get("mode", "continue"))
+	if mode == "new":
+		look = b["look"]
+		look.apply(hero.sprite)
+		autosave("new")
+		notice.card("Welcome to Suiren", "%s, %s" % [look.name, HD2DLook.PATH_NAMES[look.path]], "info")
+		return
+	var d := HD2DSave.read()
+	if d.is_empty():
+		look.apply(hero.sprite)
+		return
+	look = HD2DLook.from_dict(d.get("look", {}))
+	look.apply(hero.sprite)
+	var at: Array = d.get("at", [])
+	if at.size() == 3:
+		hero.global_position = Vector3(float(at[0]), float(at[1]) + 0.1, float(at[2]))
+		hero.state = &"air"
+		for i in trail.size():
+			trail[i] = hero.global_position
+	tod = float(d.get("tod", tod))
+	for k in (d.get("knowledge", {}) as Dictionary):
+		knowledge[k] = int(d["knowledge"][k])
+	contracted = d.get("contracted", [])
+	for sp in contracted:
+		var w := _wild(String(sp))
+		if w:
+			wilds.erase(w)
+			w.queue_free()
+	bond.restore(d.get("party", []), d.get("home", []))
+	_snap_camera()
+	notice.card("Welcome back", "%s, %s" % [look.name, HD2DLook.PATH_NAMES[look.path]], "info")
+
+
+## Saves now, if saving is on: the character, where you stand, the time, your Popples, knowledge and contracts.
+func autosave(reason := "") -> void:
+	if not saving:
+		return
+	_autosave_t = 0.0
+	var party := []
+	for f: HD2DFollower in followers:
+		party.append({"species": f.species, "sheet": f.sheet_path, "name": f.label if f.label != "" else String(f.name)})
+	var p := hero.global_position
+	var ok := HD2DSave.write({"look": look.to_dict(), "area": "suiren", "at": [snappedf(p.x, 0.01), snappedf(p.y, 0.01), snappedf(p.z, 0.01)],
+		"tod": snappedf(tod, 0.001), "party": party, "home": bond.home.duplicate(true), "knowledge": knowledge,
+		"contracted": contracted, "reason": reason})
+	if ok:
+		saves += 1
+		notice.toast("Saved")
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		autosave("quit")
 
 
 func _on_wild_beaten(w: HD2DWild) -> void:
@@ -236,7 +341,7 @@ func _build_hud() -> void:
 	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	help.position.x = 8
 	help.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	help.text = "WASD move  Shift run  Space jump  climb: push into rock\nJ strike  K leap  L call: chain 3 to fuse  T day/dusk  H hide"
+	help.text = "WASD move  Shift run  Space jump  climb: push into rock\nJ strike  K leap  L call: chain 3 to fuse\nE Light Contract  Q summon/recall  T day/dusk  H hide"
 	help.add_theme_color_override(&"font_color", Color(1, 0.96, 0.88, 0.9))
 	help.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.7))
 	layer.add_child(help)
@@ -261,6 +366,10 @@ func _process(delta: float) -> void:
 	if absf(scrub) > 0.1:
 		tod = clampf(tod + scrub * delta * 0.25, 0.0, 1.0)
 		_apply_tod()
+	if saving:
+		_autosave_t += delta
+		if _autosave_t > AUTOSAVE_EVERY and not bond.busy and hero.state == &"ground":
+			autosave("timer")
 	_trail_t += delta
 	if _trail_t > 0.08 and hero.state == &"ground":
 		_trail_t = 0.0
@@ -272,7 +381,7 @@ func _process(delta: float) -> void:
 	var links := PackedStringArray()
 	for i in 3:
 		links.append("[%s]" % (String(chain.moves[chain.chain[i]]["name"]) if i < chain.chain.size() else "   "))
-	info.text = "Suiren  %s  %s\nHP %d/%d   Chain %s" % [_clock(), "(T: playing)" if tod_playing else "",
+	info.text = "%s  Suiren  %s  %s\nHP %d/%d   Chain %s" % [look.name, _clock(), "(T: playing)" if tod_playing else "",
 		int(chain.hp), int(chain.max_hp), " ".join(links)]
 
 
@@ -462,6 +571,25 @@ func _checks() -> void:
 	for f in followers:
 		if f.global_position.distance_to(hero.global_position) > 12.0:
 			fails.append("follow: %s is %.1f away" % [f.name, f.global_position.distance_to(hero.global_position)])
+	# a Light Contract holds and the new Popple joins the party; recall and summon
+	var gb := _wild("gillbub")
+	put.call("meadow_west")
+	gb.global_position = hero.global_position + Vector3(1.4, 0, 0)
+	gb._cool = 999.0
+	await wait.call(0.3)
+	bond.force_chance = 1.0
+	bond.offer(gb)
+	await wait.call(4.6)
+	if followers.size() != 3 or bond.contracts_made != 1:
+		fails.append("contract: %d out, %d made" % [followers.size(), bond.contracts_made])
+	bond.recall_all()
+	await wait.call(1.6)
+	var resting := bond.home.size()
+	bond.summon_all()
+	await wait.call(2.0)
+	if resting != 3 or followers.size() != 3:
+		fails.append("summon: %d resting after recall, %d out after summon" % [resting, followers.size()])
+	bond.force_chance = -1.0
 	# day to dusk turns the lanterns on
 	tod = 0.1
 	_apply_tod()
@@ -472,7 +600,7 @@ func _checks() -> void:
 	if lit_day != 0 or lit_dusk < 10:
 		fails.append("lanterns: %d lit at midday, %d at dusk" % [lit_day, lit_dusk])
 	if fails.is_empty():
-		print("HD2D checks: all pass (walk, crate, ledge, climb, water, follow, lanterns; %d cells, %d lights)" % [world.cells.size(), world.lights.size()])
+		print("HD2D checks: all pass (walk, crate, ledge, climb, water, follow, contract, summon, lanterns; %d cells, %d lights)" % [world.cells.size(), world.lights.size()])
 	else:
 		for f in fails:
 			print("HD2D FAIL ", f)
@@ -787,6 +915,100 @@ func _film_fight() -> void:
 	results.append(_verdict("Kindlit beaten", k.state == &"gone", "+%d Kindlit knowledge" % int(knowledge.get("kindlit", 0))))
 	results.append(_verdict("Popples joined in", chain.hits_landed > 12, "%d hits landed" % chain.hits_landed))
 	await _results_card(results, "Chain fight")
+
+
+## Film: summon and recall in light, then Light Contracts that hold, break and wait at home.
+func _film_light() -> void:
+	_film_setup()
+	var results := PackedStringArray()
+	for w2: HD2DWild in wilds:
+		w2._cool = 999.0  # the wilds keep to themselves until we walk up
+	await _scene("meadow_mid", 0.86, "Light 1, Q: your Popples go back into light")
+	await _w(1.0)
+	bond.recall_all()
+	await _w(2.6)
+	var gone_ok := followers.is_empty() and bond.home.size() == 2
+	_caption.text = "Light 2, Q again: they answer your call on pillars of light"
+	await _w(0.6)
+	bond.summon_all()
+	await _w(3.2)
+	results.append(_verdict("Recall and summon", gone_ok and followers.size() == 2, "%d back out" % followers.size()))
+	await _w(1.2)
+	# a curious Koiloo: the contract holds
+	var ko := _wild("koiloo")
+	await _scene_at(ko.global_position + Vector3(-1.6, 0, 0.3), 0.86, "Light 3, E beside a curious Koiloo: the glyph circle opens")
+	bond.force_chance = 1.0
+	await _w(0.5)
+	bond.offer(ko)
+	await _w(2.0)
+	_caption.text = "The Essence spirals into your hand: Contract sealed"
+	await _w(3.6)
+	results.append(_verdict("Contract holds", followers.size() == 3 and bond.contracts_made == 1, "Koiloo is out with you"))
+	await _w(1.0)
+	# a shy Ripplet: the contract breaks
+	var ri := _wild("ripplet")
+	await _scene_at(ri.global_position + Vector3(1.5, 0, 0.3), 0.9, "Light 4, a shy Ripplet: this time the light breaks")
+	bond.force_chance = 0.0
+	await _w(0.5)
+	bond.offer(ri)
+	await _w(4.0)
+	results.append(_verdict("Contract breaks", bond.contracts_failed == 1 and is_instance_valid(ri), "Ripplet broke free"))
+	await _w(0.8)
+	# a feisty Kindlit: weaken it first; with 3 out, it waits at home
+	var ki := _wild("kindlit")
+	await _scene_at(ki.global_position + Vector3(-1.5, 0, 0.3), 0.93, "Light 5, a feisty Kindlit at full strength: too wild")
+	bond.force_chance = -1.0
+	await _w(0.5)
+	bond.offer(ki)
+	await _w(2.6)
+	ki.hp = ki.max_hp * 0.35
+	_caption.text = "Weakened, it will hear you. With 3 out, it waits at home"
+	bond.force_chance = 1.0
+	bond.offer(ki)
+	await _w(5.4)
+	results.append(_verdict("Too wild until weakened", notice.shown.any(func(c): return String(c[0]) == "Too wild"), "card shown"))
+	results.append(_verdict("Party of 3, rest at home", followers.size() == 3 and bond.home.size() == 1, "%d out, %d at home" % [followers.size(), bond.home.size()]))
+	await _results_card(results, "Summon and contract light")
+
+
+## Film, the end of the creator run: the new tamer walks out on the docks, and the autosave is read back.
+func _film_creator_end() -> void:
+	_film_setup()
+	var results := PackedStringArray()
+	_caption.text = "%s steps onto the Suiren docks" % look.name
+	await _fade_to(0.0, 0.6)
+	for mv in [Vector2(1, 0), Vector2(1, 0.5), Vector2(0, 1), Vector2(-1, 0.3)]:
+		hero.scripted_input = mv
+		await _w(0.9)
+	hero.scripted_input = Vector2.ZERO
+	await _w(0.6)
+	_caption.text = "Autosave: on arrival, every minute, after contracts, on quit"
+	autosave("film")
+	await _w(2.4)
+	var d := HD2DSave.read()
+	var lk: Dictionary = d.get("look", {})
+	results.append(_verdict("Look on the sprite", hero.sprite.mat.get_shader_parameter(&"has_look") == true, "hair %d, colour %d" % [look.hair, look.hair_color]))
+	results.append(_verdict("Autosave written", saves >= 2, "%d saves" % saves))
+	results.append(_verdict("Save reads back", String(lk.get("name", "")) == look.name and int(lk.get("hair", -1)) == look.hair,
+		"%s, %s" % [String(lk.get("name", "?")), HD2DLook.PATH_NAMES.get(String(lk.get("path", "")), "?")]))
+	await _results_card(results, "Character creator and autosave")
+
+
+func _scene_at(at: Vector3, p_tod: float, caption: String) -> void:
+	await _fade_to(1.0, 0.35)
+	tod = p_tod
+	_apply_tod()
+	hero.velocity = Vector3.ZERO
+	hero.global_position = at + Vector3(0, 0.1, 0)
+	hero.state = &"air"
+	for i in trail.size():
+		trail[i] = hero.global_position
+	for f in followers:
+		f.reset_to_hero()
+	_snap_camera()
+	_caption.text = caption
+	await _w(0.15)
+	await _fade_to(0.0, 0.35)
 
 
 func _wild(species: String) -> HD2DWild:

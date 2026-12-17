@@ -1,0 +1,48 @@
+{
+ "styles": [
+  {
+   "id": 0,
+   "name": "Tousled",
+   "texture": ""
+  },
+  {
+   "id": 1,
+   "name": "Spiky",
+   "texture": "hero-boy-hair-1.png"
+  },
+  {
+   "id": 2,
+   "name": "Short crop",
+   "texture": "hero-boy-hair-2.png"
+  },
+  {
+   "id": 3,
+   "name": "Ponytail",
+   "texture": "hero-boy-hair-3.png"
+  },
+  {
+   "id": 4,
+   "name": "Long",
+   "texture": "hero-boy-hair-4.png"
+  },
+  {
+   "id": 5,
+   "name": "Twin buns",
+   "texture": "hero-boy-hair-5.png"
+  },
+  {
+   "id": 6,
+   "name": "Bob",
+   "texture": "hero-boy-hair-6.png"
+  },
+  {
+   "id": 7,
+   "name": "Swept fringe",
+   "texture": "hero-boy-hair-7.png"
+  }
+ ],
+ "hair_ref": 0.3507,
+ "skin_ref": 0.7644,
+ "hair_level_mid": 0.6196078431372549,
+ "made_by": "tools/hd2d/make_hero_looks.py"
+}

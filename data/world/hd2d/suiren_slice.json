@@ -37,6 +37,7 @@
     },
     {
       "name": "FoxKit",
+      "label": "Fox Kit",
       "sheet": "res://assets/sprites/hd2d/foxkit.json",
       "move": "trot"
     }
