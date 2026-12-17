@@ -19,7 +19,8 @@ without cards), in the HD-2D world. See `docs/changes/turn-based-hd2d.md`.
 Team menu: W/S row, A/D change the item, Q/E member, Tab next tab, Esc close.
 
 **Args:** `-- --test` (rule checks, exit code), `-- --film` (captioned demo), `-- --shots=DIR`,
-`-- --dojo=ironcrest --fight=hall_1 --level=8` (a dojo fight scaled to the player's level).
+`-- --dojo=ironcrest --fight=hall_1 --level=8` (a dojo fight scaled to the player's level; halls 1-4 and challenges
+1-6, on four boards in `data/combat/boards/`). A fast dry run of a film: `godot --headless --fixed-fps 30 ... -- --film`.
 
 | File | Does |
 |---|---|

@@ -316,6 +316,8 @@ func _take_turn() -> void:
 	await hud.showcase(cur, sub)
 	_refresh_bar()
 	var plan: Array = _film_turn(cur)
+	if film:
+		log.append("turn %s at %s AP %d MP %d plan %d" % [cur.name, (actors[cur] as TBActor).cell, ap, mp, plan.size()])
 	if not plan.is_empty():
 		await _run_plan(plan)
 	elif cur.side == 0 and not auto:
@@ -742,7 +744,7 @@ func _knock(t: CombatUnit, dir: Vector2i, n: int) -> void:
 	var k := TBRules.knock(board, ta.cell, dir, n, _occupied(t))
 	if (k["path"] as Array).size() > 0:
 		await ta.knocked(k["path"], int(k["fell"]))
-	var frac := TBRules.fall_frac(int(k["fell"]), t.jump())
+	var frac := TBRules.fall_frac(int(k["fell"]))
 	if frac > 0.0:
 		_damage(t, maxi(1, int(round(t.max_hp() * frac))), Color(1, 0.7, 0.5), "fell %d" % int(k["fell"]))
 		falls.append("%s fell %d levels" % [t.name, int(k["fell"])])
@@ -972,16 +974,12 @@ func _ai_turn(u: CombatUnit) -> void:
 		return
 	# no more casts: close in on (or hold) the nearest foe with what MP is left
 	var a2: TBActor = actors[u]
-	var reach := _reach(u)
-	if mp > 0 and not reach.is_empty():
-		var foes := _side_cells(1 - u.side)
-		var bc := a2.cell
-		var bd := _nearest(a2.cell, foes)
-		for c: Vector2i in reach:
-			var d := _nearest(c, foes)
-			if d < bd and d >= 1:
-				bd = d
-				bc = c
+	if mp > 0 and not _reach(u).is_empty():
+		var goals: Array = []
+		for f: CombatUnit in units:
+			if f.alive() and f.side != u.side:
+				goals += _melee_spots(f)
+		var bc := _approach(u, goals)
 		if bc != a2.cell:
 			await _move(u, bc)
 
@@ -1024,12 +1022,12 @@ func _ai_best(u: CombatUnit, may_move: bool) -> Dictionary:
 					var r := CombatResolve.hit(sk, u, t, {"mode": "turn", "height_diff": board.height(c) - board.height(tc), "chain_step": chain.size(), "flank": CombatResolve.flank(c, tc, (actors[t] as TBActor).facing)})
 					score = float(r.amount)
 					if sk.get("call", false):
-						score = 18.0 * units.filter(func(p: CombatUnit) -> bool: return p.alive() and p.owner_id == u.id and TBRules.manhattan((actors[p] as TBActor).cell, tc) <= 4).size()
+						score = 9.0 * units.filter(func(p: CombatUnit) -> bool: return p.alive() and p.owner_id == u.id and TBRules.manhattan((actors[p] as TBActor).cell, tc) <= 4).size()
 					if r.amount >= t.hp:
 						score += 25.0
 					if int(sk.get("push", 0)) > 0:
 						var k := TBRules.knock(board, tc, TBRules.facing_from(c, tc), int(sk["push"]), occ)
-						score += 30.0 * TBRules.fall_frac(int(k["fell"]), t.jump()) * 10.0
+						score += 30.0 * TBRules.fall_frac(int(k["fell"])) * 10.0
 					score += 2.0 * (board.height(c) - board.height(tc))
 					var nxt := chain.duplicate()
 					nxt.append(String(id))
@@ -1073,16 +1071,10 @@ func _dojo_setup(dojo_id: String, fight: String, level: int) -> void:
 	if dojo.is_empty():
 		push_error("TB: no dojo %s" % dojo_id)
 		return
-	var b: Variant = JSON.parse_string(FileAccess.get_file_as_string(String(dojo.get("board", BOARD))))
-	if b is Dictionary:
-		var keep: Array = (cfg.get("units", []) as Array).filter(func(u: Dictionary) -> bool: return int(u.get("side", 0)) == 0)
-		cfg = b
-		cfg["units"] = keep
-	for u: Dictionary in cfg["units"]:
-		u["level"] = level
-	cfg["units"] += DojoBattles.foes(dojo, fight, level)
-	cfg["name"] = String(dojo.get("name", "Dojo"))
-	cfg["subtitle"] = String(DojoBattles.battle(dojo, fight).get("name", fight))
+	var keep: Array = (cfg.get("units", []) as Array).filter(func(u: Dictionary) -> bool: return int(u.get("side", 0)) == 0)
+	var towers: Array = cfg.get("towers_cleared", [])
+	cfg = DojoBattles.setup(dojo, fight, level, keep)
+	cfg["towers_cleared"] = towers  # until the save carries tower clears (interface request)
 
 
 # --- film, shots and checks ----------------------------------------------------------------------------------------
@@ -1108,6 +1100,10 @@ func _run_plan(plan: Array) -> void:
 				await get_tree().create_timer(0.45).timeout
 				await _move(cur, st[1])
 			"cast":
+				var csk := CombatSkills.get_skill(String(st[1]))
+				if int(csk.get("ap", 2)) > ap or not TBRules.can_target(board, csk, (actors[cur] as TBActor).cell, st[2]):
+					log.append("film step skipped: %s" % st[1])
+					continue
 				var idx := cur.skills.find(String(st[1]))
 				selected = idx
 				_refresh_bar()
@@ -1122,6 +1118,8 @@ func _run_plan(plan: Array) -> void:
 			"divinity":
 				await get_tree().create_timer(0.4).timeout
 				await _do_divinity()
+			"fuse":
+				await _film_fuse(st[1])
 			"ledge":
 				var pick := _ledge_plan(cur)
 				if not pick.is_empty():
@@ -1134,6 +1132,8 @@ func _run_plan(plan: Array) -> void:
 					view.mark("cursor", [pick["target"]])
 					await get_tree().create_timer(0.5).timeout
 					await _cast(cur, String(pick["skill"]), pick["target"])
+				else:
+					log.append("film: no ledge push open")
 			"camera":
 				await _turn_camera(int(st[1]))
 			"say":
@@ -1142,7 +1142,105 @@ func _run_plan(plan: Array) -> void:
 				await get_tree().create_timer(float(st[1])).timeout
 
 
-## The best knockback for `u` that drops a foe past its Jump (for the film's ledge beat): {cell, skill, target}.
+## Film: Strike, Strike, then step back with the MP the hits gave and Leap in: the Rising Arc fusion, every step
+## inside the rules (reach, AP, range). `target_id` is the foe to aim at, or "" for the nearest one.
+func _film_fuse(target_id: String) -> void:
+	var a: TBActor = actors[cur]
+	var foes := units.filter(func(u: CombatUnit) -> bool: return u.alive() and u.side != cur.side and (target_id == "" or u.id == target_id))
+	if foes.is_empty():
+		log.append("film: no foe to fuse on")
+		return
+	foes.sort_custom(func(x: CombatUnit, y: CombatUnit) -> bool:
+		return TBRules.manhattan((actors[x] as TBActor).cell, a.cell) < TBRules.manhattan((actors[y] as TBActor).cell, a.cell))
+	var strike := CombatSkills.get_skill("strike")
+	var t: CombatUnit = foes[0]
+	var reach0 := _reach(cur)
+	for f: CombatUnit in foes:
+		var fc: Vector2i = (actors[f] as TBActor).cell
+		if TBRules.can_target(board, strike, a.cell, fc) or reach0.keys().any(func(c: Vector2i) -> bool: return TBRules.can_target(board, strike, c, fc)):
+			t = f
+			break
+	# 1. walk next to the target, on its level or one step from it
+	if not TBRules.can_target(board, strike, a.cell, (actors[t] as TBActor).cell):
+		var reach := _reach(cur)
+		var best := Vector2i(-1, -1)
+		var bc := 999
+		for c: Vector2i in reach:
+			if TBRules.can_target(board, strike, c, (actors[t] as TBActor).cell) and int(reach[c]) < bc:
+				bc = int(reach[c])
+				best = c
+		if best.x < 0:
+			# nobody in reach this turn: close in, and try the chain again on Ren's next turn
+			_say("Out of reach: Ren closes in, and chains next turn")
+			var near := _approach(cur, _melee_spots(t))
+			if near != a.cell:
+				await _run_plan([["move", near]])
+			(_script[cur.id] as Array).push_front([["fuse", target_id], ["wait", 0.4], ["camera", 1], ["say", ""]])
+			return
+		await _run_plan([["move", best]])
+	for i in 2:
+		if not t.alive():
+			return
+		await _run_plan([["cast", "strike", (actors[t] as TBActor).cell]])
+	if not t.alive():
+		return
+	# 2. the momentum MP: step back to Leap range
+	var leap := CombatSkills.get_skill("leap")
+	var tc: Vector2i = (actors[t] as TBActor).cell
+	if not TBRules.can_target(board, leap, a.cell, tc):
+		var reach2 := _reach(cur)
+		var spot := Vector2i(-1, -1)
+		for c: Vector2i in reach2:
+			if TBRules.can_target(board, leap, c, tc):
+				spot = c
+				break
+		if spot.x < 0:
+			log.append("film: no Leap spot")
+			return
+		_say("Each landed link gives back 1 MP: step back, then Leap in")
+		await _run_plan([["move", spot]])
+	_say("Strike > Strike > Leap fuses: Rising Arc")
+	await _run_plan([["cast", "leap", tc]])
+
+## Where `u` should walk this turn to get closest, by walking cost, to any of `goals` (cliffs and Jump included).
+## Returns the unit's own cell when no goal can be walked to.
+func _approach(u: CombatUnit, goals: Array) -> Vector2i:
+	var a: TBActor = actors[u]
+	var foes := _side_cells(1 - u.side)
+	var allies := _side_cells(u.side)
+	var best_path: Array[Vector2i] = []
+	for g: Vector2i in goals:
+		if not board.walkable(g) or foes.has(g) or (allies.has(g) and g != a.cell):
+			continue
+		var p := TBRules.path(board, a.cell, g, 99, u.jump(), foes)
+		if not p.is_empty() and (best_path.is_empty() or p.size() < best_path.size()):
+			best_path = p
+	if best_path.is_empty():
+		return a.cell
+	var reach := _reach(u)
+	var end := a.cell
+	for c: Vector2i in best_path:
+		if reach.has(c):
+			end = c
+		elif TBRules.reach(board, a.cell, mp, u.jump(), foes, {}).has(c):
+			continue  # an ally stands there: walk through, keep going
+		else:
+			break
+	return end
+
+
+## Cells next to `t` from which a melee skill can reach it (same level or one step).
+func _melee_spots(t: CombatUnit) -> Array:
+	var tc: Vector2i = (actors[t] as TBActor).cell
+	var out: Array = []
+	for d: Vector2i in TBRules.DIRS:
+		var c := tc + d
+		if board.walkable(c) and absi(board.height(c) - board.height(tc)) <= 1:
+			out.append(c)
+	return out
+
+
+## The best knockback for `u` that drops a foe 2 or more levels (for the film's ledge beat): {cell, skill, target}.
 func _ledge_plan(u: CombatUnit) -> Dictionary:
 	var spots: Array = [(actors[u] as TBActor).cell] + _reach(u).keys()
 	var occ := _occupied(u)
@@ -1158,7 +1256,7 @@ func _ledge_plan(u: CombatUnit) -> Dictionary:
 				if t == null or t.side == u.side:
 					continue
 				var k := TBRules.knock(board, tc, TBRules.facing_from(c, tc), int(sk["push"]), occ)
-				var f := TBRules.fall_frac(int(k["fell"]), t.jump())
+				var f := TBRules.fall_frac(int(k["fell"]))
 				if f > bf:
 					bf = f
 					best = {"cell": c, "skill": String(id), "target": tc}
@@ -1225,7 +1323,13 @@ func _film() -> void:
 	menu.cycle(1)
 	await _w(0.7)
 	menu.cycle(-1)
+	await _w(1.0)
+	var ap0 := ren.max_ap()
+	menu.select_row(CombatGear.slots("master").find("charm"))
+	await _w(0.4)
+	menu.cycle(-1)  # Koi Charm (the list wraps: none, Heron Charm, Koi Charm)
 	await _w(1.2)
+	var ap1 := ren.max_ap()
 	var mp1 := ren.max_mp()
 	menu.select_member(1)
 	await _w(0.8)
@@ -1243,17 +1347,15 @@ func _film() -> void:
 	# the scripted turns; everyone else plays on the AI
 	_script = {
 		"ren": [
-			[["say", "Ren moves up the steps (MP), then chains 3 skills (AP)"], ["move", Vector2i(6, 6)],
-				["cast", "strike", Vector2i(6, 5)], ["say", "Each landed link gives back 1 MP: reposition mid-chain"],
-				["move", Vector2i(5, 5)], ["cast", "strike", Vector2i(6, 5)], ["say", "Strike > Strike > Leap fuses: Rising Arc"],
-				["cast", "leap", Vector2i(6, 5)], ["wait", 0.4], ["camera", 1], ["say", ""]],
-			[["say", "Knockback off a ledge: falls past your Jump hurt"], ["ledge"], ["say", "Divinity: the tide tower's spell hits the whole field"], ["divinity"], ["wait", 0.6], ["camera", -1], ["say", ""]],
+			[["say", "Ren steps to the mound's edge (MP) and Tide Cleave knocks Kindlit off: a 2-level fall hurts"], ["ledge"], ["wait", 0.5], ["say", ""]],
+			[["say", "A chain of 3 skills (AP), with Koi Charm's extra AP"], ["fuse", ""], ["wait", 0.4], ["camera", 1], ["say", ""]],
+			[["say", "Divinity: the tide tower's spell hits the whole field"], ["divinity"], ["wait", 0.6], ["camera", -1], ["say", ""]],
 		],
 	}
 	gauge = 50  # the film starts part way into a fight so Divinity is reached within two rounds
 	_refresh_gauge()
 	var turns := 0
-	while not over and turns < 14:
+	while not over and turns < 34:
 		var speeds := units.map(func(u: CombatUnit) -> int: return u.speed())
 		var alive := units.map(func(u: CombatUnit) -> bool: return u.alive())
 		var i := TBRules.next_turn(ct, speeds, alive)
@@ -1267,11 +1369,12 @@ func _film() -> void:
 		if (_script["ren"] as Array).is_empty() and turns > 8:
 			break
 	var results := PackedStringArray()
-	results.append(_verdict("Gear sets MP", mp1 == mp0 + 1, "Ferry-Step Boots: Ren MP %d to %d" % [mp0, mp1]))
+	results.append(_verdict("Gear sets AP and MP", mp1 == mp0 + 1 and ap1 == ap0 + 1, "Ferry-Step Boots MP %d to %d, Koi Charm AP %d to %d" % [mp0, mp1, ap0, ap1]))
 	results.append(_verdict("Gear sets Jump", j1 == j0 + 1, "Spring Collar: Froggle Jump %d to %d" % [j0, j1]))
 	results.append(_verdict("Fusion from a 3-link chain", fusions_fired.has("Rising Arc"), "fired: %s" % ", ".join(fusions_fired)))
 	results.append(_verdict("Divinity hits the whole field", log.any(func(l: String) -> bool: return l.contains("Divinity")), _last("Divinity")))
-	results.append(_verdict("Height and ledges matter", true, ", ".join(falls) if not falls.is_empty() else "high-ground hits shown"))
+	results.append(_verdict("Knockback off a ledge hurts", not falls.is_empty(), ", ".join(falls) if not falls.is_empty() else "no fall"))
+	results.append(_verdict("Every scripted step within the rules", not log.any(func(l: String) -> bool: return l.begins_with("film")), ", ".join(log.filter(func(l: String) -> bool: return l.begins_with("film"))) if log.any(func(l: String) -> bool: return l.begins_with("film")) else "AP, MP and range checked"))
 	await _fade_to(1.0, 0.5)
 	_caption.visible = true
 	_caption.text = "Turn-based first pass\n\n" + "\n".join(results)
@@ -1279,6 +1382,7 @@ func _film() -> void:
 	_caption.grow_vertical = Control.GROW_DIRECTION_BOTH
 	await _w(4.5)
 	print("TB film done\n", "\n".join(results))
+	print("TB log\n", "\n".join(log))
 	get_tree().quit()
 
 
@@ -1381,7 +1485,7 @@ func _checks() -> void:
 	check.call("Jump 0 stays on its level", not r0.has(Vector2i(1, 0)), "cells %d" % r0.size())
 	var k := TBRules.knock(b, Vector2i(2, 0), Vector2i(1, 0), 2, {})
 	check.call("knockback drops off a ledge", int(k["fell"]) == 2 and k["to"] == Vector2i(3, 0), "fell %d" % int(k["fell"]))
-	check.call("fall damage past Jump", TBRules.fall_frac(2, 1) > 0.0 and TBRules.fall_frac(1, 1) == 0.0, "%.2f" % TBRules.fall_frac(2, 1))
+	check.call("fall damage from 2 levels down", TBRules.fall_frac(2) > 0.0 and TBRules.fall_frac(1) == 0.0, "%.2f of max HP" % TBRules.fall_frac(2))
 	# damage through the shared formula: height helps, a fusion hits harder than a link
 	var att := CombatUnit.from_dict({"id": "a", "kind": "master", "level": 6, "base": [46, 50, 42, 40, 54]})
 	var def := CombatUnit.from_dict({"id": "d", "kind": "popple", "level": 6, "base": [40, 40, 40, 40, 50], "types": ["fire"]})
@@ -1408,6 +1512,20 @@ func _checks() -> void:
 	# dojo set: 4 required + 6 optional, foes scale with the player, dojo EXP beats the open world
 	var dj := DojoBattles.load_dojo("ironcrest")
 	check.call("dojo set: 4 required, 6 optional", DojoBattles.required(dj).size() == 4 and DojoBattles.optional(dj).size() == 6, "%d + %d" % [DojoBattles.required(dj).size(), DojoBattles.optional(dj).size()])
+	var team: Array = []
+	for i in 4:
+		team.append({"id": "a%d" % i, "side": 0, "kind": "popple", "cell": [0, 0]})
+	var bad := PackedStringArray()
+	for bt: Dictionary in dj.get("battles", []):
+		var bc := DojoBattles.setup(dj, String(bt["id"]), 7, team)
+		var bb := TBRules.Board.from_dict(bc)
+		var seen := {}
+		for ud: Dictionary in bc["units"]:
+			var cc := Vector2i(int(ud["cell"][0]), int(ud["cell"][1]))
+			if not bb.walkable(cc) or seen.has(cc):
+				bad.append("%s %s" % [bt["id"], ud["id"]])
+			seen[cc] = true
+	check.call("every dojo fight places both teams on open cells", bad.is_empty(), "10 fights, 4 boards" if bad.is_empty() else ", ".join(bad))
 	var f5: Array = DojoBattles.foes(dj, "hall_2", 5)
 	var f20: Array = DojoBattles.foes(dj, "hall_2", 20)
 	check.call("dojo foes scale with the player", int(f5[0]["level"]) == 6 and int(f20[0]["level"]) == 21, "Lv 5 player: %d, Lv 20 player: %d" % [int(f5[0]["level"]), int(f20[0]["level"])])

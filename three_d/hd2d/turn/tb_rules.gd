@@ -6,7 +6,6 @@ extends RefCounted
 
 const DIRS: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.UP, Vector2i.DOWN]
 const CT_FULL := 100
-const FALL_PER_LEVEL := 0.07   ## of max HP, per level fallen past the unit's Jump
 const BUMP := 0.05             ## of max HP when knocked into a wall or a unit
 
 
@@ -205,9 +204,10 @@ static func knock(b: Board, from: Vector2i, dir: Vector2i, n: int, occupied: Dic
 	return {"to": cur, "fell": maxi(0, b.height(from) - b.height(cur)), "bumped": bumped, "path": pathv}
 
 
-## Fall damage fraction for dropping `levels` with a unit's `jump` (drops within Jump are free).
-static func fall_frac(levels: int, jump: int) -> float:
-	return FALL_PER_LEVEL * maxi(0, levels - jump)
+## Fall damage fraction of max HP for dropping `levels`: the dojo rule (data/dojos/_rules.json "fall"), 6% per level
+## once the drop is 2 levels or more. Jump decides where a unit may walk, not whether a knockback hurts.
+static func fall_frac(levels: int) -> float:
+	return TacticsRules.fall_pct(levels)
 
 
 ## FFTA-style CT: every tick each unit gains its speed / 5; the first to 100 acts. Returns the next `count` turns

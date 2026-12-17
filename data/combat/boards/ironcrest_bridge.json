@@ -1,0 +1,125 @@
+{
+ "_note": "Ironcrest Dojo, the channel (pass 2). Deep water cuts the yard; one boardwalk bridge (level 1) crosses it, so the fight funnels onto the bridge and ranged skills cover it. The back bank is a level higher; the watch block at the back left is 3.",
+ "name": "Ironcrest Dojo",
+ "subtitle": "Bridge over the channel",
+ "height": [
+  "332222222222",
+  "332222222222",
+  "222222222222",
+  "111111111111",
+  "000001100000",
+  "000001100000",
+  "111111111111",
+  "111111111111",
+  "111111111111",
+  "111111111111"
+ ],
+ "terrain": [
+  "sssggggggggg",
+  "sssggggggggg",
+  "gggggggg#ggg",
+  "gggggwwggggg",
+  "~~~~~bb~~~~~",
+  "~~~~~bb~~~~~",
+  "gggggwwggggg",
+  "gg#ggggggggg",
+  "gggggggggggg",
+  "gggggggggggg"
+ ],
+ "props": [
+  {
+   "key": "reeds",
+   "cell": [
+    0,
+    3
+   ]
+  },
+  {
+   "key": "reeds",
+   "cell": [
+    11,
+    6
+   ]
+  },
+  {
+   "key": "red_lantern",
+   "cell": [
+    4,
+    4
+   ]
+  },
+  {
+   "key": "red_lantern",
+   "cell": [
+    7,
+    5
+   ]
+  },
+  {
+   "key": "tree_willow",
+   "cell": [
+    12,
+    1
+   ]
+  },
+  {
+   "key": "bamboo",
+   "cell": [
+    -2,
+    2
+   ]
+  }
+ ],
+ "ally_cells": [
+  [
+   5,
+   8
+  ],
+  [
+   6,
+   8
+  ],
+  [
+   4,
+   9
+  ],
+  [
+   7,
+   9
+  ],
+  [
+   5,
+   9
+  ],
+  [
+   6,
+   9
+  ]
+ ],
+ "foe_cells": [
+  [
+   1,
+   0
+  ],
+  [
+   5,
+   1
+  ],
+  [
+   6,
+   1
+  ],
+  [
+   9,
+   1
+  ],
+  [
+   3,
+   2
+  ],
+  [
+   10,
+   2
+  ]
+ ]
+}

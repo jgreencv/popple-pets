@@ -40,6 +40,7 @@ func top(c: Vector2i) -> float:
 	match board.code(c):
 		"w": return h - 0.1
 		"~": return h - 0.35
+		"#": return h + 1.25  # a rock or pillar stands proud of the ground
 	return h
 
 

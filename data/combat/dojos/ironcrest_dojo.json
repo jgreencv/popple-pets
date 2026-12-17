@@ -1,5 +1,5 @@
 {
- "_note": "Dojo battle set (Jerome, Dec 17): hard turn-based fights, 4 to clear the dojo plus 6 optional ones open at any time, every foe scaled to the player's level (level = player level + level_offset), and better EXP than the open world (exp_mult). Clearing the 4 opens the region's class advancement; skipping the dojo is allowed (wider class branches, no extra depth). Foe templates are in `roster`. Ids and names follow the story lane (data/story/hunto/class_roads.json, PR 12): Ironcrest Dojo is the warrior road's dojo; Dawnlamp Sanctum and Wildheart Grove come next. EXP: hall battles x1.5, challenges x1.25 (story lane proposal). All fights use the Suiren yard board for now. Read by scripts/core/combat/dojo_battles.gd.",
+ "_note": "Dojo battle set (Jerome, Dec 17): hard turn-based fights, 4 to clear the dojo plus 6 optional ones open at any time, every foe scaled to the player's level (level = player level + level_offset), and better EXP than the open world (exp_mult). Clearing the 4 opens the region's class advancement; skipping the dojo is allowed (wider class branches, no extra depth). Foe templates are in `roster`. Ids and names follow the story lane (data/story/hunto/class_roads.json, PR 12): Ironcrest Dojo is the warrior road's dojo; Dawnlamp Sanctum and Wildheart Grove come next. EXP: hall battles x1.5, challenges x1.25 (story lane proposal). All fights use the Suiren yard board for now. Read by scripts/core/combat/dojo_battles.gd. Each battle names its board; the board's ally_cells and foe_cells place the teams (the first foe gets the first foe cell).",
  "id": "ironcrest",
  "name": "Ironcrest Dojo",
  "board": "res://data/combat/boards/suiren_yard.json",
@@ -178,29 +178,18 @@
    "foes": [
     {
      "t": "ripplet",
-     "level_offset": 1,
-     "cell": [
-      3,
-      2
-     ]
+     "level_offset": 1
     },
     {
      "t": "koiloo",
-     "level_offset": 1,
-     "cell": [
-      9,
-      1
-     ]
+     "level_offset": 1
     },
     {
      "t": "kindlit",
-     "level_offset": 1,
-     "cell": [
-      6,
-      4
-     ]
+     "level_offset": 1
     }
-   ]
+   ],
+   "board": "res://data/combat/boards/suiren_yard.json"
   },
   {
    "id": "hall_2",
@@ -209,30 +198,19 @@
    "foes": [
     {
      "t": "kaito",
-     "level_offset": 1,
-     "cell": [
-      1,
-      1
-     ]
+     "level_offset": 1
     },
     {
      "t": "ripplet",
      "level_offset": 1,
-     "cell": [
-      3,
-      2
-     ],
      "owner": "kaito"
     },
     {
      "t": "kindlit",
-     "level_offset": 2,
-     "cell": [
-      6,
-      4
-     ]
+     "level_offset": 2
     }
-   ]
+   ],
+   "board": "res://data/combat/boards/ironcrest_cliffs.json"
   },
   {
    "id": "hall_3",
@@ -241,40 +219,25 @@
    "foes": [
     {
      "t": "suzu",
-     "level_offset": 2,
-     "cell": [
-      10,
-      3
-     ]
+     "level_offset": 2
     },
     {
      "t": "kindlit",
      "level_offset": 2,
-     "cell": [
-      6,
-      4
-     ],
      "owner": "suzu"
     },
     {
      "t": "koiloo",
      "level_offset": 2,
-     "cell": [
-      9,
-      1
-     ],
      "owner": "suzu"
     },
     {
      "t": "foxkit",
      "level_offset": 1,
-     "cell": [
-      8,
-      2
-     ],
      "owner": "suzu"
     }
-   ]
+   ],
+   "board": "res://data/combat/boards/ironcrest_bridge.json"
   },
   {
    "id": "hall_4",
@@ -284,47 +247,28 @@
     {
      "t": "old_nami",
      "level_offset": 3,
-     "cell": [
-      1,
-      1
-     ],
      "hp_mult": 1.4
     },
     {
      "t": "kaito",
-     "level_offset": 2,
-     "cell": [
-      3,
-      0
-     ]
+     "level_offset": 2
     },
     {
      "t": "suzu",
-     "level_offset": 2,
-     "cell": [
-      10,
-      3
-     ]
+     "level_offset": 2
     },
     {
      "t": "ripplet",
      "level_offset": 2,
-     "cell": [
-      3,
-      2
-     ],
      "owner": "kaito"
     },
     {
      "t": "kindlit",
      "level_offset": 2,
-     "cell": [
-      6,
-      4
-     ],
      "owner": "suzu"
     }
-   ]
+   ],
+   "board": "res://data/combat/boards/ironcrest_hall.json"
   },
   {
    "id": "challenge_1",
@@ -333,29 +277,18 @@
    "foes": [
     {
      "t": "kindlit",
-     "level_offset": 2,
-     "cell": [
-      6,
-      4
-     ]
+     "level_offset": 2
     },
     {
      "t": "kindlit",
-     "level_offset": 2,
-     "cell": [
-      8,
-      2
-     ]
+     "level_offset": 2
     },
     {
      "t": "foxkit",
-     "level_offset": 2,
-     "cell": [
-      9,
-      1
-     ]
+     "level_offset": 2
     }
-   ]
+   ],
+   "board": "res://data/combat/boards/ironcrest_cliffs.json"
   },
   {
    "id": "challenge_2",
@@ -364,31 +297,20 @@
    "foes": [
     {
      "t": "kaito",
-     "level_offset": 2,
-     "cell": [
-      0,
-      0
-     ]
+     "level_offset": 2
     },
     {
      "t": "ripplet",
      "level_offset": 2,
-     "cell": [
-      1,
-      0
-     ],
      "owner": "kaito"
     },
     {
      "t": "ripplet",
      "level_offset": 2,
-     "cell": [
-      0,
-      1
-     ],
      "owner": "kaito"
     }
-   ]
+   ],
+   "board": "res://data/combat/boards/ironcrest_cliffs.json"
   },
   {
    "id": "challenge_3",
@@ -397,29 +319,18 @@
    "foes": [
     {
      "t": "koiloo",
-     "level_offset": 3,
-     "cell": [
-      6,
-      3
-     ]
+     "level_offset": 3
     },
     {
      "t": "gillbub",
-     "level_offset": 3,
-     "cell": [
-      7,
-      2
-     ]
+     "level_offset": 3
     },
     {
      "t": "ripplet",
-     "level_offset": 3,
-     "cell": [
-      5,
-      2
-     ]
+     "level_offset": 3
     }
-   ]
+   ],
+   "board": "res://data/combat/boards/ironcrest_bridge.json"
   },
   {
    "id": "challenge_4",
@@ -428,39 +339,24 @@
    "foes": [
     {
      "t": "suzu",
-     "level_offset": 3,
-     "cell": [
-      10,
-      3
-     ]
+     "level_offset": 3
     },
     {
      "t": "kaito",
-     "level_offset": 3,
-     "cell": [
-      1,
-      1
-     ]
+     "level_offset": 3
     },
     {
      "t": "foxkit",
      "level_offset": 3,
-     "cell": [
-      9,
-      1
-     ],
      "owner": "suzu"
     },
     {
      "t": "ripplet",
      "level_offset": 3,
-     "cell": [
-      3,
-      2
-     ],
      "owner": "kaito"
     }
-   ]
+   ],
+   "board": "res://data/combat/boards/ironcrest_bridge.json"
   },
   {
    "id": "challenge_5",
@@ -469,53 +365,30 @@
    "foes": [
     {
      "t": "ripplet",
-     "level_offset": 1,
-     "cell": [
-      3,
-      2
-     ]
+     "level_offset": 1
     },
     {
      "t": "koiloo",
-     "level_offset": 1,
-     "cell": [
-      9,
-      1
-     ]
+     "level_offset": 1
     },
     {
      "t": "kindlit",
-     "level_offset": 1,
-     "cell": [
-      6,
-      4
-     ]
+     "level_offset": 1
     },
     {
      "t": "gillbub",
-     "level_offset": 1,
-     "cell": [
-      7,
-      2
-     ]
+     "level_offset": 1
     },
     {
      "t": "foxkit",
-     "level_offset": 1,
-     "cell": [
-      10,
-      3
-     ]
+     "level_offset": 1
     },
     {
      "t": "kindlit",
-     "level_offset": 1,
-     "cell": [
-      5,
-      2
-     ]
+     "level_offset": 1
     }
-   ]
+   ],
+   "board": "res://data/combat/boards/suiren_yard.json"
   },
   {
    "id": "challenge_6",
@@ -525,29 +398,18 @@
     {
      "t": "old_nami",
      "level_offset": 5,
-     "cell": [
-      1,
-      1
-     ],
      "hp_mult": 1.6
     },
     {
      "t": "kindlit",
-     "level_offset": 4,
-     "cell": [
-      6,
-      4
-     ]
+     "level_offset": 4
     },
     {
      "t": "koiloo",
-     "level_offset": 4,
-     "cell": [
-      9,
-      1
-     ]
+     "level_offset": 4
     }
-   ]
+   ],
+   "board": "res://data/combat/boards/ironcrest_hall.json"
   }
  ],
  "class": "warrior",

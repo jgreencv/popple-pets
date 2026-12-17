@@ -78,3 +78,31 @@ static func dojo_cleared(dojo: Dictionary, cleared: Array) -> bool:
 		if not cleared.has(String(b["id"])):
 			return false
 	return true
+
+
+## The battle cfg for one dojo fight: that fight's board (its own or the dojo's), the player's team on the board's
+## ally_cells at `level`, and the foes on its foe_cells, scaled to the player.
+static func setup(dojo: Dictionary, battle_id: String, level: int, team: Array) -> Dictionary:
+	var b := battle(dojo, battle_id)
+	var path := String(b.get("board", dojo.get("board", "")))
+	var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var cfg: Dictionary = (v as Dictionary).duplicate(true) if v is Dictionary else {}
+	var ally_cells: Array = cfg.get("ally_cells", [])
+	var foe_cells: Array = cfg.get("foe_cells", [])
+	var units: Array = []
+	for i in team.size():
+		var u: Dictionary = (team[i] as Dictionary).duplicate(true)
+		u["level"] = level
+		if i < ally_cells.size():
+			u["cell"] = ally_cells[i]
+		u["facing"] = [0, -1]
+		units.append(u)
+	var fs := foes(dojo, battle_id, level)
+	for i in fs.size():
+		if i < foe_cells.size():
+			fs[i]["cell"] = foe_cells[i]
+		units.append(fs[i])
+	cfg["units"] = units
+	cfg["name"] = String(dojo.get("name", "Dojo"))
+	cfg["subtitle"] = String(b.get("name", battle_id))
+	return cfg
