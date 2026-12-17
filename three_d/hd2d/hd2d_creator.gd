@@ -157,6 +157,9 @@ func _build_rows() -> void:
 			name_edit.focus_entered.connect(func() -> void: row = 0; _refresh())
 			add_child(name_edit)
 			continue
+		if key == "race":  # fixed: you start as Hunfolk, other races join as recruits
+			values[key] = _label("", Vector2(280, y))
+			continue
 		var lb := Button.new()
 		lb.text = "<"
 		lb.flat = true
@@ -201,17 +204,21 @@ func _unhandled_input(e: InputEvent) -> void:
 	if name_edit.has_focus():
 		if e.is_action_pressed(&"ui_down") or e.is_action_pressed(&"ui_accept"):
 			name_edit.release_focus()
-			row = 1
+			row = 2
 			_refresh()
 			get_viewport().set_input_as_handled()
 		return
 	if e.is_action_pressed(&"ui_up"):
 		row = (row - 1 + ROWS.size()) % ROWS.size()
+		if ROWS[row] == "race":
+			row -= 1
 		if row == 0:
 			name_edit.grab_focus()
 		_refresh()
 	elif e.is_action_pressed(&"ui_down"):
 		row = (row + 1) % ROWS.size()
+		if ROWS[row] == "race":
+			row += 1
 		_refresh()
 	elif e.is_action_pressed(&"ui_left"):
 		_change(-1)
@@ -227,7 +234,7 @@ func _change(d: int) -> void:
 	var key: String = ROWS[row]
 	match key:
 		"race":
-			look.race = HD2DLook.RACES[wrapi(HD2DLook.RACES.find(look.race) + d, 0, HD2DLook.RACES.size())]
+			look.race = Roster.start_race()  # you start as Hunfolk; other races join as recruits (Jerome, Dec 17)
 		"path":
 			look.path = HD2DLook.PATHS[wrapi(HD2DLook.PATHS.find(look.path) + d, 0, HD2DLook.PATHS.size())]
 		"skin":
@@ -247,7 +254,8 @@ func _refresh() -> void:
 	for i in ROWS.size():
 		(marks[ROWS[i]] as Label).visible = i == row
 	var styles := HD2DLook.style_names()
-	(values["race"] as Label).text = HD2DLook.race_name(look.race)
+	look.race = Roster.start_race()
+	(values["race"] as Label).text = "%s  (others join later)" % HD2DLook.race_name(look.race)
 	(values["path"] as Label).text = String(HD2DLook.PATH_NAMES[look.path])
 	(values["skin"] as Label).text = "Tone %d of %d" % [look.skin + 1, HD2DLook.SKINS.size()]
 	(values["hair"] as Label).text = "%s (%d of %d)" % [styles[look.hair], look.hair + 1, styles.size()]
@@ -275,7 +283,7 @@ func _process(delta: float) -> void:
 func _random() -> void:
 	var r := RandomNumberGenerator.new()
 	r.randomize()
-	look.race = HD2DLook.RACES[r.randi() % HD2DLook.RACES.size()]
+	look.race = Roster.start_race()
 	look.path = HD2DLook.PATHS[r.randi() % HD2DLook.PATHS.size()]
 	look.skin = r.randi() % HD2DLook.SKINS.size()
 	look.hair = r.randi() % HD2DLook.style_names().size()
@@ -305,7 +313,7 @@ func _film() -> void:
 		name_edit.text += ch
 		name_edit.text_changed.emit(name_edit.text)
 		await w.call(0.12)
-	var plan := [["race", 4], ["path", 2], ["skin", 3], ["hair", 7], ["hair_color", 6], ["eyes", 6], ["eye_color", 3]]
+	var plan := [["path", 2], ["skin", 3], ["hair", 7], ["hair_color", 6], ["eyes", 6], ["eye_color", 3]]
 	for p in plan:
 		row = ROWS.find(String(p[0]))
 		_refresh()
@@ -321,7 +329,7 @@ func _film() -> void:
 	look.hair_color = 5
 	look.eyes = 1
 	look.eye_color = 2
-	row = 1
+	row = 2
 	_refresh()
 	await w.call(2.0)
 	_begin()

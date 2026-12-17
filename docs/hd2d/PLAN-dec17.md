@@ -102,9 +102,7 @@ The transponder is part of Resonance gear: the first master slot (`transponder`)
 - Turn-based: up to 3 masters + 3 Popples (6 on the field). Action combat: 1 master on the field, still 3 Popples.
 - Rules: `scripts/core/roster.gd` (`Roster`; the old `Party` class still holds the Popples), data `data/roster.json`,
   test `tests/gear/test_roster.gd`. No roster screen yet.
-- Open: which race each later region gives; whether the creator should lock the starting race to Hunfolk (it offers
-  all 5 today).
+- The creator now fixes the starting race to Hunfolk (Jerome, Dec 17). Open: which race each later region gives.
 
 ## Open questions for Jerome
 - Do the towers replace the skyships as the way between regions, or come before them?
-- Keep the 5 races (Hunfolk, Sagiri, Rillkin, Iwabe, Yomayu)?
