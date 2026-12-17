@@ -50,6 +50,16 @@ func _ready() -> void:
 	_build_world(cfg)
 	_build_actors(cfg)
 	_build_hud()
+	# one master and up to three Popples on the field (Jerome, Dec 17): a third joins for the arena
+	if followers.size() < HD2DAction.MAX_POPPLES:
+		var f := HD2DFollower.new()
+		f.name = "Ripplet"
+		vp.add_child(f)
+		f.setup(hero, trail, "res://assets/sprites/hd2d/ripplet.json", "lope", 6 + followers.size() * 6, pitch)
+		f.global_position = hero.global_position + Vector3(-1.2 - followers.size(), 0, 0.8)
+		f.world = world
+		f.slot = followers.size()
+		followers.append(f)
 	# the first-pass chain and the slice's roaming wilds step aside
 	chain.set_process_unhandled_input(false)
 	chain.set_physics_process(false)
@@ -679,7 +689,8 @@ func _film_boss() -> void:
 	var t := 0.0
 	var plan := [["strike", "strike", "strike"], ["cleave", "strike", "leap"], ["strike", "strike", "leap"]]
 	var i := 0
-	while is_instance_valid(b) and b.state != &"gone" and t < 80.0:
+	var cast_once := false
+	while is_instance_valid(b) and b.state != &"gone" and t < 110.0:
 		if b.state == &"windup" and b.attack == "slam" and b._t > 0.62:
 			_caption.text = "A wide red ring is a shockwave: jump it"
 			hero.scripted_jump = true
@@ -698,7 +709,8 @@ func _film_boss() -> void:
 			await _chain(["leap", "strike", "call"])
 			t += 1.2
 			continue
-		if b.phase > 1 and (b.hp_ratio() < 0.35 or t > 45.0):
+		if b.phase > 1 and not cast_once and (b.hp_ratio() < 0.35 or t > 40.0):
+			cast_once = true
 			action.gauge = Divinity.gauge_max()
 			if action.divinity_ready():
 				_caption.text = "Finish it with the Divinity"

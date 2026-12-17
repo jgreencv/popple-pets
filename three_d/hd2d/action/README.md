@@ -39,6 +39,9 @@ Daybreak Lance and Stampede, Popple hits, Dawn Veil heals, a boss stagger, phase
 **Films:** `godot --path . res://three_d/hd2d/action/action_arena.tscn --write-movie /tmp/a.avi --fixed-fps 30 -- --film=warrior`
 (also `--film=classes`, `--film=boss` with `--boss=gusther|magnar|radium`).
 
+**Party:** one master on the field with up to three Popples (`HD2DAction.MAX_POPPLES`); the arena adds a Ripplet as
+the third. Switching the main master comes from the systems lane's roster.
+
 ## Interface requests
 
 - **Systems lane:** the chosen class id (character creator); set `HD2DAction.gear = ResonanceGear.totals(equipped)`;

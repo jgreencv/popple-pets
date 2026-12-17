@@ -35,6 +35,7 @@ const DODGE_SPEED := 11.0
 const PERFECT := 0.22         ## a hit this soon after a dodge starts counts as perfect
 const HERO_LEVEL := 12
 const BUFF_TICK := 4.0        ## seconds per buff "turn" in action mode
+const MAX_POPPLES := 3        ## one master on the field with up to three Popples (Jerome, Dec 17)
 
 var hero: HD2DHero
 var fx_root: Node
@@ -90,7 +91,7 @@ var _safe := Vector3.ZERO
 
 func setup(p_hero: HD2DHero, p_party: Array, p_fx_root: Node, p_kit := "warrior") -> void:
 	hero = p_hero
-	party = p_party
+	party = p_party.slice(0, MAX_POPPLES)
 	fx_root = p_fx_root
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(MOVES))
 	moves = d if d is Dictionary else {}
