@@ -89,7 +89,7 @@ The first three can be climbed in any order (Jerome, Dec 17); the numbers are on
 | 1 | Thunderkiln, outside Hanyao | Only those who strike true may climb | **Gusther**, a storm beast whose gusts arrive before it does | Lillyflower Weapon Box | Kamitoki, a storm-maned kiln boar | Heaven's Kiln |
 | 2 | Cloudstair, above Kirimori | Only those who can wait may climb | **Magnar**, a golem of lodestone and old ice | Lillyflower Sub-weapon Box (tamer only) | Yukibane, a six-winged frost crane | Hoarfrost Veil |
 | 3 | The Drowned Spire, off Suiren | Only those who carry others may climb | **Radium**, a deep-water leviathan that glows from inside | Lillyflower Necklace Box | Shiomaru, a whale-turtle of tide pools | Tidefall |
-| 4 | The Lantern Crown, Tomoshibi | Only those who keep the light for others may climb | **Aurion** (name tbd), a crowned lantern-moth that dims the lights | Lillyflower Crown Box (head gear) | Tomoshi, a moth of a thousand lanterns (after Ren) | Thousand Lanterns |
+| 4 | The Lantern Crown, Tomoshibi | Only those who keep the light for others may climb | **Orian**, a crowned lantern-moth that dims the lights | Lillyflower Crown Box (head gear) | Tomoshi, a moth of a thousand lanterns (after Ren) | Thousand Lanterns |
 
 ### Tower bosses (Jerome, Dec 17)
 
@@ -150,4 +150,4 @@ Every "you got something" moment uses one shared **item get** template: the worl
 ## Open choices (suggested pick first)
 
 1. **Is Divinity separate from Covenant Bloom (the Lv 60 finisher)?** *Suggest: separate.* Divinity comes from towers; Covenant Bloom stays the class finisher.
-2. **Names to confirm:** the three class dojos, masters and first weapons; the four towers and Wardens; the fourth boss (Aurion); the Thread Captains; the three new evolutions.
+2. **Names to confirm:** the three class dojos, masters and first weapons; the four towers and Wardens; the Thread Captains; the three new evolutions.

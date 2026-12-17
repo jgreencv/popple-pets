@@ -236,7 +236,7 @@
    "beats": [
     {
      "id": "tower:lantern_crown",
-     "note": "floors 1 to 4; the optional boss Aurion (Lillyflower Crown Box) appears after enough defeats, like the other towers"
+     "note": "floors 1 to 4; the optional boss Orian (Lillyflower Crown Box) appears after enough defeats, like the other towers"
     },
     {
      "id": "cutscene:cs_ren_crown"
@@ -472,7 +472,7 @@
    "gusther",
    "magnar",
    "radium",
-   "aurion"
+   "orian"
   ]
  },
  "class_progress": {

@@ -205,7 +205,7 @@
   ]
  },
  "tower_bosses": {
-  "_doc": "Jerome named Gusther, Magnar and Radium (Dec 17) and agreed to a fourth boss in the Lantern Crown; its name Aurion is a proposal. Looks and fights in towers.json.",
+  "_doc": "Jerome named all four (Dec 17): Gusther, Magnar, Radium and Orian. Looks and fights in towers.json.",
   "list": [
    {
     "id": "gusther",
@@ -223,11 +223,11 @@
     "tower": "drowned_spire"
    },
    {
-    "id": "aurion",
-    "name": "Aurion",
-    "tbd": true,
+    "id": "orian",
+    "name": "Orian",
+    "tbd": false,
     "tower": "lantern_crown",
-    "_note": "fourth boss (Jerome said yes Dec 17; name is a proposal)"
+    "_note": "fourth boss; name from Jerome, Dec 17"
    }
   ]
  }
