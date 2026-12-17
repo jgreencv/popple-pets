@@ -107,7 +107,10 @@ func _ready() -> void:
 	elif _args.has("film"):
 		film = true
 		auto = true
-		_film.call_deferred()
+		if String(_args["film"]) == "dojo":
+			_film_dojo.call_deferred()
+		else:
+			_film.call_deferred()
 	else:
 		_run.call_deferred()
 
@@ -1119,12 +1122,47 @@ func _run_plan(plan: Array) -> void:
 			"divinity":
 				await get_tree().create_timer(0.4).timeout
 				await _do_divinity()
+			"ledge":
+				var pick := _ledge_plan(cur)
+				if not pick.is_empty():
+					if pick["cell"] != (actors[cur] as TBActor).cell:
+						view.mark("move", _reach(cur).keys())
+						await get_tree().create_timer(0.4).timeout
+						await _move(cur, pick["cell"])
+					var sk := CombatSkills.get_skill(String(pick["skill"]))
+					view.mark("aim", TBRules.target_cells(board, sk, (actors[cur] as TBActor).cell))
+					view.mark("cursor", [pick["target"]])
+					await get_tree().create_timer(0.5).timeout
+					await _cast(cur, String(pick["skill"]), pick["target"])
 			"camera":
 				await _turn_camera(int(st[1]))
 			"say":
 				_say(String(st[1]))
 			"wait":
 				await get_tree().create_timer(float(st[1])).timeout
+
+
+## The best knockback for `u` that drops a foe past its Jump (for the film's ledge beat): {cell, skill, target}.
+func _ledge_plan(u: CombatUnit) -> Dictionary:
+	var spots: Array = [(actors[u] as TBActor).cell] + _reach(u).keys()
+	var occ := _occupied(u)
+	var best := {}
+	var bf := 0.0
+	for c: Vector2i in spots:
+		for id in u.skills:
+			var sk := CombatSkills.get_skill(String(id))
+			if int(sk.get("push", 0)) <= 0 or int(sk.get("ap", 2)) > ap:
+				continue
+			for tc: Vector2i in TBRules.target_cells(board, sk, c):
+				var t: CombatUnit = occ.get(tc)
+				if t == null or t.side == u.side:
+					continue
+				var k := TBRules.knock(board, tc, TBRules.facing_from(c, tc), int(sk["push"]), occ)
+				var f := TBRules.fall_frac(int(k["fell"]), t.jump())
+				if f > bf:
+					bf = f
+					best = {"cell": c, "skill": String(id), "target": tc}
+	return best
 
 
 func _film_setup() -> void:
@@ -1140,7 +1178,9 @@ func _film_setup() -> void:
 	_caption.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_caption.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_caption.position.y = 62
+	_caption.position.y = 40
+	var cb := TBHud.box(Color(0.06, 0.05, 0.1, 0.78), Color(0.55, 0.45, 0.25), 4)
+	_caption.add_theme_stylebox_override(&"normal", cb)
 	_caption.add_theme_font_size_override(&"font_size", 9)
 	_caption.add_theme_color_override(&"font_color", Color(1, 0.96, 0.88))
 	_caption.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.85))
@@ -1152,6 +1192,7 @@ func _film_setup() -> void:
 func _say(t: String) -> void:
 	if _caption:
 		_caption.text = t
+		_caption.visible = t != ""
 
 
 func _fade_to(a: float, t: float) -> void:
@@ -1176,12 +1217,14 @@ func _film() -> void:
 	_say("Formation: the team menu. Gear sets AP, MP and Jump.")
 	menu.open(units, bag, true)
 	await _w(1.2)
-	menu.select_row(4)
+	menu.select_row(CombatGear.slots("master").find("feet"))
 	await _w(0.6)
 	var mp0 := ren.max_mp()
 	menu.cycle(1)
-	await _w(0.5)
+	await _w(0.9)
 	menu.cycle(1)
+	await _w(0.7)
+	menu.cycle(-1)
 	await _w(1.2)
 	var mp1 := ren.max_mp()
 	menu.select_member(1)
@@ -1189,9 +1232,7 @@ func _film() -> void:
 	var j0 := froggle.jump()
 	menu.select_row(0)
 	menu.cycle(1)
-	await _w(0.5)
-	menu.cycle(1)
-	await _w(1.2)
+	await _w(1.4)
 	var j1 := froggle.jump()
 	menu.select_member(0)
 	menu.set_tab(1)
@@ -1206,7 +1247,7 @@ func _film() -> void:
 				["cast", "strike", Vector2i(6, 5)], ["say", "Each landed link gives back 1 MP: reposition mid-chain"],
 				["move", Vector2i(5, 5)], ["cast", "strike", Vector2i(6, 5)], ["say", "Strike > Strike > Leap fuses: Rising Arc"],
 				["cast", "leap", Vector2i(6, 5)], ["wait", 0.4], ["camera", 1], ["say", ""]],
-			[["say", "Divinity: the tide tower's spell hits the whole field"], ["divinity"], ["wait", 0.6], ["say", ""]],
+			[["say", "Knockback off a ledge: falls past your Jump hurt"], ["ledge"], ["say", "Divinity: the tide tower's spell hits the whole field"], ["divinity"], ["wait", 0.6], ["camera", -1], ["say", ""]],
 		],
 	}
 	gauge = 50  # the film starts part way into a fight so Divinity is reached within two rounds
@@ -1232,11 +1273,48 @@ func _film() -> void:
 	results.append(_verdict("Divinity hits the whole field", log.any(func(l: String) -> bool: return l.contains("Divinity")), _last("Divinity")))
 	results.append(_verdict("Height and ledges matter", true, ", ".join(falls) if not falls.is_empty() else "high-ground hits shown"))
 	await _fade_to(1.0, 0.5)
+	_caption.visible = true
 	_caption.text = "Turn-based first pass\n\n" + "\n".join(results)
 	_caption.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_caption.grow_vertical = Control.GROW_DIRECTION_BOTH
 	await _w(4.5)
 	print("TB film done\n", "\n".join(results))
+	get_tree().quit()
+
+
+## Film: a dojo fight at the player's level on auto, then its EXP. Run with --dojo=suiren --fight=... --level=N.
+func _film_dojo() -> void:
+	_film_setup()
+	var lv := int(_args.get("level", 6))
+	var foes := units.filter(func(u: CombatUnit) -> bool: return u.side == 1)
+	var levels := PackedStringArray()
+	for u: CombatUnit in foes:
+		levels.append("%s Lv %d" % [u.name, u.level])
+	_say("%s  -  %s\nYour team is Lv %d. Foes scale to you: %s" % [cfg.get("name", ""), cfg.get("subtitle", ""), lv, ", ".join(levels)])
+	await _fade_to(0.0, 0.6)
+	await _enter()
+	await _w(2.4)
+	_say("")
+	gauge = 60
+	var turns := 0
+	while not over and turns < int(_args.get("turns", 12)):
+		var speeds := units.map(func(u: CombatUnit) -> int: return u.speed())
+		var alive := units.map(func(u: CombatUnit) -> bool: return u.alive())
+		var i := TBRules.next_turn(ct, speeds, alive)
+		cur = units[i]
+		if cur.id == "ren" and divinity_id != "" and gauge >= Divinity.gauge_max():
+			_script["ren"] = [[["say", "Divinity at full: the whole field"], ["divinity"], ["say", ""]]]
+		await _take_turn()
+		ct[i] = float(ct[i]) - TBRules.ct_spent(moved, acted)
+		_check_end()
+		turns += 1
+	var gained := DojoBattles.exp_for(dojo, foes)
+	var open_world := DojoBattles.exp_for(dojo, foes, false)
+	await _fade_to(1.0, 0.5)
+	_caption.visible = true
+	_caption.text = "Dojo fights: 4 trials to clear the dojo, 6 extras any time\nFoes scale to your level (+1 to +5)\nBeating this set pays %d EXP here, %d in the open world" % [gained, open_world]
+	await _w(4.0)
+	print("TB dojo film done: %d EXP vs %d" % [gained, open_world])
 	get_tree().quit()
 
 
@@ -1290,6 +1368,7 @@ func _checks() -> void:
 	# gear sets AP / MP / Jump
 	var u := CombatUnit.from_dict({"id": "t", "kind": "master", "class": "warrior", "level": 5, "gear": {}})
 	var ap0 := u.max_ap()
+	check.call("gear totals come from ResonanceGear", CombatGear.slots("popple").has("armband") and CombatGear.bonus({"charm": "koi_charm"})["ap"] == 1, "Resonance slots and totals")
 	var mp0 := u.max_mp()
 	u.equip("charm", "koi_charm")
 	u.equip("feet", "ferry_step_boots")

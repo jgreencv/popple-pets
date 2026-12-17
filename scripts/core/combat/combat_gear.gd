@@ -1,6 +1,10 @@
 class_name CombatGear
 extends RefCounted
-## Shared combat core: equipment that sets AP, MP, Jump and adds stats (data/combat/gear.json).
+## Shared combat core: gear for both combat lanes. Slots and totals come from the systems lane's Resonance gear
+## (scripts/core/resonance_gear.gd: ResonanceGear.slots_for, ResonanceGear.totals with set bonuses, which carry
+## AP and MP). data/combat/gear.json holds the turn-based starter items (in the Resonance item shape), the base AP,
+## MP and Jump before gear, and Jump on items (not a Resonance stat yet).
+## A unit's gear is {slot: item id or Resonance item Dictionary}.
 
 const PATH := "res://data/combat/gear.json"
 
@@ -10,41 +14,61 @@ static var _data: Dictionary = {}
 static func data() -> Dictionary:
 	if _data.is_empty():
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
-		_data = d if d is Dictionary else {"items": {}, "base": {}, "slots": {}}
+		_data = d if d is Dictionary else {"items": {}, "base": {}}
 	return _data
 
 
+## An item by id (turn-based starter catalog first, then the Resonance catalog), as a Resonance item Dictionary.
 static func item(id: String) -> Dictionary:
-	return data().get("items", {}).get(id, {})
+	var it: Dictionary = data().get("items", {}).get(id, {})
+	if it.is_empty():
+		it = (ResonanceGear.data().get("items", {}) as Dictionary).get(id, {})
+	if it.is_empty():
+		return {}
+	var out := it.duplicate(true)
+	out["id"] = id
+	return out
 
 
+static func resolve(v: Variant) -> Dictionary:
+	if v is Dictionary:
+		return v
+	return item(String(v))
+
+
+## Slots for a master or a Popple (the Resonance slots; fashion slots are look only and left out).
 static func slots(kind: String) -> Array:
-	return data().get("slots", {}).get(kind, [])
+	var s := ResonanceGear.slots_for(kind)
+	return s if not s.is_empty() else (["weapon", "offhand", "head", "body", "feet", "charm"] if kind == "master" else ["armband", "backpack", "small_crown"])
 
 
 static func base(kind: String) -> Dictionary:
 	return data().get("base", {}).get(kind, {"ap": 6, "mp": 3, "jump": 1})
 
 
-## Items that fit `slot` for a unit of `class_id` (an item with no "for" fits everyone).
-static func options(slot: String, class_id: String) -> Array:
+## Ids from `pool` that fit `slot` for a unit of `kind` and `class_id` (an item with no "for" fits every class).
+static func fitting(pool: Array, slot: String, kind: String, class_id: String) -> Array:
 	var out: Array = []
-	var items: Dictionary = data().get("items", {})
-	for id in items:
-		var it: Dictionary = items[id]
-		if String(it.get("slot", "")) != slot:
-			continue
+	for id in pool:
+		var it := item(String(id))
 		var f: Array = it.get("for", [])
-		if f.is_empty() or f.has(class_id):
+		if ResonanceGear.fits(it, slot, kind) and (f.is_empty() or f.has(class_id)):
 			out.append(String(id))
 	return out
 
 
-## Sum of every equipped item's stats: {hp, pwr, grd, spr, spd, ap, mp, jump}.
+## Everything the gear adds: ResonanceGear.totals ({hp, pwr, grd, spr, spd, ap, mp, exp}) plus jump.
 static func bonus(gear: Dictionary) -> Dictionary:
-	var out := {"hp": 0, "pwr": 0, "grd": 0, "spr": 0, "spd": 0, "ap": 0, "mp": 0, "jump": 0}
+	var loadout := {}
+	var jump := 0
 	for slot in gear:
-		var it := item(String(gear[slot]))
-		for k in it.get("stats", {}):
-			out[k] = int(out.get(k, 0)) + int(it["stats"][k])
+		var it := resolve(gear[slot])
+		if it.is_empty():
+			continue
+		loadout[slot] = it
+		jump += int((it.get("stats", {}) as Dictionary).get("jump", 0))
+	var out := ResonanceGear.totals(loadout)
+	for k in ["hp", "pwr", "grd", "spr", "spd", "ap", "mp"]:
+		out[k] = int(out.get(k, 0))
+	out["jump"] = jump
 	return out

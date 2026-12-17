@@ -7,7 +7,7 @@ extends Node3D
 const LEVEL := 0.5
 const ATLAS := "res://assets/tiles/hunto-town1-tiles-32.png"
 const ATLAS_META := "res://assets/tiles/hunto-town1-tiles-32.json"
-const PROP_PS := 1.0 / 16.0
+const PROP_PS := 1.0 / 20.0
 
 const MARK := {
 	"move": Color(0.42, 0.68, 1.0, 0.42), "path": Color(0.55, 0.85, 1.0, 0.75), "aim": Color(1.0, 0.55, 0.42, 0.35),
@@ -222,9 +222,14 @@ func _build_props() -> void:
 
 ## Faces every card and unit holder toward the camera's yaw, with the camera's pitch as the lean.
 func face(yaw: float, lean: float) -> void:
+	var toward := Vector3(sin(yaw), 0, cos(yaw))  # from the board toward the camera
+	var mid := centre()
 	for h: Node3D in props:
 		h.rotation.y = yaw
 		(h.get_child(0) as Node3D).rotation.x = -lean
+		# a card standing between the camera and the board would hide the fight: leave it out of that view
+		var off := Vector3(h.position.x - mid.x, 0, h.position.z - mid.z)
+		h.visible = off.dot(toward) < 2.5
 
 
 func _process(delta: float) -> void:

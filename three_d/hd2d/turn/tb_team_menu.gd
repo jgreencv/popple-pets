@@ -129,16 +129,13 @@ func cycle(dir: int) -> void:
 	if u == null or tab != 0 or not editable:
 		return
 	var slot := String(CombatGear.slots(u.kind)[row])
-	var cls := u.class_id
-	var opts: Array = [""]
-	for id in bag:
-		var it := CombatGear.item(String(id))
-		var f: Array = it.get("for", [])
-		if String(it.get("slot", "")) == slot and (f.is_empty() or f.has(cls)):
-			opts.append(String(id))
 	var cur := String(u.gear.get(slot, ""))
-	if cur != "" and not opts.has(cur):
-		opts.insert(1, cur)
+	var pool := bag.duplicate()
+	if cur != "":
+		pool.append(cur)
+	var opts: Array = CombatGear.fitting(pool, slot, u.kind, u.class_id)
+	opts.sort()  # a stable order, so A / D walk the same list every time
+	opts.push_front("")
 	var i := posmod(opts.find(cur) + dir, opts.size())
 	var nxt := String(opts[i])
 	if nxt == cur:
@@ -247,24 +244,35 @@ func _row_box(sel: bool) -> PanelContainer:
 
 func _equip_page(u: CombatUnit) -> void:
 	var ink := Color("4a3a52")
-	for i in CombatGear.slots(u.kind).size():
-		var slot := String(CombatGear.slots(u.kind)[i])
+	var slots := CombatGear.slots(u.kind)
+	# two columns, so the 13 master slots fit on one page
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override(&"h_separation", 6)
+	grid.add_theme_constant_override(&"v_separation", 0)
+	_page.add_child(grid)
+	for i in slots.size():
+		var slot := String(slots[i])
 		var p := _row_box(i == row)
+		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override(&"separation", -3)
+		p.add_child(v)
 		var r := HBoxContainer.new()
-		p.add_child(r)
-		var sl := _l(slot.capitalize(), H.FS, Color("9a7a6a"), false)
-		sl.custom_minimum_size.x = 50
+		v.add_child(r)
+		var sl := _l(String(ResonanceGear.data().get("slot_names", {}).get(slot, slot.capitalize())), H.FS, Color("9a7a6a"), false)
+		sl.custom_minimum_size.x = 46
 		r.add_child(sl)
-		var id := String(u.gear.get(slot, ""))
-		var it := CombatGear.item(id)
-		var nm := _l(("< %s >" if i == row and editable else "%s") % (String(it.get("name", "-")) if id != "" else "-"), H.FS, ink, false)
-		nm.custom_minimum_size.x = 110
-		r.add_child(nm)
+		var it := CombatGear.resolve(u.gear.get(slot, ""))
+		var shown := String(it.get("name", "-")) if not it.is_empty() else "-"
+		r.add_child(_l(("< %s >" if i == row and editable else "%s") % shown, H.FS, ink, false))
 		var st := PackedStringArray()
 		for k in it.get("stats", {}):
 			st.append("%s %+d" % [String(k).to_upper(), int(it["stats"][k])])
-		r.add_child(_l("  ".join(st), H.FS, Color("6a5a70"), false))
-		_page.add_child(p)
+		if not st.is_empty():
+			var sv := _l("      " + "  ".join(st), H.FS, Color("6a5a70"), false)
+			v.add_child(sv)
+		grid.add_child(p)
 	_page.add_child(_stats_line(u))
 
 

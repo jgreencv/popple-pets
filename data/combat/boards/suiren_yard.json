@@ -10,7 +10,7 @@
   "111000000122",
   "100000000011",
   "000000110000",
-  "000001221000",
+  "000000221000",
   "000001221000",
   "000000110000"
  ],
@@ -30,7 +30,7 @@
   {
    "key": "tree_cherry",
    "cell": [
-    -1,
+    -2,
     3
    ]
   },
@@ -52,13 +52,13 @@
    "key": "tree_willow",
    "cell": [
     8,
-    -1
+    -2
    ]
   },
   {
    "key": "bamboo",
    "cell": [
-    -1,
+    -2,
     7
    ]
   },
@@ -66,7 +66,7 @@
    "key": "bamboo",
    "cell": [
     11,
-    -1
+    -2
    ]
   },
   {
@@ -149,7 +149,7 @@
     "bubble_jet"
    ],
    "gear": {
-    "collar": "reed_collar"
+    "armband": "reed_collar"
    },
    "owner": "ren",
    "sheet": "res://assets/sprites/hd2d/froggle.json",
@@ -397,6 +397,7 @@
   "koi_charm",
   "heron_charm",
   "spring_collar",
-  "ember_collar"
+  "ember_collar",
+  "reed_backpack"
  ]
 }
