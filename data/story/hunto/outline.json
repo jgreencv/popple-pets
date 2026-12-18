@@ -497,8 +497,8 @@
    "hunto": {
     "who": "taiga",
     "when": "after the Lantern Crown, once he has fought beside you",
-    "why": "story lane reading: he is already a Hunfolk master of the class that counters yours, and the Crown fight turns him to your side",
-    "status": "suggested"
+    "why": "Jerome, Dec 18: 'Yes, Taiga joins'. He is a Hunfolk master of the class that counters yours, and the Crown fight turns him to your side.",
+    "status": "confirmed"
    },
    "later_regions_suggested": [
     {
@@ -524,8 +524,7 @@
    "Which race and class each later region's master is (the list above is only a suggested order).",
    "Do races' homelands in races_classes.json (all now inside Hunto) move to their regions?",
    "Does a swapped-in master keep their own level and Popples, or share yours?",
-   "Can recruits fight beside you in the same battle, or only swap in?",
-   "Is Taiga the right Hunto recruit, or should Hunto's be someone new?"
+   "Can recruits fight beside you in the same battle, or only swap in?"
   ]
  }
 }

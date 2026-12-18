@@ -139,9 +139,9 @@ To refine (also in `divinity.json` bloom.refine): which Divinities bloom; how lo
 - **You start as Hunfolk,** Hunto's canal-town people. At the start the creator offers Hunfolk only. ("Hunksfolk" on the call is read as Hunfolk.)
 - **One master per region joins your team,** of that region's race and a class you haven't got yet. All five races stay, met region by region.
 - **You can switch your main character** to a recruit once they join, at any Guild lantern.
-- **Hunto's recruit (suggested): Taiga,** after he fights beside you at the Lantern Crown. Later regions (suggested order): Sagiri, Rillkin, Iwabe, Yomayu.
+- **Hunto's recruit is Taiga** (Jerome, Dec 18), after he fights beside you at the Lantern Crown. Later regions (suggested order): Sagiri, Rillkin, Iwabe, Yomayu.
 
-To refine (also in `outline.json races_and_party.refine`): which race and class each region's master is; whether race homelands, now all inside Hunto, move to their regions; whether a swapped-in master keeps their own level and Popples; whether recruits fight beside you or only swap in; and whether Taiga is the right Hunto recruit.
+To refine (also in `outline.json races_and_party.refine`): which race and class each region's master is; whether race homelands, now all inside Hunto, move to their regions; whether a swapped-in master keeps their own level and Popples; and whether recruits fight beside you or only swap in.
 
 ## Cutscenes (`cutscenes.json`)
 
@@ -166,7 +166,7 @@ Every "you got something" moment uses one shared **item get** template: the worl
 
 ## Decided
 
-- **Start as Hunfolk, one master recruit per region, and you can switch your main character to them** (Jerome, Dec 17, on a call). All five races stay, met region by region. Taiga as Hunto's recruit is my suggestion.
+- **Start as Hunfolk, one master recruit per region, and you can switch your main character to them** (Jerome, Dec 17, on a call). All five races stay, met region by region. Taiga is Hunto's recruit (Jerome, Dec 18).
 - **No skyships** in Popple Pets (Jerome, Dec 17, on a call). You leave a region through the Pale Keep, where Lyra sends you on as light. The Pale Keep route is my reading, to confirm.
 - **Divinity runs on Light:** it casts whenever the Light gauge fills, and Resonance moves with your Popples fill it, with more for matching sets (working spec, Jerome, Dec 17).
 - **Warrior** is the first path's name (Jerome, Dec 17). The data still maps `warrior` to `sword_master` so saves keep working.
