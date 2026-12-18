@@ -179,6 +179,6 @@ Every "you got something" moment uses one shared **item get** template: the worl
 - **Popple gear:** armband, backpack and small crown, mostly from towers, forged and upgraded with dungeon materials (Jerome, Dec 17).
 - **Four classes per region; the class dojo is optional** and gives breadth, while EXP gives depth (Jerome, Dec 17). See Classes above.
 
-## Open choices (suggested pick first)
+## Working names
 
-1. **Names to confirm:** the three class dojos, masters and first weapons; the four towers and Wardens; the Thread Captains; the three new evolutions.
+The names marked tbd stay as working names for now (Jerome, Dec 18): the three class dojos, masters and first weapons; the four towers and Wardens; the Thread Captains; the three new evolutions.
