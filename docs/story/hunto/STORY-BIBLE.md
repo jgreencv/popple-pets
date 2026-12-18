@@ -2,7 +2,7 @@
 
 Story lane, Dec 17, 2026. Built on the Act 1 already in `data/story/act1.json` and `data/dream_keep.json`, with Jerome's Dec 17 vision layered on top. Everything a game reads is in `data/story/hunto/`. Run `python3 tools/story/check_hunto.py` to check it.
 
-Names marked *tbd* in the data are working names. Open choices are at the end, each with a suggested pick.
+Names marked *tbd* in the data are working names, kept for now (Jerome, Dec 18).
 
 ## The premise
 
