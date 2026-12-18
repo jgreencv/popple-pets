@@ -1,0 +1,152 @@
+{
+ "_doc": "Divinity, story lane v0.7 proposal, Dec 17 2026. Jerome: clearing a tower opens Divinity, divine moves cast in combat; master-level spells that hit the whole field in turn-based battles (like the field-wide summons in classic tactics games) and 10 to 30 Popples or enemies at a time on the action combat grid. The story names, looks and lore are this lane's; every number under 'proposal' is for the systems lane to own and tune.",
+ "lore": [
+  "When Dora made the first Light Contract, four great Popples agreed to hold Hunto's light and dark in balance for him. Each one took a tower and sank it under the land to keep it safe.",
+  "The towers only rise again for someone of Dora's line who has learned their path. That is why they came up when you finished your class dojo, and why Ren let your Popple go in Hanyao: he needed you to raise them.",
+  "A Warden does not give its power away. It lends its Divinity to a tamer it trusts, the same way a Popple agrees to a Light Contract. Bound by a Dark Contract instead, a Divinity turns into a net that can take thirty Popples at once. That is what the Hollow Accord wants."
+ ],
+ "proposal": {
+  "_doc": "Numbers to tune (systems lane).",
+  "turn_based": {
+   "area": "whole field",
+   "uses": "each time the Light gauge fills",
+   "per": "gauge fill, not once per battle"
+  },
+  "action": {
+   "area_radius_cells": 8,
+   "max_targets_min": 10,
+   "max_targets_max": 30,
+   "targets_scale_with": "average bond of the Popples out with you",
+   "casts": "each time the Light gauge fills"
+  },
+  "charge": "the Light gauge (see light_gauge). Beating enemies alone does not fill it.",
+  "equip": "one Divinity set at a time, swapped at any Guild lantern",
+  "relation_to_covenant_bloom": "Folded in (Jerome, Dec 17, working idea): at Lv 60 each Divinity evolves into its Bloom, which replaces the standalone Covenant Bloom card. See 'bloom' below.",
+  "ally_rule": "allies in the area are healed or shielded instead of hit, so a Divinity never hurts your own side"
+ },
+ "list": [
+  {
+   "id": "tidefall",
+   "name": "Tidefall",
+   "tower": "drowned_spire",
+   "warden": "warden_tide",
+   "element": "water",
+   "look": "The sky darkens, a ring of sea rises around the field and falls inward as one wave, then drains away leaving your side standing in clear shallows.",
+   "effect": "Water damage to every foe and a push toward the edges; allies are cleansed of burns and slows.",
+   "grant_line": [
+    [
+     "SHIOMARU",
+     "You carried them up every flooded stair. Carry this too."
+    ]
+   ]
+  },
+  {
+   "id": "hoarfrost_veil",
+   "name": "Hoarfrost Veil",
+   "tower": "cloudstair",
+   "warden": "warden_hoarfrost",
+   "element": "frost",
+   "look": "Six wings of snow pass over the field. Every foe is frozen mid-move under a thin white veil; your Popples are wrapped in a cool shimmer.",
+   "effect": "Frost damage and a freeze on every foe for a short time; allies gain a frost shield.",
+   "grant_line": [
+    [
+     "YUKIBANE",
+     "You waited when waiting was hardest. The cold will wait for you now."
+    ]
+   ]
+  },
+  {
+   "id": "heavens_kiln",
+   "name": "Heaven's Kiln",
+   "tower": "thunderkiln",
+   "warden": "warden_thunderkiln",
+   "element": "lightning",
+   "look": "The clouds form a ring of kiln mouths over the field. Each one opens and drops a bolt on a different foe, all at once.",
+   "effect": "Lightning strikes on every foe, chaining between foes standing close together; allies' next attacks hit harder.",
+   "grant_line": [
+    [
+     "KAMITOKI",
+     "True strikes, twice in one place. Strike for me now."
+    ]
+   ]
+  },
+  {
+   "id": "thousand_lanterns",
+   "name": "Thousand Lanterns",
+   "tower": "lantern_crown",
+   "warden": "warden_lantern",
+   "element": "light",
+   "look": "A thousand paper lanterns lift off the ground across the whole field and rise. Where they pass over foes they burn white; where they pass over friends they heal.",
+   "effect": "Light damage to every foe, breaks any Dark Contract thread on the field, and heals every ally.",
+   "grant_line": [
+    [
+     "TOMOSHI",
+     "You kept the light for others the whole way up. Now it keeps you."
+    ]
+   ]
+  }
+ ],
+ "bloom": {
+  "status": "working idea, to implement and refine (Jerome, Dec 17)",
+  "rule": "At hero Lv 60 every Divinity you hold evolves into a Bloom. Today's Covenant Bloom (the Lv 60 sixth card, README v0.4b) folds into this.",
+  "adds": [
+   "a lasting area effect: after the cast, the ground keeps the Divinity's element for a while (a zone that keeps hurting foes and helping allies)",
+   "action combat: a chain-effect move; the Bloom can be followed up and chains through foes",
+   "turn-based combat: a chain reaction; if other masters (tamers) are on the field when a Bloom is cast, each of their Blooms casts too"
+  ],
+  "carried_over_from_covenant_bloom": "bond-scaled power and the short team damage boost after the cast (+25% for 6 s today), to tune",
+  "per_divinity": [
+   {
+    "id": "tidefall",
+    "bloom": "Tidefall Bloom",
+    "lasting": "the field stays ankle-deep in clear water: foes are slowed, allies are cleansed each turn",
+    "chain": "each wave can be pulled again into a second, smaller wave"
+   },
+   {
+    "id": "hoarfrost_veil",
+    "bloom": "Hoarfrost Bloom",
+    "lasting": "frost flowers cover the ground: foes who stay on them freeze again",
+    "chain": "shattering a frozen foe spreads frost to the next one"
+   },
+   {
+    "id": "heavens_kiln",
+    "bloom": "Heaven's Kiln Bloom",
+    "lasting": "storm rods stay standing and strike any foe who comes near",
+    "chain": "bolts arc from foe to foe until the chain breaks"
+   },
+   {
+    "id": "thousand_lanterns",
+    "bloom": "Thousand Lanterns Bloom",
+    "lasting": "lanterns hang in the air and keep healing allies under them",
+    "chain": "each lantern that burns a foe lights the next lantern over"
+   }
+  ],
+  "story_hook": "Lyra, at the first rest after Lv 60: 'A Divinity was lent. A Bloom is what grows when you kept the promise.' (draft line, not yet in dream_keep.json)",
+  "refine": [
+   "Do all held Divinities bloom at Lv 60, or only the one you have equipped?",
+   "How long does the lasting area stay, and can two Blooms' areas overlap?",
+   "Which masters count for the chain reaction: other players only, or ally tamers like Taiga in the Crown fight too?",
+   "Can an enemy master's Bloom trigger in a chain, or only allies'?",
+   "Does a chained Bloom cost its owner their one cast per battle?",
+   "Is the chain-effect move in action combat a follow-up button, or automatic?"
+  ]
+ },
+ "light_gauge": {
+  "status": "working spec (Jerome, Dec 17, on a call: 'we're going to have to figure out Divinity')",
+  "rule": "Divinity casts whenever its gauge fills, not once per battle. The gauge is Light.",
+  "light_from": "Resonance moves, not simply from beating enemies. A Resonance move is a chained move between you and your Popples: it fires when you are close enough to your Popples, or when a Popple fills its own gauge. Each one is 'acting on the light contract' and has its own animation.",
+  "resonance_from_sets": "You gain more Resonance when your Popples wear the same set as you. In Hunto the first set for both is Lillyflower.",
+  "story_hook": [
+   "LYRA",
+   "The light you carry isn't yours alone. Fight beside them, move with them, and it will gather. When it's full, ask for a Divinity."
+  ],
+  "refine": [
+   "How close is close enough for a Resonance move in action combat, and what counts as close in turn-based battles?",
+   "Does each Popple have its own gauge, how does it fill, and does a full Popple gauge fire the chained move by itself or on a button?",
+   "How much Light does one Resonance move give, and how many moves fill the gauge?",
+   "How does set matching scale: per matching piece, per Popple in the set, or only a full set?",
+   "Does Light carry between battles, or start empty each fight?",
+   "With Blooms at Lv 60, does a Bloom use the same gauge, and does a chained Bloom from another master empty their gauge?"
+  ]
+ }
+}
