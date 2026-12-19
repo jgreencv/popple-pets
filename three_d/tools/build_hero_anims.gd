@@ -8,6 +8,7 @@ extends SceneTree
 ## rotation tracks (+ Hips position) at 30 fps.
 ## Root motion: hips X/Z are pinned to the first key (the controller moves the body); Y is kept.
 ## Usage: godot --headless --path . --script res://three_d/tools/build_hero_anims.gd -- /tmp/kit/rig
+## Optional: -- <src> <hero.glb res path> <out.res path> <key:loop,key:loop,...>  (used by Z World for Zeke)
 
 const HERO := "res://three_d/models/kit/hero.glb"
 const FPS := 30.0
@@ -56,13 +57,23 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		src = args[0]
-	var hero := _load(HERO)
+	var hero_path := HERO
+	var out_path := "res://three_d/models/kit/hero_anims.res"
+	var clips: Dictionary = CLIPS
+	if args.size() > 3:
+		hero_path = args[1]
+		out_path = args[2]
+		clips = {}
+		for item in args[3].split(","):
+			var kv := item.split(":")
+			clips[kv[0]] = [kv[0], kv.size() > 1 and kv[1] == "1"]
+	var hero := _load(hero_path)
 	get_root().add_child(hero)
 	var hsk: Skeleton3D = hero.find_children("*", "Skeleton3D", true, false)[0]
 	var hbind := _binds(hero, hsk)
 	var lib := AnimationLibrary.new()
-	for key in CLIPS:
-		var scene := _load(src.path_join(CLIPS[key][0] + ".glb"))
+	for key in clips:
+		var scene := _load(src.path_join(clips[key][0] + ".glb"))
 		if scene == null:
 			push_error("missing clip " + key)
 			continue
@@ -80,7 +91,7 @@ func _run() -> void:
 				map[hb] = [cb, (cbind[cb] as Transform3D).affine_inverse() * (hbind[hb] as Transform3D)]
 		var anim := Animation.new()
 		anim.length = src_anim.length
-		anim.loop_mode = Animation.LOOP_LINEAR if CLIPS[key][1] else Animation.LOOP_NONE
+		anim.loop_mode = Animation.LOOP_LINEAR if clips[key][1] else Animation.LOOP_NONE
 		var tracks := {}
 		var skel_path := str(hero.get_path_to(hsk))
 		for hb in map:
@@ -114,6 +125,6 @@ func _run() -> void:
 		lib.add_animation(key, anim)
 		print(key, " len=", anim.length, " tracks=", anim.get_track_count(), " keys=", n + 1)
 		scene.free()
-	var err := ResourceSaver.save(lib, "res://three_d/models/kit/hero_anims.res")
+	var err := ResourceSaver.save(lib, out_path)
 	print("saved ", err)
 	quit()

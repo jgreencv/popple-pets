@@ -1,0 +1,1208 @@
+extends Node
+## Popple Pets HD-2D, Step 1: Suiren and the first road as one lit 3D diorama with the pixel hero, Froggle and
+## Fox Kit. The 3D world renders into a 960x540 SubViewport (the game's pixel frame) shown at 2x, with a
+## tilt-shift pass on top. Light runs from midday to dusk; lanterns come on as the sun drops.
+##
+## Play: open the project in Godot 4.7, open three_d/hd2d/hd2d_slice.tscn, press F6.
+## Keys: WASD / arrows move, Shift run, Space jump (and mantle), push into rock to climb, Space on a wall leaps
+## off, T plays or pauses the day, [ and ] scrub the time, F2 switches the frame between 960x540 and 480x270,
+## H hides the help. Pad: left stick, A jump, B run.
+## Capture: godot --path . res://three_d/hd2d/hd2d_slice.tscn -- --shots=/tmp/hd2d   (scripted tour, saves PNGs)
+## Film:    godot --path . res://three_d/hd2d/hd2d_slice.tscn --write-movie /tmp/hd2d.avi --fixed-fps 30 -- --film
+##          (a captioned walkthrough; quits when done)
+## Checks:  godot --headless --path . res://three_d/hd2d/hd2d_slice.tscn -- --test  (exit code 0 = all pass)
+
+const SLICE := "res://data/world/hd2d/suiren_slice.json"
+const FRAME := Vector2i(960, 540)
+const FOCUS_HEIGHT := 17.0  ## world units visible top to bottom at the hero (about 30 x 17 cells, as in 2D)
+const FOV := 20.0
+
+var vp: SubViewport
+var world: HD2DWorld
+var hero: HD2DHero
+var chain: HD2DChain
+var wilds: Array = []
+var knowledge := {}  ## species -> beaten count (the road to its Light Contract)
+var followers: Array = []  ## Popples out with you (shared with the chain and the wilds)
+var notice: HD2DNotice
+var bond: HD2DBond
+var look := HD2DLook.new()
+var contracted: Array = []       ## wild species you have made a Light Contract with (they are with you now)
+var gear: Dictionary = {}        ## worn Resonance gear: slot -> item (ResonanceGear)
+var inventory: Array = []        ## items carried
+var room: HD2DRoom               ## the home interior, far from town
+var inside := false
+var _door_prompt: Label3D
+var _still_t := 0.0
+var _sleeping := false
+var saving := false              ## autosave on: off in tests, films and shots
+var saves := 0                   ## counted for tests
+var _autosave_t := 0.0
+const AUTOSAVE_EVERY := 60.0
+var trail: Array = []
+var cam: Camera3D
+var sun: DirectionalLight3D
+var env: Environment
+var sky_mat: ProceduralSkyMaterial
+var display: TextureRect
+var post: ShaderMaterial
+var help: Label
+var info: Label
+var tod := 0.35          ## 0 midday, 1 late dusk
+var tod_playing := false
+var tod_rate := 1.0 / 90.0
+var pitch := deg_to_rad(36.0)
+var _cam_target := Vector3.ZERO
+var _trail_t := 0.0
+var _water_mat: ShaderMaterial
+var _args := {}
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		var kv := String(a).trim_prefix("--").split("=", true, 1)
+		_args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	_inputs()
+	var cfg: Variant = JSON.parse_string(FileAccess.get_file_as_string(SLICE))
+	if not (cfg is Dictionary):
+		push_error("HD2D: cannot read %s" % SLICE)
+		return
+	_build_view()
+	_build_world(cfg)
+	_build_actors(cfg)
+	_build_hud()
+	_boot()
+	if _args.has("tod"):
+		tod = float(_args["tod"])
+	_apply_tod()
+	_snap_camera()
+	if _args.has("shots"):
+		_tour.call_deferred(String(_args["shots"]))
+	elif _args.has("test"):
+		_checks.call_deferred()
+	elif _args.has("film"):
+		match String(_args["film"]):
+			"follow":
+				_film_follow.call_deferred()
+			"meet":
+				_film_meet.call_deferred()
+			"fight":
+				_film_fight.call_deferred()
+			"light":
+				_film_light.call_deferred()
+			"creator":
+				_film_creator_end.call_deferred()
+			"home":
+				_film_home.call_deferred()
+			_:
+				_film.call_deferred()
+
+
+func _inputs() -> void:
+	var add := func(nm: StringName, keys: Array, pads: Array) -> void:
+		if InputMap.has_action(nm):
+			return
+		InputMap.add_action(nm)
+		for k in keys:
+			var e := InputEventKey.new()
+			e.physical_keycode = k
+			InputMap.action_add_event(nm, e)
+		for b in pads:
+			var j := InputEventJoypadButton.new()
+			j.button_index = b
+			InputMap.action_add_event(nm, j)
+	add.call(&"hd2d_jump", [KEY_SPACE], [JOY_BUTTON_A])
+	add.call(&"hd2d_run", [KEY_SHIFT], [JOY_BUTTON_B])
+	add.call(&"hd2d_time", [KEY_T], [])
+	add.call(&"hd2d_strike", [KEY_J], [JOY_BUTTON_X])
+	add.call(&"hd2d_leap", [KEY_K], [JOY_BUTTON_Y])
+	add.call(&"hd2d_call", [KEY_L], [JOY_BUTTON_RIGHT_SHOULDER])
+	add.call(&"hd2d_contract", [KEY_E], [JOY_BUTTON_LEFT_SHOULDER])
+	add.call(&"hd2d_summon", [KEY_Q], [JOY_BUTTON_DPAD_UP])
+	add.call(&"hd2d_frame", [KEY_F2], [])
+	add.call(&"hd2d_help", [KEY_H], [JOY_BUTTON_BACK])
+	add.call(&"hd2d_earlier", [KEY_BRACKETLEFT], [])
+	add.call(&"hd2d_later", [KEY_BRACKETRIGHT], [])
+
+
+func _build_view() -> void:
+	vp = SubViewport.new()
+	vp.name = "Frame3D"
+	vp.size = FRAME
+	vp.own_world_3d = true
+	vp.msaa_3d = Viewport.MSAA_DISABLED
+	vp.positional_shadow_atlas_size = 2048
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(vp)
+	var layer := CanvasLayer.new()
+	layer.layer = 0
+	add_child(layer)
+	display = TextureRect.new()
+	display.texture = vp.get_texture()
+	display.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	display.stretch_mode = TextureRect.STRETCH_SCALE
+	display.expand_mode = TextureRect.EXPAND_IGNORE_SIZE  # the project stretches the UI 2x, so fill what is visible
+	display.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	post = ShaderMaterial.new()
+	post.shader = preload("res://three_d/hd2d/tilt_shift.gdshader")
+	display.material = post
+	layer.add_child(display)
+	cam = Camera3D.new()
+	cam.fov = FOV
+	cam.near = 4.0
+	cam.far = 160.0
+	vp.add_child(cam)
+	sun = DirectionalLight3D.new()
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 95.0
+	sun.shadow_bias = 0.04
+	sun.shadow_normal_bias = 1.2
+	vp.add_child(sun)
+	env = Environment.new()
+	env.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	sky_mat = ProceduralSkyMaterial.new()
+	sky.sky_material = sky_mat
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_white = 6.0
+	env.glow_enabled = true
+	env.glow_intensity = 0.55
+	env.glow_bloom = 0.08
+	env.glow_hdr_threshold = 0.9
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_depth_begin = 52.0
+	env.fog_depth_end = 140.0
+	env.fog_density = 0.6
+	var we := WorldEnvironment.new()
+	we.environment = env
+	vp.add_child(we)
+
+
+func _build_world(cfg: Dictionary) -> void:
+	world = HD2DWorld.new()
+	world.name = "World"
+	world.cam_pitch = pitch
+	vp.add_child(world)
+	var places: Array = []
+	for p in cfg.get("places", []):
+		var id := String(p["area"])
+		var a: HD2DArea = HD2DArea.from_scene(id, String(p["scene"])) if p.has("scene") else HD2DArea.from_data(id)
+		var at: Array = p.get("at", [0, 0])
+		var d := {"area": a, "at": Vector2i(int(at[0]), int(at[1]))}
+		if p.get("crop") is Array:
+			var c: Array = p["crop"]
+			d["crop"] = Rect2i(int(c[0]), int(c[1]), int(c[2]), int(c[3]))
+		places.append(d)
+	world.build(places, cfg)
+	_water_mat = world.water_material
+	room = HD2DRoom.new()
+	vp.add_child(room)
+	room.build()
+	_door_prompt = HD2DFx.text(vp, world.points.get("hd2d:home_door", Vector3(9, 0, 9)) + Vector3(0, 2.6, -0.4), "Home: walk up to go in", Color(1, 0.92, 0.7), 1.0, 0.0, 99999.0)
+	_door_prompt.visible = false
+
+
+func _build_actors(cfg: Dictionary) -> void:
+	hero = HD2DHero.new()
+	hero.name = "Hero"
+	vp.add_child(hero)
+	hero.setup(pitch, String(cfg.get("hero_sheet", "res://assets/sprites/hd2d/hero-boy.json")))
+	var sp: Dictionary = cfg.get("spawn", {})
+	var key := "%s:%s" % [sp.get("area", "suiren"), sp.get("point", "spawn")]
+	var at: Vector3 = world.points.get(key, Vector3(8, 0, 10.5))
+	hero.global_position = at + Vector3(0.0, 0.1, 0.0)
+	for i in 40:
+		trail.append(hero.global_position)
+	var party: Array = cfg.get("party", [])
+	for i in party.size():
+		var pd: Dictionary = party[i]
+		var f := HD2DFollower.new()
+		f.name = String(pd.get("name", "Popple%d" % i))
+		f.species = String(pd.get("species", String(f.name).to_lower()))
+		f.sheet_path = String(pd["sheet"])
+		f.label = String(pd.get("label", f.name))
+		vp.add_child(f)
+		f.setup(hero, trail, String(pd["sheet"]), String(pd.get("move", "hop")), 6 + i * 6, pitch)
+		f.global_position = at + Vector3(-1.2 - i, 0, 0.8)
+		f.world = world
+		f.slot = i
+		followers.append(f)
+	chain = HD2DChain.new()
+	chain.name = "Chain"
+	chain.hero = hero
+	chain.party = followers
+	hero.add_child(chain)
+	for wd: Dictionary in cfg.get("wilds", []):
+		var w := HD2DWild.new()
+		var wat: Array = wd["at"]
+		var home := Vector3(float(wat[0]), 0.0, float(wat[1]))
+		w.name = "Wild_%s" % wd["species"]
+		w.setup(String(wd["species"]), String(wd["sheet"]), String(wd.get("temperament", "curious")),
+			int(wd.get("level", 3)), home, pitch, hero, followers, world)
+		vp.add_child(w)
+		w.defeated.connect(_on_wild_beaten)
+		wilds.append(w)
+	chain.wilds = wilds
+	notice = HD2DNotice.new()
+	notice.name = "Notice"
+	add_child(notice)
+	bond = HD2DBond.new()
+	bond.name = "Bond"
+	bond.slice = self
+	bond.vp = vp
+	bond.hero = hero
+	bond.followers = followers
+	bond.wilds = wilds
+	bond.knowledge = knowledge
+	bond.notice = notice
+	bond.world = world
+	bond.lean = pitch
+	add_child(bond)
+
+
+## Start as the menu or creator asked (HD2DSave.boot), or carry on from the save file when the scene is run on its
+## own. Tests, films and shots never read or write the save.
+func _boot() -> void:
+	var tooling := _args.has("test") or _args.has("shots") or (_args.has("film") and String(_args["film"]) != "creator")
+	var b: Dictionary = HD2DSave.boot
+	HD2DSave.boot = {}
+	if _args.has("look"):  # films: --look=name,race,path,skin,hair,hair_color,eyes,eye_color
+		var p := String(_args["look"]).split(",")
+		var keys := ["name", "race", "path", "skin", "hair", "hair_color", "eyes", "eye_color"]
+		var d := {}
+		for i in mini(p.size(), keys.size()):
+			d[keys[i]] = p[i] if i < 3 else int(p[i])
+		look = HD2DLook.from_dict(d)
+	if tooling:
+		look.apply(hero.sprite)
+		return
+	saving = true
+	var mode := String(b.get("mode", "continue"))
+	if mode == "new":
+		look = b["look"]
+		look.apply(hero.sprite)
+		_gift()
+		autosave("new")
+		notice.card("Welcome to Suiren", "%s, %s" % [look.name, HD2DLook.PATH_NAMES[look.path]], "info")
+		return
+	var d := HD2DSave.read()
+	if d.is_empty():
+		look.apply(hero.sprite)
+		return
+	look = HD2DLook.from_dict(d.get("look", {}))
+	look.apply(hero.sprite)
+	var at: Array = d.get("at", [])
+	if at.size() == 3:
+		hero.global_position = Vector3(float(at[0]), float(at[1]) + 0.1, float(at[2]))
+		hero.state = &"air"
+		for i in trail.size():
+			trail[i] = hero.global_position
+	tod = float(d.get("tod", tod))
+	for k in (d.get("knowledge", {}) as Dictionary):
+		knowledge[k] = int(d["knowledge"][k])
+	contracted = d.get("contracted", [])
+	if d.has("gear"):
+		gear = d.get("gear", {})
+		inventory = d.get("inventory", [])
+		_wear()
+	else:
+		_gift()
+	for sp in contracted:
+		var w := _wild(String(sp))
+		if w:
+			wilds.erase(w)
+			w.queue_free()
+	bond.restore(d.get("party", []), d.get("home", []))
+	if bool(d.get("inside", false)):
+		inside = true
+		hero.global_position = room.spawn
+		for i in trail.size():
+			trail[i] = hero.global_position
+		for f in followers:
+			f.reset_to_hero()
+	_snap_camera()
+	notice.card("Welcome back", "%s, %s" % [look.name, HD2DLook.PATH_NAMES[look.path]], "info")
+
+
+## Saves now, if saving is on: the character, where you stand, the time, your Popples, knowledge and contracts.
+func autosave(reason := "") -> void:
+	if not saving:
+		return
+	_autosave_t = 0.0
+	var party := []
+	for f: HD2DFollower in followers:
+		party.append({"species": f.species, "sheet": f.sheet_path, "name": f.label if f.label != "" else String(f.name)})
+	var p := hero.global_position
+	var ok := HD2DSave.write({"look": look.to_dict(), "area": "suiren", "at": [snappedf(p.x, 0.01), snappedf(p.y, 0.01), snappedf(p.z, 0.01)],
+		"tod": snappedf(tod, 0.001), "party": party, "home": bond.home.duplicate(true), "knowledge": knowledge,
+		"contracted": contracted, "gear": gear, "inventory": inventory, "inside": inside, "reason": reason})
+	if ok:
+		saves += 1
+		notice.toast("Saved")
+
+
+## The starting gift: the Make Believe crown (in the story it is given in the Pale Keep; in the open world, on arrival).
+func _gift() -> void:
+	for s in ResonanceGear.starting_inventory():
+		var it: Dictionary = s["item"]
+		inventory.append(it)
+		if bool(s["equip"]):
+			gear[String(it["slot"])] = it
+		notice.card("A gift from the Pale Keep", "%s: +%d%% EXP" % [it["name"], int(it["stats"].get("exp", 0))], "summon")
+	_wear()
+
+
+## Worn gear on the sprite: the head shows its crown (or a fashion item over it).
+func _wear() -> void:
+	HD2DLook.apply_head(hero.sprite, ResonanceGear.shown_look(gear, "head"))
+
+
+func exp_bonus() -> int:
+	return int(ResonanceGear.totals(gear).get("exp", 0))
+
+
+# --- home: in and out of the tree-hollow room --------------------------------------------------------------------
+
+func _doors(delta: float) -> void:
+	if hero.state != &"ground" or bond.busy or _in_door:
+		return
+	if not inside:
+		var door: Vector3 = world.points.get("hd2d:home_door", Vector3(9, 0, 9))
+		var d := Vector2(hero.global_position.x - door.x, hero.global_position.z - door.z).length()
+		_door_prompt.visible = d < 2.6
+		if d < 0.8 and hero.velocity.z < -0.4:
+			_go_through(true)
+	else:
+		_door_prompt.visible = false
+		if hero.global_position.z > room.exit_z:
+			_go_through(false)
+		# stand still a while and the Popples curl up in their nests
+		if Vector2(hero.velocity.x, hero.velocity.z).length() < 0.2:
+			_still_t += delta
+			if _still_t > 2.5 and not _sleeping:
+				_sleep(true)
+		else:
+			_still_t = 0.0
+			if _sleeping:
+				_sleep(false)
+
+
+var _in_door := false
+
+
+func _go_through(entering: bool) -> void:
+	_in_door = true
+	hero.input_enabled = false
+	var fade := ColorRect.new()
+	fade.color = Color(0.03, 0.03, 0.06, 0.0)
+	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	notice.add_child(fade)
+	var tw := create_tween()
+	tw.tween_property(fade, "color:a", 1.0, 0.25)
+	await tw.finished
+	if _sleeping:
+		_sleep(false)
+	inside = entering
+	var door: Vector3 = world.points.get("hd2d:home_door", Vector3(9, 0, 9))
+	hero.velocity = Vector3.ZERO
+	hero.global_position = room.spawn if entering else door + Vector3(0, 0.1, 0.9)
+	hero.facing = "n" if entering else "s"
+	hero.state = &"air"
+	for i in trail.size():
+		trail[i] = hero.global_position
+	for f in followers:
+		f.reset_to_hero()
+	_snap_camera()
+	await get_tree().create_timer(0.1).timeout
+	var tw2 := create_tween()
+	tw2.tween_property(fade, "color:a", 0.0, 0.3)
+	await tw2.finished
+	fade.queue_free()
+	if entering:
+		notice.card("Home", "Your tree-hollow room in Suiren", "info")
+	hero.input_enabled = true
+	_in_door = false
+	autosave("home" if entering else "out")
+
+
+func _sleep(on: bool) -> void:
+	_sleeping = on
+	for i in followers.size():
+		var f: HD2DFollower = followers[i]
+		if on and i < room.nests.size():
+			f.busy = true
+			var tw := f.create_tween()
+			tw.tween_property(f, "global_position", room.nests[i], 0.5).set_trans(Tween.TRANS_QUAD)
+			tw.tween_callback(func() -> void:
+				f.sprite.play("idle", "s")
+				HD2DFx.emote(f, "z", Color(0.8, 0.9, 1.0), 0.9, 1.6))
+		elif not on:
+			f.busy = false
+			f.reset_to_hero()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		autosave("quit")
+
+
+func _on_wild_beaten(w: HD2DWild) -> void:
+	knowledge[w.species] = int(knowledge.get(w.species, 0)) + 1
+	HD2DFx.text(vp, w.global_position + Vector3(0, 1.0, 0), "+1 %s knowledge" % w.species.capitalize(), Color(0.75, 1, 0.8), 1.0, 1.0, 1.6)
+
+
+func _build_hud() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 5
+	add_child(layer)
+	info = Label.new()
+	info.position = Vector2(8, 6)
+	info.add_theme_color_override(&"font_color", Color(1, 0.96, 0.88))
+	info.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.7))
+	layer.add_child(info)
+	help = Label.new()
+	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	help.position.x = 8
+	help.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	help.text = "WASD move  Shift run  Space jump  climb: push into rock\nJ strike  K leap  L call: chain 3 to fuse\nE Light Contract  Q summon/recall  T day/dusk  H hide"
+	help.add_theme_color_override(&"font_color", Color(1, 0.96, 0.88, 0.9))
+	help.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.7))
+	layer.add_child(help)
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e.is_action_pressed(&"hd2d_time"):
+		tod_playing = not tod_playing
+	elif e.is_action_pressed(&"hd2d_frame"):
+		vp.size = Vector2i(480, 270) if vp.size.x == 960 else FRAME
+	elif e.is_action_pressed(&"hd2d_help"):
+		help.visible = not help.visible
+
+
+func _process(delta: float) -> void:
+	if hero == null:
+		return
+	if tod_playing:
+		tod = fposmod(tod + delta * tod_rate, 1.0)
+		_apply_tod()
+	var scrub := Input.get_axis(&"hd2d_earlier", &"hd2d_later")
+	if absf(scrub) > 0.1:
+		tod = clampf(tod + scrub * delta * 0.25, 0.0, 1.0)
+		_apply_tod()
+	if saving:
+		_autosave_t += delta
+		if _autosave_t > AUTOSAVE_EVERY and not bond.busy and hero.state == &"ground":
+			autosave("timer")
+	_doors(delta)
+	_trail_t += delta
+	if _trail_t > 0.08 and hero.state == &"ground":
+		_trail_t = 0.0
+		if hero.global_position.distance_to(trail.back()) > 0.2:
+			trail.append(hero.global_position)
+			if trail.size() > 60:
+				trail.pop_front()
+	_follow_camera(delta)
+	var links := PackedStringArray()
+	for i in 3:
+		links.append("[%s]" % (String(chain.moves[chain.chain[i]]["name"]) if i < chain.chain.size() else "   "))
+	info.text = "%s  Suiren  %s  %s\nHP %d/%d   Chain %s" % [look.name, _clock(), "(T: playing)" if tod_playing else "",
+		int(chain.hp), int(chain.max_hp), " ".join(links)]
+	if exp_bonus() > 0:
+		info.text += "   EXP +%d%%" % exp_bonus()
+
+
+func _clock() -> String:
+	var mins := int(lerpf(12.0 * 60.0, 19.5 * 60.0, tod))
+	return "%d:%02d %s" % [((mins / 60) - 1) % 12 + 1, mins % 60, "PM"]
+
+
+func _cam_offset() -> Vector3:
+	var dist := FOCUS_HEIGHT / (2.0 * tan(deg_to_rad(FOV) / 2.0))
+	return Vector3(0, sin(pitch), cos(pitch)) * dist
+
+
+func _snap_camera() -> void:
+	_cam_target = hero.global_position + Vector3(0, 1.2, 0)
+	cam.global_position = _cam_target + _cam_offset()
+	cam.rotation = Vector3(-pitch, 0, 0)
+
+
+func _follow_camera(delta: float) -> void:
+	var want := hero.global_position + Vector3(0, 1.2, 0)
+	_cam_target = _cam_target.lerp(want, clampf(delta * 5.0, 0.0, 1.0))
+	cam.global_position = _cam_target + _cam_offset()
+	cam.rotation = Vector3(-pitch, 0, 0)
+
+
+## Midday (0) to late dusk (1): sun height and colour, sky, ambient, fog, lanterns, water, the post grade.
+func _apply_tod() -> void:
+	var t := clampf(tod, 0.0, 1.0)
+	if room:
+		room.set_tod(t)
+	var elev := lerpf(62.0, 6.0, t)
+	var yaw := lerpf(-25.0, -68.0, t)
+	sun.rotation_degrees = Vector3(-elev, yaw, 0.0)
+	var noon := Color(1.0, 0.97, 0.9)
+	var gold := Color(1.0, 0.78, 0.52)
+	var dusk := Color(1.0, 0.5, 0.4)
+	sun.light_color = noon.lerp(gold, clampf(t / 0.6, 0.0, 1.0)) if t < 0.6 else gold.lerp(dusk, (t - 0.6) / 0.4)
+	sun.light_energy = lerpf(1.3, 0.42, smoothstep(0.3, 1.0, t))
+	var amb_day := Color(0.62, 0.7, 0.86)
+	var amb_dusk := Color(0.46, 0.38, 0.7)
+	env.ambient_light_color = amb_day.lerp(amb_dusk, smoothstep(0.35, 1.0, t))
+	env.ambient_light_energy = lerpf(0.6, 0.5, t)
+	var top_day := Color(0.36, 0.58, 0.9)
+	var hor_day := Color(0.78, 0.86, 0.95)
+	var top_dusk := Color(0.2, 0.17, 0.4)
+	var hor_dusk := Color(0.98, 0.58, 0.42)
+	var k := smoothstep(0.3, 1.0, t)
+	sky_mat.sky_top_color = top_day.lerp(top_dusk, k)
+	sky_mat.sky_horizon_color = hor_day.lerp(hor_dusk, k)
+	sky_mat.ground_horizon_color = sky_mat.sky_horizon_color.darkened(0.2)
+	sky_mat.ground_bottom_color = top_day.lerp(top_dusk, k).darkened(0.3)
+	env.fog_light_color = sky_mat.sky_horizon_color.lerp(Color(0.5, 0.45, 0.7), 0.4)
+	var lamp := smoothstep(0.45, 0.85, t)
+	for i in world.lights.size():
+		world.lights[i].light_energy = float(world.lantern_meta[i]) * lamp * 3.2
+		world.lights[i].visible = lamp > 0.01
+	if _water_mat:
+		_water_mat.set_shader_parameter(&"deep", Color(0.16, 0.32, 0.46).lerp(Color(0.12, 0.13, 0.3), k))
+		_water_mat.set_shader_parameter(&"shallow", Color(0.34, 0.56, 0.66).lerp(Color(0.5, 0.36, 0.5), k))
+	post.set_shader_parameter(&"grade", Color(1, 1, 1).lerp(Color(1.04, 0.97, 1.02), k))
+	if hero and hero.sprite:
+		hero.sprite.set_rim(lerpf(0.2, 0.9, lamp))
+
+
+# --- scripted tour (capture and smoke test) -------------------------------------------------------------------
+
+func _tour(dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	hero.input_enabled = false
+	help.visible = false
+	var steps: Array = [
+		{"tod": 0.15, "wait": 1.0, "shot": "01_docks_midday"},
+		{"move": Vector2(1, 0), "wait": 1.2},
+		{"move": Vector2.ZERO, "tod": 0.62, "wait": 0.8, "shot": "02_docks_golden"},
+		{"to": "climb_test", "wait": 0.5},
+		{"move": Vector2(0, -1), "wait": 0.7, "shot": "03_climbing"},
+		{"wait": 1.6},
+		{"move": Vector2.ZERO, "wait": 0.6, "shot": "04_on_the_rock"},
+		{"to": "crates", "wait": 0.4},
+		{"move": Vector2(0, -1), "jump": true, "wait": 0.42},
+		{"move": Vector2.ZERO, "wait": 0.6, "shot": "05_on_a_crate"},
+		{"to": "spawn", "tod": 0.95, "wait": 1.2, "shot": "06_docks_dusk"},
+		{"to": "bridge", "tod": 0.8, "wait": 1.0},
+		{"move": Vector2(0, -1), "wait": 2.5},
+		{"move": Vector2.ZERO, "wait": 0.6, "shot": "07_road_north"},
+		{"frame": Vector2i(480, 270), "wait": 0.6, "shot": "08_road_480x270"},
+	]
+	for s: Dictionary in steps:
+		if s.has("tod"):
+			tod = float(s["tod"])
+			_apply_tod()
+		if s.has("frame"):
+			vp.size = s["frame"]
+		if s.has("to"):
+			var p: Vector3 = world.points.get("hd2d:%s" % s["to"], world.points.get("suiren:%s" % s["to"], hero.global_position))
+			hero.global_position = p + Vector3(0, 0.2, 0)
+			hero.velocity = Vector3.ZERO
+			hero.state = &"air"
+			for i in trail.size():
+				trail[i] = hero.global_position
+			for f in followers:
+				f.reset_to_hero()
+			_snap_camera()
+		if s.has("move"):
+			hero.scripted_input = s["move"]
+		if s.get("jump", false):
+			hero.scripted_jump = true
+		await get_tree().create_timer(float(s.get("wait", 0.5))).timeout
+		if s.has("shot"):
+			await RenderingServer.frame_post_draw
+			var img := get_viewport().get_texture().get_image()
+			var path := dir.path_join("%s.png" % s["shot"])
+			img.save_png(path)
+			print("HD2D shot %s hero %s state %s" % [path, hero.global_position, hero.state])
+	print("HD2D tour done")
+	get_tree().quit()
+
+
+# --- movement checks (headless) -----------------------------------------------------------------------------------
+
+func _checks() -> void:
+	hero.input_enabled = false
+	var fails := PackedStringArray()
+	var put := func(point: String) -> void:
+		hero.global_position = world.points["hd2d:%s" % point] + Vector3(0, 0.1, 0)
+		hero.velocity = Vector3.ZERO
+		hero.state = &"air"
+		hero.scripted_input = Vector2.ZERO
+		for f in followers:
+			f.reset_to_hero()
+	var wait := func(t: float) -> void:
+		await get_tree().create_timer(t).timeout
+	# walk: the hero moves and stays on the ground
+	put.call("crates")
+	await wait.call(0.4)
+	var x0 := hero.global_position.x
+	hero.scripted_input = Vector2(1, 0)
+	await wait.call(0.8)
+	hero.scripted_input = Vector2.ZERO
+	if hero.global_position.x - x0 < 1.5 or hero.state != &"ground":
+		fails.append("walk: moved %.2f, state %s" % [hero.global_position.x - x0, hero.state])
+	# jump onto a crate
+	put.call("crates")
+	await wait.call(0.4)
+	hero.scripted_input = Vector2(0, -1)
+	hero.scripted_jump = true
+	await wait.call(0.42)
+	hero.scripted_input = Vector2.ZERO
+	await wait.call(0.6)
+	if hero.global_position.y < 0.5:
+		fails.append("crate: hero y %.2f (expected on top of a crate)" % hero.global_position.y)
+	# ledge: push into a 2-high ledge, grab it, pull up
+	put.call("ledge_test")
+	await wait.call(0.4)
+	hero.scripted_input = Vector2(0, -1)
+	for i in 6:
+		await wait.call(0.1)
+		if _args.has("verbose"):
+			print("ledge t%d %s %s" % [i, hero.global_position, hero.state])
+	hero.scripted_input = Vector2.ZERO
+	await wait.call(0.3)
+	if absf(hero.global_position.y - 2.0) > 0.25:
+		fails.append("ledge: hero y %.2f state %s (expected 2.0 on the ledge)" % [hero.global_position.y, hero.state])
+	# climb: push into the rock, climb, mantle over the top
+	put.call("climb_test")
+	await wait.call(0.4)
+	hero.scripted_input = Vector2(0, -1)
+	await wait.call(2.6)
+	hero.scripted_input = Vector2.ZERO
+	await wait.call(0.3)
+	if absf(hero.global_position.y - 3.0) > 0.25:
+		fails.append("climb: hero y %.2f state %s (expected 3.0 on the rock)" % [hero.global_position.y, hero.state])
+	hero.scripted_input = Vector2(1, 0)
+	await wait.call(0.35)
+	hero.scripted_input = Vector2.ZERO
+	await wait.call(1.2)
+	for f in followers:
+		if absf(f.global_position.y - 3.0) > 0.3 or f.blinks > 0:
+			fails.append("follow up the rock: %s y %.2f, hops %d, blinks %d" % [f.name, f.global_position.y, f.hops, f.blinks])
+	# water stops you
+	put.call("crates")
+	await wait.call(0.3)
+	hero.scripted_input = Vector2(0, 1)
+	await wait.call(1.0)
+	if hero.global_position.z > 13.2:
+		fails.append("water: hero walked to z %.2f (the bay starts at 13)" % hero.global_position.z)
+	# the party keeps up
+	for f in followers:
+		if f.global_position.distance_to(hero.global_position) > 12.0:
+			fails.append("follow: %s is %.1f away" % [f.name, f.global_position.distance_to(hero.global_position)])
+	# a Light Contract holds and the new Popple joins the party; recall and summon
+	var gb := _wild("gillbub")
+	put.call("meadow_west")
+	gb.global_position = hero.global_position + Vector3(1.4, 0, 0)
+	gb._cool = 999.0
+	await wait.call(0.3)
+	bond.force_chance = 1.0
+	bond.offer(gb)
+	await wait.call(4.6)
+	if followers.size() != 3 or bond.contracts_made != 1:
+		fails.append("contract: %d out, %d made" % [followers.size(), bond.contracts_made])
+	bond.recall_all()
+	await wait.call(1.6)
+	var resting := bond.home.size()
+	bond.summon_all()
+	await wait.call(2.0)
+	if resting != 3 or followers.size() != 3:
+		fails.append("summon: %d resting after recall, %d out after summon" % [resting, followers.size()])
+	bond.force_chance = -1.0
+	# day to dusk turns the lanterns on
+	tod = 0.1
+	_apply_tod()
+	var lit_day := world.lights.filter(func(l): return l.visible).size()
+	tod = 0.95
+	_apply_tod()
+	var lit_dusk := world.lights.filter(func(l): return l.visible).size()
+	if lit_day != 0 or lit_dusk < 10:
+		fails.append("lanterns: %d lit at midday, %d at dusk" % [lit_day, lit_dusk])
+	if fails.is_empty():
+		print("HD2D checks: all pass (walk, crate, ledge, climb, water, follow, contract, summon, lanterns; %d cells, %d lights)" % [world.cells.size(), world.lights.size()])
+	else:
+		for f in fails:
+			print("HD2D FAIL ", f)
+	get_tree().quit(0 if fails.is_empty() else 1)
+
+
+# --- captioned walkthrough for review (run with --write-movie) -----------------------------------------------------
+
+var _caption: Label
+var _fade: ColorRect
+
+
+func _film_setup() -> void:
+	hero.input_enabled = false
+	help.visible = false
+	var layer := CanvasLayer.new()
+	layer.layer = 10
+	add_child(layer)
+	_fade = ColorRect.new()
+	_fade.color = Color(0.05, 0.04, 0.08, 1.0)
+	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_fade)
+	_caption = Label.new()
+	_caption.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_caption.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_caption.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_caption.position.y -= 14
+	_caption.add_theme_color_override(&"font_color", Color(1, 0.96, 0.88))
+	_caption.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.85))
+	_caption.add_theme_constant_override(&"shadow_offset_x", 1)
+	_caption.add_theme_constant_override(&"shadow_offset_y", 1)
+	layer.add_child(_caption)
+
+
+func _w(t: float) -> void:
+	await get_tree().create_timer(t).timeout
+
+
+func _film() -> void:
+	_film_setup()
+	var w := _w
+	# 1. docks at midday
+	var results := PackedStringArray()
+	await _scene("spawn", 0.18, "Test 1, walk and run on the docks (midday)")
+	var x0 := hero.global_position.x
+	hero.scripted_input = Vector2(1, 0)
+	await w.call(3.0)
+	hero.scripted_run = true
+	await w.call(2.2)
+	hero.scripted_run = false
+	hero.scripted_input = Vector2.ZERO
+	await w.call(0.4)
+	results.append(_verdict("Walk and run", hero.global_position.x - x0 > 12.0 and hero.state == &"ground", "moved %.1f cells" % (hero.global_position.x - x0)))
+	await w.call(1.2)
+	# 2. crate
+	await _scene("crates", 0.3, "Test 2, jump onto a crate")
+	await w.call(0.6)
+	hero.scripted_input = Vector2(0, -1)
+	hero.scripted_jump = true
+	await w.call(0.42)
+	hero.scripted_input = Vector2.ZERO
+	await w.call(0.6)
+	results.append(_verdict("Jump onto a crate", hero.global_position.y > 0.5, "feet at %.2f" % hero.global_position.y))
+	await w.call(1.4)
+	# 3. ledge
+	await _scene("ledge_test", 0.45, "Test 3, grab a ledge taller than the hero and pull up")
+	await w.call(0.6)
+	hero.scripted_input = Vector2(0, -1)
+	await w.call(0.55)
+	hero.scripted_input = Vector2.ZERO
+	await w.call(0.4)
+	results.append(_verdict("Ledge grab", absf(hero.global_position.y - 2.0) < 0.25, "feet at %.2f, ledge 2.00" % hero.global_position.y))
+	await w.call(1.4)
+	# 4. climb
+	await _scene("climb_test", 0.55, "Test 4, climb the rock and mantle over the top")
+	await w.call(0.6)
+	hero.scripted_input = Vector2(0, -1)
+	await w.call(2.4)
+	hero.scripted_input = Vector2(1, 0)
+	await w.call(0.4)
+	hero.scripted_input = Vector2.ZERO
+	await w.call(0.3)
+	results.append(_verdict("Climb", absf(hero.global_position.y - 3.0) < 0.25, "feet at %.2f, rock 3.00" % hero.global_position.y))
+	await w.call(1.4)
+	await _scene("crates", 0.6, "Test 5, the bay stops you")
+	hero.scripted_input = Vector2(0, 1)
+	await w.call(1.2)
+	hero.scripted_input = Vector2.ZERO
+	results.append(_verdict("Water stops you", hero.global_position.z < 13.2, "stopped at z %.2f, bay at 13" % hero.global_position.z))
+	await w.call(1.6)
+	# 5. footbridge
+	await _scene("bridge", 0.68, "Test 6, Froggle and Fox Kit follow over the footbridge")
+	hero.scripted_input = Vector2(0, -1)
+	await w.call(5.5)
+	hero.scripted_input = Vector2.ZERO
+	await w.call(0.6)
+	var far := 0.0
+	for f in followers:
+		far = maxf(far, f.global_position.distance_to(hero.global_position))
+	results.append(_verdict("Party follows", far < 6.0, "farthest %.1f cells behind" % far))
+	await w.call(1.2)
+	# 6. midday to dusk
+	await _scene("spawn", 0.25, "Test 7, midday to dusk: lanterns and windows come on")
+	hero.scripted_input = Vector2(1, 0)
+	var t0 := 0.25
+	for i in 90:
+		tod = lerpf(t0, 1.0, i / 89.0)
+		_apply_tod()
+		if i == 40:
+			hero.scripted_input = Vector2.ZERO
+		await w.call(0.1)
+	results.append(_verdict("Lanterns at dusk", world.lights.filter(func(l): return l.visible).size() >= 10, "%d lights on" % world.lights.filter(func(l): return l.visible).size()))
+	await w.call(1.6)
+	# 7. frame compare
+	_caption.text = "960x540 frame (today's art, pixel for pixel)"
+	await w.call(3.0)
+	vp.size = Vector2i(480, 270)
+	_caption.text = "480x270 frame, for comparison"
+	await w.call(3.0)
+	vp.size = FRAME
+	await _fade_to(1.0, 0.5)
+	_caption.text = "Results at %s\n%s" % [String(_args.get("label", "30 px")), "\n".join(results)]
+	_caption.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_caption.grow_vertical = Control.GROW_DIRECTION_BOTH
+	await w.call(5.0)
+	print("HD2D film done\n", "\n".join(results))
+	get_tree().quit()
+
+
+func _verdict(name: String, ok: bool, detail: String) -> String:
+	var line := "%s: %s (%s)" % [name, "PASS" if ok else "FAIL", detail]
+	_caption.text = line
+	print("HD2D film check ", line)
+	return line
+
+
+func _scene(point: String, p_tod: float, caption: String) -> void:
+	await _fade_to(1.0, 0.35)
+	tod = p_tod
+	_apply_tod()
+	hero.scripted_input = Vector2.ZERO
+	hero.scripted_run = false
+	hero.velocity = Vector3.ZERO
+	hero.state = &"air"
+	hero.global_position = world.points.get("hd2d:%s" % point, world.points.get("suiren:%s" % point, hero.global_position)) + Vector3(0, 0.1, 0)
+	if point == "spawn":
+		hero.global_position = world.points["suiren:spawn"] + Vector3(0, 0.1, 0)
+	for i in trail.size():
+		trail[i] = hero.global_position
+	for f in followers:
+		f.reset_to_hero()
+	_snap_camera()
+	_caption.text = caption
+	await get_tree().create_timer(0.15).timeout
+	await _fade_to(0.0, 0.35)
+
+
+func _fade_to(a: float, t: float) -> void:
+	var tw := create_tween()
+	tw.tween_property(_fade, "color:a", a, t)
+	await tw.finished
+
+
+## Film: the party follows through everything the hero does (walk, run, crates, a ledge, a rock, a drop, a bridge).
+func _film_follow() -> void:
+	_film_setup()
+	var results := PackedStringArray()
+	var far := [0.0]  # an array, so the lambda below can update it
+	var watch := func() -> void:
+		for f in followers:
+			far[0] = maxf(far[0], f._path_length())
+	await _scene("spawn", 0.3, "Follow 1, weaving along the docks between lanterns and crates")
+	for mv in [Vector2(1, 0), Vector2(1, 0.6), Vector2(1, -0.6), Vector2(1, 0)]:
+		hero.scripted_input = mv
+		for i in 8:
+			await _w(0.1)
+			watch.call()
+	hero.scripted_input = Vector2.ZERO
+	await _w(1.0)
+	await _scene("crates", 0.35, "Follow 2, up onto a crate: Froggle and Fox Kit hop up after you")
+	await _w(0.5)
+	hero.scripted_input = Vector2(0, -1)
+	hero.scripted_jump = true
+	await _w(0.42)
+	hero.scripted_input = Vector2.ZERO
+	await _w(1.6)
+	await _scene("ledge_test", 0.45, "Follow 3, a ledge taller than you: they hop where you pulled up")
+	await _w(0.4)
+	hero.scripted_input = Vector2(0, -1)
+	await _w(0.55)
+	hero.scripted_input = Vector2(1, 0)
+	await _w(0.3)
+	hero.scripted_input = Vector2.ZERO
+	await _w(1.6)
+	var up := 0
+	for f in followers:
+		up += 1 if absf(f.global_position.y - 2.0) < 0.3 else 0
+	results.append(_verdict("Up the ledge", up == followers.size(), "%d of %d Popples on top" % [up, followers.size()]))
+	await _w(1.0)
+	await _scene("climb_test", 0.55, "Follow 4, a rock you climb: they wait at the foot, then hop up")
+	await _w(0.4)
+	hero.scripted_input = Vector2(0, -1)
+	await _w(2.4)
+	hero.scripted_input = Vector2(1, 0)
+	await _w(0.35)
+	hero.scripted_input = Vector2.ZERO
+	await _w(1.8)
+	up = 0
+	for f in followers:
+		up += 1 if absf(f.global_position.y - 3.0) < 0.3 else 0
+	results.append(_verdict("Up the rock", up == followers.size(), "%d of %d Popples on top" % [up, followers.size()]))
+	await _w(0.6)
+	_caption.text = "Follow 5, jump down: they hop down after you"
+	hero.scripted_input = Vector2(0, 1)
+	await _w(1.2)
+	hero.scripted_input = Vector2.ZERO
+	await _w(1.8)
+	if _args.has("verbose"):
+		print("down: hero %s %s; " % [hero.global_position, hero.state], followers.map(func(f): return [f.global_position, f.steps.size(), f.busy]))
+	var down := 0
+	for f in followers:
+		down += 1 if f.global_position.y < 0.3 else 0
+	results.append(_verdict("Back down", down == followers.size(), "%d of %d Popples down" % [down, followers.size()]))
+	await _w(0.8)
+	await _scene("bridge", 0.68, "Follow 6, running over the footbridge: they keep up")
+	hero.scripted_input = Vector2(0, -1)
+	hero.scripted_run = true
+	for i in 40:
+		await _w(0.1)
+		watch.call()
+	hero.scripted_run = false
+	hero.scripted_input = Vector2.ZERO
+	await _w(1.0)
+	var blinks := 0
+	for f in followers:
+		blinks += f.blinks
+	results.append(_verdict("Keeps up running", far[0] < 6.0, "farthest %.1f cells behind" % far[0]))
+	results.append(_verdict("Never lost", blinks == 0, "%d blinks back to the hero" % blinks))
+	await _results_card(results, "Following")
+
+
+## Film: wild Popples meet your Popples (curious greet, shy flee, feisty puff up).
+func _film_meet() -> void:
+	_film_setup()
+	var results := PackedStringArray()
+	await _scene("meadow_west", 0.4, "Meet 1, a curious Gillbub comes over to say hello")
+	hero.scripted_input = Vector2(-1, 0)
+	await _w(0.6)
+	hero.scripted_input = Vector2.ZERO
+	await _w(5.5)
+	results.append(_verdict("Curious greets", _wild("gillbub").greeted > 0, "%d greeting" % _wild("gillbub").greeted))
+	await _w(0.8)
+	await _scene("meadow_west", 0.45, "Meet 2, a shy Ripplet runs and hides")
+	hero.scripted_input = Vector2(1, 0)
+	await _w(1.4)
+	hero.scripted_input = Vector2.ZERO
+	await _w(3.0)
+	results.append(_verdict("Shy flees", _wild("ripplet").fled > 0, "fled %d time" % _wild("ripplet").fled))
+	await _w(0.6)
+	await _scene("meadow_east", 0.5, "Meet 3, a curious Koiloo circles your Popples")
+	hero.scripted_input = Vector2(-1, 0)
+	await _w(1.0)
+	hero.scripted_input = Vector2.ZERO
+	await _w(5.0)
+	results.append(_verdict("Curious circles", _wild("koiloo").greeted > 0, "%d greeting" % _wild("koiloo").greeted))
+	await _scene("meadow_mid", 0.55, "Meet 4, a feisty Kindlit puffs up and comes for you")
+	await _w(0.3)
+	hero.scripted_input = Vector2(1, 0)
+	await _w(0.6)
+	hero.scripted_input = Vector2.ZERO
+	await _w(1.6)
+	results.append(_verdict("Feisty challenges", _wild("kindlit").in_fight(), "state %s" % _wild("kindlit").state))
+	await _results_card(results, "Popple meetings")
+
+
+## Film: a real-time chain fight with the feisty Kindlit; the Popples out with you join in.
+func _film_fight() -> void:
+	_film_setup()
+	var results := PackedStringArray()
+	var k := _wild("kindlit")
+	k.max_hp = 120.0  # long enough to show all four fusions
+	k.hp = k.max_hp
+	await _scene("meadow_mid", 0.5, "Fight, a feisty Kindlit chases you until it is beaten")
+	hero.scripted_input = Vector2(1, 0)
+	await _w(0.9)
+	hero.scripted_input = Vector2.ZERO
+	await _w(2.0)
+	var plan := [
+		["strike", "strike", "strike", "Chain: Strike, Strike, Strike = Tide Flurry"],
+		["call", "call", "strike", "Chain: Call, Call, Strike = Pack Rush (your Popples rush in)"],
+		["leap", "strike", "call", "Chain: Leap, Strike, Call = Lantern Burst"],
+		["strike", "strike", "leap", "Chain: Strike, Strike, Leap = Rising Arc"],
+	]
+	for c in plan:
+		if k.state == &"gone":
+			break
+		_caption.text = String(c[3])
+		for i in 3:
+			chain.press(String(c[i]))
+			await _w(0.3)
+		await _w(1.4)
+	while k.state != &"gone" and k.hp > 0:
+		_caption.text = "Finishing it: Strike, Strike, Strike"
+		for i in 3:
+			chain.press("strike")
+			await _w(0.3)
+		await _w(1.2)
+	await _w(1.6)
+	results.append(_verdict("Fusions fired", chain.fusions_fired.size() >= 4, ", ".join(chain.fusions_fired)))
+	results.append(_verdict("Kindlit beaten", k.state == &"gone", "+%d Kindlit knowledge" % int(knowledge.get("kindlit", 0))))
+	results.append(_verdict("Popples joined in", chain.hits_landed > 12, "%d hits landed" % chain.hits_landed))
+	await _results_card(results, "Chain fight")
+
+
+## Film: summon and recall in light, then Light Contracts that hold, break and wait at home.
+func _film_light() -> void:
+	_film_setup()
+	var results := PackedStringArray()
+	for w2: HD2DWild in wilds:
+		w2._cool = 999.0  # the wilds keep to themselves until we walk up
+	await _scene("meadow_mid", 0.86, "Light 1, Q: your Popples go back into light")
+	await _w(1.0)
+	bond.recall_all()
+	await _w(2.6)
+	var gone_ok := followers.is_empty() and bond.home.size() == 2
+	_caption.text = "Light 2, Q again: they answer your call on pillars of light"
+	await _w(0.6)
+	bond.summon_all()
+	await _w(3.2)
+	results.append(_verdict("Recall and summon", gone_ok and followers.size() == 2, "%d back out" % followers.size()))
+	await _w(1.2)
+	# a curious Koiloo: the contract holds
+	var ko := _wild("koiloo")
+	await _scene_at(ko.global_position + Vector3(-1.6, 0, 0.3), 0.86, "Light 3, E beside a curious Koiloo: the glyph circle opens")
+	bond.force_chance = 1.0
+	await _w(0.5)
+	bond.offer(ko)
+	await _w(2.0)
+	_caption.text = "The Essence spirals into your hand: Contract sealed"
+	await _w(3.6)
+	results.append(_verdict("Contract holds", followers.size() == 3 and bond.contracts_made == 1, "Koiloo is out with you"))
+	await _w(1.0)
+	# a shy Ripplet: the contract breaks
+	var ri := _wild("ripplet")
+	await _scene_at(ri.global_position + Vector3(1.5, 0, 0.3), 0.9, "Light 4, a shy Ripplet: this time the light breaks")
+	bond.force_chance = 0.0
+	await _w(0.5)
+	bond.offer(ri)
+	await _w(4.0)
+	results.append(_verdict("Contract breaks", bond.contracts_failed == 1 and is_instance_valid(ri), "Ripplet broke free"))
+	await _w(0.8)
+	# a feisty Kindlit: weaken it first; with 3 out, it waits at home
+	var ki := _wild("kindlit")
+	await _scene_at(ki.global_position + Vector3(-1.5, 0, 0.3), 0.93, "Light 5, a feisty Kindlit at full strength: too wild")
+	bond.force_chance = -1.0
+	await _w(0.5)
+	bond.offer(ki)
+	await _w(2.6)
+	ki.hp = ki.max_hp * 0.35
+	_caption.text = "Weakened, it will hear you. With 3 out, it waits at home"
+	bond.force_chance = 1.0
+	bond.offer(ki)
+	await _w(5.4)
+	results.append(_verdict("Too wild until weakened", notice.shown.any(func(c): return String(c[0]) == "Too wild"), "card shown"))
+	results.append(_verdict("Party of 3, rest at home", followers.size() == 3 and bond.home.size() == 1, "%d out, %d at home" % [followers.size(), bond.home.size()]))
+	await _results_card(results, "Summon and contract light")
+
+
+## Film, the end of the creator run: the new tamer walks out on the docks, and the autosave is read back.
+func _film_creator_end() -> void:
+	_film_setup()
+	var results := PackedStringArray()
+	_caption.text = "%s steps onto the Suiren docks" % look.name
+	await _fade_to(0.0, 0.6)
+	for mv in [Vector2(1, 0), Vector2(1, 0.5), Vector2(0, 1), Vector2(-1, 0.3)]:
+		hero.scripted_input = mv
+		await _w(0.9)
+	hero.scripted_input = Vector2.ZERO
+	await _w(0.6)
+	_caption.text = "Autosave: on arrival, every minute, after contracts, on quit"
+	autosave("film")
+	await _w(2.4)
+	var d := HD2DSave.read()
+	var lk: Dictionary = d.get("look", {})
+	results.append(_verdict("Look on the sprite", hero.sprite.mat.get_shader_parameter(&"has_look") == true, "hair %d, colour %d" % [look.hair, look.hair_color]))
+	results.append(_verdict("Autosave written", saves >= 2, "%d saves" % saves))
+	results.append(_verdict("Save reads back", String(lk.get("name", "")) == look.name and int(lk.get("hair", -1)) == look.hair,
+		"%s, %s" % [String(lk.get("name", "?")), HD2DLook.PATH_NAMES.get(String(lk.get("path", "")), "?")]))
+	await _results_card(results, "Character creator and autosave")
+
+
+## Film: walk up to the red house by the docks, go in, look around the tree-hollow room, the Popples curl up in
+## their nests, the window turns from day to dusk, then walk back out.
+func _film_home() -> void:
+	_film_setup()
+	_gift()  # wear the Make Believe crown, as a new player does
+	var results := PackedStringArray()
+	var door: Vector3 = world.points["hd2d:home_door"]
+	await _scene_at(door + Vector3(-2.5, 0, 2.2), 0.3, "Home 1, the red house by the docks is yours")
+	hero.scripted_input = Vector2(1, 0)
+	await _w(0.75)
+	hero.scripted_input = Vector2(0, -1)
+	for i in 30:
+		await _w(0.1)
+		if inside:
+			break
+	hero.scripted_input = Vector2.ZERO
+	await _w(0.8)
+	results.append(_verdict("Walk in", inside, "inside the room"))
+	_caption.text = "Home 2, roots, a round window, vines, two straw nests"
+	for mv in [Vector2(-1, -0.3), Vector2(1, -0.4), Vector2(1, 0.4), Vector2(-0.6, 0.3)]:
+		hero.scripted_input = mv
+		await _w(0.9)
+	hero.scripted_input = Vector2.ZERO
+	_caption.text = "Home 3, stand still and your Popples curl up in the nests"
+	await _w(4.2)
+	results.append(_verdict("Popples in their nests", _sleeping, "%d asleep" % mini(followers.size(), room.nests.size())))
+	_caption.text = "Home 4, the window and the lantern follow the time of day"
+	for k in 30:
+		tod = lerpf(0.3, 0.95, k / 29.0)
+		_apply_tod()
+		await _w(0.1)
+	await _w(1.2)
+	_caption.text = "Home 5, walk out through the front"
+	hero.scripted_input = Vector2(0, 1)
+	for i in 40:
+		await _w(0.1)
+		if not inside:
+			break
+	await _w(0.6)
+	hero.scripted_input = Vector2.ZERO
+	await _w(1.0)
+	results.append(_verdict("Walk out", not inside and hero.global_position.distance_to(door) < 3.0, "back at the door"))
+	results.append(_verdict("Make Believe crown worn", hero.sprite.mat.get_shader_parameter(&"has_head") == true and exp_bonus() == 25, "EXP +%d%%" % exp_bonus()))
+	await _results_card(results, "Home")
+
+
+func _scene_at(at: Vector3, p_tod: float, caption: String) -> void:
+	await _fade_to(1.0, 0.35)
+	tod = p_tod
+	_apply_tod()
+	hero.velocity = Vector3.ZERO
+	hero.global_position = at + Vector3(0, 0.1, 0)
+	hero.state = &"air"
+	for i in trail.size():
+		trail[i] = hero.global_position
+	for f in followers:
+		f.reset_to_hero()
+	_snap_camera()
+	_caption.text = caption
+	await _w(0.15)
+	await _fade_to(0.0, 0.35)
+
+
+func _wild(species: String) -> HD2DWild:
+	for w: HD2DWild in wilds:
+		if w.species == species:
+			return w
+	return null
+
+
+func _results_card(results: PackedStringArray, title: String) -> void:
+	await _fade_to(1.0, 0.5)
+	_caption.text = "%s results\n%s" % [title, "\n".join(results)]
+	_caption.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_caption.grow_vertical = Control.GROW_DIRECTION_BOTH
+	await _w(4.5)
+	print("HD2D film done\n", "\n".join(results))
+	get_tree().quit()
