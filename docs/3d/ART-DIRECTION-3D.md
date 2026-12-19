@@ -1,5 +1,7 @@
 # Popple Pets 3D: art direction target (v0.1, Dec 7 2026)
 
+> **Superseded on Dec 19, 2026** by [`docs/ART-DIRECTION.md`](../ART-DIRECTION.md) (Round 2, locked). Where the two disagree, Round 2 wins. Kept for the record.
+
 **One line:** soft painted JRPG figurines in a bright afternoon meadow. Square Enix-leaning shapes (clean silhouettes, layered capes, believable proportions), lighter and softer colour than the pixel build's dusk, and the same canon as the World Bible.
 
 ## Rules
