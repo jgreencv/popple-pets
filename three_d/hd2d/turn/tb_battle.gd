@@ -1411,18 +1411,14 @@ func _film_setup() -> void:
 	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_fade)
-	_caption = Label.new()
-	_caption.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	# the film caption on a translucent ink plate in the fine type, as the part one slice's help and captions
+	_caption = HD2DUI.label("", HD2DUI.CREAM, false, true, true)
+	_caption.add_theme_stylebox_override(&"normal", HD2DUI.plate_style())
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_caption.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_caption.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_caption.position.y = 40
-	var cb := TBHud.box(Color(0.06, 0.05, 0.1, 0.78), Color(0.55, 0.45, 0.25), 4)
-	_caption.add_theme_stylebox_override(&"normal", cb)
-	_caption.add_theme_font_size_override(&"font_size", 9)
-	_caption.add_theme_color_override(&"font_color", Color(1, 0.96, 0.88))
-	_caption.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.85))
-	_caption.add_theme_constant_override(&"shadow_offset_x", 1)
-	_caption.add_theme_constant_override(&"shadow_offset_y", 1)
+	_caption.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_caption.position.y -= 74
 	layer.add_child(_caption)
 
 

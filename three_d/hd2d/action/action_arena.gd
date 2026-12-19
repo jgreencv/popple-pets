@@ -15,12 +15,17 @@ const PACK := ["kindlit", "ripplet", "gillbub", "koiloo"]
 var action: HD2DAction
 var foe_nodes: Array = []
 var beaten_count := 0
+var _hud_name: Label
 var _hud_kit: Label
-var _hud_chain: Label
-var _hud_combo: Label
-var _meter_fill: ColorRect
+var _hud_hp: Label
+var _hp_gauge: HD2DUI.Gauge
+var _meter_gauge: HD2DUI.Gauge
 var _meter_label: Label
-var _hp_fill: ColorRect
+var _hud_chain: HBoxContainer
+var _hud_hint: Label
+var _hud_cmds: Array = []   ## [Command, name Label] per skill key
+var _hud_combo: Label
+var _hud_foes: Label
 var _zoom := 1.0
 var _zoom_want := 1.0
 var _pitch_add := 0.0
@@ -31,9 +36,11 @@ var _rng := RandomNumberGenerator.new()
 var boss_node: HD2DFoe
 var orian_fight: OrianFight          ## the Lantern Crown's master fight, while Orian is out
 var drops: Array = []
-var _boss_box: VBoxContainer
+var _boss_box: HD2DUI.Plate
 var _boss_name: Label
-var _boss_fill: ColorRect
+var _boss_lv: Label
+var _boss_sub: Label
+var _boss_gauge: HD2DUI.Gauge
 
 
 func _ready() -> void:
@@ -308,104 +315,192 @@ func _flash(c: Color, a := 0.75, t := 0.6) -> void:
 # --- HUD -----------------------------------------------------------------------------------------------------
 
 func _build_action_hud() -> void:
+	# The action HUD in the shared HD2DUI look (the part one HUD plate, dialogue box and banners): a status plate top
+	# left (name, class and level, HP, the Light gauge), the Chain links under it, the four skill keys as a command
+	# list, a hit counter at the right and the boss's name plate and HP gauge at the bottom.
 	info.visible = false
 	var layer := CanvasLayer.new()
 	layer.layer = 6
 	add_child(layer)
-	var box := VBoxContainer.new()
-	box.position = Vector2(8, 6)
-	box.add_theme_constant_override(&"separation", 2)
-	layer.add_child(box)
-	_hud_kit = _label(box)
-	_hp_fill = _bar(box, Color(0.45, 0.9, 0.55))
-	var row := HBoxContainer.new()
-	box.add_child(row)
-	_meter_fill = _bar(row, Color(1.0, 0.85, 0.4))
-	_meter_label = _label(row)
-	_hud_chain = _label(box)
-	_boss_box = VBoxContainer.new()
+	var col := VBoxContainer.new()
+	col.position = Vector2(6, 6)
+	col.add_theme_constant_override(&"separation", 4)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(col)
+	var plate := HD2DUI.Plate.new(HD2DUI.GOLD, 4.0)
+	plate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	col.add_child(plate)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override(&"separation", 2)
+	plate.add_child(v)
+	var top := HBoxContainer.new()
+	top.custom_minimum_size.x = 136
+	v.add_child(top)
+	_hud_name = HD2DUI.label(look.name if look else "", HD2DUI.CREAM, true)
+	top.add_child(_hud_name)
+	_hud_kit = HD2DUI.label("", HD2DUI.GOLD_HI)
+	_hud_kit.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_hud_kit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(_hud_kit)
+	var rule := ColorRect.new()
+	rule.color = Color(HD2DUI.GOLD, 0.28)
+	rule.custom_minimum_size = Vector2(0, HD2DUI.DOT)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(rule)
+	var hp_row := HBoxContainer.new()
+	hp_row.add_theme_constant_override(&"separation", 3)
+	v.add_child(hp_row)
+	var hl := HD2DUI.label("HP", HD2DUI.GOLD, true)
+	hl.custom_minimum_size.x = 22
+	hp_row.add_child(hl)
+	_hp_gauge = HD2DUI.Gauge.new(62.0, 4.0)
+	_hp_gauge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hp_row.add_child(_hp_gauge)
+	_hud_hp = HD2DUI.label("", HD2DUI.CREAM)
+	hp_row.add_child(_hud_hp)
+	var lt_row := HBoxContainer.new()
+	lt_row.add_theme_constant_override(&"separation", 3)
+	v.add_child(lt_row)
+	var ll := HD2DUI.label("LIGHT", HD2DUI.GOLD_HI, true)
+	ll.custom_minimum_size.x = 22
+	lt_row.add_child(ll)
+	_meter_gauge = HD2DUI.Gauge.new(62.0, 4.0)
+	_meter_gauge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_meter_gauge.ratio = 0.0
+	lt_row.add_child(_meter_gauge)
+	_meter_label = HD2DUI.label("", HD2DUI.CREAM)
+	lt_row.add_child(_meter_label)
+	var chain_plate := HD2DUI.Plate.new(HD2DUI.GOLD, 2.5, false)
+	chain_plate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	col.add_child(chain_plate)
+	var cv := VBoxContainer.new()
+	cv.add_theme_constant_override(&"separation", 1)
+	chain_plate.add_child(cv)
+	var cr := HBoxContainer.new()
+	cr.add_theme_constant_override(&"separation", 4)
+	cv.add_child(cr)
+	var cl := HD2DUI.label("CHAIN", HD2DUI.GOLD, true)
+	cl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cr.add_child(cl)
+	_hud_chain = HD2DUI.chain_row(30.0)
+	cr.add_child(_hud_chain)
+	_hud_hint = HD2DUI.label("", HD2DUI.SKY)
+	_hud_hint.visible = false
+	cv.add_child(_hud_hint)
+	var cmd_plate := HD2DUI.Plate.new(HD2DUI.GOLD, 3.0)
+	cmd_plate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	col.add_child(cmd_plate)
+	var cmds := VBoxContainer.new()
+	cmds.add_theme_constant_override(&"separation", 2)
+	cmd_plate.add_child(cmds)
+	for i in 4:
+		var b := HD2DUI.Command.new(HD2DUI.GOLD)
+		b.custom_minimum_size = Vector2(76, 13)
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var k := HD2DUI.label(["J", "K", "L", "U"][i], HD2DUI.GOLD_HI, true)
+		k.position = Vector2(5, 1)
+		b.add_child(k)
+		var n := HD2DUI.label("", HD2DUI.CREAM)
+		n.position = Vector2(15, 1)
+		b.add_child(n)
+		cmds.add_child(b)
+		_hud_cmds.append([b, n])
+	# hit counter: a big gold count with the foes left under it, right of centre
+	var combo := VBoxContainer.new()
+	combo.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	combo.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	combo.position += Vector2(-10, -40)
+	combo.add_theme_constant_override(&"separation", 0)
+	combo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(combo)
+	_hud_combo = HD2DUI.label("", HD2DUI.GOLD_HI, true, true, true, 18)
+	_hud_combo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	combo.add_child(_hud_combo)
+	_hud_foes = HD2DUI.label("", HD2DUI.CREAM, false, true, true)
+	_hud_foes.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	combo.add_child(_hud_foes)
+	# the boss's name plate and HP gauge
+	_boss_box = HD2DUI.Plate.new(HD2DUI.CORAL.lerp(HD2DUI.GOLD, 0.3), 4.0)
 	_boss_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_boss_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_boss_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_boss_box.position.y -= 46
-	_boss_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_boss_box.position.y -= 34
 	_boss_box.visible = false
 	layer.add_child(_boss_box)
-	_boss_name = _label(_boss_box)
-	_boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_boss_fill = _bar(_boss_box, Color(1.0, 0.45, 0.4), 260)
-	_hud_combo = Label.new()
-	_hud_combo.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_hud_combo.position = Vector2(-150, 8)
-	_hud_combo.size = Vector2(140, 40)
-	_hud_combo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_style(_hud_combo)
-	layer.add_child(_hud_combo)
-
-
-func _label(parent: Node) -> Label:
-	var l := Label.new()
-	_style(l)
-	parent.add_child(l)
-	return l
-
-
-func _style(l: Label) -> void:
-	l.add_theme_color_override(&"font_color", Color(1, 0.96, 0.88))
-	l.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.75))
-	l.add_theme_constant_override(&"shadow_offset_x", 1)
-	l.add_theme_constant_override(&"shadow_offset_y", 1)
-
-
-func _bar(parent: Node, c: Color, w := 120) -> ColorRect:
-	var holder := Control.new()
-	holder.custom_minimum_size = Vector2(w, 7)
-	holder.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	parent.add_child(holder)
-	var bg := ColorRect.new()
-	bg.color = Color(0.08, 0.06, 0.12, 0.8)
-	bg.size = Vector2(w, 7)
-	holder.add_child(bg)
-	var fill := ColorRect.new()
-	fill.color = c
-	fill.position = Vector2(1, 1)
-	fill.size = Vector2(w - 2, 5)
-	holder.add_child(fill)
-	return fill
+	var bv := VBoxContainer.new()
+	bv.add_theme_constant_override(&"separation", 2)
+	_boss_box.add_child(bv)
+	var bt := HBoxContainer.new()
+	bv.add_child(bt)
+	var skull := HD2DUI.icon_rect("star", HD2DUI.CORAL)
+	skull.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bt.add_child(skull)
+	_boss_name = HD2DUI.label("", Color("ffd2c4"), true)
+	bt.add_child(_boss_name)
+	_boss_lv = HD2DUI.label("", HD2DUI.GOLD_HI)
+	_boss_lv.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_boss_lv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bt.add_child(_boss_lv)
+	_boss_gauge = HD2DUI.Gauge.new(250.0, 5.0)
+	_boss_gauge.set_colors(Color("ff9a82"), Color("b0443a"))
+	bv.add_child(_boss_gauge)
+	_boss_sub = HD2DUI.label("", HD2DUI.CREAM_DIM)
+	_boss_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_sub.visible = false
+	bv.add_child(_boss_sub)
 
 
 func _update_hud() -> void:
 	var me := action.me
 	var names := {"warrior": "Warrior", "light_bearer": "Light Bearer", "beast_tamer": "Beast Tamer"}
-	_hud_kit.text = "%s  Lv %d   HP %d/%d" % [names.get(action.kit, action.kit), me.level, me.hp, me.max_hp()]
-	_hp_fill.size.x = 118.0 * clampf(float(me.hp) / float(me.max_hp()), 0.0, 1.0)
+	_hud_kit.text = "%s  Lv %d" % [names.get(action.kit, action.kit), me.level]
+	var hr := clampf(float(me.hp) / float(me.max_hp()), 0.0, 1.0)
+	_hud_hp.text = "%d/%d" % [me.hp, me.max_hp()]
+	var hc := HD2DUI.hp_colors(hr)
+	_hp_gauge.hi = hc[0]
+	_hp_gauge.lo = hc[1]
+	_hp_gauge.ratio = hr
 	var g := action.light.ratio()
-	_meter_fill.size.x = 118.0 * g
+	_meter_gauge.ratio = g
 	var div := action.divinity_def()
-	_meter_label.text = " %s" % ("Q  " + String(div.get("name", "")) if action.divinity_ready() else "Light %d%%" % int(g * 100))
-	_meter_fill.color = Color(1.0, 0.95, 0.6) if action.divinity_ready() else Color(1.0, 0.78, 0.35)
-	var shown := PackedStringArray()
-	for i in 3:
-		shown.append("[%s]" % String(CombatSkills.get_skill(String(action.links[i])).get("name", "")) if i < action.links.size() else "[  ]")
+	_meter_label.text = ("Q  " + String(div.get("name", ""))) if action.divinity_ready() else "%d%%" % int(g * 100)
+	_meter_gauge.hi = Color("fff6cf") if action.divinity_ready() else Color("ffe39e")
+	_meter_gauge.lo = Color("ffd56a") if action.divinity_ready() else Color("c98a2a")
+	var shown := []
+	for i in mini(action.links.size(), 3):
+		shown.append(String(CombatSkills.get_skill(String(action.links[i])).get("name", "")))
+	HD2DUI.set_chain_row(_hud_chain, shown)
 	var hint := ""
 	if not action.links.is_empty():
 		var open := CombatSkills.open_fusions(action.links, action.skills).map(func(f: Dictionary) -> String: return String(f["name"]))
 		if not open.is_empty():
-			hint = "  > " + " / ".join(PackedStringArray(open))
-	var keys := PackedStringArray()
-	for i in action.skills.size():
-		keys.append("%s %s" % [["J", "K", "L", "U"][i], String(action.action_skill(String(action.skills[i]), action.airborne()).get("name", ""))])
-	_hud_chain.text = "%s%s\n%s" % [" ".join(shown), hint, "  ".join(keys)]
+			hint = "> " + " / ".join(PackedStringArray(open))
+	_hud_hint.text = hint
+	_hud_hint.visible = hint != ""
+	var last := String(action.links.back()) if not action.links.is_empty() else ""
+	for i in _hud_cmds.size():
+		var b: HD2DUI.Command = _hud_cmds[i][0]
+		var on := i < action.skills.size()
+		b.visible = on
+		if on:
+			var id := String(action.skills[i])
+			(_hud_cmds[i][1] as Label).text = String(action.action_skill(id, action.airborne()).get("name", ""))
+			if b.selected != (id == last):
+				b.selected = id == last
 	if boss_node and is_instance_valid(boss_node):
-		_boss_fill.size.x = 258.0 * boss_node.hp_ratio()
-		_boss_name.text = "%s%s   Lv %d" % [boss_node.unit.name, "  (enraged)" if boss_node.phase > 1 else "", boss_node.unit.level]
+		_boss_gauge.ratio = boss_node.hp_ratio()
+		_boss_name.text = "%s%s" % [boss_node.unit.name, "  enraged" if boss_node.phase > 1 else ""]
+		_boss_lv.text = "Lv %d" % boss_node.unit.level
+		var sub := ""
 		if orian_fight and orian_fight.orian == boss_node:
 			var st := "pinned" if boss_node.pinned_t > 0.0 else ("in the dark" if boss_node.dark else "in the light")
-			_boss_name.text += "   Lanterns %d/%d   %s%s" % [orian_fight.lit_count(), orian_fight.lanterns.size(), st,
+			sub = "Lanterns %d/%d   %s%s" % [orian_fight.lit_count(), orian_fight.lanterns.size(), st,
 				("   Eclipse %.1f" % orian_fight.eclipse_left) if orian_fight.eclipse_left >= 0.0 else ""]
-	_hud_combo.text = ("%d hits" % action.combo) if action.combo > 1 else ""
-	_hud_combo.text += "\n%d foes" % action.live_foes().size() if not action.live_foes().is_empty() else ""
+		_boss_sub.text = sub
+		_boss_sub.visible = sub != ""
+	_hud_combo.text = ("%d HITS" % action.combo) if action.combo > 1 else ""
+	var nf := action.live_foes().size()
+	_hud_foes.text = ("%d %s left" % [nf, "foe" if nf == 1 else "foes"]) if nf > 0 else ""
 
 
 # --- scripted play for the checks and the films ---------------------------------------------------------------

@@ -30,7 +30,7 @@ air, aerial versions of every link, slams back down, dodges that cancel anything
 | `hd2d_action.gd` (`HD2DAction`) | Input buffer, chain flow and cancel windows, aerial links, launch / hover / slam, fusions, dodge and Perfect Dodge, Divinity cast, Popple assists and Beast Tamer commands, attack tokens, hit-stop. |
 | `hd2d_foe.gd` (`HD2DFoe`) | A foe on a `CombatUnit`: stalks a ring, takes a token, telegraphs (red ring), lunges; knockback, launch, juggle float, falls with a real shadow. Tower bosses: poise and stagger, swipe / slam (jump it) / charge, phase 2 with adds. |
 | `orian_fight.gd` (`OrianFight`) | Orian, master of the Lantern Crown (tower 4): the ring of lanterns, dimming, the dark, relight to pin, the Eclipse, stained-glass wings and crown drawn in code. |
-| `action_arena.gd`, `.tscn` | The arena on the Suiren meadow: spawning, combat camera (frames the fight, follows the height of a juggle, pushes in on fusions, pulls up for Divinity, shakes), HUD, checks and films. |
+| `action_arena.gd`, `.tscn` | The arena on the Suiren meadow: spawning, combat camera (frames the fight, follows the height of a juggle, pushes in on fusions, pulls up for Divinity, shakes), HUD (status plate, Chain links, skill command list, hit counter, boss name plate, all in the shared `HD2DUI` look), checks and films. |
 | `data/combat/action_bosses.json` | Gusther, Magnar, Radium and the tower master Orian as action fights (poise, attacks, phase 2, Orian's lantern numbers, stand-in sheets), their drops. Story data for them is in PR 12. |
 
 **Light gauge** (Jerome, Dec 17: Divinity "whenever the gauge fills"). Action combat uses the shared `LightGauge`

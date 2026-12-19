@@ -27,7 +27,7 @@ Team menu: W/S row, A/D change the item, Q/E member, Tab next tab, Esc close.
 | `tb_rules.gd` | Board, MP moves with Jump, targeting and sight, skill shapes, knockback and falls, CT order. No nodes. |
 | `tb_board_view.gd` | The 3D board: terraces with the town tiles, stone steps, water, prop cards, overlay marks, picking. |
 | `tb_actor.gd` | One unit: pixel sprite turned to the camera, team ring, HP bar, walk / leap / lunge / knockback / faint. |
-| `tb_hud.gd` | Turn order, Dofus cast bar (AP and MP pips, skills with AP cost), chain strip, Divinity gauge, showcase. |
+| `tb_hud.gd` | Turn order, Dofus cast bar (AP and MP pips, skills with AP cost), chain strip, Divinity gauge, showcase, skill name plate. Drawn in the shared `HD2DUI` look (navy plates, gold hairlines, fine type), as the part one dialogue box and HUD. |
 | `tb_team_menu.gd` | FFTA team menu: members, Equip / Skills / Status. Gear sets AP, MP and Jump. |
 | `tb_battle.gd` | The battle: turns, input, casting, chains and fusions, Divinity, AI, film, shots and checks. |
 

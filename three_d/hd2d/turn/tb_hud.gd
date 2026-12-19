@@ -1,51 +1,79 @@
 class_name TBHud
 extends Control
-## Turn-based HD-2D HUD. FFTA turn order across the top, the Dofus-style cast bar at the bottom (portrait, HP,
-## AP and MP pips, skills with their AP cost, End turn), the chain strip with its fusion hint, the Divinity gauge,
-## the turn showcase banner and a target card. Layout is in the project's UI units (480 x 270).
+## Turn-based HD-2D HUD in the shared HD2DUI look (the part one dialogue box, HUD plate and notice banners): navy
+## ink plates with a gold hairline, cream text in the fine DotGothic16 type, inset wells for portraits and gauges.
+## FFTA turn order across the top, the Dofus-style command bar at the bottom (portrait, name plate, HP gauge, AP and
+## MP pips, skill commands with their AP cost, End turn), the chain strip with its fusion hint, the Light gauge with
+## the Divinity command, the turn showcase banner, the skill name plate and a target card.
+## Layout is in the project's UI units (480 x 270); drawing sits on the 960 x 540 grid (HD2DUI.DOT).
 
 signal skill_pressed(i: int)
 signal end_pressed()
 signal divinity_pressed()
 
+# Kept for callers (battle captions, team menu); the drawing itself uses the HD2DUI palette.
 const INK := Color("1d1830")
 const PANEL := Color(0.11, 0.09, 0.18, 0.88)
 const EDGE := Color("5c5f9a")
-const PAPER := Color("fff3dc")
+const PAPER := Color("fff4dc")
 const GOLD := Color("ffd27a")
 const MUTED := Color("b8a8c8")
 const AP_C := Color("6fb7ff")
 const MP_C := Color("8fe08a")
-const ALLY := Color("6fb7e6")
-const FOE := Color("ff7a6a")
+const ALLY := Color("7cd0ff")
+const FOE := Color("ff8a6e")
 const FS := 9
 
 var timeline: HBoxContainer
-var bar: PanelContainer
+var bar: HD2DUI.Plate
 var portrait: TextureRect
+var portrait_well: HD2DUI.Well
 var name_l: Label
+var cls_l: Label
 var hp_l: Label
-var hp_bar: ColorRect
-var hp_back: ColorRect
-var ap_row: HBoxContainer
-var mp_row: HBoxContainer
+var hp_gauge: HD2DUI.Gauge
+var ap_pips: PipRow
+var mp_pips: PipRow
 var skills_row: HBoxContainer
-var end_btn: Button
-var chain_l: Label
+var end_btn: HD2DUI.Command
+var strip: HD2DUI.Plate
+var chain_row: HBoxContainer
 var hint_l: Label
-var gauge_fill: ColorRect
+var gauge: HD2DUI.Gauge
 var gauge_l: Label
-var div_btn: Button
-var banner: PanelContainer
+var div_btn: HD2DUI.Command
+var div_l: Label
+var banner: HD2DUI.Plate
 var banner_l: Label
 var banner_sub: Label
 var banner_pic: TextureRect
-var target_card: PanelContainer
+var banner_well: HD2DUI.Well
+var target_card: HD2DUI.Plate
+var target_name: Label
 var target_l: Label
 var log_l: Label
+var cast_plate: HD2DUI.Plate
 var cast_l: Label
+var _cast_tw: Tween
 var _skill_btns: Array = []
 var _portraits := {}
+
+
+## A row of AP or MP points: lit gems for what is left, empty wells for what is spent.
+class PipRow extends Control:
+	var color := Color.WHITE
+	var count := 0
+	var lit := 0
+
+	func set_points(n: int, on: int) -> void:
+		count = n
+		lit = on
+		custom_minimum_size = Vector2(maxf(count * 6.0 - 1.0, 1.0), 6.0)
+		queue_redraw()
+
+	func _draw() -> void:
+		for i in count:
+			HD2DUI.pip(self, Rect2(i * 6.0, 0.5, 5.0, 5.0), color, i < lit, Color(color, 0.4))
 
 
 func _ready() -> void:
@@ -53,19 +81,12 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_timeline()
 	_build_bar()
-	_build_gauge()
+	_build_right()
 	_build_banner()
-	_build_target()
-	log_l = _label("", FS, PAPER)
-	log_l.position = Vector2(6, 26)
+	log_l = HD2DUI.label("", HD2DUI.CREAM, false, true, true)
+	log_l.position = Vector2(8, 38)
 	add_child(log_l)
-	cast_l = _label("", FS * 2, GOLD)
-	cast_l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	cast_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cast_l.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	cast_l.position.y = 34
-	cast_l.modulate.a = 0.0
-	add_child(cast_l)
+	_build_cast_plate()
 
 
 static func box(bg: Color, edge: Color, pad := 3) -> StyleBoxFlat:
@@ -81,19 +102,16 @@ static func box(bg: Color, edge: Color, pad := 3) -> StyleBoxFlat:
 	return s
 
 
-func _label(t: String, size: int, c: Color) -> Label:
-	var l := Label.new()
-	l.text = t
-	l.add_theme_font_size_override(&"font_size", size)
-	l.add_theme_color_override(&"font_color", c)
-	l.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.75))
-	l.add_theme_constant_override(&"shadow_offset_x", 1)
-	l.add_theme_constant_override(&"shadow_offset_y", 1)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return l
+static var _busts := {}
 
 
 static func portrait_of(sheet_path: String) -> Texture2D:
+	if not _busts.has(sheet_path):
+		_busts[sheet_path] = _bust(sheet_path)
+	return _busts[sheet_path]
+
+
+static func _bust(sheet_path: String) -> Texture2D:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(sheet_path))
 	if not (d is Dictionary):
 		return null
@@ -103,17 +121,31 @@ static func portrait_of(sheet_path: String) -> Texture2D:
 	var f: Dictionary = (d.get("frames", []) as Array)[fi]
 	var at := AtlasTexture.new()
 	at.atlas = load(png)
-	# crop to the upper part of the cell: the face and shoulders read better than the whole body at 16 px
+	var cell := Rect2i(int(f["x"]), int(f["y"]), int(f["w"]), int(f["h"]))
+	# a bust: the sprite's own pixels (not the empty cell around them), cut to a square from the top, so the face and
+	# shoulders fill the portrait well the way they do in the part one dialogue box
+	var img := (at.atlas as Texture2D).get_image() if at.atlas else null
+	if img and not img.is_compressed():
+		var used := img.get_region(cell).get_used_rect()
+		if used.size.x > 2 and used.size.y > 2:
+			var side := mini(maxi(used.size.x, int(used.size.y * 0.62)), used.size.y)
+			var cx := cell.position.x + used.position.x + used.size.x / 2
+			at.region = Rect2(cx - side / 2, cell.position.y + used.position.y, side, side)
+			return at
 	var h := float(f["h"])
 	at.region = Rect2(float(f["x"]), float(f["y"]) + h * 0.12, float(f["w"]), h * 0.7)
 	return at
 
 
-func _pic(u: CombatUnit, sz: float) -> TextureRect:
-	var tr := TextureRect.new()
+func _tex(u: CombatUnit) -> Texture2D:
 	if not _portraits.has(u.sheet):
 		_portraits[u.sheet] = portrait_of(u.sheet)
-	tr.texture = _portraits[u.sheet]
+	return _portraits[u.sheet]
+
+
+func _pic(u: CombatUnit, sz: float) -> TextureRect:
+	var tr := TextureRect.new()
+	tr.texture = _tex(u)
 	tr.custom_minimum_size = Vector2(sz, sz)
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -123,17 +155,25 @@ func _pic(u: CombatUnit, sz: float) -> TextureRect:
 	return tr
 
 
+static func side_color(u: CombatUnit) -> Color:
+	return ALLY if u.side == 0 else FOE
+
+
+static func class_name_of(u: CombatUnit) -> String:
+	return {"warrior": "Warrior", "light_bearer": "Light Bearer", "beast_tamer": "Beast Tamer"}.get(u.class_id, "Popple")
+
+
 # --- turn order --------------------------------------------------------------------------------------------------
 
 func _build_timeline() -> void:
-	var wrap := PanelContainer.new()
-	wrap.add_theme_stylebox_override(&"panel", box(PANEL, EDGE, 2))
+	var wrap := HD2DUI.Plate.new(HD2DUI.GOLD, 3.0)
 	wrap.position = Vector2(6, 5)
 	add_child(wrap)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 2)
+	row.add_theme_constant_override(&"separation", 3)
 	wrap.add_child(row)
-	var t := _label("TURN", FS, MUTED)
+	var t := HD2DUI.label("TURN", HD2DUI.GOLD, true)
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(t)
 	timeline = HBoxContainer.new()
 	timeline.add_theme_constant_override(&"separation", 2)
@@ -145,143 +185,157 @@ func set_timeline(order: Array) -> void:
 		c.queue_free()
 	for i in order.size():
 		var u: CombatUnit = order[i]
-		var p := PanelContainer.new()
-		var sz := 18.0 if i == 0 else 13.0
-		p.add_theme_stylebox_override(&"panel", box(Color(0.16, 0.14, 0.26, 0.95) if i > 0 else Color(0.32, 0.26, 0.1, 0.95), ALLY if u.side == 0 else FOE, 0))
-		p.add_child(_pic(u, sz))
-		timeline.add_child(p)
+		var w := HD2DUI.Well.new(Color(side_color(u), 0.85), 1.0)
+		w.lit = i == 0
+		w.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		w.add_child(_pic(u, 18.0 if i == 0 else 12.0))
+		timeline.add_child(w)
 
 
-# --- cast bar ----------------------------------------------------------------------------------------------------
+# --- command bar -------------------------------------------------------------------------------------------------
 
 func _build_bar() -> void:
-	bar = PanelContainer.new()
-	bar.add_theme_stylebox_override(&"panel", box(PANEL, EDGE, 3))
+	bar = HD2DUI.Plate.new(HD2DUI.GOLD, 4.0)
 	bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	bar.position.y -= 4
+	bar.position.y -= 5
 	add_child(bar)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 4)
+	row.add_theme_constant_override(&"separation", 5)
 	bar.add_child(row)
-	var pp := PanelContainer.new()
-	pp.add_theme_stylebox_override(&"panel", box(Color(0.2, 0.18, 0.3), EDGE, 0))
+	portrait_well = HD2DUI.Well.new(Color(ALLY, 0.7), 1.0)
+	portrait_well.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	portrait = TextureRect.new()
 	portrait.custom_minimum_size = Vector2(30, 30)
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	pp.add_child(portrait)
-	row.add_child(pp)
+	portrait_well.add_child(portrait)
+	row.add_child(portrait_well)
 	var stats := VBoxContainer.new()
 	stats.add_theme_constant_override(&"separation", 0)
-	stats.custom_minimum_size.x = 74
+	stats.custom_minimum_size.x = 86
+	stats.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(stats)
-	name_l = _label("", FS, PAPER)
+	name_l = HD2DUI.label("", HD2DUI.CREAM, true)
 	stats.add_child(name_l)
-	var hb := Control.new()
-	hb.custom_minimum_size = Vector2(70, 4)
-	hp_back = ColorRect.new()
-	hp_back.color = Color(0.05, 0.04, 0.08)
-	hp_back.size = Vector2(70, 4)
-	hb.add_child(hp_back)
-	hp_bar = ColorRect.new()
-	hp_bar.color = Color("8fe08a")
-	hp_bar.size = Vector2(70, 4)
-	hb.add_child(hp_bar)
-	stats.add_child(hb)
-	hp_l = _label("", FS, MUTED)
-	stats.add_child(hp_l)
-	var pips := VBoxContainer.new()
-	pips.add_theme_constant_override(&"separation", 1)
+	cls_l = HD2DUI.label("", HD2DUI.CREAM_DIM)
+	stats.add_child(cls_l)
+	var hp_row := HBoxContainer.new()
+	hp_row.add_theme_constant_override(&"separation", 3)
+	stats.add_child(hp_row)
+	hp_row.add_child(HD2DUI.label("HP", HD2DUI.GOLD, true))
+	hp_gauge = HD2DUI.Gauge.new(46.0, 4.0)
+	hp_gauge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hp_row.add_child(hp_gauge)
+	hp_l = HD2DUI.label("", HD2DUI.CREAM)
+	hp_row.add_child(hp_l)
+	row.add_child(_divider())
+	var pips := GridContainer.new()
+	pips.columns = 2
+	pips.add_theme_constant_override(&"h_separation", 3)
+	pips.add_theme_constant_override(&"v_separation", 2)
+	pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(pips)
-	ap_row = HBoxContainer.new()
-	ap_row.add_theme_constant_override(&"separation", 1)
-	mp_row = HBoxContainer.new()
-	mp_row.add_theme_constant_override(&"separation", 1)
-	pips.add_child(ap_row)
-	pips.add_child(mp_row)
+	pips.add_child(HD2DUI.label("AP", AP_C, true))
+	ap_pips = PipRow.new()
+	ap_pips.color = AP_C
+	ap_pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pips.add_child(ap_pips)
+	pips.add_child(HD2DUI.label("MP", MP_C, true))
+	mp_pips = PipRow.new()
+	mp_pips.color = MP_C
+	mp_pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pips.add_child(mp_pips)
+	row.add_child(_divider())
 	skills_row = HBoxContainer.new()
-	skills_row.add_theme_constant_override(&"separation", 2)
+	skills_row.add_theme_constant_override(&"separation", 3)
 	row.add_child(skills_row)
-	end_btn = _button("END", Color(0.35, 0.18, 0.2))
+	end_btn = HD2DUI.Command.new(HD2DUI.CORAL)
 	end_btn.custom_minimum_size = Vector2(30, 30)
 	end_btn.pressed.connect(func(): end_pressed.emit())
+	var el := HD2DUI.label("END", HD2DUI.CREAM, true)
+	el.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	el.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	el.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	end_btn.add_child(el)
 	row.add_child(end_btn)
 	# chain strip above the bar
-	var strip := PanelContainer.new()
-	strip.add_theme_stylebox_override(&"panel", box(Color(0.1, 0.08, 0.16, 0.8), Color(0.55, 0.45, 0.25), 2))
+	strip = HD2DUI.Plate.new(HD2DUI.GOLD, 2.5, false)
 	strip.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	strip.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	strip.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	strip.position.y -= 46
+	strip.position.y -= 51
 	add_child(strip)
 	var sv := HBoxContainer.new()
-	sv.add_theme_constant_override(&"separation", 6)
+	sv.add_theme_constant_override(&"separation", 4)
 	strip.add_child(sv)
-	chain_l = _label("", FS, GOLD)
-	sv.add_child(chain_l)
-	hint_l = _label("", FS, MUTED)
+	var cl := HD2DUI.label("CHAIN", HD2DUI.GOLD, true)
+	cl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sv.add_child(cl)
+	chain_row = HD2DUI.chain_row()
+	sv.add_child(chain_row)
+	hint_l = HD2DUI.label("", HD2DUI.SKY)
+	hint_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sv.add_child(hint_l)
+	set_chain([], "")
 
 
-func _button(t: String, bg: Color) -> Button:
-	var b := Button.new()
-	b.text = t
-	b.add_theme_font_size_override(&"font_size", FS)
-	b.add_theme_stylebox_override(&"normal", box(bg, EDGE, 1))
-	b.add_theme_stylebox_override(&"hover", box(bg.lightened(0.2), Color(1, 0.95, 0.8), 1))
-	b.add_theme_stylebox_override(&"pressed", box(bg.darkened(0.2), GOLD, 1))
-	b.add_theme_stylebox_override(&"disabled", box(bg.darkened(0.45), Color(0.3, 0.3, 0.4), 1))
-	b.add_theme_stylebox_override(&"focus", box(bg, GOLD, 1))
-	b.add_theme_color_override(&"font_color", PAPER)
-	b.add_theme_color_override(&"font_disabled_color", Color(0.5, 0.48, 0.55))
-	b.focus_mode = Control.FOCUS_NONE
+func _divider() -> Control:
+	var d := ColorRect.new()
+	d.color = Color(HD2DUI.GOLD, 0.28)
+	d.custom_minimum_size = Vector2(HD2DUI.DOT, 26)
+	d.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return d
+
+
+## A skill command: key number, name and AP cost on a framed plate edged in the skill's colour.
+func _skill_command(i: int, s: Dictionary, sel: bool) -> HD2DUI.Command:
+	var col := Color(String(s.get("color", "#e8c56b")))
+	var b := HD2DUI.Command.new(col.lerp(HD2DUI.GOLD, 0.35))
+	b.selected = sel
+	b.custom_minimum_size = Vector2(54, 30)
+	var k := HD2DUI.label(str(i + 1), HD2DUI.GOLD_HI, true)
+	k.position = Vector2(5, 3)
+	b.add_child(k)
+	var nm := _short(String(s.get("name", "")))
+	b.custom_minimum_size.x = maxf(54.0, ceilf(HD2DUI.text_width(nm)) + 20.0)
+	var n := HD2DUI.label(nm, HD2DUI.CREAM)
+	n.position = Vector2(13, 3)
+	b.add_child(n)
+	var c := HD2DUI.label("%d AP" % int(s.get("ap", 2)), AP_C, true)
+	c.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	c.position = Vector2(4, 16)
+	c.size = Vector2(b.custom_minimum_size.x - 8.0, 11)
+	b.add_child(c)
 	return b
-
-
-func _pip(c: Color, on: bool) -> ColorRect:
-	var r := ColorRect.new()
-	r.custom_minimum_size = Vector2(5, 5)
-	r.color = c if on else Color(0.22, 0.2, 0.3)
-	return r
 
 
 ## Fill the bar for the unit whose turn it is. skills: Array of skill dicts; selected: index or -1.
 func show_unit(u: CombatUnit, ap: int, mp: int, skills: Array, selected: int, can_act: bool) -> void:
 	bar.visible = true
-	if not _portraits.has(u.sheet):
-		_portraits[u.sheet] = portrait_of(u.sheet)
-	portrait.texture = _portraits[u.sheet]
+	strip.visible = true
+	portrait.texture = _tex(u)
 	portrait.modulate = u.tint
-	var cls: String = {"warrior": "Warrior", "light_bearer": "Light Bearer", "beast_tamer": "Beast Tamer"}.get(u.class_id, "Popple")
-	name_l.text = "%s  Lv %d  %s" % [u.name, u.level, cls]
-	hp_l.text = "HP %d/%d" % [u.hp, u.max_hp()]
-	hp_bar.size.x = 70.0 * clampf(float(u.hp) / u.max_hp(), 0.0, 1.0)
-	hp_bar.color = Color("8fe08a") if u.side == 0 else FOE
-	for c in ap_row.get_children():
-		c.queue_free()
-	for c in mp_row.get_children():
-		c.queue_free()
-	var al := _label("AP", FS, AP_C)
-	al.custom_minimum_size.x = 13
-	ap_row.add_child(al)
-	for i in u.max_ap():
-		ap_row.add_child(_pip(AP_C, i < ap))
-	var ml := _label("MP", FS, MP_C)
-	ml.custom_minimum_size.x = 13
-	mp_row.add_child(ml)
-	for i in maxi(u.max_mp(), mp):
-		mp_row.add_child(_pip(MP_C, i < mp))
+	portrait_well.edge = Color(side_color(u), 0.8)
+	name_l.text = u.name
+	name_l.add_theme_color_override(&"font_color", side_color(u).lerp(HD2DUI.CREAM, 0.45))
+	cls_l.text = "Lv %d  %s" % [u.level, class_name_of(u)]
+	var ratio := clampf(float(u.hp) / u.max_hp(), 0.0, 1.0)
+	hp_l.text = "%d/%d" % [u.hp, u.max_hp()]
+	var cols := HD2DUI.hp_colors(ratio) if u.side == 0 else [Color("ff9a82"), Color("b0443a")]
+	hp_gauge.set_colors(cols[0], cols[1])
+	hp_gauge.ratio = ratio
+	ap_pips.set_points(u.max_ap(), ap)
+	mp_pips.set_points(maxi(u.max_mp(), mp), mp)
 	for b in _skill_btns:
 		(b as Node).queue_free()
 	_skill_btns.clear()
 	for i in skills.size():
 		var s: Dictionary = skills[i]
-		var b := _button("%d %s\n%d AP" % [i + 1, _short(String(s.get("name", ""))), int(s.get("ap", 2))],
-			Color(0.38, 0.3, 0.12) if i == selected else Color(0.2, 0.2, 0.36))
-		b.custom_minimum_size = Vector2(46, 30)
+		var b := _skill_command(i, s, i == selected)
 		b.disabled = not can_act or int(s.get("ap", 2)) > ap
 		var idx := i
 		b.pressed.connect(func(): skill_pressed.emit(idx))
@@ -291,97 +345,141 @@ func show_unit(u: CombatUnit, ap: int, mp: int, skills: Array, selected: int, ca
 
 
 func _short(n: String) -> String:
-	return n if n.length() <= 10 else n.substr(0, 9) + "."
+	return n if n.length() <= 12 else n.substr(0, 11) + "."
 
 
 func hide_bar() -> void:
 	bar.visible = false
+	strip.visible = false
 
 
 func set_chain(links: Array, hint: String) -> void:
-	var parts := PackedStringArray()
-	for i in 3:
-		parts.append("[%s]" % (String(links[i]) if i < links.size() else "  "))
-	chain_l.text = "CHAIN " + " > ".join(parts)
+	HD2DUI.set_chain_row(chain_row, links)
 	hint_l.text = hint
+	hint_l.visible = hint != ""
 
 
-# --- Divinity ----------------------------------------------------------------------------------------------------
+# --- Light gauge, Divinity, target card --------------------------------------------------------------------------
 
-func _build_gauge() -> void:
-	var wrap := PanelContainer.new()
-	wrap.add_theme_stylebox_override(&"panel", box(PANEL, EDGE, 2))
-	wrap.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	wrap.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	wrap.position += Vector2(-6, 5)
-	add_child(wrap)
+func _build_right() -> void:
+	var col := VBoxContainer.new()
+	col.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	col.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	col.position += Vector2(-6, 5)
+	col.add_theme_constant_override(&"separation", 4)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(col)
+	var wrap := HD2DUI.Plate.new(HD2DUI.GOLD, 3.0)
+	wrap.size_flags_horizontal = Control.SIZE_SHRINK_END
+	col.add_child(wrap)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override(&"separation", 1)
+	v.add_theme_constant_override(&"separation", 2)
 	wrap.add_child(v)
-	gauge_l = _label("LIGHT", FS, Color("ffe9a8"))
-	v.add_child(gauge_l)
-	var holder := Control.new()
-	holder.custom_minimum_size = Vector2(80, 5)
-	var back := ColorRect.new()
-	back.color = Color(0.05, 0.04, 0.08)
-	back.size = Vector2(80, 5)
-	holder.add_child(back)
-	gauge_fill = ColorRect.new()
-	gauge_fill.color = Color("7fd0ff")
-	gauge_fill.size = Vector2(0, 5)
-	holder.add_child(gauge_fill)
-	v.add_child(holder)
-	div_btn = _button("D  Divinity", Color(0.12, 0.3, 0.42))
+	var top := HBoxContainer.new()
+	v.add_child(top)
+	var star := HD2DUI.icon_rect("star", HD2DUI.GOLD_HI)
+	star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(star)
+	top.add_child(HD2DUI.label("LIGHT", HD2DUI.GOLD_HI, true))
+	gauge_l = HD2DUI.label("", HD2DUI.CREAM)
+	gauge_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	gauge_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(gauge_l)
+	gauge = HD2DUI.Gauge.new(86.0, 4.0)
+	gauge.set_colors(Color("ffe39e"), Color("c98a2a"))
+	gauge.ratio = 0.0
+	v.add_child(gauge)
+	div_btn = HD2DUI.Command.new(HD2DUI.SKY)
+	div_btn.custom_minimum_size = Vector2(86, 14)
 	div_btn.visible = false
 	div_btn.pressed.connect(func(): divinity_pressed.emit())
+	div_l = HD2DUI.label("", HD2DUI.CREAM, true)
+	div_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	div_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	div_l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	div_btn.add_child(div_l)
 	v.add_child(div_btn)
+	target_card = HD2DUI.Plate.new(HD2DUI.GOLD, 3.0)
+	target_card.size_flags_horizontal = Control.SIZE_SHRINK_END
+	target_card.visible = false
+	col.add_child(target_card)
+	var tv := VBoxContainer.new()
+	tv.add_theme_constant_override(&"separation", 0)
+	target_card.add_child(tv)
+	target_name = HD2DUI.label("", HD2DUI.GOLD_HI, true)
+	tv.add_child(target_name)
+	target_l = HD2DUI.label("", HD2DUI.CREAM_DIM)
+	tv.add_child(target_l)
 
 
 func set_gauge(v: int, mx: int, name_text: String, ready: bool) -> void:
-	gauge_fill.size.x = 80.0 * clampf(float(v) / mx, 0.0, 1.0)
-	gauge_l.text = ("LIGHT FULL" if ready or v >= mx else "LIGHT %d%%" % int(100.0 * v / mx))
+	var full := ready or v >= mx
+	gauge.ratio = clampf(float(v) / mx, 0.0, 1.0)
+	gauge_l.text = "FULL" if full else "%d%%" % int(100.0 * v / mx)
 	div_btn.visible = ready
-	div_btn.text = "D  %s" % name_text
-	gauge_fill.color = Color("fff6cf") if v >= mx else Color("ffd56a")
+	div_l.text = "D  %s" % name_text
+	if v >= mx:
+		gauge.set_colors(Color("fff6cf"), Color("ffd56a"))
+	else:
+		gauge.set_colors(Color("ffe39e"), Color("c98a2a"))
 
 
-# --- showcase banner, cast caption, target card -------------------------------------------------------------------
+func show_target(t: String) -> void:
+	target_card.visible = t != ""
+	var lines := t.split("\n", true, 1)
+	target_name.text = lines[0] if t != "" else ""
+	target_l.text = lines[1] if lines.size() > 1 else ""
+	target_l.visible = lines.size() > 1
+
+
+# --- showcase banner and the skill name plate -------------------------------------------------------------------
 
 func _build_banner() -> void:
-	banner = PanelContainer.new()
-	banner.add_theme_stylebox_override(&"panel", box(Color(0.08, 0.06, 0.14, 0.9), GOLD, 4))
+	banner = HD2DUI.Plate.new(HD2DUI.GOLD, 5.0)
 	banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
 	banner.grow_vertical = Control.GROW_DIRECTION_BOTH
 	banner.visible = false
 	add_child(banner)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 6)
+	row.add_theme_constant_override(&"separation", 7)
 	banner.add_child(row)
+	banner_well = HD2DUI.Well.new(Color(HD2DUI.GOLD, 0.6), 1.0)
+	banner_well.lit = true
+	banner_well.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	banner_pic = TextureRect.new()
-	banner_pic.custom_minimum_size = Vector2(34, 34)
+	banner_pic.custom_minimum_size = Vector2(32, 32)
 	banner_pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	banner_pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	banner_pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	row.add_child(banner_pic)
+	banner_well.add_child(banner_pic)
+	row.add_child(banner_well)
 	var v := VBoxContainer.new()
+	v.add_theme_constant_override(&"separation", 1)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(v)
-	banner_l = _label("", FS * 2, PAPER)
+	banner_l = HD2DUI.label("", HD2DUI.CREAM, true, true, false, 18)
 	v.add_child(banner_l)
-	banner_sub = _label("", FS, MUTED)
+	var rule := ColorRect.new()
+	rule.color = Color(HD2DUI.GOLD, 0.45)
+	rule.custom_minimum_size = Vector2(0, HD2DUI.DOT)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(rule)
+	banner_sub = HD2DUI.label("", HD2DUI.CREAM_DIM)
 	v.add_child(banner_sub)
 
 
 ## Dofus-style turn showcase: a band slides in from the left, holds, slides out. Awaitable.
 func showcase(u: CombatUnit, sub: String) -> void:
-	if not _portraits.has(u.sheet):
-		_portraits[u.sheet] = portrait_of(u.sheet)
-	banner_pic.texture = _portraits[u.sheet]
+	banner_pic.texture = _tex(u)
 	banner_pic.modulate = u.tint
+	banner.accent = side_color(u).lerp(HD2DUI.GOLD, 0.4)
 	banner_l.text = "%s's turn" % u.name
-	banner_l.add_theme_color_override(&"font_color", ALLY.lightened(0.3) if u.side == 0 else FOE.lightened(0.2))
+	banner_l.add_theme_color_override(&"font_color", side_color(u).lerp(HD2DUI.CREAM, 0.35))
 	banner_sub.text = sub
+	banner_sub.visible = sub != ""
 	banner.visible = true
 	banner.modulate.a = 1.0
+	banner.reset_size()
 	await get_tree().process_frame
 	var w := get_viewport_rect().size.x
 	banner.position.x = -banner.size.x
@@ -393,31 +491,34 @@ func showcase(u: CombatUnit, sub: String) -> void:
 	banner.visible = false
 
 
+func _build_cast_plate() -> void:
+	cast_plate = HD2DUI.Plate.new(HD2DUI.GOLD, 3.5)
+	cast_plate.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	cast_plate.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	cast_plate.position.y = 30
+	cast_plate.modulate.a = 0.0
+	add_child(cast_plate)
+	cast_l = HD2DUI.label("", HD2DUI.CREAM, true)
+	cast_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cast_l.custom_minimum_size.x = 90
+	cast_plate.add_child(cast_l)
+
+
+## The skill name plate (Final Fantasy Tactics style): the name on a framed plate edged in the skill's colour, top
+## centre, that fades after a moment. Also carries battle titles and the result line.
 func cast_caption(t: String, c: Color) -> void:
 	cast_l.text = t
-	cast_l.add_theme_color_override(&"font_color", c)
-	cast_l.modulate.a = 1.0
-	cast_l.scale = Vector2.ONE
-	var tw := create_tween()
-	tw.tween_interval(0.7)
-	tw.tween_property(cast_l, "modulate:a", 0.0, 0.3)
-
-
-func _build_target() -> void:
-	target_card = PanelContainer.new()
-	target_card.add_theme_stylebox_override(&"panel", box(PANEL, EDGE, 3))
-	target_card.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	target_card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	target_card.position += Vector2(-6, 40)
-	target_card.visible = false
-	add_child(target_card)
-	target_l = _label("", FS, PAPER)
-	target_card.add_child(target_l)
-
-
-func show_target(t: String) -> void:
-	target_card.visible = t != ""
-	target_l.text = t
+	cast_l.add_theme_color_override(&"font_color", c.lerp(HD2DUI.CREAM, 0.35))
+	cast_plate.accent = c.lerp(HD2DUI.GOLD, 0.3)
+	cast_plate.reset_size()
+	cast_plate.position.x = (get_viewport_rect().size.x - cast_plate.get_combined_minimum_size().x) * 0.5
+	if _cast_tw:
+		_cast_tw.kill()
+	cast_plate.modulate.a = 0.0
+	_cast_tw = create_tween()
+	_cast_tw.tween_property(cast_plate, "modulate:a", 1.0, 0.1)
+	_cast_tw.tween_interval(0.8)
+	_cast_tw.tween_property(cast_plate, "modulate:a", 0.0, 0.3)
 
 
 func say(t: String) -> void:

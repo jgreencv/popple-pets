@@ -3,6 +3,7 @@ extends Control
 ## Turn-based HD-2D team menu, FFTA style: the team down the left, the chosen member's page on the right with
 ## Equip, Skills and Status tabs. Gear sets AP, MP and Jump (Dofus rule), so the page shows them change as you equip.
 ## Keys: W/S or arrows row, A/D change the item, Q/E member, Tab next tab, Esc close. Read-only during a fight.
+## Drawn in the shared HD2DUI look (navy plates, gold hairlines, the fine type), as the battle HUD.
 
 signal closed()
 signal changed(u: CombatUnit)
@@ -39,18 +40,17 @@ func _ready() -> void:
 	outer.offset_bottom = -14
 	outer.add_theme_constant_override(&"separation", 6)
 	add_child(outer)
-	var left := PanelContainer.new()
-	left.add_theme_stylebox_override(&"panel", H.box(Color(0.12, 0.1, 0.2, 0.96), H.EDGE, 4))
+	var left := HD2DUI.Plate.new(HD2DUI.GOLD, 5.0)
 	left.custom_minimum_size.x = 120
 	outer.add_child(left)
 	var lv := VBoxContainer.new()
 	left.add_child(lv)
-	lv.add_child(_l("TEAM", H.FS, H.GOLD))
+	lv.add_theme_constant_override(&"separation", 3)
+	lv.add_child(_l("TEAM", H.FS, HD2DUI.GOLD_HI, true, true))
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override(&"separation", 2)
 	lv.add_child(_list)
-	var right := PanelContainer.new()
-	right.add_theme_stylebox_override(&"panel", H.box(Color(0.985, 0.955, 0.9, 0.97), Color("b89a6a"), 6))
+	var right := HD2DUI.Plate.new(HD2DUI.GOLD, 7.0)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	outer.add_child(right)
 	var rv := VBoxContainer.new()
@@ -64,16 +64,8 @@ func _ready() -> void:
 	rv.add_child(_page)
 
 
-func _l(t: String, size: int, c: Color, shadow := true) -> Label:
-	var l := Label.new()
-	l.text = t
-	l.add_theme_font_size_override(&"font_size", size)
-	l.add_theme_color_override(&"font_color", c)
-	if shadow:
-		l.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.6))
-		l.add_theme_constant_override(&"shadow_offset_x", 1)
-		l.add_theme_constant_override(&"shadow_offset_y", 1)
-	return l
+func _l(t: String, size: int, c: Color, _shadow := true, is_bold := false) -> Label:
+	return HD2DUI.label(t, c, is_bold, true, false, size)
 
 
 func open(p_units: Array, p_bag: Array, p_editable: bool) -> void:
@@ -165,8 +157,8 @@ func refresh() -> void:
 		c.queue_free()
 	for i in units.size():
 		var u: CombatUnit = units[i]
-		var p := PanelContainer.new()
-		p.add_theme_stylebox_override(&"panel", H.box(Color(0.36, 0.3, 0.14, 0.95) if i == member else Color(0.18, 0.16, 0.3, 0.9), H.GOLD if i == member else H.EDGE, 2))
+		var p := HD2DUI.Well.new(Color(HD2DUI.GOLD, 0.35), 2.0)
+		p.lit = i == member
 		var r := HBoxContainer.new()
 		r.add_theme_constant_override(&"separation", 3)
 		p.add_child(r)
@@ -181,18 +173,26 @@ func refresh() -> void:
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override(&"separation", -2)
 		r.add_child(v)
-		v.add_child(_l(u.name, H.FS, H.PAPER))
-		v.add_child(_l("Lv %d %s" % [u.level, _cls(u)], H.FS, H.MUTED))
+		v.add_child(_l(u.name, H.FS, HD2DUI.CREAM, true, true))
+		v.add_child(_l("Lv %d %s" % [u.level, _cls(u)], H.FS, HD2DUI.CREAM_DIM))
 		_list.add_child(p)
 	for c in _tabs_row.get_children():
 		c.queue_free()
 	for i in TABS.size():
-		var tp := PanelContainer.new()
-		tp.add_theme_stylebox_override(&"panel", H.box(Color("4a3a52") if i == tab else Color("e6dccb"), Color("4a3a52"), 2))
-		tp.add_child(_l(TABS[i], H.FS, H.PAPER if i == tab else Color("4a3a52"), false))
+		var tp: Control
+		if i == tab:
+			var pl := HD2DUI.Plate.new(HD2DUI.GOLD_HI, 2.5, false)
+			pl.top = HD2DUI.GOLD.darkened(0.35)
+			tp = pl
+		else:
+			tp = HD2DUI.Well.new(Color(HD2DUI.GOLD, 0.35), 2.5)
+		var tl := _l(TABS[i], H.FS, HD2DUI.CREAM if i == tab else HD2DUI.MUTED, false, i == tab)
+		tl.custom_minimum_size.x = 36
+		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tp.add_child(tl)
 		_tabs_row.add_child(tp)
 	if not editable:
-		_tabs_row.add_child(_l("  (fight in progress: gear locked)", H.FS, Color("9a7a6a"), false))
+		_tabs_row.add_child(_l("  (fight in progress: gear locked)", H.FS, HD2DUI.MUTED, false))
 	for c in _page.get_children():
 		c.queue_free()
 	var u := current()
@@ -212,6 +212,8 @@ func _cls(u: CombatUnit) -> String:
 func _header(u: CombatUnit) -> Control:
 	var r := HBoxContainer.new()
 	r.add_theme_constant_override(&"separation", 6)
+	var pw := HD2DUI.Well.new(Color(HD2DUI.GOLD, 0.5), 1.0)
+	pw.lit = true
 	var pic := TextureRect.new()
 	pic.texture = TBHud.portrait_of(u.sheet)
 	pic.custom_minimum_size = Vector2(32, 32)
@@ -219,31 +221,38 @@ func _header(u: CombatUnit) -> Control:
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	pic.modulate = u.tint
-	r.add_child(pic)
+	pw.add_child(pic)
+	r.add_child(pw)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override(&"separation", 0)
 	r.add_child(v)
-	v.add_child(_l("%s   Lv %d %s" % [u.name, u.level, _cls(u)], H.FS * 2, Color("4a3a52"), false))
-	var ink := Color("4a3a52")
+	v.add_child(_l("%s   Lv %d %s" % [u.name, u.level, _cls(u)], H.FS * 2, HD2DUI.GOLD_HI, false, true))
+	var ink := HD2DUI.CREAM
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override(&"separation", 8)
 	v.add_child(line)
-	for pair in [["AP", u.max_ap(), "ap", H.AP_C.darkened(0.35)], ["MP", u.max_mp(), "mp", H.MP_C.darkened(0.45)], ["Jump", u.jump(), "jump", ink]]:
+	for pair in [["AP", u.max_ap(), "ap", H.AP_C], ["MP", u.max_mp(), "mp", H.MP_C], ["Jump", u.jump(), "jump", ink]]:
 		var t := "%s %d" % [pair[0], pair[1]]
 		if _flash.has(pair[2]):
 			t += " (%+d)" % int(_flash[pair[2]])
-		line.add_child(_l(t, H.FS, pair[3] if not _flash.has(pair[2]) else Color("2f8f4f"), false))
+		line.add_child(_l(t, H.FS, pair[3] if not _flash.has(pair[2]) else HD2DUI.HP_HI, false))
 	return r
 
 
 func _row_box(sel: bool) -> PanelContainer:
+	if sel:  # the selected row: a lit gold well, as the menus' cursor
+		var w := HD2DUI.Well.new(Color(HD2DUI.GOLD, 0.6), 2.0)
+		w.lit = true
+		return w
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override(&"panel", H.box(Color("ffe9b8") if sel else Color(1, 1, 1, 0.0), Color("b8894a") if sel else Color(0, 0, 0, 0), 2))
+	var e := StyleBoxEmpty.new()
+	e.set_content_margin_all(2)
+	p.add_theme_stylebox_override(&"panel", e)
 	return p
 
 
 func _equip_page(u: CombatUnit) -> void:
-	var ink := Color("4a3a52")
+	var ink := HD2DUI.CREAM
 	var slots := CombatGear.slots(u.kind)
 	# two columns, so the 13 master slots fit on one page
 	var grid := GridContainer.new()
@@ -260,7 +269,7 @@ func _equip_page(u: CombatUnit) -> void:
 		p.add_child(v)
 		var r := HBoxContainer.new()
 		v.add_child(r)
-		var sl := _l(String(ResonanceGear.data().get("slot_names", {}).get(slot, slot.capitalize())), H.FS, Color("9a7a6a"), false)
+		var sl := _l(String(ResonanceGear.data().get("slot_names", {}).get(slot, slot.capitalize())), H.FS, HD2DUI.MUTED, false)
 		sl.custom_minimum_size.x = 46
 		r.add_child(sl)
 		var it := CombatGear.resolve(u.gear.get(slot, ""))
@@ -270,7 +279,7 @@ func _equip_page(u: CombatUnit) -> void:
 		for k in it.get("stats", {}):
 			st.append("%s %+d" % [String(k).to_upper(), int(it["stats"][k])])
 		if not st.is_empty():
-			var sv := _l("      " + "  ".join(st), H.FS, Color("6a5a70"), false)
+			var sv := _l("      " + "  ".join(st), H.FS, HD2DUI.CREAM_DIM, false)
 			v.add_child(sv)
 		grid.add_child(p)
 	_page.add_child(_stats_line(u))
@@ -285,12 +294,12 @@ func _stats_line(u: CombatUnit) -> Control:
 		var t := "%s %d" % [STAT_NAMES[k], vals[k]]
 		if _flash.has(k):
 			t += " (%+d)" % int(_flash[k])
-		line.add_child(_l(t, H.FS, Color("2f8f4f") if _flash.has(k) else Color("4a3a52"), false))
+		line.add_child(_l(t, H.FS, HD2DUI.HP_HI if _flash.has(k) else HD2DUI.CREAM, false))
 	return line
 
 
 func _skills_page(u: CombatUnit) -> void:
-	var ink := Color("4a3a52")
+	var ink := HD2DUI.CREAM
 	for i in u.skills.size():
 		var sk := CombatSkills.get_skill(String(u.skills[i]))
 		var p := _row_box(i == row)
@@ -302,16 +311,16 @@ func _skills_page(u: CombatUnit) -> void:
 		var rg: Array = sk.get("range", [1, 1])
 		var info := "%d AP   range %d-%d   %s   %s" % [int(sk.get("ap", 2)), int(rg[0]), int(rg[1]),
 			String(sk.get("element", "neutral")).capitalize(), ("power %d" % int(sk.get("power", 0))) if int(sk.get("power", 0)) > 0 else String(sk.get("kind", "")).capitalize()]
-		r.add_child(_l(info, H.FS, Color("6a5a70"), false))
+		r.add_child(_l(info, H.FS, HD2DUI.CREAM_DIM, false))
 		_page.add_child(p)
 	var fus := CombatSkills.open_fusions([], u.skills)
 	if not fus.is_empty():
-		_page.add_child(_l("Fusions (chain 3 in this order)", H.FS, Color("9a7a6a"), false))
+		_page.add_child(_l("Fusions (chain 3 in this order)", H.FS, HD2DUI.MUTED, false))
 		for f: Dictionary in fus:
 			var names := PackedStringArray()
 			for l in f["links"]:
 				names.append(String(CombatSkills.get_skill(String(l)).get("name", l)))
-			_page.add_child(_l("%s:  %s" % [f["name"], " > ".join(names)], H.FS, Color("8a5a2a"), false))
+			_page.add_child(_l("%s:  %s" % [f["name"], " > ".join(names)], H.FS, HD2DUI.GOLD, false))
 
 
 func _status_page(u: CombatUnit) -> void:
@@ -319,9 +328,9 @@ func _status_page(u: CombatUnit) -> void:
 	var types := PackedStringArray()
 	for t in u.types:
 		types.append(Elements.name_of(int(t)))
-	_page.add_child(_l("Element %s   HP %d/%d" % [" / ".join(types), u.hp, u.max_hp()], H.FS, Color("4a3a52"), false))
+	_page.add_child(_l("Element %s   HP %d/%d" % [" / ".join(types), u.hp, u.max_hp()], H.FS, HD2DUI.CREAM, false))
 	if u.owner_id != "":
-		_page.add_child(_l("Bonded to %s" % u.owner_id.capitalize(), H.FS, Color("6a5a70"), false))
+		_page.add_child(_l("Bonded to %s" % u.owner_id.capitalize(), H.FS, HD2DUI.CREAM_DIM, false))
 
 
 func _unhandled_input(e: InputEvent) -> void:
