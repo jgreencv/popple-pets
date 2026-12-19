@@ -944,7 +944,7 @@ func _refresh() -> void:
 	_style_tabs()
 	var styles := HD2DLook.style_names()
 	var values := {
-		"skin": "Tone %d" % (look.skin + 1),
+		"skin": ("Hunfolk tan" if look.skin == HD2DLook.HUNFOLK_SKIN else "Tone %d" % (look.skin + 1)),
 		"hair": styles[look.hair] if look.hair < styles.size() else "",
 		"hair_color": HD2DLook.HAIR_COLOR_NAMES[look.hair_color],
 		"eyes": HD2DLook.EYES[look.eyes],

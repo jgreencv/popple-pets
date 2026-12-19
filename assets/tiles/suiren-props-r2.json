@@ -1,5 +1,5 @@
 {
- "_note": "Dec 19 set dressing for Suiren and the Zeke Nation camp, cut from three Seedream prop sheets (camp, market, lanterns) by connected parts, shrunk to pixel art with a 20-colour snap and a dark outline. h is the height in world units (the hero is about 1.9). solid is a [width, depth] box in units. light puts a lantern light at that height.",
+ "_note": "Dec 19 set dressing for Suiren and the Z Nation camp, cut from three Seedream prop sheets (camp, market, lanterns) by connected parts, shrunk to pixel art with a 20-colour snap and a dark outline. h is the height in world units (the hero is about 1.9). solid is a [width, depth] box in units. light puts a lantern light at that height.",
  "image": "res://assets/tiles/suiren-props-r2.png",
  "props": {
   "lantern_gate": {"rect": [0, 0, 48, 96], "h": 4.2, "solid": [0.4, 0.4], "light": {"y": 3.0, "color": "ffb070", "energy": 1.1}},

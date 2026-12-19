@@ -182,3 +182,18 @@ Every "you got something" moment uses one shared **item get** template: the worl
 ## Working names
 
 The names marked tbd stay as working names for now (Jerome, Dec 18): the three class dojos, masters and first weapons; the four towers and Wardens; the Thread Captains; the three new evolutions.
+
+## Part one, reworked (Dec 19, 2026)
+
+Jerome, on a call: the player meets Zeke rather than playing him, and the opening stays as built. Part one is everything in Hunto, from the creator to the Lantern Crown, in this order:
+
+1. Creator. Hunfolk start with warm black/tan skin (Jerome, Dec 19); every tone stays open.
+2. Home. Taiga, your best friend, shows you Popple on his handheld. He is #1 on the HUNTO server.
+3. Night, then the Pale Keep. You arrive as light; Lyra gives you the Make Believe Crown.
+4. Suiren. You wake on the docks and make your first Light Contract (Froggle).
+5. Taiga's welcome (cs_taiga_welcome). He crossed over first, finds you by the north gate and shows you Hunto: Popples, Light Contracts, lanterns, the three roads.
+6. Zeke (cs_zeke_nation). The first main character you meet. Across the north bridge he asks you into Z Nation (renamed from Zeke Nation, Dec 19).
+7. The three gates and your first weapon, then your class road and dojo.
+8. The road north, class advancement, the four towers and their bosses, the Lantern Crown. Taiga is tempted by the Accord's shortcut, turns back, and joins.
+
+Default boy name: Sora (placeholder). Zeke is never the player.

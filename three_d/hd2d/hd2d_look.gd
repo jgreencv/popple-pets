@@ -17,7 +17,10 @@ const PATH_LINES := {
 	"beast_tamer": "Fights beside the Popples; more of them, stronger.",
 }
 const PATH_COLORS := {"sword_master": Color("b5473a"), "light_bearer": Color("e8d9a8"), "beast_tamer": Color("4f8a4a")}
-const SKINS := [Color("f6d3b3"), Color("ebb892"), Color("d39a6c"), Color("b07a52"), Color("8a5a3c"), Color("5e3a26")]
+## Skin tones. Hunfolk start warm black/tan (Jerome, Dec 19: "black/tan", the colour of a sun-warmed island people);
+## HUNFOLK_SKIN is the default and every tone stays open in the creator.
+const SKINS := [Color("f6d3b3"), Color("ebb892"), Color("d39a6c"), Color("a86a44"), Color("8a5a3c"), Color("5e3a26"), Color("3f2619")]
+const HUNFOLK_SKIN := 3
 const HAIR_COLORS := [Color("824d2f"), Color("2a1d1a"), Color("e8c56b"), Color("d8d4cc"), Color("c2432f"),
 	Color("3b6fd1"), Color("5fae6a"), Color("e58fb6"), Color("8f62c9"), Color("f07c2c")]
 const HAIR_COLOR_NAMES := ["Chestnut", "Ink", "Gold", "Silver", "Ember", "Lake blue", "Moss", "Blossom", "Dusk", "Lantern"]
@@ -28,7 +31,7 @@ const EYE_COLOR_NAMES := ["Brown", "Blue", "Green", "Amber", "Violet", "Red"]
 var name := "Sora"  ## the boy hero's default (Jerome, Dec 19); Zeke is an NPC
 var race := "hunfolk"
 var path := "sword_master"
-var skin := 1
+var skin := HUNFOLK_SKIN
 var hair := 0
 var hair_color := 0
 var eyes := 0

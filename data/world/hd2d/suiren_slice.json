@@ -294,7 +294,7 @@
     }
   ],
   "_wilds_note": "First pass of wild Popples in Suiren's south meadow, for Popple-to-Popple reactions and the first chain fights. Popple zones (spawn, cluster, chase, respawn) come in Step 2.",
-  "_decor_note": "Dec 19 set dressing (assets/tiles/suiren-props-r2.json): market and lanterns in Suiren, and the Zeke Nation camp across the north bridge. at is [x, z] in cells.",
+  "_decor_note": "Dec 19 set dressing (assets/tiles/suiren-props-r2.json): market and lanterns in Suiren, and the Z Nation camp across the north bridge. at is [x, z] in cells.",
   "decor": [
     {
       "prop": "fish_stall",
@@ -483,7 +483,7 @@
       ]
     }
   ],
-  "_npcs_note": "Zeke: Captain Z as a boy, 13 (Jerome, Dec 19), at his Zeke Nation camp. Sheet: tools/hd2d/make_npc_sheets.py.",
+  "_npcs_note": "Zeke: Captain Z as a boy, 13 (Jerome, Dec 19), at his Z Nation camp. Taiga: your friend from home who crossed over first; waits by the north gate and shows you Hunto before you meet Zeke (part one, Dec 19). Sheets: tools/hd2d/make_npc_sheets.py.",
   "npcs": [
     {
       "id": "zeke",
@@ -492,6 +492,16 @@
       "at": [
         54.4,
         -27.0
+      ],
+      "face": "s"
+    },
+    {
+      "id": "taiga",
+      "name": "Taiga",
+      "sheet": "res://assets/sprites/hd2d/taiga-young.json",
+      "at": [
+        44.0,
+        9.5
       ],
       "face": "s"
     }

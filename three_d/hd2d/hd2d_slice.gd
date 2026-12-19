@@ -62,7 +62,8 @@ var _args := {}
 var decor: HD2DDecor
 var npcs := {}                   ## id -> HD2DNpc
 var talk: HD2DTalk
-var nation := false              ## joined Zeke Nation (Zeke's recruit scene at the camp across the north bridge)
+var nation := false              ## joined Z Nation (Zeke's recruit scene at the camp across the north bridge)
+var met_taiga := false           ## Taiga, your friend from home, has shown you around (he stands by the north gate)
 var _scene_on := false
 
 
@@ -335,6 +336,7 @@ func _boot() -> void:
 		knowledge[k] = int(d["knowledge"][k])
 	contracted = d.get("contracted", [])
 	nation = bool(d.get("nation", false))
+	met_taiga = bool(d.get("met_taiga", nation))
 	if d.has("gear"):
 		gear = d.get("gear", {})
 		inventory = d.get("inventory", [])
@@ -386,7 +388,7 @@ func autosave(reason := "") -> void:
 	var p := hero.global_position
 	var ok := HD2DSave.write({"look": look.to_dict(), "area": "suiren", "at": [snappedf(p.x, 0.01), snappedf(p.y, 0.01), snappedf(p.z, 0.01)],
 		"tod": snappedf(tod, 0.001), "party": party, "home": bond.home.duplicate(true), "knowledge": knowledge,
-		"contracted": contracted, "gear": gear, "inventory": inventory, "inside": inside, "nation": nation, "reason": reason})
+		"contracted": contracted, "gear": gear, "inventory": inventory, "inside": inside, "nation": nation, "met_taiga": met_taiga, "reason": reason})
 	if ok:
 		saves += 1
 		notice.toast("Saved")
@@ -544,6 +546,7 @@ func _process(delta: float) -> void:
 		if _autosave_t > AUTOSAVE_EVERY and not bond.busy and hero.state == &"ground":
 			autosave("timer")
 	_doors(delta)
+	_taiga_check()
 	_zeke_check()
 	_trail_t += delta
 	if _trail_t > 0.08 and hero.state == &"ground":
@@ -560,17 +563,62 @@ func _process(delta: float) -> void:
 	help.modulate.a = move_toward(help.modulate.a, 0.0 if talk.busy else 1.0, delta * 8.0)
 
 
-## Zeke Nation: Zeke (Captain Z as a boy, 13) waits at his camp across the north bridge. Walk up and he asks you in.
+## Z Nation: Zeke (Captain Z as a boy, 13) waits at his camp across the north bridge. Walk up and he asks you in.
 ## In the story this comes after your first Hollows fight (data/story/hunto/outline.json, Zeke beats).
 const ZEKE_LINES := [
-	["Zeke", "You stood up to those Hollows. Most people in Suiren just look away."],
+	["Zeke", "You're the new spark Taiga keeps talking about. Your Popples actually like you. Most people here just look away."],
 	["Zeke", "The Hollow Accord takes Popples and calls it keeping order."],
 	["Zeke", "I wore their colours once. Then I walked out."],
 	["Zeke", "So I'm building my own thing. No masters, no cages. Just us and our Popples."],
-	["Zeke", "Zeke Nation. It's small right now. Want in?"],
+	["Zeke", "Z Nation. It's small right now. Want in?"],
 	["You", "I'm in."],
 	["Zeke", "Then you're Nation now. Go see the world. I'll find you on the road."],
 ]
+
+## Part one (Jerome, Dec 19): your friend Taiga, who got you into the game back home, crossed over first. He finds
+## you by the north gate, shows you what Hunto is, and points you across the bridge to Zeke, the first main character.
+const TAIGA_LINES := [
+	["Taiga", "There you are! I knew you'd fall through eventually. Told you the game was real."],
+	["Taiga", "Welcome to Hunto. Everything you made a contract with back home? They're alive here. Popples."],
+	["Taiga", "That thread on your wrist is a Light Contract. A promise, not a leash. Keep it and they'll fight for you."],
+	["Taiga", "Lanterns are the Guild's. Touch one and it remembers you. Three roads out of Suiren, one for each path."],
+	["", "Taiga's Popple bumps your Froggle hello. Across the bridge, smoke rises under a black banner."],
+	["Taiga", "Before your road, go meet Zeke. Across the bridge. He's the reason anybody here still stands up to the Hollows."],
+]
+
+
+func _taiga_check() -> void:
+	var tg: HD2DNpc = npcs.get("taiga")
+	if tg == null or _scene_on or inside:
+		return
+	var d := Vector2(hero.global_position.x - tg.global_position.x, hero.global_position.z - tg.global_position.z).length()
+	tg.label.visible = d < 6.0
+	if d < 4.0 and not talk.busy:
+		tg.face_toward(hero.global_position)
+	if not met_taiga and d < 2.2 and hero.state == &"ground":
+		taiga_welcome()
+
+
+## Taiga's welcome: your friend from home shows you the world, then sends you to Zeke. Returns when it ends.
+func taiga_welcome() -> void:
+	var tg: HD2DNpc = npcs.get("taiga")
+	if tg == null or _scene_on:
+		return
+	_scene_on = true
+	var was := hero.input_enabled
+	hero.input_enabled = false
+	hero.scripted_input = Vector2.ZERO
+	tg.face_toward(hero.global_position)
+	hero.facing = HD2DNpc.dir_of(tg.global_position - hero.global_position)
+	hero.sprite.play("idle", hero.facing)
+	HD2DFx.emote(tg, "!", Color(1, 0.85, 0.45), 2.95, 1.4)
+	talk.say(TAIGA_LINES)
+	await talk.done
+	met_taiga = true
+	notice.card("Taiga showed you Hunto", "Meet Zeke across the north bridge", "info")
+	hero.input_enabled = was
+	_scene_on = false
+	autosave("taiga")
 
 
 func _zeke_check() -> void:
@@ -581,7 +629,7 @@ func _zeke_check() -> void:
 	z.label.visible = d < 6.0
 	if d < 4.0 and not talk.busy:
 		z.face_toward(hero.global_position)
-	if not nation and d < 1.9 and hero.state == &"ground":
+	if not nation and met_taiga and d < 1.9 and hero.state == &"ground":
 		zeke_recruit()
 
 
@@ -601,7 +649,7 @@ func zeke_recruit() -> void:
 	talk.say(ZEKE_LINES)
 	await talk.done
 	nation = true
-	notice.card("Joined Zeke Nation", "Zeke will find you on the road", "contract")
+	notice.card("Joined Z Nation", "Zeke will find you on the road", "contract")
 	hero.input_enabled = was
 	_scene_on = false
 	autosave("nation")
@@ -736,6 +784,7 @@ func _ui_tour(dir: String) -> void:
 	hero.input_enabled = false
 	help.visible = false
 	nation = true  # keep the recruit scene from starting on its own
+	met_taiga = true
 	look.name = "Sora"  # the tooling look is called Zeke; the stills read better with the hero as Sora
 	var z: HD2DNpc = npcs.get("zeke")
 	tod = 0.74
@@ -755,7 +804,7 @@ func _ui_tour(dir: String) -> void:
 		var img := get_viewport().get_texture().get_image()
 		img.save_png(dir.path_join("%s.png" % n))
 		print("HD2D ui shot %s" % n)
-	notice.card("Joined Zeke Nation", "Zeke will find you on the road", "contract")
+	notice.card("Joined Z Nation", "Zeke will find you on the road", "contract")
 	HD2DFx.emote(z, "!", Color(1, 0.6, 0.4), 2.95, 2.0)
 	if not followers.is_empty():
 		HD2DFx.emote(followers[0], "<3", Color(1, 0.55, 0.7), 1.1, 2.0)
@@ -907,6 +956,31 @@ func _checks() -> void:
 	for w: HD2DWild in wilds:
 		if w.sprite == null or w.sprite.tex == null:
 			fails.append("wild %s: no sprite" % w.species)
+	var tg: HD2DNpc = npcs.get("taiga")
+	if tg == null or tg.sprite == null or not String(tg.sprite.tex.resource_path).ends_with("taiga-young.png"):
+		fails.append("taiga: missing or wrong sheet")
+	else:
+		talk.auto = true
+		hero.input_enabled = true
+		hero.global_position = tg.global_position + Vector3(0, 0.3, 2.5)
+		hero.velocity = Vector3.ZERO
+		hero.state = &"air"
+		await wait.call(0.4)
+		hero.scripted_input = Vector2(0, -1)
+		var tt := 0.0
+		while not talk.busy and tt < 3.0:
+			await get_tree().process_frame
+			tt += get_process_delta_time()
+		hero.scripted_input = Vector2.ZERO
+		tt = 0.0
+		while not met_taiga and tt < 70.0:
+			await get_tree().process_frame
+			tt += get_process_delta_time()
+		hero.input_enabled = false
+		if not met_taiga or talk.spoken.size() != TAIGA_LINES.size():
+			fails.append("taiga: welcome did not finish (met %s, %d lines)" % [met_taiga, talk.spoken.size()])
+		talk.spoken.clear()
+	met_taiga = true
 	var z: HD2DNpc = npcs.get("zeke")
 	if z == null or z.sprite == null or not String(z.sprite.tex.resource_path).ends_with("zeke-young.png"):
 		fails.append("zeke: missing or wrong sheet")
@@ -928,10 +1002,10 @@ func _checks() -> void:
 			await get_tree().process_frame
 			t += get_process_delta_time()
 		hero.input_enabled = false
-		if not nation or talk.spoken.size() != ZEKE_LINES.size() or notice.shown.back()[0] != "Joined Zeke Nation":
+		if not nation or talk.spoken.size() != ZEKE_LINES.size() or notice.shown.back()[0] != "Joined Z Nation":
 			fails.append("zeke: recruit scene did not finish (nation %s, %d lines)" % [nation, talk.spoken.size()])
 	if fails.is_empty():
-		print("HD2D checks: all pass (walk, crate, ledge, climb, water, follow, contract, summon, lanterns, decor, Zeke Nation; %d cells, %d lights, %d props, %d wilds)" % [world.cells.size(), world.lights.size(), decor.placed.size(), wilds.size()])
+		print("HD2D checks: all pass (walk, crate, ledge, climb, water, follow, contract, summon, lanterns, decor, Taiga, Z Nation; %d cells, %d lights, %d props, %d wilds)" % [world.cells.size(), world.lights.size(), decor.placed.size(), wilds.size()])
 	else:
 		for f in fails:
 			print("HD2D FAIL ", f)
@@ -1206,9 +1280,10 @@ func _film_meet() -> void:
 	await _results_card(results, "Popple meetings")
 
 
-## Film: the Dec 19 art in the slice (market and lantern props, the new Popples) and Zeke's Zeke Nation scene.
+## Film: the Dec 19 art in the slice (market and lantern props, the new Popples) and Zeke's Z Nation scene.
 func _film_zeke() -> void:
 	_film_setup()
+	met_taiga = true
 	var results := PackedStringArray()
 	await _scene_at(Vector3(9.5, 0, 2.6), 0.5, "Suiren market: Dec 19 stalls, carts and lanterns")
 	hero.scripted_input = Vector2(1, 0)
@@ -1239,7 +1314,7 @@ func _film_zeke() -> void:
 		await get_tree().process_frame
 		t += get_process_delta_time()
 	hero.input_enabled = false
-	results.append(_verdict("Zeke Nation", nation, "%d lines" % talk.spoken.size()))
+	results.append(_verdict("Z Nation", nation, "%d lines" % talk.spoken.size()))
 	await _w(2.4)
 	await _scene_at(Vector3(56.5, 0, -35.5), 0.4, "New Popples on the north road: Glimby, Pandle, Rumblin")
 	hero.scripted_input = Vector2(1, -0.3)
@@ -1262,7 +1337,7 @@ func _film_zeke() -> void:
 			shown += 1
 	results.append(_verdict("New Popples", shown == 10, "%d of 10 in the world" % shown))
 	results.append(_verdict("Set dressing", decor.placed.size() >= 20, "%d props" % decor.placed.size()))
-	await _results_card(results, "Zeke Nation and the Dec 19 art")
+	await _results_card(results, "Z Nation and the Dec 19 art")
 
 
 ## Film: a real-time chain fight with the feisty Kindlit; the Popples out with you join in.

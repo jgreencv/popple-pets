@@ -170,6 +170,63 @@
    ]
   },
   {
+   "id": "cs_taiga_welcome",
+   "when": "chapter 1, after cs_first_popple, by Suiren's north gate (HD-2D slice: HD2DSlice.taiga_welcome)",
+   "sets": "v07_taiga_welcome",
+   "music": "suiren_day",
+   "_doc": "Jerome, Dec 19: your friend Taiga introduces you to the world of Popple Pets, then the first main character you meet is Zeke.",
+   "shots": [
+    {
+     "shot": 1,
+     "camera": "wide",
+     "subject": "north_gate",
+     "action": "Taiga sits on a lantern post by the north gate, legs swinging, the #1 badge glinting",
+     "dur": 1.5
+    },
+    {
+     "shot": 2,
+     "camera": "medium",
+     "subject": "taiga",
+     "action": "he drops down and grins; his Popple bounces over to your Froggle",
+     "dur": 1.2
+    },
+    {
+     "shot": 3,
+     "camera": "over_shoulder",
+     "subject": "taiga",
+     "action": "he points out the lanterns, the three gates and, last, the smoke across the bridge",
+     "dur": 2.0
+    }
+   ],
+   "lines": [
+    [
+     "Taiga",
+     "There you are! I knew you'd fall through eventually. Told you the game was real."
+    ],
+    [
+     "Taiga",
+     "Welcome to Hunto. Everything you made a contract with back home? They're alive here. Popples."
+    ],
+    [
+     "Taiga",
+     "That thread on your wrist is a Light Contract. A promise, not a leash. Keep it and they'll fight for you."
+    ],
+    [
+     "Taiga",
+     "Lanterns are the Guild's. Touch one and it remembers you. Three roads out of Suiren, one for each path."
+    ],
+    [
+     "",
+     "Taiga's Popple bumps your Froggle hello. Across the bridge, smoke rises under a black banner."
+    ],
+    [
+     "Taiga",
+     "Before your road, go meet Zeke. Across the bridge. He's the reason anybody here still stands up to the Hollows."
+    ]
+   ],
+   "then": "cs_zeke_nation"
+  },
+  {
    "id": "cs_lantern_map",
    "when": "end of the first Lantern Keeper talk (act1 suiren_chain keeper_first)",
    "sets": "v07_got_map",
@@ -351,7 +408,7 @@
      "dur": 1.0,
      "line": [
       "{rival}",
-      "Huh. Another one fell out of the game."
+      "Hey! Over here!"
      ]
     },
     {
@@ -365,15 +422,11 @@
    "lines": [
     [
      "{rival}",
-     "You're {hero}, right? HUNTO server. You were ranked, like, nine thousandth."
+     "There you are. Road done already? Not bad for nine thousandth."
     ],
     [
      "{rival}",
-     "I'm {rival}. Number one. I've been here a month. Hunto time runs weird."
-    ],
-    [
-     "{rival}",
-     "{path_name}, huh. Cute. I went {rival_path_name}. Beats yours, if you know what you're doing."
+     "{path_name}, huh. I went {rival_path_name}. Beats yours, if you know what you're doing."
     ],
     [
      "",
@@ -381,11 +434,11 @@
     ],
     [
      "{rival}",
-     "There's a rumor in the Guild. Old marks on the maps, out at sea and up in the hills. Something big is going to come up out of the ground."
+     "Guild says something big is coming up out of the ground. Old marks on every map."
     ],
     [
      "{rival}",
-     "When it does, I'm first up every one of them. Just so you know. Want to see why?"
+     "When it does, I'm first up every one of them. Spar me for it?"
     ]
    ],
    "then": "rival_fight_1 (outline.json)",
@@ -398,7 +451,8 @@
      "{rival}",
      "See you up there, {hero}."
     ]
-   ]
+   ],
+   "_doc": "Part one (Dec 19): Taiga is now your friend who already showed you Hunto, so this is a friendly spar. Lines rewritten to fit."
   },
   {
    "id": "cs_class_evolution",
@@ -759,10 +813,10 @@
   },
   {
    "id": "cs_zeke_nation",
-   "when": "after act1 'hollows_first': at Zeke's camp across Suiren's north bridge",
+   "when": "chapter 1, after cs_taiga_welcome: at Zeke's camp across Suiren's north bridge",
    "sets": "v07_zeke_nation",
    "music": "suiren_dusk",
-   "_doc": "Jerome, Dec 19: Zeke is Captain Z as a boy (13 here). He walked out of the Hollow Accord to found Zeke Nation, and asks you in. Played in the HD-2D slice by HD2DSlice.zeke_recruit.",
+   "_doc": "Jerome, Dec 19: Zeke is Captain Z as a boy (13 here). He walked out of the Hollow Accord to found Z Nation, and asks you in. Played in the HD-2D slice by HD2DSlice.zeke_recruit.",
    "shots": [
     {
      "shot": 1,
@@ -798,7 +852,7 @@
    "lines": [
     [
      "Zeke",
-     "You stood up to those Hollows. Most people in Suiren just look away."
+     "You're the new spark Taiga keeps talking about. Your Popples actually like you. Most people here just look away."
     ],
     [
      "Zeke",
@@ -814,7 +868,7 @@
     ],
     [
      "Zeke",
-     "Zeke Nation. It's small right now. Want in?"
+     "Z Nation. It's small right now. Want in?"
     ],
     [
      "{hero}",

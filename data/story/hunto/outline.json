@@ -34,15 +34,15 @@
     {
      "id": "creator",
      "kind": "creation",
-     "note": "Systems lane's new character creator (color, look, 5 to 10 hairstyles, eyes, name), with race locked to Hunfolk at the start (Jerome, Dec 17), then path and weapon. Replaces act1 'choose'."
+     "note": "Systems lane's new character creator (color, look, 5 to 10 hairstyles, eyes, name), with race locked to Hunfolk at the start (Jerome, Dec 17), then path and weapon. Replaces act1 'choose'. Hunfolk start with warm black/tan skin (Jerome, Dec 19); every skin tone stays open."
     },
     {
      "id": "act1:home",
-     "note": "unchanged; friends show the game on their handhelds"
+     "note": "Taiga, your best friend, shows you the game Popple on his handheld. He is #1 on the HUNTO server and keeps saying it's real (part one, Dec 19)."
     },
     {
      "id": "act1:login",
-     "note": "add: the login screen's server ranking shows #1 {rival} (plants the rival)"
+     "note": "the login screen's server ranking shows #1 TAIGA, your friend"
     },
     {
      "id": "act1:night",
@@ -71,6 +71,16 @@
     {
      "id": "act1:froggle_contract",
      "then": "cutscene:cs_first_popple"
+    },
+    {
+     "id": "cutscene:cs_taiga_welcome",
+     "note": "Taiga, your friend from home, finds you by the north gate and introduces you to the world of Popple Pets (part one, Dec 19)",
+     "sets": "v07_taiga_welcome"
+    },
+    {
+     "id": "cutscene:cs_zeke_nation",
+     "note": "Zeke, the first main character you meet: across the north bridge he asks you into Z Nation (moved here from chapter 2, Dec 19)",
+     "sets": "v07_zeke_nation"
     },
     {
      "id": "cutscene:cs_fox_kit",
@@ -117,17 +127,12 @@
     },
     {
      "id": "cutscene:cs_rival_intro",
-     "then": "rival_fight_1"
+     "then": "rival_fight_1",
+     "note": "now a friendly spar with Taiga on the Lily-Arch Bridge once you reach your dojo's gate (he picked the path that counters yours)"
     },
     {
      "id": "act1:hollows_first",
-     "note": "unchanged; opens the road north"
-    },
-    {
-     "id": "cutscene:cs_zeke_nation",
-     "kind": "cutscene",
-     "note": "Zeke recruits you into Zeke Nation (Jerome, Dec 19); see zeke_beats",
-     "sets": "v07_zeke_nation"
+     "note": "your first Hollows fight; Zeke cuts in at the end (a Z Nation pop-in)"
     }
    ]
   },
@@ -471,7 +476,8 @@
   "v07_class_hall_<n>",
   "v07_dojo_challenge_<dojo>_<n>",
   "v07_class_advanced_hunto",
-  "v07_zeke_nation"
+  "v07_zeke_nation",
+  "v07_taiga_welcome"
  ],
  "tower_bosses": {
   "_doc": "Jerome, Dec 17: optional boss-level Popples inside the towers; drops in towers.json rules.gear_set.",
@@ -535,13 +541,18 @@
   ]
  },
  "zeke_beats": {
-  "_doc": "Zeke Nation (Jerome, Dec 19). Zeke recruits you after your first Hollows fight, then pops in to point the story on. Collectible timing is still to be decided (suggested: end of region 2).",
+  "_doc": "Z Nation (Jerome, Dec 19). Zeke is the first main character you meet (part one order: Pale Keep > first Popple > Taiga's welcome > Zeke). He asks you into Z Nation, then pops in to point the story on. Collectible timing still to decide (suggested: end of region 2).",
   "beats": [
    {
-    "when": "after act1:hollows_first",
+    "when": "after cs_taiga_welcome (chapter 1)",
     "id": "cutscene:cs_zeke_nation",
     "age": 13,
-    "what": "Zeke, who walked out of the Hollow Accord, finds you at his camp and asks you into Zeke Nation (sets v07_zeke_nation)"
+    "what": "Zeke, who walked out of the Hollow Accord, meets you at his camp across the north bridge and asks you into Z Nation (sets v07_zeke_nation)"
+   },
+   {
+    "when": "act1:hollows_first",
+    "age": 13,
+    "what": "your first Hollows fight on the class road; Zeke cuts in at the end, frees the bound Popple and grins: 'Told you. Nation looks after its own.'"
    },
    {
     "when": "act1:arrive_kirimori",
@@ -572,6 +583,31 @@
     "when": "region 2 close (suggested)",
     "what": "Zeke joins your party as a collectible character"
    }
+  ]
+ },
+ "_part_one": {
+  "_doc": "Part one (Jerome, Dec 19, on a call): the player meets Zeke rather than playing him; the opening stays as built. Order: into the world > the Pale Keep > your first Popple > your friend Taiga introduces you to the world of Popple Pets > the first main character you meet is Zeke. Part one = everything in Hunto from the creator to the Lantern Crown.",
+  "order": [
+   "creator (Hunfolk, warm black/tan skin by default, any tone open)",
+   "home: Taiga, your friend, shows you Popple on his handheld (#1 on the HUNTO server)",
+   "night: you fall asleep playing",
+   "Pale Keep: you arrive as light; Lyra; the Make Believe Crown",
+   "fall to Suiren; wake on the docks",
+   "first Popple: the Froggle Light Contract",
+   "Taiga finds you by the north gate and shows you Hunto (contracts, lanterns, the three roads)",
+   "Zeke, across the north bridge: the first main character; you join Z Nation",
+   "the three gates: your first weapon",
+   "class road and dojo: hall 1 confirms your class",
+   "the road north: Kirimori, Nagawa, Hanyao",
+   "class advancement > the towers rise",
+   "four towers and their bosses (Gusther, Magnar, Radium; Orian in the Lantern Crown)",
+   "Lantern Crown: Ren; Taiga turns back and stands with you; Taiga joins"
+  ],
+  "changes": [
+   "Taiga moves from rival-you-meet-on-the-bridge to your friend from home who crossed over first. He is still the friendly rival (#1, competitive), still tempted by the Accord's shortcut at the third tower, still joins after the Lantern Crown.",
+   "Zeke moves from after your first Hollows fight (chapter 2) to chapter 1, right after Taiga's welcome, before you choose your road. His scene and camp stay as built; only his first line changes.",
+   "Z Nation is now Z Nation (Jerome, Dec 19).",
+   "The player's default boy name is Sora (placeholder); Zeke is never the player."
   ]
  }
 }

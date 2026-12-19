@@ -16,6 +16,14 @@ NPCS = {
         "cloth_lo": (0x0c, 0x0c, 0x11), "cloth_hi": (0x62, 0x68, 0x7c),
         "red": (0x8e, 0x2b, 0x2b),
     },
+    # Taiga (Dec 19 cast sheet): your friend from home, #1 on the HUNTO server. Pale skin, blue-black hair,
+    # teal Guild travel coat, a gold ranking badge where the red accent was.
+    "taiga-young": {
+        "skin": (0xec, 0xc9, 0xa8), "skin_ref": 0.7644,
+        "hair": (0x1d, 0x22, 0x36), "hair_ref": 0.3507,
+        "cloth_lo": (0x0b, 0x1f, 0x24), "cloth_hi": (0x4c, 0x9c, 0x98),
+        "red": (0xe0, 0xb0, 0x4a),
+    },
 }
 
 

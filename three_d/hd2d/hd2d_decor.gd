@@ -1,7 +1,7 @@
 class_name HD2DDecor
 extends Node3D
 ## Set dressing placed from data (suiren_slice.json "decor"): prop cards from a prop atlas, with simple solid boxes
-## and lantern lights that join the world's dusk lights. Used for the Dec 19 Suiren props and the Zeke Nation camp.
+## and lantern lights that join the world's dusk lights. Used for the Dec 19 Suiren props and the Z Nation camp.
 
 var placed: Array = []  ## [name, Vector3] for tests
 
