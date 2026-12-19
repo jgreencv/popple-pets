@@ -1,0 +1,16 @@
+{
+ "_doc": "Party and roster (Jerome on a call, Dec 17), shared combat core (scripts/core/roster.gd). You start as the region 1 race (Hunfolk, Hunto). Each region lets you recruit one master from that region's race and classes; you can swap your main character to any recruited master. Masters allowed in a fight grow by region (1 in Hunto, 2 in region 2, then capped at 3). Turn-based: up to 3 masters plus up to 3 Popples (6 on the field). Action combat: 1 master on the field, still up to 3 Popples.",
+ "start_race": "hunfolk",
+ "regions": [
+  {"id": "hunto", "order": 1, "race": "hunfolk", "masters_in_fight": 1, "recruit": 1},
+  {"id": "hoshirai", "order": 2, "race": "TBD", "masters_in_fight": 2, "recruit": 1},
+  {"id": "golden_reach", "order": 3, "race": "TBD", "masters_in_fight": 3, "recruit": 1}
+ ],
+ "caps": {
+  "masters_max": 3,
+  "popples_max": 3,
+  "turn_based": {"masters": 3, "popples": 3, "field": 6},
+  "action": {"masters": 1, "popples": 3}
+ },
+ "_open": "Which race each later region gives is TBD (Sagiri, Rillkin, Iwabe, Yomayu are the other races). Whether the Hunto recruit is a second Hunfolk master is an open question."
+}

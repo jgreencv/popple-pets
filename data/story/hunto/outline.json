@@ -1,0 +1,577 @@
+{
+ "_doc": "Region 1 (Hunto) story outline, story lane v0.7 proposal, Dec 17 2026. This layers Jerome's Dec 17 vision (map, first Popple and first weapon cutscenes; three class roads from the first town; 4 classes per path; rival; faction racing for towers; Divinity) on top of the Act 1 already in data/story/act1.json. Beats that already exist point to act1.json ('act1:<beat id>') and keep their lines there. New beats point to this folder. Flags are Game.flags strings; new ones start with v07_.",
+ "region": "hunto",
+ "levels": [
+  1,
+  22
+ ],
+ "premise": "You fall asleep playing the online game Popple and wake inside it, in Hunto, carrying the line of Dora, who made the first Light Contract. Light Contracts are thinning, and the Hollow Accord is binding Popples with Dark Contracts. You learn your path in Suiren, prove it in your class dojo, and your trial raises four ancient towers that Dora sank long ago. Each tower holds a Warden and its Divinity. The Hollow Accord, and your rival, race you to the top.",
+ "why_summon": {
+  "_doc": "Jerome: introduce why Popples are summoned and how the player gets into the world. Most of this already plays in act1 (light, night, keep_crossing, wake); these are the ideas each beat lands.",
+  "points": [
+   "A Popple is a spark of Essence that only takes a body when someone believes in it (act1 opening.light).",
+   "A Light Contract is a promise, not a leash: the Popple agrees, and the bond gives it form in Hunto and gives you its strength (dream_keep first_contract).",
+   "Calling a contracted Popple to your side is summoning: the white thread pulls it from wherever it rests to you. The stronger the bond, the more you can call at once (3 in the field, 6 on a dojo grid).",
+   "The game Popple is a window. Sparks of Dora's line fall through it when Hunto needs them. That is how you got here (dream_keep dora_line).",
+   "Every spark that crosses over arrives in the Pale Keep first, as light, and takes shape there before it falls into Hunto. Lyra gives each one a Make Believe Crown.",
+   "A Dark Contract skips the promise. The Popple is bound, emptied, and becomes a Hollow."
+  ]
+ },
+ "chapters": [
+  {
+   "n": 0,
+   "id": "prologue",
+   "name": "The Spark",
+   "levels": [
+    1,
+    1
+   ],
+   "beats": [
+    {
+     "id": "act1:light",
+     "note": "unchanged"
+    },
+    {
+     "id": "creator",
+     "kind": "creation",
+     "note": "Systems lane's new character creator (color, look, 5 to 10 hairstyles, eyes, name), with race locked to Hunfolk at the start (Jerome, Dec 17), then path and weapon. Replaces act1 'choose'."
+    },
+    {
+     "id": "act1:home",
+     "note": "unchanged; friends show the game on their handhelds"
+    },
+    {
+     "id": "act1:login",
+     "note": "add: the login screen's server ranking shows #1 {rival} (plants the rival)"
+    },
+    {
+     "id": "act1:night",
+     "note": "unchanged"
+    },
+    {
+     "id": "act1:keep_crossing",
+     "note": "You appear in the Pale Keep as light and take shape (cutscene cs_pale_keep_arrival). Lyra: Hunto's Light Contracts are thinning. She gifts the Make Believe Crown (cs_make_believe_crown), then you fall through the clouds to Suiren.",
+     "then": "cutscene:cs_pale_keep_arrival"
+    }
+   ]
+  },
+  {
+   "n": 1,
+   "id": "suiren",
+   "name": "Wake in Suiren",
+   "levels": [
+    1,
+    3
+   ],
+   "beats": [
+    {
+     "id": "act1:wake",
+     "note": "unchanged"
+    },
+    {
+     "id": "act1:froggle_contract",
+     "then": "cutscene:cs_first_popple"
+    },
+    {
+     "id": "cutscene:cs_fox_kit",
+     "note": "Suzu's gift (act1 v0.6.1 on origin/test) plus one line pointing at the three roads"
+    },
+    {
+     "id": "act1:explore_suiren",
+     "note": "Keeper talk ends with cutscene:cs_lantern_map; the three lantern spots stay"
+    },
+    {
+     "id": "path_gate",
+     "kind": "travel",
+     "goal": "Go to your road: the {path_gate}",
+     "note": "the HUD goal points at the gate for the hero's path; the other two gates say 'Not your road. Yet.'"
+    },
+    {
+     "id": "cutscene:cs_first_weapon_{path}",
+     "note": "at the gate"
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "id": "class_road",
+   "name": "Your Road",
+   "levels": [
+    2,
+    4
+   ],
+   "beats": [
+    {
+     "id": "road",
+     "kind": "play",
+     "where": "class_roads.json roads[path]",
+     "note": "short road with path wilds, a road trial and a Hollow trace; it ends at your class dojo's gate (sets v07_class_road_done)"
+    },
+    {
+     "id": "hall_1",
+     "kind": "dojo",
+     "optional": true,
+     "where": "class_roads.json class_dojos[path].halls[0]",
+     "then": "cutscene:cs_class_initiation",
+     "note": "optional; skipping keeps your base class and moves on"
+    },
+    {
+     "id": "cutscene:cs_rival_intro",
+     "then": "rival_fight_1"
+    },
+    {
+     "id": "act1:hollows_first",
+     "note": "unchanged; opens the road north"
+    },
+    {
+     "id": "cutscene:cs_zeke_nation",
+     "kind": "cutscene",
+     "note": "Zeke recruits you into Zeke Nation (Jerome, Dec 19); see zeke_beats",
+     "sets": "v07_zeke_nation"
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "id": "road_north",
+   "name": "The Road North",
+   "levels": [
+    4,
+    17
+   ],
+   "_doc": "Act 1's ten towns and element dojos, unchanged. The class dojo stays open the whole time: its halls and challenges scale to your level and pay better EXP, and any Guild lantern takes you back (interface request: lantern travel). Class depth grows with EXP everywhere.",
+   "beats": [
+    {
+     "id": "act1:dojo_tide",
+     "note": "seal 1"
+    },
+    {
+     "id": "act1:arrive_town_2"
+    },
+    {
+     "id": "act1:arrive_kirimori",
+     "note": "Ollo"
+    },
+    {
+     "id": "act1:dojo_mist_temple",
+     "note": "seal 2"
+    },
+    {
+     "id": "act1:arrive_town_4"
+    },
+    {
+     "id": "act1:arrive_town_5",
+     "then": "rival_fight_2"
+    },
+    {
+     "id": "act1:arrive_town_6",
+     "note": "Ren's word by a Binder (act1 ren river_word)"
+    },
+    {
+     "id": "act1:arrive_hanyao",
+     "note": "Ren on the pagoda roof; Lyra's dora_line visit follows"
+    },
+    {
+     "id": "act1:dojo_kiln_court",
+     "note": "seal 3"
+    },
+    {
+     "id": "class_advancement",
+     "kind": "milestone",
+     "note": "when your class clears Hunto's advancement (through EXP), cutscene:cs_class_evolution plays, then the towers rise",
+     "then": "cutscene:cs_class_evolution"
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "id": "towers_rise",
+   "name": "The Towers Rise",
+   "levels": [
+    17,
+    21
+   ],
+   "beats": [
+    {
+     "id": "cutscene:cs_towers_rise"
+    },
+    {
+     "id": "keep:towers_risen",
+     "note": "next rest; lines below"
+    },
+    {
+     "id": "act1:arrive_town_8",
+     "note": "Bram and the Vatworks, unchanged. Add one Bram line: the Accord's vats are 'for the towers'."
+    },
+    {
+     "id": "act1:arrive_town_9",
+     "note": "Suzu, unchanged"
+    },
+    {
+     "id": "towers",
+     "kind": "free_order",
+     "list": [
+      "thunderkiln",
+      "cloudstair",
+      "drowned_spire"
+     ],
+     "note": "recommended order from Hanyao; any order allowed. In each: optional boss (Gusther, Magnar, Radium) after enough defeats, with cs_boss_rumble and cs_boss_appears; the tower master fight on floor 5 clears it and ends with cutscene:cs_divinity_get"
+    },
+    {
+     "id": "rival_turn",
+     "when": "floor 4 of the third tower cleared",
+     "note": "{rival} fights beside that tower's Thread Captain (he took the Accord's shortcut). See rival_fights."
+    },
+    {
+     "id": "act1:arrive_town_10"
+    },
+    {
+     "id": "act1:dojo_lantern_river",
+     "note": "seal 4; Ren's barge plays (act1 ren lantern_barge). Opens the Lantern Crown."
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "id": "lantern_crown",
+   "name": "The Lantern Crown",
+   "levels": [
+    21,
+    22
+   ],
+   "beats": [
+    {
+     "id": "tower:lantern_crown",
+     "note": "floors 1 to 4; the optional boss Orian (Lillyflower Crown Box) appears after enough defeats, like the other towers"
+    },
+    {
+     "id": "cutscene:cs_ren_crown"
+    },
+    {
+     "id": "crown_fight",
+     "kind": "grid",
+     "note": "with {rival} as an ally unit; free the thirty Popples, then the Warden; Thousand Lanterns"
+    },
+    {
+     "id": "cutscene:cs_region_close"
+    },
+    {
+     "id": "act1:lantern_hall",
+     "note": "act1 ren 'lantern_hall' now plays here: Ren's lantern (no skyship; travel to Hoshirai is through the Pale Keep)"
+    },
+    {
+     "id": "act1:act_close",
+     "note": "Pale Keep; Lyra; the second shadow"
+    }
+   ]
+  }
+ ],
+ "rival_fights": [
+  {
+   "id": "rival_fight_1",
+   "where": "suiren: Lily-Arch Bridge",
+   "kind": "field",
+   "level_offset": 0,
+   "team": "his starter only",
+   "stakes": "none; a spar. Lose and he laughs and leaves; win and he is surprised.",
+   "pre": "cutscenes.json cs_rival_intro.lines",
+   "post_win": [
+    [
+     "{rival}",
+     "Huh. Okay. Okay! That's annoying."
+    ]
+   ],
+   "post_lose": [
+    [
+     "{rival}",
+     "Told you. Number one. Don't take it personal."
+    ]
+   ]
+  },
+  {
+   "id": "rival_fight_2",
+   "where": "town_5 Kanaoka: the lamp shafts",
+   "kind": "grid",
+   "level_offset": 1,
+   "team": "3 Popples",
+   "pre": [
+    [
+     "{rival}",
+     "Took you long enough. I cleared this mine yesterday. Twice."
+    ],
+    [
+     "{rival}",
+     "Grid rules this time. Six to a side, if you have six. Do you have six?"
+    ]
+   ],
+   "post_win": [
+    [
+     "{rival}",
+     "You keep checking on them mid-fight. It costs you turns. Why does it keep working?"
+    ]
+   ],
+   "post_lose": [
+    [
+     "{rival}",
+     "You'd be good if you stopped babysitting."
+    ]
+   ]
+  },
+  {
+   "id": "rival_fight_3",
+   "where": "floor 4 of the third tower you clear (the Drowned Spire in the recommended order)",
+   "kind": "grid",
+   "level_offset": 1,
+   "team": "4 to 6 Popples, two of them on violet threads",
+   "pre": [
+    [
+     "{rival}",
+     "Don't look at me like that. {captain} showed me a way up that skips three floors. That's just smart."
+    ],
+    [
+     "",
+     "Two of his Popples are grey at the edges. They don't look at him, or at anything."
+    ],
+    [
+     "{rival}",
+     "They're fine. They're stronger like this. ...They're fine."
+    ]
+   ],
+   "post_win": [
+    [
+     "{rival}",
+     "...{captain}, cut them loose. I said cut them loose!"
+    ],
+    [
+     "",
+     "The captain shrugs and snaps the threads. The two Popples sit down where they stand, blinking."
+    ],
+    [
+     "{rival}",
+     "This isn't over, {hero}."
+    ]
+   ],
+   "post_lose": [
+    [
+     "{rival}",
+     "See? Stronger. ...Go home, {hero}."
+    ],
+    [
+     "",
+     "Retry from the floor's lantern; the story waits until you win."
+    ]
+   ]
+  },
+  {
+   "id": "rival_ally",
+   "where": "lantern_crown floors 4 and 5",
+   "kind": "ally",
+   "note": "{rival} arrives mid-fight with Captain Kasumi and turns on the Accord. Ally unit in the Crown fight; the freed Popples choose him."
+  }
+ ],
+ "faction_beats": {
+  "_doc": "How the Hollow Accord's race for the towers shows up, on top of act1's Binder run-ins and Ren beats. Jerome, Dec 17: the faction is introduced across the player's travels regardless of path or tower order; every beat here is tied to a place you pass, not to a pick.",
+  "goal": "Raise the four towers (they need someone of Dora's line to do it), then bind each Warden's Divinity with a Dark Contract. With all four, one contract could bind every Popple in Hunto. Ren calls it 'no one left behind'.",
+  "beats": [
+   {
+    "when": "class road",
+    "what": "a Hollow trace on each road (class_roads.json roads[].hollow_trace): they were looking for something near the dojos"
+   },
+   {
+    "when": "town_6 Nagawa",
+    "what": "a Binder carries Ren's word (act1): 'the spark who freed them is worth more than all of them'"
+   },
+   {
+    "when": "hanyao",
+    "what": "Ren lets your Popple's contract go (act1). Lyra: 'He wants what you can do.' Now it means: he wants you to raise the towers."
+   },
+   {
+    "when": "cs_towers_rise",
+    "what": "the black boat turns toward the nearest tower"
+   },
+   {
+    "when": "each tower floor 4",
+    "what": "a Thread Captain climbing from the far side; the climbs meet"
+   },
+   {
+    "when": "lantern_crown",
+    "what": "Ren at the top with the Warden on a Dark Contract and thirty Popples on threads"
+   }
+  ]
+ },
+ "keep_visits_new": [
+  {
+   "id": "towers_risen",
+   "when": "the first rest after cs_towers_rise",
+   "lines": [
+    [
+     "LYRA",
+     "You felt it. Everyone in Hunto felt it."
+    ],
+    [
+     "LYRA",
+     "When Dora made the first contract, four great Popples agreed to keep the balance with him. Each took a tower and slept under the land."
+    ],
+    [
+     "LYRA",
+     "They only wake for his line. For someone who has learned their path all the way through. For you, {hero}."
+    ],
+    [
+     "LYRA",
+     "A Warden does not give its power. It lends it, the way a Popple agrees to a contract. They call it Divinity."
+    ],
+    [
+     "",
+     "Lyra looks at the second shadow by the wall, and then away from it."
+    ],
+    [
+     "LYRA",
+     "Ren could never raise them himself. Now he does not have to. Climb fast."
+    ]
+   ]
+  },
+  {
+   "id": "first_divinity",
+   "when": "the first rest after any cs_divinity_get",
+   "lines": [
+    [
+     "LYRA",
+     "Show me. ...Oh. It has been a very long time since I saw that light."
+    ],
+    [
+     "LYRA",
+     "Use it for your Popples, not over them. A Divinity remembers how it was used."
+    ]
+   ]
+  }
+ ],
+ "new_flags": [
+  "v07_got_popple",
+  "v07_got_fox_kit",
+  "v07_got_map",
+  "v07_weapon_got",
+  "v07_class_hall_1",
+  "v07_rival_met",
+  "v07_rival_fight_1",
+  "v07_rival_fight_2",
+  "v07_rival_fight_3",
+  "v07_rival_ally",
+  "v07_towers_risen",
+  "v07_tower_seen_<tower>",
+  "v07_tower_floor_<tower>_<n>",
+  "v07_tower_clear_<tower>",
+  "v07_divinity_<divinity>",
+  "v07_ren_crown",
+  "v07_hunto_clear",
+  "v07_boss_seen_<boss>",
+  "v07_boss_down_<boss>",
+  "v07_arrived_as_light",
+  "v07_got_make_believe_crown",
+  "v07_class_road_done",
+  "v07_class_hall_<n>",
+  "v07_dojo_challenge_<dojo>_<n>",
+  "v07_class_advanced_hunto",
+  "v07_zeke_nation"
+ ],
+ "tower_bosses": {
+  "_doc": "Jerome, Dec 17: optional boss-level Popples inside the towers; drops in towers.json rules.gear_set.",
+  "list": [
+   "gusther",
+   "magnar",
+   "radium",
+   "orian"
+  ]
+ },
+ "class_progress": {
+  "_doc": "Jerome, Dec 17.",
+  "breadth": "class dojo halls (optional): each unlocks one of the region's 4 classes for your path",
+  "depth": "class rank from EXP earned anywhere; dojo battles pay the most",
+  "region_advancement": "each region has a class advancement to clear through EXP (proposal for Hunto: class rank 4, around hero Lv 17). Clearing it plays cs_class_evolution and raises the towers.",
+  "dojo_battles": "4 hall battles + 6 optional challenges per dojo, turn-based, level-scaled, any time"
+ },
+ "region_travel": {
+  "_doc": "Jerome, Dec 17 (on a call): 'There's no such things as skyships.' Story lane reading, to confirm.",
+  "rule": "There are no skyships in Popple Pets. You leave a region through the Pale Keep: Lyra sends you on as light, and you arrive in the next region the way you first arrived in Suiren.",
+  "within_region": "Guild lanterns (lantern travel) and Ren's barge on the Lantern River, as before.",
+  "unlock": "Ren's lantern from the Lantern Hall after all four towers; the act_close Pale Keep visit ends with the crossing."
+ },
+ "races_and_party": {
+  "_doc": "Jerome, Dec 17 (on a call, speech-to-text): you start as the region 1 race, the creator is limited to it at the start; across regions you meet other classes and add one master per region to your team, and you can switch your main character to them. All five races stay, met region by region. 'Hunksfolk' in the transcript is read as Hunfolk (data/races_classes.json).",
+  "start_race": "hunfolk",
+  "creator_rule": "At the start the creator offers Hunfolk only. Other races are never picked in the creator; you meet them as recruits.",
+  "recruits": {
+   "rule": "One recruitable master per region, of that region's race and a class you have not got yet. They join your team as a master, not a Popple, with their own Popples.",
+   "hunto": {
+    "who": "taiga",
+    "when": "after the Lantern Crown, once he has fought beside you",
+    "why": "Jerome, Dec 18: 'Yes, Taiga joins'. He is a Hunfolk master of the class that counters yours, and the Crown fight turns him to your side.",
+    "status": "confirmed"
+   },
+   "later_regions_suggested": [
+    {
+     "region": "hoshirai",
+     "race": "sagiri"
+    },
+    {
+     "region": "golden_reach",
+     "race": "rillkin"
+    },
+    {
+     "region": "region 4 (tbd)",
+     "race": "iwabe"
+    },
+    {
+     "region": "region 5 (tbd)",
+     "race": "yomayu"
+    }
+   ]
+  },
+  "main_swap": "Once a recruit joins, you can switch your main character to them at any Guild lantern. The story still treats Dora's line as yours (proposal).",
+  "refine": [
+   "Which race and class each later region's master is (the list above is only a suggested order).",
+   "Do races' homelands in races_classes.json (all now inside Hunto) move to their regions?",
+   "Does a swapped-in master keep their own level and Popples, or share yours?",
+   "Can recruits fight beside you in the same battle, or only swap in?"
+  ]
+ },
+ "zeke_beats": {
+  "_doc": "Zeke Nation (Jerome, Dec 19). Zeke recruits you after your first Hollows fight, then pops in to point the story on. Collectible timing is still to be decided (suggested: end of region 2).",
+  "beats": [
+   {
+    "when": "after act1:hollows_first",
+    "id": "cutscene:cs_zeke_nation",
+    "age": 13,
+    "what": "Zeke, who walked out of the Hollow Accord, finds you at his camp and asks you into Zeke Nation (sets v07_zeke_nation)"
+   },
+   {
+    "when": "act1:arrive_kirimori",
+    "age": 13,
+    "what": "Zeke turns up with word of a Hollow trace in the mist and points you to the Mist Temple"
+   },
+   {
+    "when": "act1:arrive_town_6",
+    "age": 14,
+    "what": "Zeke has two new Nation kids with him; he warns you Ren wants the spark"
+   },
+   {
+    "when": "act1:arrive_hanyao",
+    "age": 14,
+    "what": "after Ren lets your Popple's contract go, Zeke says the Accord is splitting and the Nation can take the pieces"
+   },
+   {
+    "when": "cs_towers_rise",
+    "age": 15,
+    "what": "Zeke, now in the long coat, picks a tower and climbs from the other side"
+   },
+   {
+    "when": "lantern_crown",
+    "age": 15,
+    "what": "Zeke stands with you against Ren"
+   },
+   {
+    "when": "region 2 close (suggested)",
+    "what": "Zeke joins your party as a collectible character"
+   }
+  ]
+ }
+}

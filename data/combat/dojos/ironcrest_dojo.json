@@ -1,0 +1,417 @@
+{
+ "_note": "Dojo battle set (Jerome, Dec 17): hard turn-based fights, 4 to clear the dojo plus 6 optional ones open at any time, every foe scaled to the player's level (level = player level + level_offset), and better EXP than the open world (exp_mult). Clearing the 4 opens the region's class advancement; skipping the dojo is allowed (wider class branches, no extra depth). Foe templates are in `roster`. Ids and names follow the story lane (data/story/hunto/class_roads.json, PR 12): Ironcrest Dojo is the warrior road's dojo; Dawnlamp Sanctum and Wildheart Grove come next. EXP: hall battles x1.5, challenges x1.25 (story lane proposal). All fights use the Suiren yard board for now. Read by scripts/core/combat/dojo_battles.gd. Each battle names its board; the board's ally_cells and foe_cells place the teams (the first foe gets the first foe cell).",
+ "id": "ironcrest",
+ "name": "Ironcrest Dojo",
+ "board": "res://data/combat/boards/suiren_yard.json",
+ "exp_mult": 1.5,
+ "open_world_exp_mult": 1.0,
+ "level_cap": 50,
+ "roster": {
+  "kaito": {
+   "name": "Kaito",
+   "kind": "master",
+   "class": "light_bearer",
+   "types": [
+    "neutral"
+   ],
+   "base": [
+    42,
+    40,
+    38,
+    52,
+    52
+   ],
+   "gear": {
+    "weapon": "reed_lantern",
+    "head": "reed_band"
+   },
+   "sheet": "res://assets/sprites/hd2d/hero-boy.json",
+   "tint": "#b8c8ff",
+   "trainer": true
+  },
+  "suzu": {
+   "name": "Suzu",
+   "kind": "master",
+   "class": "beast_tamer",
+   "types": [
+    "neutral"
+   ],
+   "base": [
+    44,
+    44,
+    40,
+    44,
+    50
+   ],
+   "gear": {
+    "weapon": "tamer_whistle"
+   },
+   "sheet": "res://assets/sprites/hd2d/hero-boy.json",
+   "tint": "#ffc8b0",
+   "trainer": true
+  },
+  "old_nami": {
+   "name": "Old Nami",
+   "kind": "master",
+   "class": "warrior",
+   "types": [
+    "water"
+   ],
+   "base": [
+    52,
+    52,
+    46,
+    40,
+    50
+   ],
+   "gear": {
+    "weapon": "tidewake_blade",
+    "body": "ferry_coat"
+   },
+   "sheet": "res://assets/sprites/hd2d/hero-boy.json",
+   "tint": "#d0e8ff",
+   "trainer": true,
+   "boss": true
+  },
+  "kindlit": {
+   "name": "Kindlit",
+   "kind": "popple",
+   "types": [
+    "fire"
+   ],
+   "base": [
+    40,
+    46,
+    38,
+    40,
+    48
+   ],
+   "skills": [
+    "nip",
+    "ember_pop"
+   ],
+   "sheet": "res://assets/sprites/hd2d/kindlit.json"
+  },
+  "ripplet": {
+   "name": "Ripplet",
+   "kind": "popple",
+   "types": [
+    "water"
+   ],
+   "base": [
+    38,
+    36,
+    38,
+    46,
+    56
+   ],
+   "skills": [
+    "nip",
+    "bubble_jet"
+   ],
+   "sheet": "res://assets/sprites/hd2d/ripplet.json"
+  },
+  "koiloo": {
+   "name": "Koiloo",
+   "kind": "popple",
+   "types": [
+    "water"
+   ],
+   "base": [
+    46,
+    40,
+    42,
+    38,
+    42
+   ],
+   "skills": [
+    "nip",
+    "bubble_jet"
+   ],
+   "sheet": "res://assets/sprites/hd2d/koiloo.json"
+  },
+  "gillbub": {
+   "name": "Gillbub",
+   "kind": "popple",
+   "types": [
+    "water"
+   ],
+   "base": [
+    44,
+    36,
+    44,
+    42,
+    44
+   ],
+   "skills": [
+    "nip",
+    "bubble_jet"
+   ],
+   "sheet": "res://assets/sprites/hd2d/gillbub.json"
+  },
+  "foxkit": {
+   "name": "Fox Kit",
+   "kind": "popple",
+   "types": [
+    "fire"
+   ],
+   "base": [
+    38,
+    46,
+    36,
+    40,
+    60
+   ],
+   "skills": [
+    "nip",
+    "pounce",
+    "ember_pop"
+   ],
+   "sheet": "res://assets/sprites/hd2d/foxkit.json"
+  }
+ },
+ "battles": [
+  {
+   "id": "hall_1",
+   "name": "Hall 1: Shallows",
+   "required": true,
+   "foes": [
+    {
+     "t": "ripplet",
+     "level_offset": 1
+    },
+    {
+     "t": "koiloo",
+     "level_offset": 1
+    },
+    {
+     "t": "kindlit",
+     "level_offset": 1
+    }
+   ],
+   "board": "res://data/combat/boards/suiren_yard.json"
+  },
+  {
+   "id": "hall_2",
+   "name": "Hall 2: Kaito's lantern",
+   "required": true,
+   "foes": [
+    {
+     "t": "kaito",
+     "level_offset": 1
+    },
+    {
+     "t": "ripplet",
+     "level_offset": 1,
+     "owner": "kaito"
+    },
+    {
+     "t": "kindlit",
+     "level_offset": 2
+    }
+   ],
+   "board": "res://data/combat/boards/ironcrest_cliffs.json"
+  },
+  {
+   "id": "hall_3",
+   "name": "Hall 3: Suzu's pack",
+   "required": true,
+   "foes": [
+    {
+     "t": "suzu",
+     "level_offset": 2
+    },
+    {
+     "t": "kindlit",
+     "level_offset": 2,
+     "owner": "suzu"
+    },
+    {
+     "t": "koiloo",
+     "level_offset": 2,
+     "owner": "suzu"
+    },
+    {
+     "t": "foxkit",
+     "level_offset": 1,
+     "owner": "suzu"
+    }
+   ],
+   "board": "res://data/combat/boards/ironcrest_bridge.json"
+  },
+  {
+   "id": "hall_4",
+   "name": "Master: Old Nami",
+   "required": true,
+   "foes": [
+    {
+     "t": "old_nami",
+     "level_offset": 3,
+     "hp_mult": 1.4
+    },
+    {
+     "t": "kaito",
+     "level_offset": 2
+    },
+    {
+     "t": "suzu",
+     "level_offset": 2
+    },
+    {
+     "t": "ripplet",
+     "level_offset": 2,
+     "owner": "kaito"
+    },
+    {
+     "t": "kindlit",
+     "level_offset": 2,
+     "owner": "suzu"
+    }
+   ],
+   "board": "res://data/combat/boards/ironcrest_hall.json"
+  },
+  {
+   "id": "challenge_1",
+   "name": "Challenge: Ember drills",
+   "required": false,
+   "foes": [
+    {
+     "t": "kindlit",
+     "level_offset": 2
+    },
+    {
+     "t": "kindlit",
+     "level_offset": 2
+    },
+    {
+     "t": "foxkit",
+     "level_offset": 2
+    }
+   ],
+   "board": "res://data/combat/boards/ironcrest_cliffs.json"
+  },
+  {
+   "id": "challenge_2",
+   "name": "Challenge: High ground",
+   "required": false,
+   "foes": [
+    {
+     "t": "kaito",
+     "level_offset": 2
+    },
+    {
+     "t": "ripplet",
+     "level_offset": 2,
+     "owner": "kaito"
+    },
+    {
+     "t": "ripplet",
+     "level_offset": 2,
+     "owner": "kaito"
+    }
+   ],
+   "board": "res://data/combat/boards/ironcrest_cliffs.json"
+  },
+  {
+   "id": "challenge_3",
+   "name": "Challenge: Tide pool",
+   "required": false,
+   "foes": [
+    {
+     "t": "koiloo",
+     "level_offset": 3
+    },
+    {
+     "t": "gillbub",
+     "level_offset": 3
+    },
+    {
+     "t": "ripplet",
+     "level_offset": 3
+    }
+   ],
+   "board": "res://data/combat/boards/ironcrest_bridge.json"
+  },
+  {
+   "id": "challenge_4",
+   "name": "Challenge: Two tamers",
+   "required": false,
+   "foes": [
+    {
+     "t": "suzu",
+     "level_offset": 3
+    },
+    {
+     "t": "kaito",
+     "level_offset": 3
+    },
+    {
+     "t": "foxkit",
+     "level_offset": 3,
+     "owner": "suzu"
+    },
+    {
+     "t": "ripplet",
+     "level_offset": 3,
+     "owner": "kaito"
+    }
+   ],
+   "board": "res://data/combat/boards/ironcrest_bridge.json"
+  },
+  {
+   "id": "challenge_5",
+   "name": "Challenge: The swarm",
+   "required": false,
+   "foes": [
+    {
+     "t": "ripplet",
+     "level_offset": 1
+    },
+    {
+     "t": "koiloo",
+     "level_offset": 1
+    },
+    {
+     "t": "kindlit",
+     "level_offset": 1
+    },
+    {
+     "t": "gillbub",
+     "level_offset": 1
+    },
+    {
+     "t": "foxkit",
+     "level_offset": 1
+    },
+    {
+     "t": "kindlit",
+     "level_offset": 1
+    }
+   ],
+   "board": "res://data/combat/boards/suiren_yard.json"
+  },
+  {
+   "id": "challenge_6",
+   "name": "Challenge: Nami's rematch",
+   "required": false,
+   "foes": [
+    {
+     "t": "old_nami",
+     "level_offset": 5,
+     "hp_mult": 1.6
+    },
+    {
+     "t": "kindlit",
+     "level_offset": 4
+    },
+    {
+     "t": "koiloo",
+     "level_offset": 4
+    }
+   ],
+   "board": "res://data/combat/boards/ironcrest_hall.json"
+  }
+ ],
+ "class": "warrior",
+ "challenge_exp_mult": 1.25
+}

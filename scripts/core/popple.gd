@@ -16,6 +16,9 @@ var hp: int = 1
 var flags: PackedStringArray = PackedStringArray()
 ## v0.6: progress toward evolution triggers (EvoRules): "skill", "calm", "harvest", "town:<id>" -> count.
 var counters: Dictionary = {}
+## v0.7: nature id (data/natures.json; "" = none, wild Popples) and the three artifact slots ("" = empty). PoppleKit.
+var nature: String = ""
+var artifacts: Array = ["", "", ""]
 
 
 static func create(p_species: PoppleSpecies, p_level: int = 5) -> Popple:
@@ -33,7 +36,10 @@ func display_name() -> String:
 
 
 func stats() -> Stats:
-	return species.base_stats.at_level(level)
+	var s := species.base_stats.at_level(level)
+	if nature == "" and artifacts == ["", "", ""]:
+		return s
+	return PoppleKit.apply(s, nature, artifacts)
 
 
 func max_hp() -> int:
@@ -112,7 +118,7 @@ func evolve(db: SpeciesDB) -> bool:
 
 func to_dict() -> Dictionary:
 	return {"uid": uid, "species": String(species.id), "nickname": nickname, "level": level, "xp": xp, "bond": bond,
-		"hp": hp, "flags": Array(flags), "counters": counters.duplicate()}
+		"hp": hp, "flags": Array(flags), "counters": counters.duplicate(), "nature": nature, "artifacts": artifacts.duplicate()}
 
 
 static func from_dict(d: Dictionary, db: SpeciesDB) -> Popple:
@@ -125,6 +131,11 @@ static func from_dict(d: Dictionary, db: SpeciesDB) -> Popple:
 	p.nickname = String(d.get("nickname", ""))
 	p.xp = int(d.get("xp", 0))
 	p.bond = float(d.get("bond", 20.0))
+	# v0.7: older saves have no nature; it is rolled from the uid so it never changes
+	p.nature = String(d.get("nature", "")) if d.has("nature") else PoppleKit.roll(p.uid, String(sp.id))
+	if PoppleKit.nature(p.nature).is_empty():
+		p.nature = PoppleKit.roll(p.uid, String(sp.id))
+	p.artifacts = PoppleKit.clean_slots(d.get("artifacts", []))
 	p.hp = clampi(int(d.get("hp", p.max_hp())), 0, p.max_hp())
 	p.flags = PackedStringArray(d.get("flags", []))
 	var cd: Variant = d.get("counters", {})  # v0.6, absent in older saves

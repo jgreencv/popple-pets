@@ -24,6 +24,12 @@ var _dur := 0.4
 var _arc := 0.0
 var _radius := 26.0
 var _trail: Array[Vector2] = []
+# v0.6.3 race sprites: an orb thrown from a tall race's staff head sinks to the target's body (-1 = keep z)
+var z_to := -1.0
+var z_dist := 1.0
+var _z_from := 0.0
+var _z_run := 0.0
+# end v0.6.3 race sprites
 var _hit := false
 var hide_t := 0.0  ## seconds to stay hidden after spawning (the girl's throw frame already draws the orb)
 var _spr: AnimatedSprite2D  ## v5 vfx-orb trail sprite for the hero orb
@@ -98,6 +104,11 @@ func _physics_process(delta: float) -> void:
 	if kind == "orb" or kind == "bolt":
 		position += vel * delta
 		life -= delta
+		if z_to >= 0.0:  # v0.6.3 race sprites
+			if _z_run == 0.0:
+				_z_from = z
+			_z_run += vel.length() * delta
+			z = lerpf(_z_from, z_to, clampf(_z_run / maxf(z_dist, 1.0), 0.0, 1.0))
 		_trail.append(global_position + Vector2(0, -z))
 		for e in get_tree().get_nodes_in_group(&"enemies"):
 			var en := e as Node2D

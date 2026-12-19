@@ -1,0 +1,7 @@
+{
+ "_doc": "Popple chain moves (Jerome, Dec 17), shared combat core (scripts/core/combat/popple_chain.gd), used beside the shared Light gauge (scripts/core/light_gauge.gd, data/light_gauge.json). A master's landed move becomes a chain move with a Popple when that Popple is close (proximity, cells in turn-based, units in action) or when its own bond gauge is full (the full bond is spent). Each Popple joins once per master turn. A chain move adds Light for player_move + popple_move + chain_link; a fusion finished in a chain adds finisher. Kills add nothing. Matching-set Resonance multiplies every gain. Numbers are proposals.",
+ "proximity": {"turn": 2, "action": 3.0},
+ "bond": {"max": 100, "per_hit": 34, "per_hit_taken": 10},
+ "chain_kinds": ["player_move", "popple_move", "chain_link"],
+ "finisher_kind": "finisher"
+}

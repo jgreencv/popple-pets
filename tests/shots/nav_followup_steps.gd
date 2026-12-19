@@ -79,6 +79,8 @@ static func run(sh: Object, g: Node, portrait: bool) -> void:
 	await _map(sh, g, portrait, tag)
 	# 4. HUD
 	await _hud(sh, g, portrait, tag)
+	# 5. v0.6.1: the dash card is fixed on R
+	await _dash(sh, g, portrait, tag)
 	L.set("force_touch", false)
 	L.call("set_touch", false)
 	await sh.call("set_window", Vector2i(960, 540))
@@ -219,6 +221,16 @@ static func _harvest_node(sh: Object, g: Node, portrait: bool, tag: String) -> v
 
 static func _map(sh: Object, g: Node, portrait: bool, tag: String) -> void:
 	var m: Object = _menus(sh)
+	# v0.6.1: the Journey step before this left the menu open (goto opens it), so the tap on the touch Scroll button
+	# below landed on the open menu's footer instead (Back closed it on some runs, so the route came back empty).
+	# Start from the field: close the menu and wait until the touch controls are back.
+	if bool(m.call("is_open")):
+		m.call("close")
+	for i in 20:
+		await sh.call("wait", 0.1)
+		var tl0: Object = sh.call("touch_layer") if portrait else null
+		if not bool(m.call("is_open")) and not bool((sh as SceneTree).paused) and (tl0 == null or bool(tl0.get("visible"))):
+			break
 	if portrait:
 		var tl: Object = sh.call("touch_layer")
 		await sh.call("tap", tl.call("button_pos", "scroll"))
@@ -334,3 +346,26 @@ static func _hud(sh: Object, g: Node, portrait: bool, tag: String) -> void:
 	await sh.call("shot", "nav-fu-contract-prompt-%s" % ("landscape-touch" if portrait else tag))
 	(w as Node).queue_free()
 	await sh.call("wait", 0.2)
+
+
+## v0.6.1: Scroll > Skills shows the class's dash fixed on R; it cannot be picked up for Q / E / F.
+static func _dash(sh: Object, g: Node, _portrait: bool, tag: String) -> void:
+	var m: Object = _menus(sh)
+	m.call("goto", "scroll/skills")
+	await sh.call("wait", 0.4)
+	var pg: Object = m.call("current_page")
+	var rows: Array = pg.get("rows")
+	var di := -1
+	for i in rows.size():
+		if bool(rows[i].get("dash", false)):
+			di = i
+	_check(sh, di >= 0 and not bool(rows[di].get("locked", false)), "Skills: the class's dash card is on the board (%d)" % di)
+	if di < 0:
+		return
+	pg.call("_card_confirm", rows[di]["skill"])
+	await sh.call("wait", 0.2)
+	_check(sh, not bool(pg.call("wants_slot_keys")) and not (g.get("equipped") as Array).has((rows[di]["skill"] as SkillData).id),
+		"Skills: the dash card is not picked up and stays out of Q / E / F")
+	await sh.call("shot", "nav-fu-skills-dash-%s" % tag)
+	m.call("close")
+	await sh.call("wait", 0.3)

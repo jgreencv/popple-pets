@@ -80,6 +80,8 @@ var tamer := TamerStacks.new()  ## v0.4b Beast Tamer Bond Stack on the Popples
 var race_state := RaceActionState.new()  ## v0.6 race action timers (Still Watch mark, Stone Root brace, Lamplight)
 # v0.6 nav: the hero's worn equipment (Equipment, data/equipment.json); tier A adds no stats.
 var equipment: Equipment
+# v0.7: owned Popple artifacts, id -> count (data/artifacts.json, PoppleKit). Worn ones stay counted here.
+var artifact_bag: Dictionary = {}
 var pet_buff_t := 0.0
 
 var _fade: ColorRect
@@ -190,10 +192,33 @@ func reset_run() -> void:
 	harvest_state = HarvestRules.State.new()
 	_v06_reset()  # v0.6 environment
 	equipment = Equipment.starter_state(class_data(), hero_level)  # v0.6 nav
+	artifact_bag = PoppleKit.starter()  # v0.7
 
 
 func default_loadout() -> Array[StringName]:
-	return SkillDB.default_loadout(hero_class)
+	# v0.6.1 live-combat: the dash has its own key (DashSlot), so Q / E / F take the rest of the kit, then the
+	# next skills the hero knows (the race skill for most classes)
+	var d := DashSlot.dash_id(hero_class)
+	var out: Array[StringName] = []
+	for id in SkillDB.default_loadout(hero_class):
+		if id != d and out.size() < Loadouts.SLOTS:
+			out.append(id)
+	for id in slot_skills():
+		if out.size() >= Loadouts.SLOTS:
+			break
+		if not out.has(id):
+			out.append(id)
+	return out
+
+
+## v0.6.1 live-combat: learned skills that can go in Q / E / F (everything but the class's dash).
+func slot_skills() -> Array[StringName]:
+	return DashSlot.slot_skills(hero_class, learned_skills())
+
+
+## v0.6.1 live-combat: the dash skill's field cooldown, shorter as the hero levels.
+func dash_cooldown(sd: SkillData) -> float:
+	return DashSlot.cooldown(skill_cooldown(sd), hero_level)
 
 
 ## v0.2 behaviour (boy = Swordsman, girl = Wizard) for Hunfolk; other races start as their doc start class.
@@ -201,7 +226,8 @@ func default_class(h: String, r: String) -> String:
 	if r == "hunfolk":
 		return HeroClass.for_hero(h)
 	var rd := RaceClassDB.race(r)
-	if rd and not rd.start_classes.is_empty():
+	# v0.6.3 race x class lock: the old start class may sit on a path the race can no longer take
+	if rd and not rd.start_classes.is_empty() and ClassRules.can_take(rd, rd.start_classes[0]):
 		return rd.start_classes[0]
 	var valid := ClassRules.valid_classes(rd)
 	return valid[0] if not valid.is_empty() else "swordsman"
@@ -714,7 +740,7 @@ func evolve_skill(id: StringName) -> bool:
 
 ## Equip a learned skill into a slot of a loadout (default: the active one). Out of combat only.
 func equip_skill(slot: int, id: StringName, set_i: int = -1) -> bool:
-	if in_battle() or not learned_skills().has(id):
+	if in_battle() or not slot_skills().has(id):  # v0.6.1: the dash stays on its own key
 		return false
 	loadouts.equip(loadouts.active if set_i < 0 else set_i, slot, id)
 	Events.loadout_changed.emit()
@@ -865,6 +891,35 @@ func set_hero_name(n: String) -> void:
 
 
 ## A run that starts after the tutorial: Froggle already contracted and in the party, the opening flags set.
+# v06-story (v0.6.1): on the story path the hero starts with no Popple; Suzu gives the Fox Kit after the Froggle
+# contract (give_fox_gift). create_character still gives the fox, so quick starts, SKIP TUTORIAL and tests keep it.
+func story_start_without_fox() -> void:
+	if flags.has(StoryAct1.FOX_FLAG):
+		return
+	var keep: Array[Popple] = []
+	for p in party.members:
+		if String(p.species.id) != StoryAct1.FOX_SPECIES:
+			keep.append(p)
+	party.members = keep
+
+
+## Suzu's gift: adds the Fox Kit (at the hero's level, starter bond) once and sets act1_fox_gift. Returns true if it joined.
+func give_fox_gift() -> bool:
+	if flags.has(StoryAct1.FOX_FLAG):
+		return false
+	flags.append(StoryAct1.FOX_FLAG)
+	for p in party.members:
+		if String(p.species.id) == StoryAct1.FOX_SPECIES:
+			return false
+	if not db.has(StringName(StoryAct1.FOX_SPECIES)):
+		return false
+	var fox := Popple.create(db.get_species(StringName(StoryAct1.FOX_SPECIES)), maxi(Progression.start_level(), hero_level))
+	fox.bond = Contract.BOND["starter"]
+	party.add(fox)
+	mark_seen(StoryAct1.FOX_SPECIES)
+	return true
+
+
 func apply_tutorial_skip() -> void:
 	for f in StoryAct1.skip_flags():
 		if not flags.has(f):
@@ -912,6 +967,8 @@ func hero_max_hp() -> int:
 
 
 func skill(slot: int) -> SkillData:
+	if slot == DashSlot.SLOT:  # v0.6.1 live-combat: the dash key
+		return DashSlot.dash_skill(hero_class)
 	if slot < 0 or slot >= equipped.size():
 		return null
 	return SkillDB.get_skill(equipped[slot])
@@ -1121,6 +1178,7 @@ func to_dict() -> Dictionary:
 		"calmed": calmed, "play_time": play_time, "region_time": region_time,
 		"hero_name": hero_name_custom,  # v0.6 story lane (additive; "" = the default name)
 		"equipment": equipment.to_dict() if equipment else {},  # v0.6 nav (additive key, no SAVE_VERSION bump)
+		"artifacts": artifact_bag.duplicate(),  # v0.7 (additive key)
 	})
 
 
@@ -1154,12 +1212,12 @@ func from_dict(d: Dictionary) -> void:
 	flags = PackedStringArray(d.get("flags", []))
 	skill_progress = SkillProgress.from_dict(d.get("skill_progress", {}))
 	if d.get("loadouts") is Dictionary:
-		loadouts = Loadouts.from_dict(d["loadouts"], learned_skills())
+		loadouts = Loadouts.from_dict(d["loadouts"], slot_skills())  # v0.6.1: an old E dash drops out and refills
 	else:
 		# v2 / v3 saves: one "equipped" list (v2 holds v0.2 ids, which fall back to the class's Q / E / F)
 		var eq: Array[StringName] = []
 		for e in d.get("equipped", []):
-			if learned_skills().has(StringName(e)) and not eq.has(StringName(e)):
+			if slot_skills().has(StringName(e)) and not eq.has(StringName(e)):
 				eq.append(StringName(e))
 		loadouts = Loadouts.make(eq if eq.size() == 3 else default_loadout())
 	mounts_from_save(d.get("mounts", {}))
@@ -1196,6 +1254,41 @@ func from_dict(d: Dictionary) -> void:
 	_v06_load_keys(d)  # v0.6 environment
 	# v0.6 nav: no "equipment" key (older saves) = the class's starter kit, plus the Lv 36 / 60 pieces earned
 	equipment = Equipment.from_dict(d.get("equipment", {}) if d.get("equipment") is Dictionary else {}, class_data(), hero_level)
+	# v0.7: no "artifacts" key (older saves) = the three starter artifacts
+	artifact_bag = PoppleKit.starter()
+	if d.get("artifacts") is Dictionary:
+		artifact_bag = {}
+		for k in d["artifacts"]:
+			if not PoppleKit.artifact(String(k)).is_empty():
+				artifact_bag[String(k)] = int(d["artifacts"][k])
+
+
+# v0.7 artifacts: every Popple you own (party, Harvest list, mounts), for the in-use count.
+func all_popples() -> Array:
+	var out: Array = []
+	out.append_array(party.members)
+	out.append_array(party.harvest)
+	out.append_array(stable)
+	return out
+
+
+func add_artifact(id: String, n: int = 1) -> void:
+	if not PoppleKit.artifact(id).is_empty():
+		artifact_bag[id] = int(artifact_bag.get(id, 0)) + n
+
+
+## Free copies of an artifact (owned minus worn).
+func artifact_free(id: String) -> int:
+	return int(artifact_bag.get(id, 0)) - PoppleKit.in_use(id, all_popples())
+
+
+## Puts `id` ("" = take off) in slot `i` of `p`. False when no free copy is left.
+func equip_artifact(p: Popple, i: int, id: String) -> bool:
+	if i < 0 or i >= PoppleKit.SLOTS or (id != "" and String(p.artifacts[i]) != id and artifact_free(id) <= 0):
+		return false
+	p.artifacts[i] = id
+	p.hp = mini(p.hp, p.max_hp())
+	return true
 
 
 ## Writes the save. `pos` comes from the world (the hero's feet) when called there.
@@ -1275,7 +1368,7 @@ func change_class(id: String) -> bool:
 		return false
 	var from := hero_class
 	hero_class = id
-	var known := learned_skills()
+	var known := slot_skills()  # v0.6.1: the new class's dash goes to its own key
 	for si in loadouts.sets.size():
 		var s: Array[StringName] = loadouts.get_set(si)
 		for i in s.size():

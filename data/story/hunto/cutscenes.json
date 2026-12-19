@@ -1,0 +1,830 @@
+{
+ "_doc": "Region 1 (Hunto) cutscenes, story lane v0.7 proposal, Dec 17 2026. Jerome asked for cutscenes in the spirit of classic adventure games when the hero gets the map, the first Popple and the first weapon: a short, staged moment where the hero holds up what they got. Everything here is our own staging. Lines are [speaker, text] as in act1.json; speaker \"\" is narration. A shot: camera (wide | medium | close | low | high | over_shoulder | orbit | push_in | pull_out | pan), subject, action, dur (seconds, a guide only), optional line, sfx, music. 'skip' is always allowed (one tap / Esc), and flags are set on skip too.",
+ "item_get": {
+  "_doc": "The shared template every 'got something' cutscene uses. Systems builds it once; each cutscene fills 'item', 'card' and 'react'.",
+  "music": "jingle_item_get",
+  "shots": [
+   {
+    "shot": 1,
+    "camera": "push_in",
+    "subject": "hero",
+    "action": "the world dims except a soft light around the hero",
+    "dur": 0.6
+   },
+   {
+    "shot": 2,
+    "camera": "low",
+    "subject": "hero",
+    "action": "hero lifts the item over their head with both hands; the item flashes white",
+    "dur": 1.2,
+    "sfx": "item_flash"
+   },
+   {
+    "shot": 3,
+    "camera": "medium",
+    "subject": "party",
+    "action": "Popples look up at the item and react (react)",
+    "dur": 0.8
+   },
+   {
+    "shot": 4,
+    "camera": "close",
+    "subject": "card",
+    "action": "name card slides in under the hero: item name, one line (card)",
+    "dur": 2.0,
+    "hold_until_tap": true
+   }
+  ],
+  "pose_frames": "needs a two-handed overhead hold pose on every hero sheet (interface request)"
+ },
+ "scenes": [
+  {
+   "id": "cs_pale_keep_arrival",
+   "when": "after act1 'night': the crossing into the Pale Keep (dream_keep.json visit 'crossing')",
+   "sets": "v07_arrived_as_light",
+   "music": "pale_keep",
+   "_doc": "Jerome, Dec 17: the player goes from the real world into the Pale Keep, appearing as light, and is then sent into the world of Popple, arriving in region 1. These shots stage the existing crossing lines; the gift (cs_make_believe_crown) plays inside it, before Lyra sends you down.",
+   "shots": [
+    {
+     "shot": 1,
+     "camera": "push_in",
+     "subject": "monitor",
+     "action": "the blue star on the sleeping hero's screen swells to fill the frame; white-out",
+     "dur": 1.5,
+     "sfx": "crossing_whoosh"
+    },
+    {
+     "shot": 2,
+     "camera": "wide",
+     "subject": "pale_keep",
+     "action": "white stone above a sea of cloud; a small blue-white light drifts down and settles on the stone",
+     "dur": 2.0
+    },
+    {
+     "shot": 3,
+     "camera": "orbit",
+     "subject": "hero",
+     "action": "the light stretches up into the hero's shape, the hero from the creator; the Dusk Mantle settles on their shoulders, seams glowing white",
+     "dur": 2.5,
+     "sfx": "form_from_light"
+    },
+    {
+     "shot": 4,
+     "camera": "medium",
+     "subject": "lyra",
+     "action": "Lyra turns from the edge of the clouds, surprised, then smiles",
+     "dur": 1.2
+    }
+   ],
+   "lines": "dream_keep.json crossing.lines (unchanged), then cutscene cs_make_believe_crown, then crossing.after_lines",
+   "then": "cs_make_believe_crown"
+  },
+  {
+   "id": "cs_make_believe_crown",
+   "when": "inside the Pale Keep crossing, after Lyra's line 'Find a Popple. Earn its trust.'",
+   "sets": "v07_got_make_believe_crown",
+   "uses": "item_get",
+   "item": {
+    "kind": "head_gear",
+    "id": "make_believe_crown",
+    "name": "Make Believe Crown",
+    "held": "Lyra sets it in the hero's hands; the hero raises it, then it settles on their head by itself",
+    "design": "Make Believe's own crown mark (project files make-believe/star-to-crown: MB_crown-for-head): a simple five-point crown, cream fill, bold ink outline. In game it keeps that silhouette in pale gold with a soft white glow; the intro and idle loop animations there can drive the reveal.",
+    "effect": "+25% EXP while equipped (Jerome, Dec 17; systems owns the number)",
+    "gift": "every player has it, from the start of both STORY and OPEN WORLD"
+   },
+   "card": {
+    "title": "MAKE BELIEVE CROWN",
+    "body": "A gift from the Pale Keep. Wear it and you learn faster: +25% EXP."
+   },
+   "react": "the hero's light flickers once, as if the crown recognized it",
+   "before_lines": [
+    [
+     "LYRA",
+     "Wait. Before you go."
+    ],
+    [
+     "LYRA",
+     "Everyone who comes through gets one of these. It was here before I was."
+    ],
+    [
+     "LYRA",
+     "It reminds you that you made this world up a little, too. You learn faster when you remember that."
+    ]
+   ],
+   "after_lines": [
+    [
+     "LYRA",
+     "It suits you. Now, Hunto."
+    ]
+   ],
+   "then": "dream_keep.json crossing.after_lines (the fall to Suiren), then act1 'wake'"
+  },
+  {
+   "id": "cs_first_popple",
+   "when": "the Froggle Light Contract confirm on the Suiren docks (after act1 tutorial step 'confirm')",
+   "sets": "v07_got_popple",
+   "replaces": "act1 tutorial.done_lines first two lines (kept as the card and the narration)",
+   "uses": "item_get",
+   "item": {
+    "kind": "popple",
+    "species": "froggle",
+    "held": "Froggle sits in both palms instead of an object"
+   },
+   "card": {
+    "title": "FIRST LIGHT CONTRACT",
+    "body": "Froggle trusts you. Your Popples fight with you and travel with you."
+   },
+   "react": "Froggle puffs its throat and lets out one bright croak; the white thread between you glows once and fades into your wrist",
+   "after_lines": [
+    [
+     "",
+     "A thread of white light runs from your hand to the Froggle, and holds."
+    ],
+    [
+     "",
+     "Froggle climbs onto your shoulder as if it has always sat there."
+    ]
+   ]
+  },
+  {
+   "id": "cs_fox_kit",
+   "when": "straight after cs_first_popple (act1 v0.6.1 fox_gift_lines on origin/test)",
+   "sets": "v07_got_fox_kit",
+   "uses": "item_get",
+   "item": {
+    "kind": "popple",
+    "species": "foxkit"
+   },
+   "card": {
+    "title": "FOX KIT JOINED YOU",
+    "body": "A gift from Suzu. It was waiting for you."
+   },
+   "react": "Froggle hops down and the Fox Kit sniffs it nose to nose",
+   "before_lines": "act1.json tutorial.fox_gift_lines (origin/test), unchanged",
+   "added_lines": [
+    [
+     "SUZU",
+     "Oh, and {hero}? Suiren has three roads out besides the north one. The Lantern Keeper will tell you which one is yours."
+    ]
+   ]
+  },
+  {
+   "id": "cs_lantern_map",
+   "when": "end of the first Lantern Keeper talk (act1 suiren_chain keeper_first)",
+   "sets": "v07_got_map",
+   "uses": "item_get",
+   "item": {
+    "kind": "key_item",
+    "id": "lantern_map",
+    "name": "Lantern Map",
+    "held": "a rolled paper map; when raised, it unrolls by itself and the Guild lanterns on it light one by one"
+   },
+   "card": {
+    "title": "LANTERN MAP",
+    "body": "Every Guild lantern in Hunto, and the roads between them. Open it any time."
+   },
+   "react": "Fox Kit tries to catch the little lights as they flick on across the paper",
+   "before_lines": [
+    [
+     "LANTERN KEEPER",
+     "One more thing. Nobody walks Hunto without one of these."
+    ],
+    [
+     "LANTERN KEEPER",
+     "The Guild draws them by hand. The lanterns on it light up as you find them."
+    ]
+   ],
+   "after_lines": [
+    [
+     "LANTERN KEEPER",
+     "See the four marks out at sea and in the hills? Nobody knows what they are. They have been on every map since the first one."
+    ],
+    [
+     "LANTERN KEEPER",
+     "Now. You came with a {path_name}'s spark. I can see it on you. Your road is the {path_gate}."
+    ]
+   ],
+   "after_note": "the four marks are where the towers will rise (towers.json); they show as faint question marks until cs_towers_rise"
+  },
+  {
+   "id": "cs_first_weapon_warrior",
+   "when": "reaching the West Gate (Breakwater) with v07_got_map; path warrior",
+   "sets": "v07_weapon_got",
+   "uses": "item_get",
+   "item": {
+    "kind": "weapon",
+    "by_weapon": {
+     "sword": "Tidewood Sword",
+     "spear": "Tidewood Spear",
+     "bow": "Tidewood Bow"
+    },
+    "tbd": true,
+    "held": "the weapon raised point-up; sea spray catches the light on it"
+   },
+   "card": {
+    "title": "{weapon_name}",
+    "body": "Driftwood from the breakwater, bound in salt-hardened cord. Your first weapon as a Warrior."
+   },
+   "react": "Froggle ducks; Fox Kit stands taller",
+   "before_lines": [
+    [
+     "BREAKWATER WARDEN",
+     "Every Warrior who climbed those steps started with driftwood. Gaku says it keeps you humble."
+    ],
+    [
+     "BREAKWATER WARDEN",
+     "This one washed up the morning the mist brought you. Take it."
+    ]
+   ],
+   "after_lines": [
+    [
+     "BREAKWATER WARDEN",
+     "The steps flood at high tide. Go now and you will just make it."
+    ]
+   ]
+  },
+  {
+   "id": "cs_first_weapon_light_bearer",
+   "when": "reaching the East Gate (Lamplighters' Steps) with v07_got_map; path light_bearer",
+   "sets": "v07_weapon_got",
+   "uses": "item_get",
+   "item": {
+    "kind": "weapon",
+    "name": "Wick Lantern",
+    "tbd": true,
+    "held": "a small hand lantern with no flame; raised, it lights by itself with a blue-white star"
+   },
+   "card": {
+    "title": "WICK LANTERN",
+    "body": "A Light Bearer's focus. It burns with your own light, not oil."
+   },
+   "react": "both Popples stare into the little flame, then at you",
+   "before_lines": [
+    [
+     "LAMPLIGHTER WARDEN",
+     "Most of the lanterns up the steps went dark this year. Nobody knows why."
+    ],
+    [
+     "LAMPLIGHTER WARDEN",
+     "Sister Akari left this empty for whoever came next. Let's see if it knows you."
+    ]
+   ],
+   "after_lines": [
+    [
+     "LAMPLIGHTER WARDEN",
+     "It lit. ...It never lights for anybody. Go on up, and light the rest on your way."
+    ]
+   ]
+  },
+  {
+   "id": "cs_first_weapon_beast_tamer",
+   "when": "reaching the South Pier (Lilypad Ferry) with v07_got_map; path beast_tamer",
+   "sets": "v07_weapon_got",
+   "uses": "item_get",
+   "item": {
+    "kind": "weapon",
+    "name": "Reed Whistle and Kunai",
+    "tbd": true,
+    "held": "a reed whistle on a cord and a short throwing knife; raised together"
+   },
+   "card": {
+    "title": "REED WHISTLE AND KUNAI",
+    "body": "The whistle calls your Popples. The knife is for when they need a moment."
+   },
+   "react": "Froggle and Fox Kit both turn their heads at the same time, as if they already heard the whistle",
+   "before_lines": [
+    [
+     "LILYPAD FERRYWOMAN",
+     "Moku's lot don't carry much. A whistle, a little knife, and a lot of snacks."
+    ],
+    [
+     "LILYPAD FERRYWOMAN",
+     "Here. Blow it once, softly. Never twice in anger."
+    ]
+   ],
+   "after_lines": [
+    [
+     "LILYPAD FERRYWOMAN",
+     "Hop on. The big fellow under the water pulls us across if he likes you."
+    ]
+   ]
+  },
+  {
+   "id": "cs_class_initiation",
+   "when": "after hall 1 of the hero's class dojo (optional; never plays if the dojo is skipped)",
+   "sets": "v07_class_hall_1",
+   "uses": "item_get",
+   "item": {
+    "kind": "crest",
+    "by_path": {
+     "warrior": "Ironcrest Token",
+     "light_bearer": "Dawnlamp Lens",
+     "beast_tamer": "Wildheart Ring"
+    },
+    "held": "a small crest of the dojo, raised to the light"
+   },
+   "card": {
+    "title": "{class_name}",
+    "body": "You are a {class_name} now. Your class skills are on Q, E and F."
+   },
+   "react": "the Popples copy the hero's pose, badly"
+  },
+  {
+   "id": "cs_rival_intro",
+   "when": "walking back over the Lily-Arch Bridge after reaching your class dojo's gate (v07_class_road_done), whether or not you took hall 1",
+   "sets": "v07_rival_met",
+   "music": "rival_theme",
+   "shots": [
+    {
+     "shot": 1,
+     "camera": "wide",
+     "subject": "bridge",
+     "action": "someone sits on the bridge rail, legs swinging, phone-sized ranking badge glinting",
+     "dur": 1.5
+    },
+    {
+     "shot": 2,
+     "camera": "medium",
+     "subject": "rival",
+     "action": "drops off the rail and lands in front of the hero; his Popple lands beside him",
+     "dur": 1.0,
+     "line": [
+      "{rival}",
+      "Huh. Another one fell out of the game."
+     ]
+    },
+    {
+     "shot": 3,
+     "camera": "over_shoulder",
+     "subject": "rival",
+     "action": "he looks the hero's crest up and down",
+     "dur": 1.2
+    }
+   ],
+   "lines": [
+    [
+     "{rival}",
+     "You're {hero}, right? HUNTO server. You were ranked, like, nine thousandth."
+    ],
+    [
+     "{rival}",
+     "I'm {rival}. Number one. I've been here a month. Hunto time runs weird."
+    ],
+    [
+     "{rival}",
+     "{path_name}, huh. Cute. I went {rival_path_name}. Beats yours, if you know what you're doing."
+    ],
+    [
+     "",
+     "His Popple yawns. It does not look at him once."
+    ],
+    [
+     "{rival}",
+     "There's a rumor in the Guild. Old marks on the maps, out at sea and up in the hills. Something big is going to come up out of the ground."
+    ],
+    [
+     "{rival}",
+     "When it does, I'm first up every one of them. Just so you know. Want to see why?"
+    ]
+   ],
+   "then": "rival_fight_1 (outline.json)",
+   "after_lines": [
+    [
+     "{rival}",
+     "Not bad for nine thousandth. Your Popples keep looking at you. Weird habit."
+    ],
+    [
+     "{rival}",
+     "See you up there, {hero}."
+    ]
+   ]
+  },
+  {
+   "id": "cs_class_evolution",
+   "when": "when the hero's class clears Hunto's class advancement through EXP (v07_class_advanced_hunto), wherever they are",
+   "sets": "v07_class_advanced_hunto",
+   "music": "evolution",
+   "shots": [
+    {
+     "shot": 1,
+     "camera": "orbit",
+     "subject": "hero",
+     "action": "the class crest rises off the hero's chest and spins; light runs down the seams of the Dusk Mantle",
+     "dur": 2.0,
+     "sfx": "evolve_rise"
+    },
+    {
+     "shot": 2,
+     "camera": "close",
+     "subject": "hero",
+     "action": "the outfit and weapon shift to the class's advanced look for Hunto",
+     "dur": 1.5
+    },
+    {
+     "shot": 3,
+     "camera": "wide",
+     "subject": "party",
+     "action": "every Popple on the roster appears in a ring around the hero, then bows",
+     "dur": 1.5
+    },
+    {
+     "shot": 4,
+     "camera": "close",
+     "subject": "card",
+     "action": "name card: your class, advanced, with any dojo classes you have unlocked listed under it",
+     "dur": 2.0,
+     "hold_until_tap": true
+    }
+   ],
+   "lines": [
+    [
+     "",
+     "Your light settles into a new shape. It still feels like yours."
+    ]
+   ],
+   "then": "cs_towers_rise"
+  },
+  {
+   "id": "cs_towers_rise",
+   "when": "straight after cs_class_evolution",
+   "sets": "v07_towers_risen",
+   "music": "towers_rise",
+   "shots": [
+    {
+     "shot": 1,
+     "camera": "wide",
+     "subject": "hero",
+     "action": "the ground shakes wherever you are; nearby Popples bolt awake and all look the same way",
+     "dur": 1.5,
+     "sfx": "deep_rumble"
+    },
+    {
+     "shot": 2,
+     "camera": "pan",
+     "subject": "sea_west",
+     "action": "far out at sea, a spiral of coral and stone pushes up through the water, streaming",
+     "dur": 2.0,
+     "line": [
+      "",
+      "Out at sea, stone that has not seen the sky since Dora's time breaks the surface."
+     ]
+    },
+    {
+     "shot": 3,
+     "camera": "pan",
+     "subject": "kirimori_mist",
+     "action": "above the northern hills the mist parts on a pale stair winding into cloud",
+     "dur": 2.0
+    },
+    {
+     "shot": 4,
+     "camera": "pan",
+     "subject": "hanyao",
+     "action": "east, a tower of stacked kilns rises through the old kiln yards; a storm catches its tip",
+     "dur": 2.0
+    },
+    {
+     "shot": 5,
+     "camera": "pan",
+     "subject": "tomoshibi",
+     "action": "last and tallest, a tower of dark lantern rooms lifts half of a river town on its roots",
+     "dur": 2.5
+    },
+    {
+     "shot": 6,
+     "camera": "high",
+     "subject": "map",
+     "action": "the Lantern Map opens by itself; the four old marks turn into tower icons",
+     "dur": 2.0
+    },
+    {
+     "shot": 7,
+     "camera": "wide",
+     "subject": "black_boat",
+     "action": "on a canal somewhere, a black boat with one violet lantern turns toward the nearest tower",
+     "dur": 1.5
+    }
+   ],
+   "lines": [
+    [
+     "",
+     "Four towers. You can see at least one of them from anywhere in Hunto."
+    ],
+    [
+     "",
+     "And everyone in Hunto can see them too."
+    ]
+   ],
+   "then": "the next rest plays the Pale Keep visit 'towers_risen' (lines in outline.json keep_visits_new)"
+  },
+  {
+   "id": "cs_tower_enter",
+   "when": "first time at any tower gate",
+   "sets": "v07_tower_seen_{tower}",
+   "shots": [
+    {
+     "shot": 1,
+     "camera": "low",
+     "subject": "tower",
+     "action": "slow tilt up the whole tower to where it disappears",
+     "dur": 3.0
+    },
+    {
+     "shot": 2,
+     "camera": "close",
+     "subject": "gate",
+     "action": "the carved line on the door glows (towers.json floor 1 note)",
+     "dur": 2.0
+    }
+   ],
+   "lines": [
+    [
+     "",
+     "The door has words carved into it, older than the Guild."
+    ]
+   ]
+  },
+  {
+   "id": "cs_boss_rumble",
+   "when": "each rumble stage of a tower's boss counter (towers.json rules.boss.proposal.rumble_at)",
+   "short": true,
+   "shots": [
+    {
+     "shot": 1,
+     "camera": "wide",
+     "subject": "floor",
+     "action": "the screen shakes; dust falls from the ceiling; wild Popples on the floor freeze and look up",
+     "dur": 1.2,
+     "sfx": "tower_rumble"
+    },
+    {
+     "shot": 2,
+     "camera": "close",
+     "subject": "party",
+     "action": "your Popples press close to you",
+     "dur": 0.8
+    }
+   ],
+   "stages": [
+    [
+     [
+      "",
+      "The tower rumbles. Something powerful is stirring above you."
+     ]
+    ],
+    [
+     [
+      "",
+      "The rumbling is closer now. The walls hum with it."
+     ]
+    ]
+   ],
+   "note": "plays without stopping play for long; one line per stage"
+  },
+  {
+   "id": "cs_boss_appears",
+   "when": "the boss counter is reached",
+   "sets": "v07_boss_seen_{boss}",
+   "music": "boss_appears",
+   "shots": [
+    {
+     "shot": 1,
+     "camera": "low",
+     "subject": "boss",
+     "action": "the floor splits or the water parts and the boss rises (towers.json towers[].boss.look)",
+     "dur": 2.0,
+     "sfx": "boss_rise"
+    },
+    {
+     "shot": 2,
+     "camera": "close",
+     "subject": "card",
+     "action": "banner across the screen: '{boss_name} HAS APPEARED'",
+     "dur": 1.8,
+     "hold_until_tap": false
+    }
+   ],
+   "lines": [
+    [
+     "",
+     "{boss_name} has appeared in {tower_name}."
+    ]
+   ],
+   "then": "an optional action fight; walking away is allowed and the boss stays until beaten or you leave the tower",
+   "after_win": [
+    [
+     "",
+     "{boss_name} sinks back into the tower. Something was left behind where it fell."
+    ]
+   ],
+   "drop_card": {
+    "title": "{box_name}",
+    "body": "Open it to try for a piece of the Lillyflower set."
+   }
+  },
+  {
+   "id": "cs_divinity_get",
+   "when": "after winning a tower's Warden trial (floor 5)",
+   "sets": "v07_divinity_{divinity}",
+   "music": "divinity_get",
+   "shots": [
+    {
+     "shot": 1,
+     "camera": "wide",
+     "subject": "warden",
+     "action": "the Warden lowers its head to the hero's level",
+     "dur": 1.5
+    },
+    {
+     "shot": 2,
+     "camera": "close",
+     "subject": "warden",
+     "action": "the Warden speaks its grant_line (divinity.json)",
+     "dur": 2.0
+    },
+    {
+     "shot": 3,
+     "camera": "orbit",
+     "subject": "hero",
+     "action": "the element pours into the hero's raised hand as a small orb, then into the crest",
+     "dur": 2.0,
+     "sfx": "divinity_pour"
+    },
+    {
+     "shot": 4,
+     "camera": "pull_out",
+     "subject": "tower_top",
+     "action": "the tower's top bursts into its element's light, seen from all over Hunto",
+     "dur": 2.5
+    },
+    {
+     "shot": 5,
+     "camera": "close",
+     "subject": "card",
+     "action": "name card: the Divinity's name and look (divinity.json)",
+     "dur": 2.0,
+     "hold_until_tap": true
+    }
+   ],
+   "card": {
+    "title": "DIVINITY: {divinity_name}",
+    "body": "{divinity_look}"
+   }
+  },
+  {
+   "id": "cs_ren_crown",
+   "when": "Lantern Crown floor 5, before the fight",
+   "sets": "v07_ren_crown",
+   "music": "ren_theme",
+   "shots": [
+    {
+     "shot": 1,
+     "camera": "wide",
+     "subject": "crown",
+     "action": "the top of the tower: a ring of thirty Popples hang on violet threads that all run to one hand",
+     "dur": 2.5
+    },
+    {
+     "shot": 2,
+     "camera": "medium",
+     "subject": "ren",
+     "action": "Ren turns. The face is still in shadow under the hood, but you can see him smile",
+     "dur": 1.5
+    }
+   ],
+   "lines": [
+    [
+     "REN",
+     "Four towers. Thank you. I could not have raised one."
+    ],
+    [
+     "REN",
+     "Dora split the light four ways so no one could ever hold all of it. I think that was a mistake."
+    ],
+    [
+     "REN",
+     "With one Divinity on a Dark Contract, I can bind every Popple in a field. With four, every Popple in Hunto. No more strays. No more broken bonds. No more anyone being left."
+    ],
+    [
+     "{rival}",
+     "...That's not a team. That's a cage."
+    ],
+    [
+     "REN",
+     "You took my shortcut, {rival}. You did not mind the cage then."
+    ],
+    [
+     "{rival}",
+     "Yeah, well. {hero}'s Popples keep looking at them. I want mine to look at me like that."
+    ],
+    [
+     "REN",
+     "Then you will both lose them."
+    ]
+   ],
+   "then": "the Crown fight: free the thirty Popples with {rival}, then the Warden's trial (towers.json lantern_crown floor 5)"
+  },
+  {
+   "id": "cs_region_close",
+   "when": "after Thousand Lanterns is granted and Ren escapes",
+   "sets": "v07_hunto_clear",
+   "lines": [
+    [
+     "",
+     "Thirty Popples drop out of the violet light and blink at the sky. Some of them fly straight to {rival}."
+    ],
+    [
+     "{rival}",
+     "Don't say anything."
+    ],
+    [
+     "",
+     "Below the Crown, the Lantern Hall's lamps come on one by one."
+    ],
+    [
+     "",
+     "Far off, the black boat is already a speck on the sea, heading for the edge of the map."
+    ],
+    [
+     "{rival}",
+     "Hoshirai. That's where he's going. Academies, licences, rankings."
+    ],
+    [
+     "{rival}",
+     "...I used to be really good at rankings."
+    ]
+   ],
+   "then": "act1.json ren 'lantern_hall' (Ren's lantern, no skyship ticket), then the Pale Keep 'act_close' visit, where Lyra sends you on to Hoshirai as light"
+  },
+  {
+   "id": "cs_zeke_nation",
+   "when": "after act1 'hollows_first': at Zeke's camp across Suiren's north bridge",
+   "sets": "v07_zeke_nation",
+   "music": "suiren_dusk",
+   "_doc": "Jerome, Dec 19: Zeke is Captain Z as a boy (13 here). He walked out of the Hollow Accord to found Zeke Nation, and asks you in. Played in the HD-2D slice by HD2DSlice.zeke_recruit.",
+   "shots": [
+    {
+     "shot": 1,
+     "camera": "wide",
+     "subject": "zeke_camp",
+     "action": "a black banner with a white Z over a small camp; a campfire; a boy in a black jacket sits by it",
+     "dur": 2.0,
+     "sfx": "campfire"
+    },
+    {
+     "shot": 2,
+     "camera": "medium",
+     "subject": "zeke",
+     "action": "Zeke stands as you come up and turns to face you",
+     "dur": 1.2
+    },
+    {
+     "shot": 3,
+     "camera": "close",
+     "subject": "zeke",
+     "action": "Zeke holds out his hand",
+     "dur": 1.5
+    },
+    {
+     "shot": 4,
+     "camera": "pull_out",
+     "subject": "zeke_camp",
+     "action": "the two of you by the fire under the banner",
+     "dur": 2.0,
+     "music": "sting_join"
+    }
+   ],
+   "lines": [
+    [
+     "Zeke",
+     "You stood up to those Hollows. Most people in Suiren just look away."
+    ],
+    [
+     "Zeke",
+     "The Hollow Accord takes Popples and calls it keeping order."
+    ],
+    [
+     "Zeke",
+     "I wore their colours once. Then I walked out."
+    ],
+    [
+     "Zeke",
+     "So I'm building my own thing. No masters, no cages. Just us and our Popples."
+    ],
+    [
+     "Zeke",
+     "Zeke Nation. It's small right now. Want in?"
+    ],
+    [
+     "{hero}",
+     "I'm in."
+    ],
+    [
+     "Zeke",
+     "Then you're Nation now. Go see the world. I'll find you on the road."
+    ]
+   ]
+  }
+ ]
+}

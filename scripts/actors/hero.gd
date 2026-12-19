@@ -37,7 +37,7 @@ var stats: Stats
 var attack_move: MoveData
 var touch_vector := Vector2.ZERO  ## set by the touch overlay
 var input_locked := false  ## menus / contract readout
-var skill_cd: Array[float] = [0.0, 0.0, 0.0]
+var skill_cd: Array[float] = [0.0, 0.0, 0.0, 0.0]  ## Q / E / F, then the v0.6.1 dash key (DashSlot.SLOT)
 
 var _sprite: AnimatedSprite2D
 var _mat: ShaderMaterial
@@ -116,6 +116,9 @@ var _hit_feel: Dictionary = {}  ## the feel of the hits hit_area is about to lan
 var _heavy_t := 0.0  ## perfect dodge reward: the next swing within this time is a guaranteed heavy hit
 var _perfect_done := false
 var _dash_tail_cancel := false
+# v0.6.2 class weapons
+var _wstate: WeaponState  ## sheathed / armed + weapon steps (scripts/actors/weapon_state.gd); no-op without a weapon set
+# end v0.6.2 class weapons
 
 
 func _ready() -> void:
@@ -161,6 +164,9 @@ func setup(id: String) -> void:
 	var cd := Game.class_data()
 	attack_style = cd.attack_style if cd else ("slash" if id == "boy" else "orb")
 	kit = ActionKit.kit_for(Game.hero_class, attack_style)
+	# v0.6.2 class weapons
+	kit = WeaponState.attach(self, kit)
+	# end v0.6.2 class weapons
 	_abuf.window = ActionKit.num(kit, "buffer", 0.2)
 	stats = Game.hero_stats()
 	attack_move = Game.attack_move()
@@ -170,6 +176,11 @@ func setup(id: String) -> void:
 		_accent = ResonanceAccent.new()
 		_accent.height = visual.height_px if visual else 44
 		add_child(_accent)
+	# v0.6.3 race sprites: shadow and accent follow a final race body (HeroVisual.body_scale is 1.0 for any other set)
+	var bk := HeroVisual.body_scale(visual)
+	($Shadow as Node2D).scale = Vector2(clampf(bk, 0.85, 1.4), clampf(bk, 0.85, 1.2))
+	_accent.height = visual.height_px if visual else 44
+	# end v0.6.3 race sprites
 	_setup_tag()
 	_idle()
 	HeroLook.attach(self)
@@ -194,6 +205,10 @@ func _anim(name: String) -> Array:
 	var n := attack_style if name == "attack" else name
 	var out: Array = (visual.anim(n) if visual else [n]).duplicate()
 	out.append_array(["attack", "slash1", "throw"])  # any sheet has one of these
+	# v0.6.3 race sprites: final race art has no v5 rows behind it: its own first attack row, then ready / idle
+	if visual and visual.art_final:
+		out.append_array(visual.anim("slash"))
+	# end v0.6.3 race sprites
 	return out
 
 
@@ -267,10 +282,16 @@ func _physics_process(delta: float) -> void:
 	aura_t = maxf(0.0, aura_t - delta)
 	_heavy_t = maxf(0.0, _heavy_t - delta)
 	_iframes = maxf(0.0, _iframes - delta)
-	for i in 3:
+	for i in skill_cd.size():
 		skill_cd[i] = maxf(0.0, skill_cd[i] - delta)
 	_flash = maxf(0.0, _flash - delta * 7.0)
 	_mat.set_shader_parameter(&"flash", _flash)
+	# v0.6.3 race sprites: final race art keeps its sheet colours under the mood light (HeroVisual.race_lit_params)
+	if visual and visual.art_final and _mat.shader != null and _mat.shader.resource_path.ends_with("lit_sprite.gdshader"):
+		var lp := HeroVisual.race_lit_params(get_node_or_null(^"/root/Lighting"))
+		for k in lp:
+			_mat.set_shader_parameter(k, lp[k])
+	# end v0.6.3 race sprites
 	_sprite.modulate.a = 0.55 if (_iframes > 0.0 and int(_iframes * 20.0) % 2 == 0) else 1.0
 	input_dir = read_input()
 	# touch: a full push on the stick runs
@@ -298,6 +319,8 @@ func _physics_process(delta: float) -> void:
 				cast_skill(1)
 			elif Input.is_action_just_pressed(&"skill_3"):
 				cast_skill(2)
+			elif Input.is_action_just_pressed(DashSlot.ACTION):  # v0.6.1 live-combat: the dash key
+				cast_skill(DashSlot.SLOT)
 			elif _buf_skill >= 0 and Combo.buffered(_buf_skill_t, _now):
 				var bs := _buf_skill
 				_buf_skill = -1
@@ -350,6 +373,10 @@ func _dir() -> String:
 
 func _idle() -> void:
 	_sprite.speed_scale = 1.0
+	# v0.6.2 class weapons
+	if _wstate != null and _wstate.play_idle(_sprite, _dir()):
+		return
+	# end v0.6.2 class weapons
 	if not SheetLoader.play_dir(_sprite, ["idle"], _dir()):
 		SheetLoader.play_dir(_sprite, ["walk"], _dir())
 		_sprite.stop()
@@ -457,6 +484,10 @@ func _start_attack(chain := false) -> void:
 		_pending = {}
 		_dash_strike()
 		return
+	# v0.6.2 class weapons
+	if _wstate != null and _wstate.intercept_attack():
+		return
+	# end v0.6.2 class weapons
 	if not kit.is_empty():
 		_start_kit_attack(chain or _combo_t > 0.0)
 		return
@@ -510,7 +541,7 @@ func _update_attack() -> void:
 	var hf := int(SheetLoader.event(_sprite, "hit_frame", 2))
 	if attack_style == "slash" and not _slash_vfx and fi >= hf - 1:
 		_slash_vfx = true  # the arc's 5 frames @20 fps peak on the hit frame
-		VFX.slash(get_parent(), _anim_base(), global_position, facing8(), _dir())
+		VFX.slash(get_parent(), _anim_base(), global_position, facing8(), _dir(), {"body": HeroVisual.body_scale(visual)})  # v0.6.3 race sprites: "body"
 	if attack_style == "slash" and fi >= hf and fi <= hf + 1:
 		var d := facing8()
 		hit_area(global_position + Vector2(d.x, d.y * DEPTH_SCALE) * SLASH_REACH, SLASH_RX, SLASH_RY, attack_move, "slash")
@@ -520,6 +551,14 @@ func _update_attack() -> void:
 		var d := facing8()
 		var orb := Projectile.new()
 		orb.setup_orb(global_position + Vector2(d.x * 12.0, d.y * 6.0), d, ORB_HEIGHT, _focused(attack_move), stats, Game.hero_level)
+		# v0.6.3 race sprites: the orb leaves the staff head of a taller / smaller final race body
+		if visual and visual.art_final:
+			orb.z = ORB_HEIGHT * HeroVisual.body_scale(visual)
+			orb.position = global_position + Vector2(d.x * 12.0, d.y * 6.0) * HeroVisual.body_scale(visual)
+			var aim := WeaponState.aim_drop(self, orb.position, d)
+			orb.z_to = aim[0]
+			orb.z_dist = aim[1]
+		# end v0.6.3 race sprites
 		# girl throw: the E / NE / N rows (and their W-side mirrors) draw the orb dot on the release frame
 		if _anim_base() == "throw" and _dir() in ["e", "ne", "n", "w", "nw"]:
 			orb.hide_t = 1.0 / maxf(1.0, fps)
@@ -599,6 +638,11 @@ func _start_kit_attack(chain_alive: bool) -> void:
 		anim.anticipation()
 		anim.stretch_along(_swing_dir, 0.08 + 0.005 * _lunge_len, 0.14, float(st.get("lunge_delay", 0.03)))
 		anim.set_swing(_swing_dir, 1.0)
+	# v0.6.2 class weapons
+	if not bool(st.get("trail", true)):
+		attacked.emit(attack_style)
+		return
+	# end v0.6.2 class weapons
 	var arc: Array = st.get("arc", [-1.1, 1.0])
 	var swing_time := maxf(0.06, float(_tm["hit_t"]) + 1.0 / float(_tm["rate"]) - float(st.get("lunge_delay", 0.03)))
 	SwordTrail.arc(get_parent(), self, Vector2(_swing_dir.x, _swing_dir.y * DEPTH_SCALE), {"a0": float(arc[0]) * float(hface if absf(_swing_dir.x) > 0.3 else 1),
@@ -641,10 +685,14 @@ func _update_kit_attack(delta: float) -> void:
 	# sword arc sprite and the hit window
 	var fi := ActionKit.frame_at(_tm, t)
 	var hf := int(_tm["hit_from"])
+	# v0.6.2 class weapons
+	if _wstate != null and _wstate.kit_step(_step, fi, delta):
+		_slash_vfx = true
+	# end v0.6.2 class weapons
 	if not _slash_vfx and fi >= hf - 1:
 		_slash_vfx = true
 		if _has_vfx_slash():
-			VFX.slash(get_parent(), _anim_base(), global_position, facing8(), _dir(), {"speed": float(_step.get("speed", 1.0))})
+			VFX.slash(get_parent(), _anim_base(), global_position, facing8(), _dir(), {"speed": float(_step.get("speed", 1.0)), "body": HeroVisual.body_scale(visual)})  # v0.6.3 race sprites: "body"
 		else:
 			var d := facing8()
 			SkillFX.spawn(get_parent(), "crescent", global_position + Vector2(d.x * 10.0, d.y * 8.0 - 18.0),
@@ -668,6 +716,8 @@ func _update_kit_attack(delta: float) -> void:
 		for k in 3:
 			if Input.is_action_just_pressed(StringName("skill_%d" % (k + 1))):
 				slot = k
+		if Input.is_action_just_pressed(DashSlot.ACTION):  # v0.6.1: the dash cancels a chain like a skill
+			slot = DashSlot.SLOT
 		if slot < 0 and _buf_skill >= 0 and Combo.buffered(_buf_skill_t, _now):
 			slot = _buf_skill
 		if slot >= 0 and Game.skill(slot) != null and skill_cd[slot] <= 0.0:
@@ -757,6 +807,16 @@ func hit_area(center: Vector2, rx: float, ry: float, mv: MoveData, kind: String,
 			_light_hit(en.global_position + Vector2(0, -8), 1.6 if heavy else (1.2 if int(info.get("step", 0)) >= 2 else 1.0))
 			landed_hit.emit(en, info)
 			n += 1
+	# v0.6.1 live-combat: a calm wild Popple can be finished off instead of contracted (WildPopple.finish_off)
+	for e in get_tree().get_nodes_in_group(CalmChoice.GROUP):
+		var cw := e as Node2D
+		if cw == null or _hit_done.has(cw) or not cw.has_method(&"finish_off"):
+			continue
+		var cd := cw.global_position - center
+		if (cd.x * cd.x) / (rx * rx) + (cd.y * cd.y) / (ry * ry) <= 1.0:
+			_hit_done[cw] = true
+			if cw.call(&"finish_off", global_position):
+				n += 1
 	if n > 0 and f != 1.0:
 		Game.focus_mult = 1.0
 		Events.toast.emit("Still Water: critical!")
@@ -844,7 +904,7 @@ func cast_skill(slot: int) -> void:
 		_:  # v0.6: the new path / branch kinds and the race actives (scripts/actors/skill_kinds_v06.gd)
 			ok = SkillKindsV06.cast(self, sd)
 	if ok:
-		var cdn := Game.skill_cooldown(sd)
+		var cdn := Game.dash_cooldown(sd) if slot == DashSlot.SLOT else Game.skill_cooldown(sd)
 		skill_cd[slot] = cdn
 		Events.skill_used.emit(slot, cdn)
 		Game.on_skill_used(sd)
@@ -1363,8 +1423,9 @@ func _read_combat_presses(delta: float) -> void:
 				_charged_strike(p)
 	if Input.is_action_just_pressed(&"dodge"):
 		_set_pending(combo.feed("dodge", _now))
-	for i in 3:
-		if Input.is_action_just_pressed(StringName("skill_%d" % (i + 1))):
+	for i in 4:
+		var act := DashSlot.ACTION if i == DashSlot.SLOT else StringName("skill_%d" % (i + 1))
+		if Input.is_action_just_pressed(act):
 			_set_pending(combo.feed("skill", _now))
 			if _state != "move":
 				_buf_skill = i
@@ -1741,7 +1802,8 @@ func _mounted_process(delta: float) -> void:
 		mount_id = ""
 		return
 	if not input_locked and (Input.is_action_just_pressed(&"attack") or Input.is_action_just_pressed(&"skill_1") \
-			or Input.is_action_just_pressed(&"skill_2") or Input.is_action_just_pressed(&"skill_3") or Input.is_action_just_pressed(&"dodge")):
+			or Input.is_action_just_pressed(&"skill_2") or Input.is_action_just_pressed(&"skill_3") or Input.is_action_just_pressed(&"dodge") \
+			or Input.is_action_just_pressed(DashSlot.ACTION)):
 		if not _told_no_fight:
 			_told_no_fight = true
 			Events.toast.emit("Dismount to fight (M)")

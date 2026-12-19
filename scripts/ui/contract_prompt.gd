@@ -96,6 +96,7 @@ func _process(delta: float) -> void:
 		_btn.text = "OFFER CONTRACT  %d%%" % pct
 		var how := "Tap here or tap %s" % nm if Game.wants_touch() else "Space  (or click %s)" % nm
 		_lines.text = "%s   %d s left\n%s" % [how, secs, "\n".join(info["lines"] as PackedStringArray)]
+		_lines.text += "\nOr walk away to let it be, or attack to finish it"  # v0.6.1 live-combat: the choice
 	else:
 		_btn.disabled = true
 		_btn.text = "%s is calm  %d%%" % [nm, pct]

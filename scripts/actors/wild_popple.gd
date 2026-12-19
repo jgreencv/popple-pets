@@ -66,6 +66,7 @@ var _flee_t := 0.0
 var _ring: Node2D
 var _info: Dictionary = {}
 var _info_t := 0.0
+var _walk_t := 0.0  ## v0.6.1 live-combat: how long the hero has been walking away from this calm Popple
 ## v0.6 live combat: telegraphed lunge (wind-up + ground line > commit flash > dash > recovery) and hit reactions.
 var _react := CombatFeel.React.new()
 var _rest_scale := Vector2.ONE
@@ -424,7 +425,9 @@ func _go_down() -> void:
 	downed = true
 	_down_t = 0.0
 	_root_t = 0.0
+	_walk_t = 0.0
 	remove_from_group(&"enemies")
+	add_to_group(CalmChoice.GROUP)  # v0.6.1 live-combat: still hittable, to finish it (hero.hit_area)
 	collision_layer = 0
 	_knock = Vector2.ZERO
 	SheetLoader.play_dir(_sprite, ["hurt"], _dir, true)
@@ -435,7 +438,9 @@ func _go_down() -> void:
 	window_left = window_total
 	_info_t = 0.0
 	SkillFX.spawn(get_parent(), "ring", global_position, {"life": 0.45, "r0": 4.0, "r1": 26.0, "color": Color("fff3c8")})
-	Events.toast.emit("The wild %s is calm! Offer a Light Contract (%d s)" % [nm, int(round(window_total))])
+	# v0.6.1 live-combat: the player's choice, said once (offer / walk away / finish)
+	var offer_key := "ACT" if Game.wants_touch() else "Space"
+	Events.toast.emit("%s is ready for a Light Contract! %s to offer, walk away to let it be, or attack to finish it" % [nm, offer_key])
 	print("[popple] contract window open %s %.1fs" % [species_id, window_total])
 	if _xp_given:
 		return  # weakened again after shaking a contract off: the window reopens, the XP was already paid
@@ -483,11 +488,55 @@ func _draw_ring() -> void:
 		_ring.draw_rect(Rect2(p - Vector2(1, 1), Vector2(2, 2)), on if lit else Color("4a4258"))
 	if in_contract:
 		return
+	_draw_ready_cue(on)
 	var txt := "%d%%" % int(round(float(contract_info()["chance"]) * 100.0))
 	var f := UITheme.font()
 	var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
 	_ring.draw_string_outline(f, Vector2(-roundf(w / 2.0), 3), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 3, Color("1a1220"))
 	_ring.draw_string(f, Vector2(-roundf(w / 2.0), 3), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, on)
+
+
+# v0.6.1 live-combat: a bobbing READY tag over the ring (the ring and chance stay the systems lane's).
+func _draw_ready_cue(col: Color) -> void:
+	var f := UITheme.font()
+	var txt := "READY"
+	var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+	var p := Vector2(-roundf(w / 2.0), -13.0 + CalmChoice.bob(_down_t))
+	_ring.draw_string_outline(f, p, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 3, Color("1a1220"))
+	_ring.draw_string(f, p, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, col)
+	var sp := Vector2(roundf(w / 2.0) + 3.0, p.y - 6.0)
+	var tw := 1.0 + float(int(_down_t * 5.0) % 2)
+	_ring.draw_rect(Rect2(sp - Vector2(tw, 0.5), Vector2(tw * 2.0 + 1.0, 1)), Color("fff3c8"))
+	_ring.draw_rect(Rect2(sp - Vector2(0.5, tw), Vector2(1, tw * 2.0 + 1.0)), Color("fff3c8"))
+
+
+## v0.6.1 live-combat: an attack on a calm Popple (hero.hit_area). After the grace it faints and slips away; the
+## area respawns it later. Returns true when it fainted.
+func finish_off(from: Vector2) -> bool:
+	if not downed or defeated or not CalmChoice.can_finish(_down_t, in_contract):
+		return false
+	var nm := popple.display_name() if popple != null else "Popple"
+	remove_from_group(CalmChoice.GROUP)
+	_flash = 1.0
+	hp = 0
+	_knock = (global_position - from).normalized() * 90.0
+	SheetLoader.play_dir(_sprite, ["hurt"], SheetLoader.dir8(from - global_position), true)
+	var top := global_position + Vector2(0, -(popple.species.height_px if popple != null else 16) - 2)
+	FX.hit_sparks(get_parent(), top, "normal")
+	Lighting.hit_flash(top, &"", 1.0)
+	Events.toast.emit("The wild %s fainted. It will be back later" % nm)
+	print("[popple] calm %s finished off" % species_id)
+	_slip_away()
+	return true
+
+
+## v0.6.1 live-combat: the player walked away from the offer. The window closes early and it recovers (calmly:
+## it doesn't chase, it keeps its distance for a moment).
+func _walked_away() -> void:
+	var nm := popple.display_name() if popple != null else "Popple"
+	_recover(ContractWindow.recover_frac(false), true)
+	Events.toast.emit("You let the wild %s be. It recovers" % nm)
+	print("[popple] calm %s left be" % species_id)
 
 
 func _update_downed(delta: float) -> void:
@@ -500,6 +549,12 @@ func _update_downed(delta: float) -> void:
 	_info_t -= delta
 	if in_contract:
 		return
+	var hn := get_tree().get_first_node_in_group(&"player") as Node2D  # v0.6.1 live-combat: walking away
+	if hn != null:
+		_walk_t = CalmChoice.walk_step(_walk_t, global_position.distance_to(hn.global_position), delta)
+		if _walk_t < 0.0:
+			_walked_away()
+			return
 	window_left -= delta
 	if window_left <= 0.0:
 		_window_closed()
@@ -516,6 +571,7 @@ func _window_closed() -> void:
 
 
 func _recover(hp_frac: float, run: bool) -> void:
+	remove_from_group(CalmChoice.GROUP)
 	downed = false
 	in_contract = false
 	window_left = 0.0
@@ -533,6 +589,7 @@ func _recover(hp_frac: float, run: bool) -> void:
 
 
 func _slip_away() -> void:
+	remove_from_group(CalmChoice.GROUP)
 	defeated = true
 	downed = false
 	remove_from_group(&"wilds")
@@ -548,6 +605,7 @@ func _slip_away() -> void:
 func contract_result(ok: bool) -> void:
 	in_contract = false
 	if ok:
+		remove_from_group(CalmChoice.GROUP)
 		defeated = true
 		remove_from_group(&"wilds")
 		var tw := create_tween()

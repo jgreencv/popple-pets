@@ -1,0 +1,30 @@
+{
+ "_note": "Dec 19 set dressing for Suiren and the Zeke Nation camp, cut from three Seedream prop sheets (camp, market, lanterns) by connected parts, shrunk to pixel art with a 20-colour snap and a dark outline. h is the height in world units (the hero is about 1.9). solid is a [width, depth] box in units. light puts a lantern light at that height.",
+ "image": "res://assets/tiles/suiren-props-r2.png",
+ "props": {
+  "lantern_gate": {"rect": [0, 0, 48, 96], "h": 4.2, "solid": [0.4, 0.4], "light": {"y": 3.0, "color": "ffb070", "energy": 1.1}},
+  "zn_banner": {"rect": [49, 0, 38, 80], "h": 3.6, "solid": [0.3, 0.3]},
+  "lantern_pole": {"rect": [88, 0, 27, 76], "h": 3.3, "solid": [0.3, 0.3], "light": {"y": 2.6, "color": "ffb070", "energy": 1.0}},
+  "fish_stall": {"rect": [116, 0, 64, 66], "h": 2.7, "solid": [2.4, 1.0]},
+  "noodle_cart": {"rect": [181, 0, 52, 62], "h": 2.5, "solid": [1.8, 0.9], "light": {"y": 1.9, "color": "ff9a6a", "energy": 0.8}},
+  "zn_tent": {"rect": [234, 0, 66, 56], "h": 2.6, "solid": [2.6, 1.6]},
+  "lantern_string": {"rect": [301, 0, 44, 52], "h": 2.5, "solid": [0.3, 0.3], "light": {"y": 1.9, "color": "ff8a6a", "energy": 0.9}},
+  "stone_lantern2": {"rect": [346, 0, 29, 52], "h": 2.1, "solid": [0.8, 0.8], "light": {"y": 1.4, "color": "ffc27a", "energy": 0.9}},
+  "zn_sign": {"rect": [376, 0, 23, 46], "h": 1.9, "solid": [0.3, 0.3]},
+  "notice_board": {"rect": [400, 0, 35, 44], "h": 1.9, "solid": [1.4, 0.4]},
+  "zn_campfire": {"rect": [436, 0, 34, 40], "h": 1.5, "solid": [1.1, 0.9], "light": {"y": 0.7, "color": "ff8f3a", "energy": 1.6, "always": true}},
+  "zn_rack": {"rect": [471, 0, 35, 40], "h": 1.6, "solid": [1.3, 0.5]},
+  "potted_pine": {"rect": [0, 97, 34, 38], "h": 1.5, "solid": [0.8, 0.8]},
+  "zn_crates": {"rect": [35, 97, 37, 36], "h": 1.4, "solid": [1.4, 1.0]},
+  "reeds_tall": {"rect": [73, 97, 26, 36], "h": 1.4},
+  "rice_sacks": {"rect": [100, 97, 38, 34], "h": 1.3, "solid": [1.4, 0.9]},
+  "rowboat": {"rect": [139, 97, 39, 34], "h": 1.1},
+  "lantern_boat": {"rect": [179, 97, 39, 32], "h": 1.2, "light": {"y": 0.9, "color": "ffb070", "energy": 0.9}},
+  "zn_barrel": {"rect": [219, 97, 24, 30], "h": 1.1, "solid": [0.8, 0.8]},
+  "net_crate": {"rect": [244, 97, 37, 30], "h": 1.1, "solid": [1.3, 0.9]},
+  "hand_cart": {"rect": [282, 97, 39, 30], "h": 1.1, "solid": [1.4, 0.8]},
+  "noren": {"rect": [322, 97, 43, 30], "h": 1.3},
+  "zn_bedroll": {"rect": [366, 97, 36, 24], "h": 0.7},
+  "lotus": {"rect": [403, 97, 27, 18], "h": 0.55}
+ }
+}

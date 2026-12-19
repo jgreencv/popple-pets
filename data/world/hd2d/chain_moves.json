@@ -1,0 +1,14 @@
+{
+  "_note": "HD-2D real-time chain fighting, first pass. Each press adds a link (up to 3); a full chain whose order matches a fusion fires its finisher. power = damage, reach = how far the move reaches (units), lunge = how far the hero travels, time = seconds the move takes, rise = upward kick. Read by three_d/hd2d/hd2d_chain.gd.",
+  "moves": {
+    "strike": {"name": "Strike", "key": "J", "anim": "slash1", "power": 6, "reach": 1.2, "lunge": 0.5, "time": 0.32, "color": "#fff2c0"},
+    "leap":   {"name": "Leap",   "key": "K", "anim": "rising", "power": 8, "reach": 2.6, "lunge": 1.4, "time": 0.42, "rise": 3.5, "color": "#bfe8ff"},
+    "call":   {"name": "Call",   "key": "L", "anim": "slash2", "power": 0, "reach": 0.0, "lunge": 0.1, "time": 0.3, "color": "#ffd2a0"}
+  },
+  "fusions": [
+    {"name": "Tide Flurry",   "links": ["strike", "strike", "strike"], "kind": "single", "power": 12, "color": "#9fe0ff"},
+    {"name": "Rising Arc",    "links": ["strike", "strike", "leap"],   "kind": "launch", "power": 16, "color": "#bfe8ff"},
+    {"name": "Pack Rush",     "links": ["call", "call", "strike"],     "kind": "pack",   "power": 18, "color": "#ffd2a0"},
+    {"name": "Lantern Burst", "links": ["leap", "strike", "call"],     "kind": "burst",  "power": 14, "color": "#ffd27a"}
+  ]
+}

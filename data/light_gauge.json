@@ -1,0 +1,12 @@
+{
+ "_doc": "Light gauge (Jerome, Dec 17), shared combat core (scripts/core/light_gauge.gd). Light builds from Resonance moves: the player's and Popples' chain moves, not plain kills. When the gauge is full, Divinity can be cast (the combat lanes decide how). Matching-set Resonance (data/gear/resonance.json set_resonance) multiplies every gain. Numbers are proposals.",
+ "max": 100,
+ "gain": {
+  "player_move": 4,
+  "popple_move": 4,
+  "chain_link": 6,
+  "finisher": 15,
+  "kill": 0
+ },
+ "kept_between_fights": false
+}

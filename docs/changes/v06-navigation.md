@@ -190,3 +190,12 @@ API. Journey's next-seal text comes from `StoryAct1.journey_rows` (story farm).
   closed-exit or area toast never sits on it. New `levelup_up()` on the HUD (group `hud`).
 - hint_card.gd: a tip card holds (hidden, timer paused) while a level-up card is up or queued, then shows.
 - shots: `nav_toast` checks both orientations.
+
+### v0.6.1 (integrator asks, Dec 7)
+- Scroll > Skills: the class's dash (DashSlot) card shows "Dash, on R" with an R badge and its level-scaled cooldown
+  (Game.dash_cooldown). It cannot be picked up, dragged or set in Q / E / F; J or a tap on it says it is fixed on R
+  (with the cooldown), and the Confirm button hides for it unless it can evolve. Evolving it still works.
+- nav_portrait "Scroll > Map is a chapter ()": the Journey step before the map step leaves the menu open (goto opens
+  it), so the map step's tap on the touch Scroll button went through an open, paused menu and the result depended on
+  frame order (on slower runs the menu closed and the chip tap hit the field). The map step now closes the menu and
+  waits for the field and the touch controls first. New nav / nav_portrait checks for the dash card.

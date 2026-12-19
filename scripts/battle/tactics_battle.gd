@@ -291,7 +291,7 @@ func _init_budget(u: BattleUnit) -> void:
 	if not u.has_meta(&"ap_set"):
 		u.ap_max = TacticsRules.base_ap()
 	if not u.has_meta(&"mp_set"):
-		u.mp_max = TacticsRules.mp_for(u.base_spd)
+		u.mp_max = TacticsRules.mp_for(u.base_spd) + (int(PoppleKit.bonus(u.popple.artifacts)["move"]) if u.popple != null else 0)  # v0.7 artifacts
 	u.ap = u.ap_max
 	u.mp = u.mp_max
 
@@ -800,6 +800,10 @@ func _move_opts(u: BattleUnit) -> Dictionary:
 		o["ignore_one"] = true
 	if u.types.has(Elements.Type.FROST):
 		o["no_slide"] = true
+	if u.popple:  # v0.7 artifacts: extra climb levels
+		var j := int(PoppleKit.bonus(u.popple.artifacts)["jump"])
+		if j > 0:
+			o["jump"] = j
 	return o
 
 
@@ -1142,6 +1146,9 @@ func _finish() -> void:
 			var badge := run.badge()
 			if badge != "" and not run.is_encounter() and not Game.dojos_beaten.has(badge):
 				Game.dojos_beaten.append(badge)
+				var art := String((PoppleKit.artifact_data().get("dojo_rewards", {}) as Dictionary).get(badge, ""))  # v0.7: a first clear gives an artifact
+				if art != "":
+					Game.add_artifact(art)
 				new_badge = badge
 			if not run.is_encounter():
 				Game.request_dream("dojo")  # v0.5: the Pale Keep opens when the world loads

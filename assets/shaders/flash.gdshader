@@ -12,6 +12,9 @@ uniform vec4 recolor_color : source_color = vec4(0.6, 0.8, 1.0, 1.0);
 uniform int swap_count = 0;
 uniform vec3 swap_from[16];
 uniform vec3 swap_to[16];
+// v0.6.3 race sprites: 1 = draw the texture once (texture x modulate), not squared as below; set by
+// HeroVisual.apply_tint for final race art (SpriteSet.art_final), whose sheet colours are the final colours.
+uniform float tex_once = 0.0;
 
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
@@ -19,6 +22,9 @@ void fragment() {
 	// the look the game has shipped with, kept as is). A swapped texel must not keep the OLD colour in that
 	// product, so its factor is rebuilt from the new colour.
 	vec4 lit = COLOR;
+	if (tex_once > 0.5) {   // v0.6.3 race sprites: keep only the modulate part of COLOR
+		lit = vec4(COLOR.rgb / max(c.rgb, vec3(0.001)) * step(vec3(0.001), c.rgb) + (1.0 - step(vec3(0.001), c.rgb)), COLOR.a / max(c.a, 0.001));
+	}
 	for (int i = 0; i < 16; i++) {
 		if (i >= swap_count) {
 			break;
