@@ -21,7 +21,7 @@ const SHEETS := {
 	"crane": ["res://assets/sprites/phaser-lane/crane.png"],
 }
 const HERO_HEIGHT := 44
-const HERO_NAMES := {"boy": "Zeke", "girl": "Mika"}  ## default names (Jerome, Dec 5); the player can type their own (hero_name())
+const HERO_NAMES := {"boy": "Sora", "girl": "Mika"}  ## default names (Jerome, Dec 19: the boy is Sora; Zeke is an NPC now); the player can type their own (hero_name())
 
 var hero: String = "boy"
 var race: String = "hunfolk"
@@ -878,7 +878,7 @@ func hero_name() -> String:
 
 # ---------- v0.6 story lane: the hero's own name, the tutorial skip ----------
 
-## The name the player typed ("" = the hero's default, Zeke or Mika). Saved additively as "hero_name".
+## The name the player typed ("" = the hero's default, Sora or Mika). Saved additively as "hero_name".
 ## Read it with hero_name(); dialogue fills {hero} from it.
 var hero_name_custom := ""
 ## New Game > "Skip the tutorial": the intro goes straight to creation, then the docks (not saved).
@@ -1239,7 +1239,7 @@ func from_dict(d: Dictionary) -> void:
 	world_pos = Vector2(float(pos[0]), float(pos[1]))
 	has_world_pos = bool(d.get("has_pos", false))
 	current_scene = WORLD_SCENE
-	# v0.6 story: older saves have no name and use the default (Zeke / Mika)
+	# v0.6 story: older saves have no name and use the default (Sora / Mika)
 	hero_name_custom = ""
 	if String(d.get("hero_name", "")) != "":
 		set_hero_name(String(d["hero_name"]))

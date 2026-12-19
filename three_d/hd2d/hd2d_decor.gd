@@ -44,11 +44,12 @@ func build(world: HD2DWorld, entries: Array, lean: float) -> void:
 		placed.append([name_, c.position])
 		if pr.get("solid") is Array and not bool(e.get("walk_through", false)):
 			var s: Array = pr["solid"]
+			var k := h / float(pr.get("h", h))  # an entry's own h scales its footprint with it
 			var cs := CollisionShape3D.new()
 			var b := BoxShape3D.new()
-			b.size = Vector3(float(s[0]), minf(h, 2.4), float(s[1]))
+			b.size = Vector3(float(s[0]) * k, minf(h, 2.4), float(s[1]) * k)
 			cs.shape = b
-			cs.position = Vector3(x, base + b.size.y / 2.0, z - float(s[1]) / 2.0 + 0.05)
+			cs.position = Vector3(x, base + b.size.y / 2.0, z - b.size.z / 2.0 + 0.05)
 			body.add_child(cs)
 		if pr.get("light") is Dictionary:
 			var l: Dictionary = pr["light"]

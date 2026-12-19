@@ -313,6 +313,7 @@ func _boot() -> void:
 	if mode == "new":
 		look = b["look"]
 		look.apply(hero.sprite)
+		_arrive_from_light()
 		_gift()
 		autosave("new")
 		notice.card("Welcome to Suiren", "%s, %s" % [look.name, HD2DLook.PATH_NAMES[look.path]], "info")
@@ -355,6 +356,23 @@ func _boot() -> void:
 			f.reset_to_hero()
 	_snap_camera()
 	notice.card("Welcome back", "%s, %s" % [look.name, HD2DLook.PATH_NAMES[look.path]], "info")
+
+
+## A new tamer arrives from the creator's white-out: the screen fades from light into Suiren.
+func _arrive_from_light() -> void:
+	RenderingServer.set_default_clear_color(ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color", Color(0.3, 0.3, 0.3)))
+	var layer := CanvasLayer.new()
+	layer.layer = 20
+	add_child(layer)
+	var w := ColorRect.new()
+	w.color = Color(1.0, 0.99, 0.95, 1.0)
+	w.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	w.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(w)
+	var tw := w.create_tween()
+	tw.tween_interval(0.15)
+	tw.tween_property(w, "color:a", 0.0, 0.9).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(layer.queue_free)
 
 
 ## Saves now, if saving is on: the character, where you stand, the time, your Popples, knowledge and contracts.

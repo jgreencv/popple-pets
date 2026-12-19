@@ -93,7 +93,7 @@ func _v06_story_save_tests(gs: Node) -> void:
 	# a v0.5 save (version 6, no hero_name key) mid-chain: Froggle was a starter, the Keeper already talked to
 	gs.from_dict({"version": 6, "hero": "boy", "party": [{"uid": 910, "species": "foxkit", "level": 7}, {"uid": 911, "species": "froggle", "level": 6}],
 		"flags": ["act1_crossed", "act1_woke", "act1_talked"], "dream_seen": ["crossing", "first_rest"]})
-	check(gs.hero_name() == "Zeke", "v0.5 save: the boy is called Zeke")
+	check(gs.hero_name() == "Sora", "v0.5 save: the boy is called Sora")
 	check(gs.flags.has(StoryAct1.FROGGLE_FLAG) and gs.flags.has(StoryAct1.SKIPPED_FLAG), "v0.5 save: the Froggle tutorial counts as done")
 	check(StoryAct1.current(gs.flags) == "mount" and not StoryAct1.road_open(gs.flags), "v0.5 save: the goal line goes on from the mount step")
 	check(gs.party.members.size() == 2, "v0.5 save: the party is unchanged")

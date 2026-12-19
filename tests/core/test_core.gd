@@ -628,8 +628,8 @@ func _v06_story_tests() -> void:
 	check(StoryAct1.migrate_flags(none, false, false).is_empty(), "a v0.6 save is left alone")
 	# names
 	check(StoryScript.clean_name("  zeke  the   great!!", "boy") == "zeke the g", "names: trimmed, single spaces, 10 chars, no symbols")
-	check(StoryScript.clean_name("", "girl") == "Mika" and StoryScript.clean_name("@@@", "boy") == "Zeke", "empty name: Zeke / Mika")
-	check(StoryScript.default_name("boy") == "Zeke" and StoryScript.default_name("girl") == "Mika", "default names Zeke and Mika")
+	check(StoryScript.clean_name("", "girl") == "Mika" and StoryScript.clean_name("@@@", "boy") == "Sora", "empty name: Sora / Mika")
+	check(StoryScript.default_name("boy") == "Sora" and StoryScript.default_name("girl") == "Mika", "default names Sora and Mika")
 	# keeper and wake lines name the hero
 	var first: Array = StoryAct1.keeper_lines(none, 0, none, "Nova")
 	check(first.size() >= 3 and JSON.stringify(first).contains("Nova"), "the Keeper's welcome names the hero")

@@ -2,7 +2,7 @@
  "_doc": "Region 1 (Hunto) story cast, story lane v0.7 proposal (Dec 17, 2026). People already in data/story/act1.json and data/dream_keep.json are listed under 'existing' by id only, so act1.json stays the source for their lines. Everything marked tbd is a working name for Jerome to confirm. Lines elsewhere use {hero}, {rival}, {popple}, {town} placeholders.",
  "existing": {
   "hero_default": {
-   "boy": "Zeke",
+   "boy": "Sora",
    "girl": "Mika",
    "source": "act1.json names.hero_default"
   },

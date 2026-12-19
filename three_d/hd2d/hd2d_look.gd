@@ -25,7 +25,7 @@ const EYES := ["Round", "Bright", "Sharp", "Sleepy", "Kind", "Smiling"]
 const EYE_COLORS := [Color("3a2a22"), Color("2f6fb5"), Color("3d8a4f"), Color("c08a2e"), Color("8a4fc0"), Color("c0453a")]
 const EYE_COLOR_NAMES := ["Brown", "Blue", "Green", "Amber", "Violet", "Red"]
 
-var name := "Zeke"
+var name := "Sora"  ## the boy hero's default (Jerome, Dec 19); Zeke is an NPC
 var race := "hunfolk"
 var path := "sword_master"
 var skin := 1
@@ -107,7 +107,7 @@ static func from_dict(d: Dictionary) -> HD2DLook:
 	var l := HD2DLook.new()
 	l.name = String(d.get("name", l.name)).strip_edges().left(12)
 	if l.name == "":
-		l.name = "Zeke"
+		l.name = "Sora"
 	l.race = String(d.get("race", l.race)) if RACES.has(String(d.get("race", ""))) else l.race
 	l.path = String(d.get("path", l.path)) if PATHS.has(String(d.get("path", ""))) else l.path
 	l.skin = clampi(int(d.get("skin", l.skin)), 0, SKINS.size() - 1)

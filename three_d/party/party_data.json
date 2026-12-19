@@ -159,7 +159,7 @@
     {
       "id": "hero",
       "kind": "hero",
-      "name": "Zeke",
+      "name": "Sora",
       "model": "hero",
       "element": "Neutral",
       "level": 8,
@@ -167,7 +167,7 @@
         74,
         80
       ],
-      "quip_ph": "Zeke: \"Packs tied. Let's go.\"",
+      "quip_ph": "Sora: \"Packs tied. Let's go.\"",
       "sub": "Hunfolk  ·  Sword Master · Sword",
       "class_path": "Swordsman  (now)  >  Tier B  ·  Lv 36  >  Tier C  ·  Lv 60",
       "stats_ph": {
