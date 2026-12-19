@@ -119,30 +119,12 @@ func _draw() -> void:
 	HD2DUI.frame(self, Rect2(Vector2.ZERO, size))
 	draw_rect(Rect2(6.0, 26.0, W - 12.0, HD2DUI.DOT), Color(HD2DUI.GOLD, 0.28))  # divider
 	# HP bar: an inset track, a two-tone fill (amber then red when low), a bright top edge
-	var b := _bar_rect()
-	HD2DUI.well(self, b.grow(1.0), Color(HD2DUI.GOLD, 0.3))
-	var fw := roundf(b.size.x * _hp * 2.0) / 2.0
-	if fw > 0.0:
-		var hi := HD2DUI.HP_HI
-		var lo := HD2DUI.HP_LO
-		if _hp < 0.25:
-			hi = Color("ff8a6e")
-			lo = Color("a83a3a")
-		elif _hp < 0.5:
-			hi = Color("ffd27a")
-			lo = Color("b07a2a")
-		HD2DUI.fill_round(self, Rect2(b.position, Vector2(fw, b.size.y)), hi, lo, HD2DUI.DOT)
-		draw_rect(Rect2(b.position.x + HD2DUI.DOT, b.position.y, maxf(fw - 1.0, 0.0), HD2DUI.DOT), Color(1, 1, 1, 0.35))
+	var cols := HD2DUI.hp_colors(_hp)
+	HD2DUI.bar(self, _bar_rect(), _hp, cols[0], cols[1])
 	# Chain pips with small links between them
 	for i in 3:
 		var r := _pip_rect(i)
 		if i > 0:
 			draw_rect(Rect2(r.position.x - 2.0, r.position.y + r.size.y / 2.0 - HD2DUI.DOT, 2.0, 1.0), Color(HD2DUI.GOLD, 0.45))
 		var n: String = _links[i]
-		if n == "":
-			HD2DUI.well(self, r, Color(HD2DUI.GOLD, 0.45))
-		else:
-			var c: Color = MOVE_COLORS.get(n.substr(0, 1).to_upper(), HD2DUI.ROSE)
-			HD2DUI.fill_round(self, r, Color(HD2DUI.INK, 0.95), Color(HD2DUI.INK, 0.95), 1.0)
-			HD2DUI.fill_round(self, r.grow(-HD2DUI.DOT), c.lightened(0.25), c.darkened(0.2), 1.0)
-			draw_rect(Rect2(r.position.x + 1.5, r.position.y + 1.0, r.size.x - 3.0, HD2DUI.DOT), Color(1, 1, 1, 0.45))
+		HD2DUI.pip(self, r, MOVE_COLORS.get(n.substr(0, 1).to_upper(), HD2DUI.ROSE), n != "")

@@ -56,12 +56,12 @@ static func _font_named(n: String) -> FontFile:
 	return _fonts[n]
 
 
-## A Label in the fine font with an optional soft drop shadow.
-static func label(text: String, color := CREAM, is_bold := false, shadow := true, outlined := false) -> Label:
+## A Label in the fine font with an optional soft drop shadow. `size` 18 = the same glyphs pixel-doubled (titles).
+static func label(text: String, color := CREAM, is_bold := false, shadow := true, outlined := false, size := FONT_SIZE) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_override(&"font", bold(outlined) if is_bold else font(outlined))
-	l.add_theme_font_size_override(&"font_size", FONT_SIZE)
+	l.add_theme_font_size_override(&"font_size", size)
 	l.add_theme_color_override(&"font_color", color)
 	l.add_theme_constant_override(&"line_spacing", 0)
 	if shadow:
@@ -142,6 +142,187 @@ static func plate_style() -> StyleBoxFlat:
 	sb.content_margin_top = 3
 	sb.content_margin_bottom = 4
 	return sb
+
+
+## HP fill colours by how much is left: green, then amber under half, red under a quarter. [hi, lo]
+static func hp_colors(ratio: float) -> Array:
+	if ratio < 0.25:
+		return [Color("ff8a6e"), Color("a83a3a")]
+	if ratio < 0.5:
+		return [Color("ffd27a"), Color("b07a2a")]
+	return [HP_HI, HP_LO]
+
+
+## A slim gauge: an inset track, a two-tone fill rounded to the fine grid and a bright top edge. `ratio` 0 to 1.
+static func bar(ci: CanvasItem, r: Rect2, ratio: float, hi: Color, lo: Color, edge := Color(GOLD, 0.3)) -> void:
+	well(ci, r.grow(1.0), edge)
+	var fw := roundf(r.size.x * clampf(ratio, 0.0, 1.0) * 2.0) / 2.0
+	if fw > 0.0:
+		fill_round(ci, Rect2(r.position, Vector2(fw, r.size.y)), hi, lo, DOT)
+		ci.draw_rect(Rect2(r.position.x + DOT, r.position.y, maxf(fw - 1.0, 0.0), DOT), Color(1, 1, 1, 0.35))
+
+
+## One pip (Chain slots, AP and MP points): an empty well, or a lit gem in `c` with a highlight.
+static func pip(ci: CanvasItem, r: Rect2, c: Color, lit: bool, edge := Color(GOLD, 0.45)) -> void:
+	if not lit:
+		well(ci, r, edge)
+		return
+	var cut := 1.0 if minf(r.size.x, r.size.y) >= 6.0 else DOT
+	fill_round(ci, r, Color(INK, 0.95), Color(INK, 0.95), cut)
+	fill_round(ci, r.grow(-DOT), c.lightened(0.25), c.darkened(0.2), cut)
+	ci.draw_rect(Rect2(r.position.x + 1.5 * cut, r.position.y + cut, maxf(r.size.x - 3.0 * cut, DOT), DOT), Color(1, 1, 1, 0.45))
+
+
+## A label sized to its text now (the fine font only measures once in the tree otherwise).
+static func text_width(text: String, is_bold := false, size := FONT_SIZE) -> float:
+	return (bold() if is_bold else font()).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+
+
+# Controls -----------------------------------------------------------------------------------------------------------
+
+## The shared framed panel as a container: lay children out inside it as with any PanelContainer.
+class Plate extends PanelContainer:
+	var accent := HD2DUI.GOLD:
+		set(v):
+			accent = v
+			queue_redraw()
+	var alpha := 1.0:
+		set(v):
+			alpha = v
+			queue_redraw()
+	var studs := true
+	var top := HD2DUI.PANEL_TOP
+	var bot := HD2DUI.PANEL_BOT
+
+	func _init(p_accent := HD2DUI.GOLD, pad := 4.0, p_studs := true) -> void:
+		accent = p_accent
+		studs = p_studs
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sb := StyleBoxEmpty.new()
+		sb.content_margin_left = pad + 1.0
+		sb.content_margin_right = pad + 1.0
+		sb.content_margin_top = pad
+		sb.content_margin_bottom = pad
+		add_theme_stylebox_override(&"panel", sb)
+
+	func _draw() -> void:
+		HD2DUI.frame(self, Rect2(Vector2.ZERO, size), accent, alpha, studs, top, bot)
+
+
+## An inset well as a container (portrait frames): children sit inside a dark recess with a hairline in `edge`.
+class Well extends PanelContainer:
+	var edge := Color(HD2DUI.GOLD, 0.35):
+		set(v):
+			edge = v
+			queue_redraw()
+	var lit := false:  ## a framed gold well (the unit whose turn it is, the selected row, a filled chain link)
+		set(v):
+			lit = v
+			queue_redraw()
+
+	func _init(p_edge := Color(HD2DUI.GOLD, 0.35), pad := 1.0) -> void:
+		edge = p_edge
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sb := StyleBoxEmpty.new()
+		sb.set_content_margin_all(pad)
+		add_theme_stylebox_override(&"panel", sb)
+
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		if lit:
+			HD2DUI.fill_round(self, r, Color(HD2DUI.INK, 0.95), Color(HD2DUI.INK, 0.95), 1.0)
+			HD2DUI.fill_round(self, r.grow(-HD2DUI.DOT), HD2DUI.GOLD.darkened(0.45), HD2DUI.WELL, 1.0)
+			HD2DUI.hairline(self, r.grow(-1.0), HD2DUI.GOLD_HI)
+		else:
+			HD2DUI.well(self, r, edge)
+
+
+## A gauge as a Control: set `ratio` (and `hi` / `lo`) and it redraws.
+class Gauge extends Control:
+	var ratio := 1.0:
+		set(v):
+			ratio = v
+			queue_redraw()
+	var hi := HD2DUI.HP_HI
+	var lo := HD2DUI.HP_LO
+
+	func _init(w := 60.0, h := 4.0) -> void:
+		custom_minimum_size = Vector2(w, h + 2.0)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func set_colors(p_hi: Color, p_lo: Color) -> void:
+		hi = p_hi
+		lo = p_lo
+		queue_redraw()
+
+	func _draw() -> void:
+		HD2DUI.bar(self, Rect2(Vector2(1, 1), size - Vector2(2, 2)), ratio, hi, lo)
+
+
+## The three Chain links as a row of wells joined by small arrows; fill them with set_chain_row. Shared by the
+## battle HUDs so a chain reads the same in the dojo and in the action fights.
+static func chain_row(chip_w := 34.0) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 2)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for i in 3:
+		if i > 0:
+			var arrow := label(">", GOLD_DIM, true)
+			arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(arrow)
+		var w := Well.new(Color(GOLD, 0.4), 1.5)
+		w.name = "Link%d" % i
+		var l := label("", MUTED)
+		l.custom_minimum_size = Vector2(chip_w, 0)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		w.add_child(l)
+		row.add_child(w)
+	return row
+
+
+## Show up to three chained move names in a chain_row: filled links light gold with the name in bold cream.
+static func set_chain_row(row: HBoxContainer, links: Array) -> void:
+	for i in 3:
+		var w: Well = row.get_node("Link%d" % i)
+		var on := i < links.size() and String(links[i]) != ""
+		if w.lit != on:
+			w.lit = on
+		var l: Label = w.get_child(0)
+		var t := String(links[i]) if on else ""
+		if l.text != t:
+			l.text = t
+			l.add_theme_color_override(&"font_color", CREAM if on else MUTED)
+			l.add_theme_font_override(&"font", bold() if on else font())
+
+
+## A command in a menu (skills, End, Divinity): a framed plate that lights gold when selected, glows on hover and
+## dims when it cannot be used. Content goes in child labels, so the Button itself draws no text or style.
+class Command extends Button:
+	var accent := HD2DUI.GOLD
+	var selected := false:
+		set(v):
+			selected = v
+			queue_redraw()
+
+	func _init(p_accent := HD2DUI.GOLD) -> void:
+		accent = p_accent
+		focus_mode = Control.FOCUS_NONE
+		var e := StyleBoxEmpty.new()
+		for st: StringName in [&"normal", &"hover", &"pressed", &"disabled", &"focus", &"hover_pressed"]:
+			add_theme_stylebox_override(st, e)
+
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		if disabled:
+			HD2DUI.frame(self, r, Color(HD2DUI.MUTED, 0.6), 0.75, false, HD2DUI.PANEL_BOT, HD2DUI.INK)
+		elif selected or button_pressed:
+			HD2DUI.frame(self, r, HD2DUI.GOLD_HI, 1.0, true, HD2DUI.GOLD.darkened(0.35), HD2DUI.PANEL_BOT)
+		else:
+			HD2DUI.frame(self, r, accent.lightened(0.25) if is_hovered() else accent, 1.0, false)
+		if selected:  # a small gold cursor at the left edge, Final Fantasy menu style
+			var cy := roundf(size.y / 2.0)
+			for i in 3:
+				draw_rect(Rect2(-2.0 + i * HD2DUI.DOT, cy - 1.5 + i * HD2DUI.DOT, HD2DUI.DOT, 3.0 - i * 1.0), HD2DUI.GOLD_HI)
 
 
 # Icons --------------------------------------------------------------------------------------------------------------
