@@ -259,7 +259,7 @@ func _on_enrage(_f: HD2DFoe, _phase: int) -> void:
 		if l["lit"]:
 			dim(l)
 			await get_tree().create_timer(0.12, false).timeout
-			if orian.state == &"gone":
+			if not is_instance_valid(orian) or orian.state == &"gone":
 				return
 
 
