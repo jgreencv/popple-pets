@@ -9,6 +9,7 @@ const FIELD := [
 	["Attack (8 directions)", ["attack"]],
 	["Dodge roll", ["dodge"]],
 	["Skills 1 / 2 / 3", ["skill_1", "skill_2", "skill_3"]],
+	["Dash (every class)", ["dash_skill"]],
 	["Send Popples", ["pets"]],
 	["Interact / Light Contract", ["interact"]],
 	["Popple Scroll", ["scroll"]],

@@ -20,6 +20,9 @@ var roster: Array[Popple]:
 
 ## Adds a Popple: into the party if there's room, else into the Harvest list. Returns "party" or "harvest".
 func add(p: Popple) -> String:
+	if p.nature == "":  # v0.7: a Popple shows its nature once it joins you
+		p.nature = PoppleKit.roll(p.uid, String(p.species.id))
+		p.hp = mini(p.hp, p.max_hp())
 	if members.size() < PARTY_MAX:
 		members.append(p)
 		return "party"

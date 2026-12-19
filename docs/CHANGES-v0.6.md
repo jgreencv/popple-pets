@@ -108,3 +108,48 @@ Per-lane detail lives in `docs/changes/v06-*.md` and `docs/CHANGES-v0.6-classes-
 - Shots with no failures or script errors: `nav`, `nav_toast` (portrait), `env`, `env_touch` (portrait),
   `story_walk`, `harvest`, `dojo`, `lc_world`, `lc_mobile` (portrait), `lighting`, `lighting_audit`.
 - Local web export opened in a browser with 0 console errors (run on af012ad, Dec 5).
+
+## Released
+v0.6 went to production on Dec 6, 2026 (PR 4 merged, `main` dc22fe8). https://popple-pets.vercel.app
+
+## Patch v0.6.1 (Jerome's patch notes, Dec 6, 10:03 PM ET; verbatim in the project ledger FEEDBACK.md)
+
+| # | Note | Lane | Status |
+|---|------|------|--------|
+| 1 | Light Contract is optional: a weakened Popple shows a "ready" cue; the player can contract, walk away, or finish it (it faints and respawns). Froggle in the opening too. | Live combat (mechanic), story (Froggle script) | On test (9edeef2): READY tag on a calm Popple; walk away and it recovers, attack and it faints and respawns; the offer panel names the choices |
+| 2 | The hero does not start with the fox. The female friend gives it as a gift after the first flag quest. | Story | On test (1df55e8, 6ed4d32): Suzu walks up and gives the Fox Kit right after the Froggle contract |
+| 3 | Race sheets drawn and placed in the game as playable characters. | Class paths and races | On test (1c94dc8): Sagiri, Rillkin, Iwabe and Yomayu have real boy and girl sheets, shown at creation, in the world and in menus. Still stand-in: costumes use the Hunfolk cut, roll frames are recolours, mounts show a Hunfolk rider |
+| 4 | Dash is its own skill on its own hotkey for every class (off E), shown on screen a bit smaller than the other abilities; its cooldown gets shorter as the hero levels. | Live combat | On test (9edeef2, 7de1603): dash on R, smaller R tile and DASH touch button, cooldown shortens each level down to 45%; classes without a dash get Quick Dash |
+
+Each row is marked "On test" with its commit when it is merged and checked.
+
+## Patch v0.6.2 (Jerome's Dec 7 combat and animation notes)
+
+| Item | Lane | Status |
+|------|------|--------|
+| Class weapons drawn on the hero (sword, spear, bow, staff, knife), sheathed and armed with a draw before the first attack, new chains for spear, bow, Light Bearer and Beast Tamer, bow arrows, Beast Tamer whistle | Class paths | On test (2677a60). All art is draft (re-posed v5 frames) |
+
+Also on test since v0.6.1 was logged: races slice 2 (cf5c41e: roll frames, race riders on mounts as drafts, first small costume cuts), the dash card on Scroll > Skills (33313f4), the Froggle tutorial text.
+
+## Patch v0.6.3 (Jerome, Dec 7, 12:56 PM ET; verbatim in the project ledger FEEDBACK.md)
+
+| Item | Lane | Status |
+|------|------|--------|
+| Race and class lock at creation: Hunfolk all three starting classes; Sagiri Sword Master; Rillkin Beast Tamer (Mechanic when it exists); Iwabe Light Bearer; Yomayu Light Bearer. A save with a now closed class loads as the race's default class. | Class paths | On test (7176428) |
+| Race sprite redesign (clearer in pixel form) and race GIFs | Class paths | On test (5232ff6), art status "review": 12 race sets cut from the concept and pose sheets. Readability pass and sprite trim merged (cd52d1c): more contrast, saturation and outline; web download now 29 MB (was 17 MB before the race and weapon sets). Open: Sagiri and Yomayu still read a little paler than the Hunfolk hero at dusk, mount riders are still the older drafts, race actions have no body pose |
+| Mechanic class for Rillkin | Class paths | Not built |
+
+## Branch and PR state (Dec 7, 4 PM ET)
+
+Every lane branch has zero commits outside `test`: class paths 0hqhdq, story pysf07, towns podho3, dojo c87xus, menus xfnyo0, lighting u40ahx, live combat x5lum1, and the old v0.2 and v0.3 branches. PR 3 (base model system spec: `data/visuals/base_models.json`, `docs/base-model-system.md`, not yet read by the game) is merged into `test` and closed, so no PR is open. Branches are kept. Production (`main`) stays on v0.6 until Jerome releases; `test` holds patches v0.6.1 to v0.6.3 on top.
+
+## On test after v0.6.3 (Dec 7 evening, not released)
+
+- **World map prototype** (proto/world_map), **Yomayu rebuild**, **base model spec** (PR 3), world lane capture rig and the early_dusk and blue_hour moods, and the **3D Slice 1 greybox** (three_d/, docs/3d/) are all merged.
+- **Party screen, Popple sheet and artifacts (v0.7, reference batch 2).** Popples > pick a Popple > "Sheet and artifacts" opens the Party screen (route `popples/party`, `scripts/ui/nav/page_party.gd`):
+  - Roster of the hero plus the party Popples, each card with portrait, level and a readiness quip.
+  - Popple sheet: stats with Move and Jump, Nature (lean and personality line), element, Bond tier, and a skills chart of learned and locked skills by form.
+  - Artifacts: 3 slots per Popple, equip list with category tabs, in-use / owned counts, live stat preview and a help box.
+  - Shared data for the 3D build: `data/natures.json` (10), `data/artifacts.json` (12), rules in `scripts/core/popple_kit.gd`. Both are in the save (additive keys; older saves get a nature from the Popple's uid and the three starter artifacts).
+  - Artifacts change real numbers: stats in field and dojo fights, Move cells and climb height in dojo fights. A first dojo clear gives one artifact.
+- Left to do: artifacts from treasure and the market, nature shown on wild Popples before a contract, the hero page on this layout (it links to the Showcase for now), the light clean-UI skin, and Jerome's pick of nature and artifact names and numbers.

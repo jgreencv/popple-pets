@@ -9,7 +9,7 @@ extends Node2D
 ##   * layers   class_kits.json or race_traits.json (assets_src/v06/gen_*.py): trimmed sprites, each with the
 ##     socket it follows, whether it draws over or behind the body, and its look tier.
 ## Each frame it reads the body sprite's animation, frame and flip_h and moves every layer by how far its
-## socket moved from idle frame 0. Layers draw with the body's own material (use_parent_material), so they flash
+## socket moved from idle frame 0 (of `kit_base`, see below). Layers draw with the body's own material (use_parent_material), so they flash
 ## with the hero when hit and get the same colour response as the sheet (a kit colour that equals a swapped
 ## sheet colour is swapped with it). Rows without sockets (or tumbling ones, e.g. the roll) hide the overlay.
 
@@ -20,6 +20,10 @@ static var _json_cache: Dictionary = {}
 var body: AnimatedSprite2D
 var tier := 1
 var socket_set: Dictionary = {}  ## the sockets JSON
+## v0.6.1 races: the idle-frame-0 sockets the layer `off` values were authored on, {dir: {socket: [x, y]}}. The
+## set's own `base`, or, when the sockets JSON names `"kit_base": "<set id>"` (a baked race sheet), THAT set's
+## base, so kits drawn for the v5 Hunfolk body land on the race's moved sockets (taller Sagiri, small Rillkin).
+var kit_base: Dictionary = {}
 var layer_data: Dictionary = {}  ## {dir: [layer entries]} for this hero and kit
 var texture: Texture2D
 var carry_anims: Array = CARRY_DEFAULT
@@ -61,6 +65,10 @@ func bind(p_body: AnimatedSprite2D, set_id: String, hero: String, atlas_path: St
 	body = p_body
 	tier = p_tier
 	socket_set = read_json(sockets_path(set_id))
+	kit_base = socket_set.get("base", {})
+	var kb := String(socket_set.get("kit_base", ""))
+	if kb != "" and kb != set_id and has_sockets(kb):
+		kit_base = read_json(sockets_path(kb)).get("base", kit_base)
 	var atlas := read_json(atlas_path)
 	var kit: Variant = (atlas.get("kits", {}) as Dictionary).get(key, {})
 	layer_data = (kit as Dictionary).get(hero, {}) if kit is Dictionary else {}
@@ -142,7 +150,7 @@ func _sync() -> void:
 		_rebuild()
 	_set_shown(true)
 	var fr := _frame_sockets()
-	var base: Dictionary = (socket_set.get("base", {}) as Dictionary).get(dir, {})
+	var base: Dictionary = kit_base.get(dir, {})
 	var carrying := stem in carry_anims
 	for p in _pool:
 		var e: Dictionary = p["e"]

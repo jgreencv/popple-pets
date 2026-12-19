@@ -47,7 +47,13 @@ func _ready() -> void:
 
 
 func rider_sheet() -> String:
-	return String((MountRules.info(id).get("ridden", {}) as Dictionary).get(hero_kind, ""))
+	var hunfolk := String((MountRules.info(id).get("ridden", {}) as Dictionary).get(hero_kind, ""))
+	# v0.6.1 races: the race's own rider sheet when one exists (HeroVisual.rider_sheet), else the Hunfolk rider
+	var g := (Engine.get_main_loop() as SceneTree).root.get_node_or_null(^"Game")
+	if g != null:
+		return HeroVisual.rider_sheet(id, hero_kind, String(g.get("race")), hunfolk)
+	# end v0.6.1 races
+	return hunfolk
 
 
 ## Swap between the mount-only sheet and the ridden sheet.

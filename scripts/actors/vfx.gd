@@ -38,7 +38,9 @@ static func spawn(parent: Node, sheet: String, anim: String, pos: Vector2, dir :
 
 ## Sword arc for slash1 / slash2 / rising, centred on the hero's feet + (facing * 18, -40) native px.
 static func slash(parent: Node, which: String, feet: Vector2, facing: Vector2, dir: String, opts := {}) -> void:
-	spawn(parent, SLASH, which, feet + Vector2(facing.x * 9.0, facing.y * 6.0 - 20.0), dir, opts)
+	# v0.6.3 race sprites: opts "body" (HeroVisual.body_scale) lifts the arc to a taller race's hands (default 1.0)
+	var bk := float(opts.get("body", 1.0))
+	spawn(parent, SLASH, which, feet + Vector2(facing.x * 9.0, facing.y * 6.0 - 20.0) * bk, dir, opts)
 
 
 static func hitspark(parent: Node, pos: Vector2) -> void:

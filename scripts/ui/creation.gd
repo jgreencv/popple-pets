@@ -21,6 +21,7 @@ var _race: RaceData
 var _sprites: Array[AnimatedSprite2D] = []
 var _big: AnimatedSprite2D
 var _big_mat: ShaderMaterial
+var _big_up := 100.0  # v0.6.1 races: the 2x preview's height above its feet (height_px * 2 + 12), for portrait placement
 var _dw := 236.0  ## detail text width (left of the preview sprite in landscape)
 var _dw2 := 266.0  ## full detail width
 ## v0.5: a guide line per step (the Pale Keep passes Lyra's lines, StoryAct1.GUIDE); it replaces the crumbs row.
@@ -84,7 +85,10 @@ func _place_big() -> void:
 		return
 	if Layout.is_portrait():
 		var last := _row_rect(maxi(0, _rows() - 1))
-		_big.position = Vector2(Layout.size().x - 40, minf(last.end.y, 44 + 5 * 30) - 2)
+		# v0.6.1 races: 2 px more room on the right, and the feet low enough that a tall race's head stays below y 40
+		var base := minf(last.end.y, 44 + 5 * 30) - 2
+		_big.position = Vector2(Layout.size().x - 42, maxf(base, 40.0 + _big_up))
+		# end v0.6.1 races
 	else:
 		_big.position = Vector2(432, 232)
 
@@ -93,6 +97,9 @@ func _detail_rect() -> Rect2:
 	if Layout.is_portrait():
 		var vs := Layout.size()
 		var top := _row_rect(_rows() - 1).end.y + 8
+		# v0.6.1 races: the card starts below the preview's feet when the preview was pushed down
+		top = maxf(top, (_big.position.y + 2.0 + 8.0) if _big else 0.0)
+		# end v0.6.1 races
 		return Rect2(8, top, vs.x - 16, vs.y - top - 42)
 	return Rect2(176, 44, 288, 196)
 
@@ -124,7 +131,7 @@ func _next_rect() -> Rect2:
 
 func _row_rect(i: int) -> Rect2:
 	if Layout.is_portrait():
-		var w := Layout.size().x - 24 - 64  # the preview sprite stands to the right
+		var w := Layout.size().x - 24 - 76  # the preview sprite stands to the right (v0.6.1 races: 76, was 64, for wide races)
 		if step == "class":
 			return Rect2(20, 46 + i * 16, w - 8, 15)
 		return Rect2(12, 44 + i * 30, w, 27)
@@ -151,6 +158,16 @@ func _row_class(i: int) -> String:
 
 func _refresh() -> void:
 	sel = clampi(sel, 0, maxi(0, _rows() - 1))
+	# v0.6.1 races: load the row's sheet before placing the preview (its height decides the portrait spot)
+	var rid0 := String(_races[sel].id) if step == "race" else String(_race.id)
+	var sv0 := _sheet_for(rid0, _row_class(sel))
+	if sv0 != null:
+		_big_up = float(sv0.height_px) * 2.0 + 12.0
+	if sv0 != null and _big != null and _big.get_meta(&"sheets", PackedStringArray()) != sv0.sheets:
+		HeroVisual.apply_to(_big, sv0)
+		_big.scale *= 2.0
+		_big.set_meta(&"sheets", sv0.sheets)
+	# end v0.6.1 races
 	_place_big()
 	for i in _sprites.size():
 		_sprites[i].visible = step == "race"
@@ -170,8 +187,13 @@ func _confirm() -> void:
 			step = "path"
 			sel = 0
 			# start on the race's strongest path
+			# v0.6.3 race lock: land on the first path this race can take, the strong one if there is one
 			for i in RaceClassDB.PATH_ORDER.size():
-				if ClassRules.path_affinity(_race, RaceClassDB.PATH_ORDER[i]) == "strong":
+				if ClassRules.path_open(_race, RaceClassDB.PATH_ORDER[i]):
+					sel = i
+					break
+			for i in RaceClassDB.PATH_ORDER.size():
+				if ClassRules.path_open(_race, RaceClassDB.PATH_ORDER[i]) and ClassRules.path_affinity(_race, RaceClassDB.PATH_ORDER[i]) == "strong":
 					sel = i
 					break
 			_refresh()
@@ -183,6 +205,8 @@ func _confirm() -> void:
 				if _race.flexible:
 					sel = maxi(0, _classes.find(HeroClass.for_hero(hero)))
 				_refresh()
+				return
+			if not ClassRules.path_open(_race, RaceClassDB.PATH_ORDER[sel]):  # v0.6.3 race lock
 				return
 			_path = RaceClassDB.PATH_ORDER[sel]
 			if RaceClassDB.WEAPONS.has(_path):
@@ -341,7 +365,7 @@ func _draw_race_list() -> void:
 		draw_rect(Rect2(r.position + Vector2(7, 8), Vector2(14, 14)), sw)
 		draw_rect(Rect2(r.position + Vector2(7, 8), Vector2(14, 2)), sw.lightened(0.35))
 		_t(rd.display_name, r.position + Vector2(30, 5), UITheme.GOLD if on else UITheme.PAPER)
-		var tag := "ANY CLASS" if rd.flexible else "%d CLASSES" % rd.class_affinities.size()
+		var tag: String = "ANY CLASS" if rd.flexible else {"sagiri": "SWORD MASTER", "rillkin": "BEAST TAMER, MECHANIC", "iwabe": "LIGHT BEARER", "yomayu": "LIGHT BEARER"}.get(String(rd.id), "%d CLASSES" % rd.class_affinities.size())  # v0.6.3 race lock
 		_t(tag, r.position + Vector2(30, 16), UITheme.MUTED)
 
 
@@ -362,6 +386,13 @@ func _draw_race_detail(rd: RaceData, dp: Rect2) -> void:
 	else:
 		for id in ClassRules.valid_classes(rd):
 			names.append(RaceClassDB.class_name_of(id) + (" (S)" if rd.affinity(id) == "strong" else ""))
+	# v0.6.3 race lock: the card names the starting classes this race can take
+	names = PackedStringArray()
+	for p in RaceClassDB.PATH_ORDER:
+		if ClassRules.path_open(rd, p):
+			names.append(RaceClassDB.path_name(p))
+	if rd.id == &"rillkin":
+		names.append("Mechanic (coming)")
 	y = _wrap("CLASSES: " + ", ".join(names), Vector2(x, y), _dw, UITheme.PAPER, 3) + 4
 	var fast: PackedStringArray = []
 	if rd.resonance_first_contract:
@@ -371,7 +402,7 @@ func _draw_race_detail(rd: RaceData, dp: Rect2) -> void:
 	_wrap("RESONATES FAST: " + ", ".join(fast), Vector2(x, y), _dw, UITheme.MUTED, 2)
 	if rd.flexible:
 		_note("STORY HEROES: ANY CLASS, LOWER BASE OUTPUT", dp, UITheme.LANTERN)
-	elif rd.tint_strength > 0.0:
+	elif rd.tint_strength > 0.0 and not _sheet_for(String(rd.id)).traits_baked:  # v0.6.1 races: no note on a race's own sheet
 		_note("PLACEHOLDER LOOK: RECOLOURED HERO", dp, UITheme.MUTED)
 
 
@@ -420,6 +451,8 @@ func _draw_path_list() -> void:
 		_t(label, r.position + Vector2(30, 5), UITheme.GOLD if on else UITheme.PAPER)
 		var aff := ClassRules.path_affinity(_race, cd.path)
 		var sub := "%d BRANCHES" % (RaceClassDB.classes_in_path(cd.path).size() - (3 if cd.path == "sword_master" else 1)) if step == "path" else String(WEAPON_TAGS.get(cd.weapon, ""))
+		if step == "path" and not ClassRules.path_open(_race, cd.path):  # v0.6.3 race lock
+			sub = "NOT FOR %s" % _race.display_name.to_upper()
 		_t(sub, r.position + Vector2(30, 16), UITheme.MUTED)
 		if aff == "strong":
 			_pip(r.position + Vector2(r.size.x - 10, 15))

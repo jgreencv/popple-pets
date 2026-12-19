@@ -56,6 +56,7 @@ func build() -> void:
 			continue
 		var lv := SkillProgress.learn_level(Game.hero_class, id)
 		rows.append({"text": sd.display_name, "skill": sd, "locked": lv > Game.hero_level, "learn": lv,
+			"dash": id == DashSlot.dash_id(Game.hero_class),  # v0.6.1 nav: the dash is fixed on R, never in Q / E / F
 			"act": func() -> void: _card_confirm(sd)})
 	sel = clampi(sel, 0, maxi(0, rows.size() - 1))
 	if _picked >= rows.size():
@@ -210,6 +211,12 @@ func _card_confirm(sd: SkillData) -> void:
 	if i >= 0 and bool(rows[i].get("locked", false)):
 		say("%s is learned at Lv %d." % [sd.display_name, int(rows[i]["learn"])])
 		return
+	if i >= 0 and _is_dash(i):
+		sel = i
+		_picked = -1
+		say(_dash_note(sd))
+		queue_redraw()
+		return
 	_picked = i
 	sel = i
 
@@ -298,7 +305,9 @@ func on_tap(pos: Vector2) -> bool:
 			_picked = -1  # a tap on the picked card puts it down
 		else:
 			sel = ci
-			_picked = -1 if bool(rows[ci].get("locked", false)) else ci
+			_picked = -1 if (bool(rows[ci].get("locked", false)) or _is_dash(ci)) else ci
+			if _is_dash(ci):
+				say(_dash_note(rows[ci]["skill"]))
 		queue_redraw()
 		return true
 	var si := _slot_at(pos)
@@ -322,7 +331,7 @@ func on_hover(pos: Vector2) -> void:
 func can_drag_at(pos: Vector2) -> bool:
 	var ci := _card_at(pos)
 	if ci >= 0:
-		return not bool(rows[ci].get("locked", false))
+		return not bool(rows[ci].get("locked", false)) and not _is_dash(ci)
 	var si := _slot_at(pos)
 	return si >= 0 and Game.skill(si) != null
 
@@ -332,7 +341,7 @@ func on_drag(phase: NavPage.Drag, pos: Vector2) -> void:
 	match phase:
 		NavPage.Drag.BEGIN:
 			var ci := _card_at(pos)
-			if ci >= 0 and not bool(rows[ci].get("locked", false)):
+			if ci >= 0 and not bool(rows[ci].get("locked", false)) and not _is_dash(ci):
 				_drag_id = (rows[ci]["skill"] as SkillData).id
 				_drag_from = -1
 				sel = ci
@@ -369,7 +378,9 @@ func confirm_label() -> String:
 		return "Set %s" % KEYS[slot]
 	if sel >= rows.size() or bool(rows[sel].get("locked", false)):
 		return ""
-	return "Evolve" if Game.skill_progress.can_evolve((rows[sel]["skill"] as SkillData).id, Game.hero_level) else "Pick up"
+	if Game.skill_progress.can_evolve((rows[sel]["skill"] as SkillData).id, Game.hero_level):
+		return "Evolve"
+	return "" if _is_dash(sel) else "Pick up"  # v0.6.1 nav: the dash stays on R
 
 
 func footer_hint(touch: bool) -> String:
@@ -514,14 +525,21 @@ func _draw_board() -> void:
 			c.draw_arc(lp + Vector2(5, 0), 3, PI, TAU, 8, P.INK_SOFT, 1.0)
 			c.draw_rect(Rect2(lp + Vector2(1, 0), Vector2(8, 6)), P.INK_SOFT)
 		else:
-			P.text(c, r.position + Vector2(28, 13), "CD %.1fs  Pow %d" % [Game.skill_cooldown(sd), int(round(sd.power * Game.skill_progress.power_mult(sd.id)))], P.INK_SOFT, true)
+			var dash := bool(row.get("dash", false))
+			var cd: float = Game.dash_cooldown(sd) if dash else Game.skill_cooldown(sd)
+			P.text(c, r.position + Vector2(28, 13), "CD %.1fs  Pow %d" % [cd, int(round(sd.power * Game.skill_progress.power_mult(sd.id)))], P.INK_SOFT, true)
 			_stage_track(c, r.position + Vector2(28, 27), sd, 56.0)
-			if i != _picked:
+			if dash:
+				P.text(c, r.position + Vector2(90, 25), "Dash, on R", P.SEAL, true, true)
+			elif i != _picked:
 				P.text(c, r.position + Vector2(90, 25), Elements.name_of(sd.element), _el_col(sd).darkened(0.45), true)
 			else:
 				var t := "Pick a slot" if not Game.wants_touch() else "Tap a slot"
 				P.text_r(c, r.end.x - 5, r.position.y + 25, t, P.SEAL, true, true)
-		if eq >= 0:
+		if bool(row.get("dash", false)) and not locked:
+			eq = 3  # v0.6.1 nav: the R badge sits where a Q / E / F badge would (keeps the Evolve chip clear)
+			P.badge(c, Rect2(r.position + Vector2(r.size.x - 12, 2), Vector2(10, 10)), "R", P.INK, UITheme.LANTERN)
+		elif eq >= 0:
 			P.badge(c, Rect2(r.position + Vector2(r.size.x - 12, 2), Vector2(10, 10)), KEYS[eq], P.INK, UITheme.GOLD)
 		if ready:
 			var t := "Evolve"
@@ -567,6 +585,8 @@ func _draw_details() -> void:
 	var line := ""
 	if bool(rows[sel].get("locked", false)):
 		line = "Learned at hero Lv %d" % int(rows[sel]["learn"])
+	elif bool(rows[sel].get("dash", false)) and nr.is_empty():
+		line = _dash_note(sd)
 	elif nr.is_empty():
 		line = "Stage III: fully evolved"
 	else:
@@ -586,3 +606,12 @@ func _draw_ghost() -> void:
 	c.draw_rect(gr, UITheme.FOCUS, false, 1.0)
 	SkillIcon.draw(c, dsd.kind, gr.position + Vector2(8, 8), 5.0, dsd.icon_color)
 	c.draw_string(UITheme.font(), gr.position + Vector2(17, 12), dsd.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.PAPER)
+
+
+## v0.6.1 nav: the class's dash (DashSlot) lives on its own key; its card shows it fixed on R and cannot be picked.
+func _is_dash(i: int) -> bool:
+	return i >= 0 and i < rows.size() and bool(rows[i].get("dash", false))
+
+
+func _dash_note(sd: SkillData) -> String:
+	return "%s is your dash, always on %s.  CD %.1fs at Lv %d" % [sd.display_name, "DASH" if Game.wants_touch() else "R", Game.dash_cooldown(sd), Game.hero_level]

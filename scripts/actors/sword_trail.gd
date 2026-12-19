@@ -45,6 +45,11 @@ static func arc(parent: Node, h: Node2D, d: Vector2, opts := {}) -> SwordTrail:
 	s.radius = float(opts.get("radius", 20.0))
 	s.width = float(opts.get("width", 4.0))
 	s.rise = bool(opts.get("rise", false))
+	# v0.6.3 race sprites: a taller / smaller final race body swings around its own chest (1.0 for every other set)
+	var bk := HeroVisual.body_scale(h.get("visual") as SpriteSet) if h != null else 1.0
+	s.chest *= bk
+	s.radius *= sqrt(bk)
+	# end v0.6.3 race sprites
 	s.behind = s.dir.y < -0.45
 	s.z_index = 35
 	if s.behind:

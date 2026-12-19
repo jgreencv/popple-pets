@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SpriteSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/sprite_set.gd" id="1_ss"]
+
+[resource]
+script = ExtResource("1_ss")
+id = &"v5_boy_w_knife"
+generation = "v5"
+hero = "boy"
+race = "hunfolk"
+sheets = PackedStringArray("res://assets/sprites/v062/boy-knife.png", "res://assets/sprites/v062/boy-knife-action.png", "res://assets/sprites/v5/boy-action.png")
+cells = Array[Vector2i]([Vector2i(64, 96), Vector2i(112, 120), Vector2i(112, 120)])
+height_px = 44
+pixel_scale = 0.5
+anims = {"slash": ["stab1"], "combo2": ["stab2"], "combo3": ["whistle"], "orb": ["stab1"], "cast": ["whistle"], "hurt": ["hurt"], "roll": ["roll"]}
+traits_baked = false
+weapon = "knife"
+weapon_status = "draft"

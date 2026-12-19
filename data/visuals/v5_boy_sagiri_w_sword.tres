@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SpriteSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/sprite_set.gd" id="1_ss"]
+
+[resource]
+script = ExtResource("1_ss")
+id = &"v5_boy_sagiri_w_sword"
+generation = "v5"
+hero = "boy"
+race = "sagiri"
+sheets = PackedStringArray("res://assets/sprites/v063/boy-sagiri-sword.png", "res://assets/sprites/v063/boy-sagiri-sword-action.png")
+cells = Array[Vector2i]([Vector2i(68, 140), Vector2i(256, 160)])
+height_px = 72
+pixel_scale = 0.5
+anims = {"slash": ["slash1", "ready", "idle"], "combo2": ["slash2", "ready", "idle"], "combo3": ["rising", "ready", "idle"], "orb": ["rising", "ready", "idle"], "cast": ["rising", "ready", "idle"], "hurt": ["hurt", "ready", "idle"], "roll": ["roll", "ready", "idle"]}
+traits_baked = true
+weapon = "sword"
+weapon_status = "review"
+art_final = true
+art_version = "v063"

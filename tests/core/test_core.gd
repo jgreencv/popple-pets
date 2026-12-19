@@ -87,7 +87,7 @@ func _init() -> void:
 	_v06_env_pass2_tests()  # v0.6 environment
 
 	# v0.6 live-combat: plug-in test files (each `extends RefCounted` with `func run(t)`; t = this script, use t.check)
-	for lc in ["res://tests/core/test_live_combat_hero.gd", "res://tests/core/test_live_combat_world.gd"]:
+	for lc in ["res://tests/core/test_live_combat_hero.gd", "res://tests/core/test_live_combat_world.gd", "res://tests/core/test_live_combat_dash.gd"]:
 		if ResourceLoader.exists(lc):
 			(load(lc) as GDScript).new().run(self)
 	# end v0.6 live-combat
@@ -301,7 +301,8 @@ func _v03_tests(db: SpeciesDB) -> void:
 		and is_equal_approx(PoppleAffinity.resonance_rate(hun, Elements.Type.FIRE, Elements.Type.FIRE), 1.25), "race fast elements resonate x1.25 (Hunfolk: first contract's element)")
 	# hero visual seam
 	var sv := HeroVisual.resolve("boy", "rillkin", "tinker")
-	check(sv != null and sv.sheets.size() >= 1 and sv.tint_strength > 0.0, "HeroVisual: a non-Hunfolk hero gets the placeholder tint")
+	# v0.6.1 races: a baked race sheet (race == asked, no tint) or the v0.6 fallback (shared sheet + tint)
+	check(sv != null and sv.sheets.size() >= 1 and ((sv.race == "rillkin" and sv.traits_baked and sv.tint_strength == 0.0) or (String(sv.id) == "v5_boy" and sv.tint_strength > 0.0)), "HeroVisual: a non-Hunfolk hero gets its race sheet, or the placeholder tint")
 	check(HeroVisual.resolve("girl", "hunfolk", "wizard").tint_strength == 0.0, "HeroVisual: Hunfolk uses the drawn sheet as is")
 	# v5 art at the 960x540 base
 	var v5 := HeroVisual.resolve("boy", "hunfolk", "swordsman", "v5")
@@ -312,7 +313,39 @@ func _v03_tests(db: SpeciesDB) -> void:
 	check(int(ld["events"]["slash1_e"]["hit_frame"]) == 2 and int(ld["events"]["rising_s"]["hit_frame"]) == 3 and Array(ld["events"]["roll_s"]["iframes"]).map(func(x: Variant) -> int: return int(x)) == [1, 2, 3, 4], "v5 gameplay hints: slash hit frame 2, rising 3, roll i-frames 1-4")
 	var gl := SheetLoader.load_sheets(Array(HeroVisual.resolve("girl", "hunfolk", "wizard", "v5").sheets))
 	check(int(gl["events"]["throw_e"]["release_frame"]) == 2 and (gl["frames"] as SpriteFrames).has_animation(&"cast_s"), "v5 girl: throw releases on frame 2, cast present")
-	check(String(HeroVisual.resolve("boy", "iwabe", "", "v5").id) == "v5_boy" and HeroVisual.resolve("boy", "iwabe", "", "v5").tint_strength > 0.0, "v5: non-Hunfolk races reuse the Hunfolk sheet with their tint")
+	var iw := HeroVisual.resolve("boy", "iwabe", "", "v5")
+	check((iw.race == "iwabe" and iw.tint_strength == 0.0) or (String(iw.id) == "v5_boy" and iw.tint_strength > 0.0), "v5: non-Hunfolk races use their own sheet (v0.6.1 / v0.6.3), or reuse the Hunfolk sheet with their tint")
+	_v063_race_sprite_tests()
+
+
+## v0.6.3 race sprites: every race resolves to its final art set for its locked classes (and old branch classes map
+## to the race's set); Hunfolk resolves exactly as before.
+func _v063_race_sprite_tests() -> void:
+	var want := {"sagiri": {"sword_master_sword": "sword", "sword_master_spear": "spear", "sword_master_bow": "bow", "archer": "bow",
+		"wizard": "sword", "": "sword"}, "rillkin": {"beast_tamer": "knife", "tinker": "knife", "tender": "knife", "": "knife"},
+		"iwabe": {"light_bearer": "staff", "brawler": "staff", "archer": "staff"}, "yomayu": {"light_bearer": "staff", "tender": "staff"}}
+	var bad: Array = []
+	for hero in ["boy", "girl"]:
+		for race in want:
+			for cls in want[race]:
+				for tier in [0, 3]:
+					var sv := HeroVisual.resolve(hero, race, cls, "v5", tier)
+					var id := "v5_%s_%s_w_%s" % [hero, race, want[race][cls]]
+					if sv == null or String(sv.id) != id or not sv.art_final or not sv.palette_from.is_empty() or sv.tint_strength != 0.0 or not sv.traits_baked:
+						bad.append("%s/%s/%s/t%d -> %s" % [hero, race, cls, tier, String(sv.id) if sv else "null"])
+	check(bad.is_empty(), "v0.6.3: each race resolves to its v063 set for its locked and old classes, as is (no swap, tint or tier) %s" % [bad])
+	var sg := HeroVisual.resolve("boy", "sagiri", "sword_master_sword")
+	var ld := SheetLoader.load_sheets(Array(sg.sheets))
+	var sf: SpriteFrames = ld["frames"]
+	check(sg.sheets.size() == 2 and is_equal_approx(sg.pixel_scale, 0.5) and sg.height_px > 44 and sf.has_animation(&"ready_e") and sf.has_animation(&"rising_n")
+		and sf.has_animation(&"roll_s") and not sf.has_animation(&"cast_s") and is_equal_approx((ld["anchor"] as Vector2).y, 158.0), "v0.6.3: Sagiri sword = its own two sheets at native pixels, feet on one anchor, no v5 rows mixed in")
+	check(Array(sg.anim("orb")).has("rising") and Array(sg.anim("cast")).back() == "idle" and HeroVisual.body_scale(sg) > 1.5
+		and is_equal_approx(HeroVisual.body_scale(HeroVisual.resolve("boy", "hunfolk", "sword_master_sword")), 1.0), "v0.6.3: anim names end on ready / idle; body scale > 1 for Sagiri, 1 for Hunfolk")
+	var hun := HeroVisual.resolve("girl", "hunfolk", "sword_master_bow", "v5", 2)
+	check(HeroVisual.race_art("girl", "hunfolk", "sword_master_bow") == null and String(hun.id) == "v5_girl_w_bow" and not hun.art_final
+		and String(HeroVisual.resolve("boy", "hunfolk", "").id) == "v5_boy" and String(HeroVisual.resolve("boy", "hunfolk", "tinker").id) == "v5_boy", "v0.6.3: Hunfolk resolve unchanged (weapon sets, plain v5)")
+	check(WeaponSets.race_weapon("hunfolk", "sword_master_bow") == "" and WeaponSets.race_weapon("sagiri", "tinker") == "sword"
+		and WeaponSets.race_weapon("sagiri", "sword_master_spear") == "spear", "v0.6.3: race_weapon maps a class to the race's set")
 
 
 func _v04_tests(db: SpeciesDB) -> void:
@@ -450,13 +483,16 @@ func _v04b_tests(db: SpeciesDB) -> void:
 	var sag := RaceClassDB.race("sagiri")
 	# three starting paths, open to every race
 	check(RaceClassDB.PATH_ORDER == ["sword_master", "light_bearer", "beast_tamer"], "three starting paths: Sword Master, Light Bearer, Beast Tamer")
+	# v0.6.3 race x class lock (Jerome, Dec 7): Hunfolk all three; Sagiri Sword Master; Rillkin Beast Tamer
+	# (+ Mechanic, in design); Iwabe and Yomayu Light Bearer.
+	var want := {"hunfolk": ["sword_master", "light_bearer", "beast_tamer"], "sagiri": ["sword_master"], "rillkin": ["beast_tamer"], "iwabe": ["light_bearer"], "yomayu": ["light_bearer"]}
 	var open := true
 	for r in RaceClassDB.races():
 		for p in RaceClassDB.PATH_ORDER:
-			open = open and ClassRules.can_take(r, RaceClassDB.PATH_START[p])
+			open = open and ClassRules.can_take(r, RaceClassDB.PATH_START[p]) == (want[String(r.id)] as Array).has(p)
 		for w in RaceClassDB.WEAPONS["sword_master"]:
-			open = open and ClassRules.can_take(r, w[1])
-	check(open, "every race can start on every path (and every Sword Master weapon)")
+			open = open and ClassRules.can_take(r, w[1]) == (want[String(r.id)] as Array).has("sword_master")
+	check(open and ClassRules.path_open(ril, "mechanic") and not ClassRules.path_open(sag, "mechanic"), "race x class lock: Hunfolk all, Sagiri Sword Master, Rillkin Beast Tamer (+ Mechanic), Iwabe and Yomayu Light Bearer")
 	check(RaceClassDB.WEAPONS["sword_master"].map(func(w: Array) -> String: return w[0]) == ["sword", "spear", "bow"], "Sword Master picks a main weapon: sword, spear or bow")
 	check(RaceClassDB.cls("sword_master_spear").skill_ids.has(&"sm_javelin_toss") and RaceClassDB.cls("sword_master_sword").skill_ids.has(&"sm_javelin_toss"), "sword and spear carry the javelin attachment")
 	check(RaceClassDB.class_name_of("sword_master_bow") == "Sword Master (Bow)" and RaceClassDB.class_name_of("light_bearer") == "Light Bearer", "class names: Sword Master (Bow), Light Bearer")
@@ -471,7 +507,7 @@ func _v04b_tests(db: SpeciesDB) -> void:
 	check(RaceClassDB.cls("lumen_lancer").path == "light_bearer" and RaceClassDB.cls("lumen_lancer").skill_ids.has(&"ll_twin_lumen_spears"), "Lumen Lancer: Light Bearer's twin light spears branch")
 	# path affinity from the race's strong classes
 	check(ClassRules.path_affinity(ril, "sword_master") == "strong" and ClassRules.path_affinity(iwa, "beast_tamer") == "normal" and ClassRules.path_affinity(ril, "light_bearer") == "flex", "path affinity: Rillkin strong on Sword Master, Iwabe normal on Beast Tamer, Rillkin flex on Light Bearer")
-	check(is_equal_approx(ClassRules.output(ril, "sword_master_sword"), 1.10) and is_equal_approx(ClassRules.output(ril, "light_bearer"), 0.90), "path output: strong 1.10, off-path 0.90")
+	check(is_equal_approx(ClassRules.output(sag, "sword_master_sword"), 1.10) and ClassRules.output(ril, "light_bearer") == 0.0, "path output: strong 1.10, a locked path 0")
 	check(is_equal_approx(ClassRules.output(hun, "beast_tamer"), 1.0) and is_equal_approx(ClassRules.output(sag, "sword_master_bow"), 1.10), "Hunfolk on their path 1.00; Sagiri (strong Archer) on Sword Master 1.10")
 	check(ClassRules.valid_classes(iwa).has("light_bearer") and not ClassRules.can_take(iwa, "wizard"), "a locked race can take any path but still not a locked branch")
 	# Beast Tamer stacks

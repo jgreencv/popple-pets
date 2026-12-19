@@ -1,0 +1,44 @@
+{
+ "akarima": {
+  "boy": {
+   "iwabe": "res://assets/sprites/v061/mounts/akarima-ride-boy-iwabe.png",
+   "rillkin": "res://assets/sprites/v061/mounts/akarima-ride-boy-rillkin.png",
+   "sagiri": "res://assets/sprites/v061/mounts/akarima-ride-boy-sagiri.png",
+   "yomayu": "res://assets/sprites/v061/mounts/akarima-ride-boy-yomayu.png"
+  },
+  "girl": {
+   "iwabe": "res://assets/sprites/v061/mounts/akarima-ride-girl-iwabe.png",
+   "rillkin": "res://assets/sprites/v061/mounts/akarima-ride-girl-rillkin.png",
+   "sagiri": "res://assets/sprites/v061/mounts/akarima-ride-girl-sagiri.png",
+   "yomayu": "res://assets/sprites/v061/mounts/akarima-ride-girl-yomayu.png"
+  }
+ },
+ "kazetsuru": {
+  "boy": {
+   "iwabe": "res://assets/sprites/v061/mounts/kazetsuru-ride-boy-iwabe.png",
+   "rillkin": "res://assets/sprites/v061/mounts/kazetsuru-ride-boy-rillkin.png",
+   "sagiri": "res://assets/sprites/v061/mounts/kazetsuru-ride-boy-sagiri.png",
+   "yomayu": "res://assets/sprites/v061/mounts/kazetsuru-ride-boy-yomayu.png"
+  },
+  "girl": {
+   "iwabe": "res://assets/sprites/v061/mounts/kazetsuru-ride-girl-iwabe.png",
+   "rillkin": "res://assets/sprites/v061/mounts/kazetsuru-ride-girl-rillkin.png",
+   "sagiri": "res://assets/sprites/v061/mounts/kazetsuru-ride-girl-sagiri.png",
+   "yomayu": "res://assets/sprites/v061/mounts/kazetsuru-ride-girl-yomayu.png"
+  }
+ },
+ "whalesy": {
+  "boy": {
+   "iwabe": "res://assets/sprites/v061/mounts/whalesy-ride-boy-iwabe.png",
+   "rillkin": "res://assets/sprites/v061/mounts/whalesy-ride-boy-rillkin.png",
+   "sagiri": "res://assets/sprites/v061/mounts/whalesy-ride-boy-sagiri.png",
+   "yomayu": "res://assets/sprites/v061/mounts/whalesy-ride-boy-yomayu.png"
+  },
+  "girl": {
+   "iwabe": "res://assets/sprites/v061/mounts/whalesy-ride-girl-iwabe.png",
+   "rillkin": "res://assets/sprites/v061/mounts/whalesy-ride-girl-rillkin.png",
+   "sagiri": "res://assets/sprites/v061/mounts/whalesy-ride-girl-sagiri.png",
+   "yomayu": "res://assets/sprites/v061/mounts/whalesy-ride-girl-yomayu.png"
+  }
+ }
+}

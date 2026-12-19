@@ -261,6 +261,140 @@ static func run(check: Callable, db: SpeciesDB) -> void:
 			var sd2 := SkillDB.get_skill(sid)
 			kinds_ok = kinds_ok and sd2 != null and (sd2.battle_fx != "" or not (sd2.kind in RETARGETED.values()))
 	check.call(kinds_ok, "no class skill with a new kind is missing its battle presentation")
+	# v0.6.3 race sprites: the v0.6.1 race sheets are now the fallback under the final race art: check them with it hidden
+	var hidden := _hide_race_art()
+	_race_sheet_checks(check)
+	_show_race_art(hidden)
+	_race_rider_checks(check)
+	_weapon_set_checks(check)
+
+
+## v0.6.1 races: baked race sheets (tools/gen_race_sets.py -> data/visuals/v5_<hero>_<race>.tres) and the fallback
+## (no race .tres: the v5 Hunfolk sheet with the race tint + RaceTrait overlay). Passes with any subset of races baked.
+static func _race_sheet_checks(check: Callable) -> void:
+	print("v0.6.1 races: race sheets and fallback")
+	var baked: Array = []
+	for hero in ["boy", "girl"]:
+		var v5meta: Array = []
+		for suf in ["", "-action"]:
+			v5meta.append(JSON.parse_string(FileAccess.get_file_as_string("res://assets/sprites/v5/%s%s.json" % [hero, suf])))
+		var parts: Dictionary = ((HeroVisual.looks()["sets"] as Dictionary)["v5_" + hero] as Dictionary)["parts"]
+		for race in ["sagiri", "rillkin", "iwabe", "yomayu"]:
+			var sid := "v5_%s_%s" % [hero, race]
+			var path := HeroVisual.DIR + sid + ".tres"
+			var tag := "%s %s" % [hero, race]
+			# a save stores the race id only: it must resolve with the race sheet and without it (fallback)
+			var fb := _resolve_without(path, hero, race)
+			check.call(fb != null and String(fb.id) == "v5_" + hero and fb.tint_strength > 0.0 and not fb.traits_baked
+				and RaceTrait.shows_race(fb, hero, race) == RaceTrait.available("v5_" + hero, hero, race),
+				"%s: with no race sheet the hero falls back to v5_%s + race tint (+ trait overlay)" % [tag, hero])
+			if not ResourceLoader.exists(path):
+				continue
+			baked.append(sid)
+			var s := load(path) as SpriteSet
+			check.call(s != null and String(s.id) == sid and s.generation == "v5" and s.race == race and s.hero == hero and s.traits_baked
+				and s.sheets.size() == 2 and is_equal_approx(s.pixel_scale, 0.5) and s.height_px > 0, "%s: race set loads (v5, baked, 2 sheets)" % tag)
+			if s == null or s.sheets.size() != 2:
+				continue
+			var same := true
+			var pal := {}
+			var names: Array = []
+			for i in 2:
+				var m: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(s.sheets[i].get_basename() + ".json"))
+				var v: Dictionary = v5meta[i]
+				for k in ["columns", "rows", "directions", "mirror"]:
+					same = same and str(m.get(k)) == str(v.get(k))
+				same = same and (m["anims"] as Dictionary).keys() == (v["anims"] as Dictionary).keys()
+				for an in v["anims"]:
+					var a: Dictionary = m["anims"].get(an, {})
+					var b: Dictionary = v["anims"][an]
+					same = same and str(a.get("frames")) == str(b.get("frames")) and str(a.get("fps")) == str(b.get("fps")) \
+						and str(a.get("loop")) == str(b.get("loop")) and str(a.get("events")) == str(b.get("events"))
+					names.append(an)
+				for h in m.get("palette", []):
+					pal[String(h).to_lower()] = true
+			check.call(same, "%s: sheet json has the v5 anim names, frames, fps, loop, events, mirror" % tag)
+			var miss: Array = []
+			for part in parts:
+				for h in parts[part]:
+					if not pal.has(String(h).to_lower()):
+						miss.append(h)
+			check.call(miss.is_empty(), "%s: every clothing hex of v5_%s is in the race sheet palette %s" % [tag, hero, miss])
+			var ld := SheetLoader.load_sheets(Array(s.sheets))
+			var sf: SpriteFrames = ld["frames"]
+			check.call(sf.has_animation(&"idle_s") and sf.has_animation(&"roll_s") and (ld["events"] as Dictionary).has("roll_s")
+				and (ld["events"] as Dictionary).size() == _event_count(v5meta), "%s: move + action sheets merge on the feet (idle_s, roll_s, events kept)" % tag)
+			var sk := SocketOverlay.read_json(SocketOverlay.sockets_path(sid))
+			var sk_ok: bool = String(sk.get("kit_base", "")) == "v5_" + hero
+			for an in names:
+				sk_ok = sk_ok and (sk.get("anims", {}) as Dictionary).has(an)
+			check.call(sk_ok and bool(sk["anims"]["roll_s"].get("tumble", false)), "%s: sockets json covers every anim, kit_base v5_%s, roll tumbles" % [tag, hero])
+			var tiers_ok := true
+			for tier in 4:
+				var r := HeroVisual.resolve(hero, race, "sword_master_spear", "v5", tier)
+				tiers_ok = tiers_ok and r != null and String(r.id) == sid and r.tint_strength == 0.0 and not r.tint_skin_only \
+					and not r.palette_from.is_empty() and r.traits_baked and r.look_tier == maxi(tier, 1)
+			check.call(tiers_ok, "%s: resolve picks the race set at tiers 0-3, class swaps on, no tint" % tag)
+			var t3 := HeroVisual.resolve(hero, race, "light_bearer", "v5", 3)
+			check.call(t3.palette_from.size() > HeroVisual.resolve(hero, race, "light_bearer", "v5", 1).palette_from.size(), "%s: tier 3 swaps more colours than tier 1 (trim to gold)" % tag)
+			check.call(RaceTrait.shows_race(s, hero, race) and ClassKit.available(sid, hero, "sword_master_spear") and ClassKit.available(sid, hero, "light_bearer"),
+				"%s: race shown by the sheet (no trait overlay, no tag); class kits available" % tag)
+	print("  baked race sets: %s" % (", ".join(baked) if not baked.is_empty() else "none (all races on the tinted fallback)"))
+
+
+## v0.6.3 race sprites: make HeroVisual.race_art find nothing (its v063 .tres paths cached as missing); returns what
+## the cache held, for _show_race_art.
+static func _hide_race_art() -> Dictionary:
+	var held := {}
+	for hero in ["boy", "girl"]:
+		for race in ["sagiri", "rillkin", "iwabe", "yomayu"]:
+			for w in ["sword", "spear", "bow", "staff", "knife"]:
+				var p := HeroVisual.DIR + WeaponSets.set_stem("v5", hero, w, race) + ".tres"
+				held[p] = [HeroVisual._cache.has(p), HeroVisual._cache.get(p)]
+				HeroVisual._cache[p] = null
+	HeroVisual._resolved.clear()
+	return held
+
+
+static func _show_race_art(held: Dictionary) -> void:
+	for p in held:
+		if bool(held[p][0]):
+			HeroVisual._cache[p] = held[p][1]
+		else:
+			HeroVisual._cache.erase(p)
+	HeroVisual._resolved.clear()
+
+
+static func _event_count(metas: Array) -> int:
+	var n := 0
+	for m in metas:
+		for an in m["anims"]:
+			if (m["anims"][an] as Dictionary).has("events"):
+				n += 1
+	return n
+
+
+## HeroVisual.resolve as if `path` (a race .tres) did not exist; the caches are put back afterwards.
+static func _resolve_without(path: String, hero: String, race: String) -> SpriteSet:
+	var had: bool = HeroVisual._cache.has(path)
+	var old: Variant = HeroVisual._cache.get(path)
+	var t1 := path.replace(".tres", "_t1.tres")
+	var had_t1: bool = HeroVisual._cache.has(t1)
+	var old_t1: Variant = HeroVisual._cache.get(t1)
+	HeroVisual._cache[path] = null
+	HeroVisual._cache[t1] = null
+	HeroVisual._resolved.clear()
+	var out := HeroVisual.resolve(hero, race, "sword_master_sword", "v5", 1)
+	if had:
+		HeroVisual._cache[path] = old
+	else:
+		HeroVisual._cache.erase(path)
+	if had_t1:
+		HeroVisual._cache[t1] = old_t1
+	else:
+		HeroVisual._cache.erase(t1)
+	HeroVisual._resolved.clear()
+	return out
 
 
 ## Saddle Knight sits under Beast Tamer but also opens from Swordsman: a class counts as reached if any path gets there.
@@ -269,3 +403,101 @@ static func _reached_elsewhere(id: String) -> bool:
 		if ClassPaths.reachable(p).has(id):
 			return true
 	return false
+
+
+## v0.6.1 slice 2: race riders on mounts (data/visuals/race_riders.json -> HeroVisual.rider_sheet; Mount.rider_sheet
+## falls back to the Hunfolk rider of data/mounts.json). Passes with any subset of rider sheets present.
+static func _race_rider_checks(check: Callable) -> void:
+	print("v0.6.1 races: riders on mounts")
+	var riders: Variant = JSON.parse_string(FileAccess.get_file_as_string(HeroVisual.RIDERS_PATH)) if FileAccess.file_exists(HeroVisual.RIDERS_PATH) else {}
+	check.call(riders is Dictionary, "race_riders.json parses (written by tools/gen_race_sets.py)")
+	var found: Array = []
+	for mount in ["akarima", "whalesy", "kazetsuru"]:
+		for hero in ["boy", "girl"]:
+			var hun := String((MountRules.info(mount).get("ridden", {}) as Dictionary).get(hero, ""))
+			check.call(hun != "" and ResourceLoader.exists(hun), "%s %s: the Hunfolk rider sheet exists (%s)" % [mount, hero, hun])
+			check.call(HeroVisual.rider_sheet(mount, hero, "hunfolk", hun) == hun and HeroVisual.rider_sheet(mount, hero, "nobody", hun) == hun
+				and HeroVisual.rider_sheet("no_such_mount", hero, "sagiri", hun) == hun, "%s %s: Hunfolk, unknown races and unknown mounts get the Hunfolk rider" % [mount, hero])
+			var v6: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(hun.get_basename() + ".json"))
+			for race in ["sagiri", "rillkin", "iwabe", "yomayu"]:
+				var p := HeroVisual.rider_sheet(mount, hero, race, hun)
+				var listed := String(((riders as Dictionary).get(mount, {}) as Dictionary).get(hero, {}).get(race, "")) if riders is Dictionary else ""
+				if p == hun:
+					check.call(listed == "" or not ResourceLoader.exists(listed), "%s %s %s: no race rider sheet, falls back to the Hunfolk rider" % [mount, hero, race])
+					continue
+				found.append("%s/%s/%s" % [mount, hero, race])
+				var m: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(p.get_basename() + ".json"))
+				var same: bool = (m.get("anims", {}) as Dictionary).keys() == (v6["anims"] as Dictionary).keys()
+				for an in v6["anims"]:
+					same = same and str((m["anims"].get(an, {}) as Dictionary).get("frames")) == str(v6["anims"][an].get("frames")) \
+						and str(m["anims"].get(an, {}).get("fps")) == str(v6["anims"][an].get("fps"))
+				same = same and str(m.get("mirror")) == str(v6.get("mirror")) and str(m.get("native_resolution")) == str(v6.get("native_resolution"))
+				var ra_ok: bool = m.get("rider_anchor") is Dictionary and (m["rider_anchor"] as Dictionary).keys() == (v6["rider_anchor"] as Dictionary).keys()
+				check.call(same and ra_ok and int(m["cell"][0]) == int(v6["cell"][0]) and int(m["cell"][1]) >= int(v6["cell"][1]),
+					"%s %s %s: race rider json keeps the v6 anims, fps, mirror, rider_anchor, native_resolution (cell padded on top only)" % [mount, hero, race])
+				var ld := SheetLoader.load_sheets([p])
+				check.call((ld["frames"] as SpriteFrames).has_animation(&"idle_s") or (ld["frames"] as SpriteFrames).has_animation(&"walk_s"), "%s %s %s: race rider sheet loads" % [mount, hero, race])
+	print("  race rider sheets: %s" % (", ".join(found) if not found.is_empty() else "none (all races ride as the Hunfolk rider)"))
+	# race sets keep resolving for tiers 0-3 next to the riders
+	var ok := true
+	for hero in ["boy", "girl"]:
+		for race in ["sagiri", "rillkin", "iwabe", "yomayu"]:
+			for tier in 4:
+				var r := HeroVisual.resolve(hero, race, "light_bearer", "v5", tier)
+				ok = ok and r != null and (r.race == race or String(r.id) == "v5_" + hero) and (r.look_tier == maxi(tier, 1) or r.art_final)  # v0.6.3: final race art has no tiers
+	check.call(ok, "every race still resolves a sprite set at look tiers 0-3")
+
+
+## v0.6.2 class weapons: class -> weapon -> kit (data/visuals/class_weapons.json, data/action_kits.json) and the
+## weapon sets tools/gen_weapon_sets.py built (data/visuals/v5_<hero>_w_<weapon>.tres). Passes with any subset built.
+static func _weapon_set_checks(check: Callable) -> void:
+	print("v0.6.2 class weapons: weapon sets, kits, fallback")
+	check.call(WeaponSets.weapon_for("sword_master_spear") == "spear" and WeaponSets.weapon_for("sword_master_bow") == "bow"
+		and WeaponSets.weapon_for("light_bearer") == "staff" and WeaponSets.weapon_for("beast_tamer") == "knife"
+		and WeaponSets.weapon_for("sword_master_sword") == "sword" and WeaponSets.weapon_for("no_such_class") == "",
+		"class_weapons.json: the start classes map to their weapon, an unknown class to none")
+	var need := {"spear": ["thrust1", "thrust2", "sweep"], "bow": ["aim", "fire", "fire2"], "knife": ["stab1", "stab2", "whistle"]}
+	for w in need:
+		var k := WeaponSets.kit(w)
+		var anims: Array = []
+		for st in k.get("steps", []):
+			anims.append(String(st.get("anim", "")))
+		check.call(anims == need[w] and WeaponSets.is_weapon_kit(k), "action kit for %s: %s" % [w, str(anims)])
+	check.call(WeaponSets.orb_style("staff") and WeaponSets.kit("sword") == ActionKit.data()["sword_master_sword"],
+		"staff keeps the orb attack; sword uses the unchanged sword_master_sword kit")
+	check.call(not WeaponSets.is_weapon_kit(ActionKit.data()["sword_master_sword"]) and not WeaponSets.is_weapon_kit(ActionKit.data()["default_slash"]),
+		"the v0.6 kits are not weapon kits (a class without a weapon set falls back to them)")
+	var lay := SocketOverlay.read_json(ClassKit.ATLAS)
+	var held_spear := false
+	var kept := true
+	for e in ((lay.get("kits", {}) as Dictionary).get("sm_spear", {}) as Dictionary).get("boy", {}).get("s", []):
+		if bool(e.get("held", false)):
+			held_spear = WeaponSets.is_weapon_layer("sm_spear", "boy", e)
+		elif WeaponSets.is_weapon_layer("sm_spear", "boy", e):
+			kept = false
+	check.call(held_spear and kept, "ClassKit: only the carried spear is a weapon layer (plume, quiver, mantle stay)")
+	var built: Array = []
+	for hero in ["boy", "girl"]:
+		for w in ["sword", "spear", "bow", "staff", "knife"]:
+			var sid := WeaponSets.set_stem("v5", hero, w)
+			var path := HeroVisual.DIR + sid + ".tres"
+			if not ResourceLoader.exists(path):
+				continue
+			built.append("%s(%s)" % [sid, (load(path) as SpriteSet).weapon_status])
+			var s := load(path) as SpriteSet
+			var ld := SheetLoader.load_sheets(Array(s.sheets))
+			var sf: SpriteFrames = ld["frames"]
+			var ok: bool = s.weapon == w and s.hero == hero and sf.has_animation(&"idle_s") and sf.has_animation(&"walk_e") and sf.has_animation(&"roll_s")
+			for an in (need.get(w, []) as Array):
+				ok = ok and sf.has_animation(StringName(an + "_e"))
+			check.call(ok, "%s: loads, weapon %s, move + roll + chain rows merge" % [sid, w])
+			var sk := SocketOverlay.read_json(SocketOverlay.sockets_path(sid))
+			check.call(String(sk.get("kit_base", "")) == "v5_" + hero and (sk.get("anims", {}) as Dictionary).has("idle_s"), "%s: sockets (kit_base v5_%s)" % [sid, hero])
+			var cls: String = {"sword": "sword_master_sword", "spear": "sword_master_spear", "bow": "sword_master_bow", "staff": "light_bearer", "knife": "beast_tamer"}[w]
+			var r := HeroVisual.resolve(hero, "hunfolk", cls, "v5", 1)
+			check.call(r != null and String(r.id) == sid and r.weapon == w and r.tint_strength == 0.0, "%s: Hunfolk %s resolves to it" % [sid, cls])
+			# v0.6.3 race sprites: a non-Hunfolk race wears its own final art (Rillkin: the knife set) for any class
+			var race_r := HeroVisual.resolve(hero, "rillkin", cls, "v5", 1)
+			check.call(race_r != null and race_r.weapon == "knife" and race_r.art_final and race_r.race == "rillkin", "%s: a non-Hunfolk race wears its v063 race set, not this one" % sid)
+	print("  weapon sets: %s" % (", ".join(built) if not built.is_empty() else "none (every class on today's look and attack)"))
+

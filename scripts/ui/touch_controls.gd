@@ -11,6 +11,9 @@ extends CanvasLayer
 const ARC := {"portrait": 56.0, "landscape": 48.0}  ## arc radius from the ATK centre
 ## Arc angles (degrees, screen space, 180 = left, 270 = up): dodge low-left, then Q, E, F climbing over ATK.
 const ANGLES := {"dodge": 158.0, "skill_1": 200.0, "skill_2": 238.0, "skill_3": 276.0}
+## v0.6 live-combat (v0.6.1): the DASH button sits outside the arc, left of DODGE / Q, at this size of a skill button.
+const DASH_ANGLE := 178.0
+const DASH_SCALE := 0.72
 
 var hero: Hero
 var _ui: Control
@@ -72,6 +75,11 @@ func _build() -> void:
 		var p := atk + Vector2(cos(ang), sin(ang)) * arc
 		p.x = minf(p.x, r.x - mid - 2.0)
 		_add(a, p.round(), mid, "DODGE" if a == "dodge" else "", "dodge" if a == "dodge" else "skill")
+	# v0.6 live-combat (v0.6.1): the class dash, a smaller button just outside the arc between DODGE and Q
+	var dr := roundf(mid * DASH_SCALE)
+	var dang := deg_to_rad(DASH_ANGLE)
+	var dash_p := (atk + Vector2(cos(dang), sin(dang)) * (arc + mid + dr + 3.0)).round()
+	_add(String(DashSlot.ACTION), dash_p, dr, "DASH", "dash")
 	# mount / Popples / act: a column on the right edge above the arc
 	var top_of_arc := atk.y - arc - mid
 	var col_x := r.x - mid - 4.0
@@ -94,7 +102,7 @@ func _build() -> void:
 	_knob = _stick_home
 	# the stick zone: the lower-left of the screen, clear of the right cluster
 	var zone_top := s.position.y + s.size.y * (0.42 if port else 0.3)
-	_zone = Rect2(s.position.x, zone_top, minf(s.size.x * 0.55, atk.x - arc - mid - s.position.x - 6.0), r.y - zone_top)
+	_zone = Rect2(s.position.x, zone_top, minf(s.size.x * 0.55, minf(atk.x - arc - mid, dash_p.x - dr) - s.position.x - 6.0), r.y - zone_top)
 	_ui.queue_redraw()
 	_publish.call_deferred()
 
@@ -190,6 +198,8 @@ func _draw_ui() -> void:
 		c.draw_arc(p, rad, 0, TAU, 40, ring, 1.5 if kind == "atk" else 1.0)
 		if kind == "skill":
 			_draw_skill(b)
+		elif kind == "dash":
+			_draw_dash(b)
 		elif label != "":
 			var fnt: Font = fb if kind == "atk" else f
 			c.draw_string(fnt, Vector2(p.x - UITheme.text_width(label, fnt) / 2.0, p.y + 4), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD if (down or kind == "atk") else UITheme.PAPER)
@@ -223,6 +233,27 @@ func _draw_skill(b: Dictionary) -> void:
 	c.draw_rect(kb, Color(UITheme.GOLD, 0.8), false, 1.0)
 	var k: String = ["Q", "E", "F"][i]
 	c.draw_string(UITheme.font(), kb.position + Vector2(4.5 - UITheme.text_width(k) / 2.0, 8), k, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD)
+
+
+## v0.6 live-combat (v0.6.1): the dash button: its skill icon, a cooldown ring and a small DASH label.
+func _draw_dash(b: Dictionary) -> void:
+	if hero == null or hero.skill_cd.size() <= DashSlot.SLOT:
+		return
+	var c := _ui
+	var p: Vector2 = b["pos"]
+	var rad: float = b["r"]
+	var sd := Game.skill(DashSlot.SLOT)
+	var cd: float = hero.skill_cd[DashSlot.SLOT]
+	var ready := cd <= 0.0 and not hero.is_mounted()
+	if sd != null:
+		SkillIcon.draw(c, sd.kind, p + Vector2(0, -2), rad * 0.42, sd.icon_color if ready else Color(sd.icon_color, 0.35))
+		if cd > 0.0:
+			var frac := 1.0 - cd / maxf(0.01, Game.dash_cooldown(sd))
+			c.draw_arc(p, rad - 1.0, -PI / 2.0, -PI / 2.0 + TAU * frac, 28, UITheme.PAPER, 2.0)
+		else:
+			c.draw_arc(p, rad - 1.0, 0, TAU, 28, Color(UITheme.SP, 0.95), 1.5)
+	var lbl := "DASH"
+	c.draw_string(UITheme.font(), Vector2(p.x - UITheme.text_width(lbl) / 2.0, p.y + rad * 0.5 + 4), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD if ready else UITheme.MUTED)
 
 
 func _over_button(p: Vector2) -> bool:
