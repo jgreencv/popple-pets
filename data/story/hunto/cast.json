@@ -1,0 +1,235 @@
+{
+ "_doc": "Region 1 (Hunto) story cast, story lane v0.7 proposal (Dec 17, 2026). People already in data/story/act1.json and data/dream_keep.json are listed under 'existing' by id only, so act1.json stays the source for their lines. Everything marked tbd is a working name for Jerome to confirm. Lines elsewhere use {hero}, {rival}, {popple}, {town} placeholders.",
+ "existing": {
+  "hero_default": {
+   "boy": "Zeke",
+   "girl": "Mika",
+   "source": "act1.json names.hero_default"
+  },
+  "guide": {
+   "id": "lyra",
+   "name": "Lyra",
+   "role": "keeper of the Pale Keep, the dream every bonded tamer shares",
+   "source": "dream_keep.json"
+  },
+  "first_hero": {
+   "id": "dora",
+   "name": "Dora",
+   "role": "made the first Light Contract; the hero carries his line",
+   "source": "dream_keep.json first_contract, dora_line"
+  },
+  "friends": [
+   "ollo",
+   "suzu",
+   "bram"
+  ],
+  "lantern_keeper": {
+   "id": "lantern_keeper",
+   "name": "Lantern Keeper",
+   "town": "suiren",
+   "role": "Lantern Guild keeper; gives the Lantern Map in v0.7"
+  },
+  "faction": {
+   "id": "hollow_accord",
+   "name": "Hollow Accord",
+   "soldiers": "Hollows",
+   "rank": "Binder",
+   "leader": "ren"
+  },
+  "element_masters": [
+   "old_nami",
+   "abbess_mifuyu",
+   "kilnmaster_hibana",
+   "rootstone_master"
+  ]
+ },
+ "rival": {
+  "id": "taiga",
+  "name": "Taiga",
+  "tbd": false,
+  "handle": "TAIGA",
+  "_why": "Confirmed by Jerome, Dec 17 ('i like the rival name of taiga'). Bram stays the hero's ally in Ishikiri.",
+  "from": "the real world, like the hero. Rank #1 on the HUNTO server of the game Popple.",
+  "crossed_over": "about a month of Hunto time before the hero, so he already knows the roads and has a name in town",
+  "race": "sagiri",
+  "path_rule": "picks the path that counters the hero's (see 'counter' below)",
+  "look": "a borrowed Guild travel coat over his school uniform, worn open; a ranking badge pinned where a lantern charm should be",
+  "wants": "to be first up every tower. He thinks Divinity is the top score.",
+  "flaw": "treats Popples like a loadout. Fast, clever, and lonely about it.",
+  "arc": "ahead of you > shown up by you > tempted by the Accord's shortcut > sees what a Dark Contract does to thirty Popples at once > turns, and stands with you against Ren",
+  "starter": {
+   "warrior": "kilnboar",
+   "light_bearer": "hoshika",
+   "beast_tamer": "uribun"
+  },
+  "_starter_note": "species ids from data/species; rival starter matches his path. Systems can swap freely.",
+  "counter": {
+   "_rule": "Proposal, a soft triangle for story and AI picks only (not a damage rule): Light Bearer keeps a Warrior at range, a Warrior cuts through a Beast Tamer's pack, a Beast Tamer's pack overwhelms a Light Bearer.",
+   "warrior": "light_bearer",
+   "light_bearer": "beast_tamer",
+   "beast_tamer": "warrior"
+  },
+  "recruit": "Hunto's recruit, confirmed by Jerome Dec 18 ('Yes, Taiga joins'): after the Lantern Crown, Taiga joins your team as a master you can switch to."
+ },
+ "class_masters": [
+  {
+   "id": "master_gaku",
+   "name": "Master Gaku",
+   "tbd": true,
+   "path": "warrior",
+   "dojo": "ironcrest_dojo",
+   "race": "iwabe",
+   "look": "huge, grey-bearded, sea salt in his armor; trains on a cliff the tide hits twice a day",
+   "voice": "short sentences, laughs at the sea"
+  },
+  {
+   "id": "sister_akari",
+   "name": "Sister Akari",
+   "tbd": true,
+   "path": "light_bearer",
+   "dojo": "dawnlamp_sanctum",
+   "race": "yomayu",
+   "look": "lighthouse keeper's robe, ink on her fingers, a lens hanging at her throat",
+   "voice": "patient, precise, asks questions back"
+  },
+  {
+   "id": "old_moku",
+   "name": "Old Moku",
+   "tbd": true,
+   "path": "beast_tamer",
+   "dojo": "wildheart_grove",
+   "race": "rillkin",
+   "look": "barefoot, half asleep in a hammock under a Popple the size of a house",
+   "voice": "slow, warm, talks to the Popples before the people"
+  }
+ ],
+ "gate_wardens": [
+  {
+   "id": "warden_breakwater",
+   "name": "Breakwater Warden",
+   "path": "warrior",
+   "gate": "suiren:west_gate",
+   "gives": "first weapon (warrior)"
+  },
+  {
+   "id": "warden_lamplighter",
+   "name": "Lamplighter Warden",
+   "path": "light_bearer",
+   "gate": "suiren:east_gate",
+   "gives": "first weapon (light bearer)"
+  },
+  {
+   "id": "warden_lilypad",
+   "name": "Lilypad Ferrywoman",
+   "path": "beast_tamer",
+   "gate": "suiren:south_pier",
+   "gives": "first weapon (beast tamer)"
+  }
+ ],
+ "thread_captains": {
+  "_doc": "New Hollow Accord rank above Binder: one captain races you up each tower. Names tbd.",
+  "rank": "Thread Captain",
+  "list": [
+   {
+    "id": "captain_moro",
+    "name": "Captain Moro",
+    "tbd": true,
+    "tower": "drowned_spire",
+    "look": "diving helm with the visor painted blank",
+    "style": "patient, lets the tide do the work"
+   },
+   {
+    "id": "captain_tsurara",
+    "name": "Captain Tsurara",
+    "tbd": true,
+    "tower": "cloudstair",
+    "look": "icicle earrings, a mask cracked down the middle",
+    "style": "cold, polite, keeps score"
+   },
+   {
+    "id": "captain_raijo",
+    "name": "Captain Raijo",
+    "tbd": true,
+    "tower": "thunderkiln",
+    "look": "kiln apron over slate armor, singed hands",
+    "style": "loud, cheerful, cruel without noticing"
+   },
+   {
+    "id": "captain_kasumi",
+    "name": "Captain Kasumi",
+    "tbd": true,
+    "tower": "lantern_crown",
+    "look": "no mask at all; the only Hollow who shows a face",
+    "style": "Ren's right hand; believes every word he says"
+   }
+  ]
+ },
+ "tower_wardens": {
+  "_doc": "Each tower is kept by a Warden: an old, enormous Popple spirit that was part of Dora's first balance. Beating its trial grants its Divinity. Names tbd. The Warden is the tower master: its trial is the fight that clears the tower.",
+  "list": [
+   {
+    "id": "warden_tide",
+    "name": "Shiomaru",
+    "tbd": true,
+    "tower": "drowned_spire",
+    "element": "water",
+    "form": "a whale-turtle made of tide pools, a lighthouse growing from its shell",
+    "divinity": "tidefall"
+   },
+   {
+    "id": "warden_hoarfrost",
+    "name": "Yukibane",
+    "tbd": true,
+    "tower": "cloudstair",
+    "element": "frost",
+    "form": "a crane of frost with six wings, each a different snowfall",
+    "divinity": "hoarfrost_veil"
+   },
+   {
+    "id": "warden_thunderkiln",
+    "name": "Kamitoki",
+    "tbd": true,
+    "tower": "thunderkiln",
+    "element": "lightning",
+    "form": "a kiln-shaped boar spirit with storm clouds for a mane",
+    "divinity": "heavens_kiln"
+   },
+   {
+    "id": "warden_lantern",
+    "name": "Tomoshi",
+    "tbd": true,
+    "tower": "lantern_crown",
+    "element": "light",
+    "form": "a great moth whose wings are a thousand paper lanterns",
+    "divinity": "thousand_lanterns"
+   }
+  ]
+ },
+ "tower_bosses": {
+  "_doc": "Jerome named all four (Dec 17): Gusther, Magnar, Radium and Orian. Looks and fights in towers.json.",
+  "list": [
+   {
+    "id": "gusther",
+    "name": "Gusther",
+    "tower": "thunderkiln"
+   },
+   {
+    "id": "magnar",
+    "name": "Magnar",
+    "tower": "cloudstair"
+   },
+   {
+    "id": "radium",
+    "name": "Radium",
+    "tower": "drowned_spire"
+   },
+   {
+    "id": "orian",
+    "name": "Orian",
+    "tbd": false,
+    "tower": "lantern_crown",
+    "_note": "fourth boss; name from Jerome, Dec 17"
+   }
+  ]
+ }
+}
