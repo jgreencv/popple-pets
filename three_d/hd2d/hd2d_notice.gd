@@ -1,33 +1,46 @@
 class_name HD2DNotice
 extends CanvasLayer
-## HD-2D notification cards on the 480x270 UI grid: a card slides in at the top right with the Essence star, a title
-## and one line, holds, and slides out. Cards queue, one at a time. `toast` is the small line at the bottom right
-## ("Saved"). Kinds pick the edge colour: contract (sky), summon (gold), fail (slate), info (cream).
+## HD-2D notification banners on the 480x270 UI grid, in the shared HD2DUI look: a framed navy banner slides in at
+## the top right with a medallion icon, a title and one line, a thin timer line drains along its foot, then it slides
+## out. Banners queue, one at a time. `toast` is the small pill at the bottom right ("Saved").
+## Kinds pick the accent: contract (sky, linked rings), summon (gold, Essence star), fail (slate, cross),
+## info (cream, leaf).
 
-const W := 196.0
-const H := 36.0
+const W := 156.0
+const H := 30.0
 const HOLD := 1.9
-const TOP := 42.0  ## below the HUD's two lines
+const TOP := 8.0  ## the HUD plate sits top left, so banners can sit high on the right
 const KINDS := {
 	"contract": Color("7cd0ff"),
 	"summon": Color("ffe39e"),
 	"fail": Color("8a9ab8"),
 	"info": Color("f4e8d0"),
 }
+const ICONS := {"contract": "seal", "summon": "star", "fail": "cross", "info": "leaf"}
 
 var shown: Array = []  ## every card shown, for tests and films: [title, line, kind]
 var _queue: Array = []
 var _busy := false
-var _toast: Label
+var _toast: Control
+var _toast_label: Label
+var _toast_tw: Tween
 
 
 func _ready() -> void:
 	layer = 7
-	_toast = Label.new()
-	_toast.add_theme_color_override(&"font_color", Color(1, 0.96, 0.88))
-	_toast.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.7))
+	_toast = Control.new()
+	_toast.name = "Toast"
+	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toast.modulate.a = 0.0
+	_toast.draw.connect(func() -> void:
+		HD2DUI.frame(_toast, Rect2(Vector2.ZERO, _toast.size), HD2DUI.GOLD, 1.0, false))
 	add_child(_toast)
+	var tick := HD2DUI.icon_rect("check", HD2DUI.HP_HI)
+	tick.position = Vector2(7, 4.5)
+	_toast.add_child(tick)
+	_toast_label = HD2DUI.label("", HD2DUI.CREAM)
+	_toast_label.position = Vector2(15, 2.5)
+	_toast.add_child(_toast_label)
 
 
 func card(title: String, line: String, kind := "info") -> void:
@@ -38,14 +51,39 @@ func card(title: String, line: String, kind := "info") -> void:
 
 
 func toast(text: String) -> void:
-	_toast.text = text
-	_toast.reset_size()
+	_toast_label.text = text
+	var tw := HD2DUI.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, HD2DUI.FONT_SIZE).x
+	_toast.size = Vector2(ceilf(tw) + 23.0, 16.0)
+	_toast.queue_redraw()
 	var vs := get_viewport().get_visible_rect().size
-	_toast.position = Vector2(vs.x - _toast.size.x - 8, vs.y - _toast.size.y - 6)
-	var tw := _toast.create_tween()
-	tw.tween_property(_toast, "modulate:a", 1.0, 0.15)
-	tw.tween_interval(1.2)
-	tw.tween_property(_toast, "modulate:a", 0.0, 0.4)
+	_toast.position = Vector2(vs.x - _toast.size.x - 6.0, vs.y - _toast.size.y - 6.0)
+	if _toast_tw:
+		_toast_tw.kill()
+	_toast_tw = _toast.create_tween()
+	_toast_tw.tween_property(_toast, "modulate:a", 1.0, 0.15)
+	_toast_tw.tween_interval(1.2)
+	_toast_tw.tween_property(_toast, "modulate:a", 0.0, 0.4)
+
+
+## One banner: draws its frame, accent stripe, medallion and timer line; `left` (1 to 0) is the hold time left.
+class Banner extends Control:
+	var edge := Color.WHITE
+	var left := 1.0:
+		set(v):
+			left = v
+			queue_redraw()
+
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		HD2DUI.frame(self, r, edge.lerp(HD2DUI.GOLD, 0.35), 1.0, true)
+		draw_rect(Rect2(2.5, 3.0, 1.0, size.y - 6.0), Color(edge, 0.9))  # accent stripe inside the hairline
+		var m := Rect2(6.0, (size.y - 20.0) / 2.0, 20.0, 20.0)  # the medallion behind the icon
+		HD2DUI.fill_round(self, m, Color(HD2DUI.INK, 0.9), Color(HD2DUI.INK, 0.9), 2.0)
+		HD2DUI.fill_round(self, m.grow(-HD2DUI.DOT), Color(edge, 0.22).blend(Color(HD2DUI.PANEL_TOP, 0.6)), Color(HD2DUI.WELL, 0.95), 2.0)
+		HD2DUI.hairline(self, m.grow(-1.0), Color(edge, 0.7))
+		var tl := Rect2(30.0, size.y - 3.5, size.x - 34.0, HD2DUI.DOT)  # the timer line drains to the left
+		draw_rect(tl, Color(HD2DUI.INK, 0.6))
+		draw_rect(Rect2(tl.position, Vector2(roundf(tl.size.x * left * 2.0) / 2.0, tl.size.y)), Color(edge, 0.75))
 
 
 func _next() -> void:
@@ -54,55 +92,37 @@ func _next() -> void:
 		return
 	_busy = true
 	var c: Array = _queue.pop_front()
-	var edge: Color = KINDS.get(String(c[2]), KINDS["info"])
-	var panel := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.07, 0.08, 0.16, 0.92)
-	sb.border_color = edge
-	sb.set_border_width_all(1)
-	sb.border_width_left = 3
-	sb.set_corner_radius_all(2)
-	sb.content_margin_left = 6
-	sb.content_margin_right = 8
-	sb.content_margin_top = 3
-	sb.content_margin_bottom = 3
-	panel.add_theme_stylebox_override(&"panel", sb)
-	panel.custom_minimum_size = Vector2(W, H)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 6)
-	panel.add_child(row)
-	var icon := TextureRect.new()
-	icon.texture = HD2DLight.star_texture()
-	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	icon.custom_minimum_size = Vector2(18, 18)
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	if String(c[2]) == "fail":
-		icon.modulate = Color(0.6, 0.65, 0.8)
-	row.add_child(icon)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override(&"separation", 0)
-	row.add_child(col)
-	var t := Label.new()
-	t.text = String(c[0])
-	t.add_theme_color_override(&"font_color", edge)
-	col.add_child(t)
-	var l := Label.new()
-	l.text = String(c[1])
-	l.add_theme_color_override(&"font_color", Color(1, 0.97, 0.9))
-	col.add_child(l)
-	panel.position = Vector2(10000, TOP)
-	add_child(panel)
-	await get_tree().process_frame  # let the labels size the card first
+	var kind := String(c[2])
+	var edge: Color = KINDS.get(kind, KINDS["info"])
+	var panel := Banner.new()
+	panel.edge = edge
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var icon := HD2DUI.icon_rect(ICONS.get(kind, "leaf"), edge if kind != "info" else HD2DUI.GOLD_HI, 1.0)
+	icon.position = Vector2(16.0 - icon.size.x / 2.0, H / 2.0 - icon.size.y / 2.0).floor()
+	panel.add_child(icon)
+	var t := HD2DUI.label(String(c[0]), edge.lerp(HD2DUI.CREAM, 0.3), true)
+	t.position = Vector2(31.0, 3.5)
+	panel.add_child(t)
+	var l := HD2DUI.label(String(c[1]), HD2DUI.CREAM_DIM)
+	l.position = Vector2(31.0, 14.0)
+	panel.add_child(l)
+	var fnt := HD2DUI.font()
+	var text_w := maxf(HD2DUI.bold().get_string_size(String(c[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, HD2DUI.FONT_SIZE).x,
+		fnt.get_string_size(String(c[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, HD2DUI.FONT_SIZE).x)
+	var w := maxf(W, ceilf(text_w) + 41.0)
+	panel.size = Vector2(w, H)
 	var vs := get_viewport().get_visible_rect().size
-	panel.reset_size()
-	var w := maxf(W, panel.size.x)
-	var shown_x := vs.x - w - 6
-	panel.position = Vector2(vs.x + 4, TOP)
+	var shown_x := vs.x - w - 6.0
+	panel.position = Vector2(vs.x + 4.0, TOP)
+	panel.modulate.a = 0.0
+	add_child(panel)
+	var hold := HOLD if _queue.is_empty() else 1.0
 	var tw := panel.create_tween()
-	tw.tween_property(panel, "position:x", shown_x, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_interval(HOLD if _queue.is_empty() else 1.0)
-	tw.tween_property(panel, "position:x", vs.x + 4, 0.2).set_ease(Tween.EASE_IN)
-	tw.tween_callback(panel.queue_free)
+	tw.set_parallel(true)
+	tw.tween_property(panel, "position:x", shown_x, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(panel, "modulate:a", 1.0, 0.15)
+	tw.chain().tween_property(panel, "left", 0.0, hold)
+	tw.chain().tween_property(panel, "position:x", vs.x + 4.0, 0.2).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(panel, "modulate:a", 0.0, 0.2)
+	tw.chain().tween_callback(panel.queue_free)
 	tw.tween_callback(_next)

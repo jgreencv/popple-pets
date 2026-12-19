@@ -40,10 +40,39 @@ static func text(parent: Node, at: Vector3, s: String, color: Color, scale := 1.
 	return l
 
 
-## A bubble over someone's head ("!", "?", "<3", "~"), held for `life` seconds.
-static func emote(who: Node3D, s: String, color := Color(1, 1, 1), height := 1.4, life := 1.2) -> Label3D:
-	var l := text(who, who.global_position + Vector3(0, height, 0), s, color, 1.2, 0.15, life)
-	return l
+## A speech bubble over someone's head ("!", "?", "<3", "z", "~"): a small navy bubble with a gold rim and the glyph
+## in `color` (HD2DUI.bubble), drawn at twice the sprite pixel density. It pops in (scale overshoot), floats up a
+## touch, holds for `life` seconds and fades. Anything without a glyph falls back to floating pixel text.
+static func emote(who: Node3D, s: String, color := Color(1, 1, 1), height := 1.4, life := 1.2) -> Node3D:
+	if not HD2DUI.has_glyph(s):
+		return text(who, who.global_position + Vector3(0, height, 0), s, color, 1.2, 0.15, life)
+	var holder := Node3D.new()
+	holder.name = "Emote"
+	var sp := Sprite3D.new()
+	sp.texture = HD2DUI.bubble(s, color)
+	sp.pixel_size = PS * 0.5
+	sp.offset = Vector2(0, sp.texture.get_height() / 2.0)  # grow from the tail, which points at the head
+	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	sp.no_depth_test = true
+	sp.render_priority = 10
+	sp.shaded = false
+	sp.double_sided = true
+	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+	holder.add_child(sp)
+	who.add_child(holder)
+	var at := Vector3(0, height - 0.1, 0)  # local, so the bubble stays with whoever it belongs to
+	holder.position = at
+	holder.scale = Vector3.ONE * 0.2
+	var tw := holder.create_tween()
+	tw.tween_property(holder, "scale", Vector3.ONE * 1.15, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(holder, "position", at + Vector3(0, 0.12, 0), 0.18).set_ease(Tween.EASE_OUT)
+	tw.tween_property(holder, "scale", Vector3.ONE, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_interval(maxf(life - 0.45, 0.1))
+	tw.tween_property(sp, "modulate:a", 0.0, 0.25)
+	tw.parallel().tween_property(holder, "position", at + Vector3(0, 0.3, 0), 0.25)
+	tw.tween_callback(holder.queue_free)
+	return holder
 
 
 ## A small burst of pixel squares (a Popple poofing away, a blink, a landed hit).

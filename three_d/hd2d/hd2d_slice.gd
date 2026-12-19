@@ -10,6 +10,8 @@ extends Node
 ## Capture: godot --path . res://three_d/hd2d/hd2d_slice.tscn -- --shots=/tmp/hd2d   (scripted tour, saves PNGs)
 ## Film:    godot --path . res://three_d/hd2d/hd2d_slice.tscn --write-movie /tmp/hd2d.avi --fixed-fps 30 -- --film
 ##          (a captioned walkthrough; quits when done)
+## UI:      godot --path . res://three_d/hd2d/hd2d_slice.tscn -- --uishots=/tmp/hd2d-ui   (dialogue box, HUD plate,
+##          notice banner and emote bubbles at Zeke's camp at dusk; saves PNGs and quits)
 ## Checks:  godot --headless --path . res://three_d/hd2d/hd2d_slice.tscn -- --test  (exit code 0 = all pass)
 
 const SLICE := "res://data/world/hd2d/suiren_slice.json"
@@ -47,7 +49,8 @@ var sky_mat: ProceduralSkyMaterial
 var display: TextureRect
 var post: ShaderMaterial
 var help: Label
-var info: Label
+var hud: HD2DHud
+var info: Control                ## the HUD plate under its old name (the action arena hides it)
 var tod := 0.35          ## 0 midday, 1 late dusk
 var tod_playing := false
 var tod_rate := 1.0 / 90.0
@@ -83,6 +86,8 @@ func _ready() -> void:
 	_snap_camera()
 	if _args.has("shots"):
 		_tour.call_deferred(String(_args["shots"]))
+	elif _args.has("uishots"):
+		_ui_tour.call_deferred(String(_args["uishots"]))
 	elif _args.has("test"):
 		_checks.call_deferred()
 	elif _args.has("film"):
@@ -290,7 +295,7 @@ func _build_actors(cfg: Dictionary) -> void:
 ## Start as the menu or creator asked (HD2DSave.boot), or carry on from the save file when the scene is run on its
 ## own. Tests, films and shots never read or write the save.
 func _boot() -> void:
-	var tooling := _args.has("test") or _args.has("shots") or (_args.has("film") and String(_args["film"]) != "creator")
+	var tooling := _args.has("test") or _args.has("shots") or _args.has("uishots") or (_args.has("film") and String(_args["film"]) != "creator")
 	var b: Dictionary = HD2DSave.boot
 	HD2DSave.boot = {}
 	if _args.has("look"):  # films: --look=name,race,path,skin,hair,hair_color,eyes,eye_color
@@ -484,18 +489,16 @@ func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 5
 	add_child(layer)
-	info = Label.new()
-	info.position = Vector2(8, 6)
-	info.add_theme_color_override(&"font_color", Color(1, 0.96, 0.88))
-	info.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.7))
-	layer.add_child(info)
-	help = Label.new()
+	hud = HD2DHud.new()
+	hud.name = "Hud"
+	layer.add_child(hud)
+	info = hud
+	help = HD2DUI.label("WASD move  Shift run  Space jump  climb: push into rock\nJ strike  K leap  L call: chain 3 to fuse\nE Light Contract  Q summon/recall  T day/dusk  H hide",
+		Color(HD2DUI.CREAM, 0.92), false, false, true)
 	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	help.position.x = 8
+	help.position.y -= 6
 	help.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	help.text = "WASD move  Shift run  Space jump  climb: push into rock\nJ strike  K leap  L call: chain 3 to fuse\nE Light Contract  Q summon/recall  T day/dusk  H hide"
-	help.add_theme_color_override(&"font_color", Color(1, 0.96, 0.88, 0.9))
-	help.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.7))
 	layer.add_child(help)
 
 
@@ -532,13 +535,11 @@ func _process(delta: float) -> void:
 			if trail.size() > 60:
 				trail.pop_front()
 	_follow_camera(delta)
-	var links := PackedStringArray()
-	for i in 3:
-		links.append("[%s]" % (String(chain.moves[chain.chain[i]]["name"]) if i < chain.chain.size() else "   "))
-	info.text = "%s  Suiren  %s  %s\nHP %d/%d   Chain %s" % [look.name, _clock(), "(T: playing)" if tod_playing else "",
-		int(chain.hp), int(chain.max_hp), " ".join(links)]
-	if exp_bonus() > 0:
-		info.text += "   EXP +%d%%" % exp_bonus()
+	var links: Array = []
+	for i in mini(chain.chain.size(), 3):
+		links.append(String(chain.moves[chain.chain[i]]["name"]))
+	hud.show_state(look.name, "Home" if inside else "Suiren", _clock(), tod, tod_playing, chain.hp, chain.max_hp, links, exp_bonus())
+	help.modulate.a = move_toward(help.modulate.a, 0.0 if talk.busy else 1.0, delta * 8.0)
 
 
 ## Zeke Nation: Zeke (Captain Z as a boy, 13) waits at his camp across the north bridge. Walk up and he asks you in.
@@ -578,6 +579,7 @@ func zeke_recruit() -> void:
 	z.face_toward(hero.global_position)
 	hero.facing = HD2DNpc.dir_of(z.global_position - hero.global_position)
 	hero.sprite.play("idle", hero.facing)
+	_talk_portraits()
 	talk.say(ZEKE_LINES)
 	await talk.done
 	nation = true
@@ -585,6 +587,12 @@ func zeke_recruit() -> void:
 	hero.input_enabled = was
 	_scene_on = false
 	autosave("nation")
+
+
+## The hero's creator portrait in the dialogue box for the hero's lines ("You").
+func _talk_portraits() -> void:
+	var tex := ImageTexture.create_from_image(HD2DPortrait.draw_look(look))
+	talk.portraits = {"You": tex}
 
 
 func _clock() -> String:
@@ -700,6 +708,66 @@ func _tour(dir: String) -> void:
 			img.save_png(path)
 			print("HD2D shot %s hero %s state %s" % [path, hero.global_position, hero.state])
 	print("HD2D tour done")
+	get_tree().quit()
+
+
+## UI review stills: the dialogue box (Zeke with a name tab, You with the portrait, a narration line), the HUD plate
+## with a chain in progress, a notice banner and the emote bubbles, at Zeke's camp at dusk.
+func _ui_tour(dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	hero.input_enabled = false
+	help.visible = false
+	nation = true  # keep the recruit scene from starting on its own
+	look.name = "Sora"  # the tooling look is called Zeke; the stills read better with the hero as Sora
+	var z: HD2DNpc = npcs.get("zeke")
+	tod = 0.74
+	_apply_tod()
+	hero.global_position = z.global_position + Vector3(-1.4, 0.2, 1.4)
+	hero.velocity = Vector3.ZERO
+	hero.state = &"air"
+	for i in trail.size():
+		trail[i] = hero.global_position
+	for f in followers:
+		f.reset_to_hero()
+	_snap_camera()
+	await get_tree().create_timer(1.2).timeout
+	z.face_toward(hero.global_position)
+	var shot := func(n: String) -> void:
+		await RenderingServer.frame_post_draw
+		var img := get_viewport().get_texture().get_image()
+		img.save_png(dir.path_join("%s.png" % n))
+		print("HD2D ui shot %s" % n)
+	notice.card("Joined Zeke Nation", "Zeke will find you on the road", "contract")
+	HD2DFx.emote(z, "!", Color(1, 0.6, 0.4), 2.2, 2.0)
+	for i in followers.size():
+		HD2DFx.emote(followers[i], ["<3", "?", "z"][i % 3], [Color(1, 0.55, 0.7), Color(1, 0.9, 0.45), Color(0.8, 0.9, 1.0)][i % 3], 1.1, 2.0)
+	await get_tree().create_timer(0.3).timeout
+	chain.press("strike")
+	chain.press("call")
+	await get_tree().create_timer(0.2).timeout
+	await shot.call("01_hud_notice_emotes")
+	_talk_portraits()
+	talk.say([["Zeke", ZEKE_LINES[1][1]], ["You", "I'm in. No masters, no cages."],
+		["", "The lanterns of Suiren flicker on behind you as the sun slips under the hills."]])
+	await get_tree().create_timer(0.06).timeout
+	await shot.call("02_talk_opening")
+	await get_tree().create_timer(2.4).timeout
+	await shot.call("03_talk_zeke")
+	talk._advance = true
+	await get_tree().create_timer(1.6).timeout
+	await shot.call("04_talk_you_portrait")
+	talk._advance = true
+	await get_tree().create_timer(2.6).timeout
+	await shot.call("05_talk_narration")
+	talk._advance = true
+	notice.card("Contract sealed", "Froggle joins you", "contract")
+	notice.card("Summon", "Your Popples answer your call", "summon")
+	notice.toast("Saved")
+	await get_tree().create_timer(0.5).timeout
+	await shot.call("06_after_talk")
+	await get_tree().create_timer(1.6).timeout
+	await shot.call("07_second_card")
+	print("HD2D ui tour done")
 	get_tree().quit()
 
 
@@ -857,16 +925,13 @@ func _film_setup() -> void:
 	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_fade)
-	_caption = Label.new()
+	_caption = HD2DUI.label("", HD2DUI.CREAM, false, true, true)  # fine outlined type, as the rest of the UI
 	_caption.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_caption.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_caption.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_caption.position.y -= 14
-	_caption.add_theme_color_override(&"font_color", Color(1, 0.96, 0.88))
-	_caption.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.85))
-	_caption.add_theme_constant_override(&"shadow_offset_x", 1)
-	_caption.add_theme_constant_override(&"shadow_offset_y", 1)
+	_caption.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.7))
 	layer.add_child(_caption)
 
 
