@@ -1,0 +1,30 @@
+{
+  "_note": "Action lane only: how each shared skill (data/combat/skills.json) plays in real-time 3D. Power, element, kind, fusions, kits and Divinity stay in the shared core files; this adds what only the 3D action mode needs. shape = who it reaches in world units (1 unit = 1 grid cell): single | cone (angle) | line (width) | circle (at_target: centred on the target). launch = how high it throws a foe (units). rise_v / hover / slam = the hero's vertical speed (carried up with a launcher, held up in the air, slammed down). air = the version played while airborne: it counts as the same link in the chain, so fusions match in both modes. popple = rush (every Popple out with you strikes), dash (the nearest one does, and launches), pack (all strike, with the skill's buff). ward = a shield share on you and your Popples. keys = which button plays each class_skills slot.",
+  "keys": ["J", "K", "L", "U"],
+  "moves": {
+    "strike":     {"shape": {"type": "cone", "size": 1.8, "angle": 85}, "knock": 0.35,
+                   "air": {"name": "Air Slash", "anim": "slash2", "hover": 3.2, "shape": {"type": "cone", "size": 2.0, "angle": 95}, "knock": 0.2}},
+    "leap":       {"shape": {"type": "cone", "size": 1.9, "angle": 75}, "launch": 3.4, "rise_v": 11.0, "lunge_max": 2.6, "knock": 0.2,
+                   "air": {"name": "Tide Dive", "anim": "slash2", "slam": -22.0, "shape": {"type": "circle", "size": 2.4}, "knock": 1.2}},
+    "cleave":     {"shape": {"type": "cone", "size": 2.0, "angle": 150}, "knock": 0.9,
+                   "air": {"name": "Whirl Cleave", "anim": "slash2", "hover": 2.6, "shape": {"type": "circle", "size": 2.2}, "knock": 0.5}},
+    "call":       {"popple": "rush", "shape": {"type": "single", "size": 7.0}},
+    "lumen_bolt": {"shape": {"type": "line", "size": 7.0, "width": 0.9}, "bolt": true, "knock": 0.3,
+                   "air": {"name": "Lumen Rain", "hover": 4.0, "shape": {"type": "circle", "size": 2.0, "at_target": true}, "bolt": true}},
+    "propulse":   {"shape": {"type": "cone", "size": 2.2, "angle": 90}, "launch": 3.0, "rise_v": 10.0, "knock": 1.4,
+                   "air": {"name": "Sky Propulse", "rise_v": 6.0, "shape": {"type": "cone", "size": 2.2, "angle": 100}}},
+    "light_ward": {"ward": 0.35, "shape": {"type": "circle", "size": 2.8}, "knock": 1.6, "pulse_power": 24},
+    "sic":        {"popple": "dash", "launch": 2.8, "rise_v": 8.5, "shape": {"type": "single", "size": 7.0}},
+    "bond_roar":  {"popple": "pack", "shape": {"type": "single", "size": 6.0}, "pulse_power": 22}
+  },
+  "fusions": {
+    "rising_arc":    {"launch": 4.0, "rise_v": 8.0},
+    "lantern_burst": {"radius": 3.4},
+    "breakwater":    {"radius": 3.0},
+    "daybreak":      {"length": 9.0},
+    "halo":          {"radius": 3.4}
+  },
+  "divinity": {"power_scale": 2.6, "launch": 3.2, "kit_default": {"warrior": "tide_ascension", "light_bearer": "dawn_veil", "beast_tamer": "wild_chorus"},
+               "_note": "power_scale lifts a Divinity in action mode, where every hit is cut to 0.35, so it stays decisive. Which one Q casts: the kit default when the tower that grants it is cleared (testing: all open)."},
+  "class_sheet": {"warrior": "sword_master_sword", "light_bearer": "light_bearer", "beast_tamer": "beast_tamer"}
+}
