@@ -1,30 +1,37 @@
 class_name HD2DFx
 extends RefCounted
-## HD-2D small effects in the 3D world: puffs, floating numbers and words, emote bubbles. All of them use the
-## game's own pixel font at the 480x270 grid size and free themselves.
+## HD-2D small effects in the 3D world: puffs, floating numbers and words, emote bubbles. All of them free themselves.
+## Floating numbers and words use the premium UI type (HD2DUI): the outlined DotGothic16 fonts drawn at their full
+## 2x detail, so they match the battle HUD. Numbers ("51", "+18", "12!") use the bold cut, words the regular one.
 
-const FONT_PATH := "res://assets/fonts/ui.fnt"
 const PS := 1.0 / 16.0
+const DETAIL := 18  ## the fonts' native glyph size; drawn at half the pixel size, so the world size is unchanged
 
-static var _font: Font
+static var _number_re: RegEx
 
 
-static func font() -> Font:
-	if _font == null:
-		_font = load(FONT_PATH) if ResourceLoader.exists(FONT_PATH) else ThemeDB.fallback_font
-	return _font
+## The fine outlined UI font (the bold cut for numbers).
+static func font(is_bold := false) -> Font:
+	return HD2DUI.bold(true) if is_bold else HD2DUI.font(true)
+
+
+## True for a bare number like "51", "+18", "-7" or "12!" (drawn in the bold cut).
+static func is_number(s: String) -> bool:
+	if _number_re == null:
+		_number_re = RegEx.create_from_string("^[+\\-]?\\d+!?$")
+	return _number_re.search(s.strip_edges()) != null
 
 
 ## A pixel word or number floating in the world. `rise` units up over `life` seconds, then gone.
 static func text(parent: Node, at: Vector3, s: String, color: Color, scale := 1.0, rise := 0.9, life := 0.8) -> Label3D:
 	var l := Label3D.new()
 	l.text = s
-	l.font = font()
-	l.font_size = 9
-	l.pixel_size = PS * scale
+	l.font = font(is_number(s))
+	l.font_size = DETAIL
+	l.pixel_size = PS * 0.5 * scale  # 18 px glyphs at half size = the old 9 px footprint, with full detail
 	l.modulate = color
-	l.outline_modulate = Color(0.08, 0.05, 0.1, 1)
-	l.outline_size = 3
+	l.outline_modulate = HD2DUI.INK  # the HUD's ink, a touch wider than the font's own ring so it reads over the world
+	l.outline_size = 2
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	l.no_depth_test = true
