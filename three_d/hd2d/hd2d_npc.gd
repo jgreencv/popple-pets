@@ -25,10 +25,13 @@ func setup(p_id: String, p_name: String, sheet: String, lean: float, face := "s"
 	sprite.play("idle", facing)
 	label = Label3D.new()
 	label.text = p_name
-	label.pixel_size = 0.0125
-	label.font_size = 20
-	label.outline_size = 6
-	label.modulate = Color(1, 0.92, 0.72)
+	label.font = HD2DUI.bold(true)  # the UI's fine bold type with its own ink outline, on the 960x540 grid
+	label.font_size = 18
+	label.pixel_size = PS * 0.5
+	label.outline_size = 0
+	label.modulate = HD2DUI.GOLD_HI
+	label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	label.shaded = false
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
 	label.position = Vector3(0, 2.35, 0)

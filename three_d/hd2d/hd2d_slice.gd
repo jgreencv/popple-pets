@@ -494,12 +494,12 @@ func _build_hud() -> void:
 	layer.add_child(hud)
 	info = hud
 	help = HD2DUI.label("WASD move  Shift run  Space jump  climb: push into rock\nJ strike  K leap  L call: chain 3 to fuse\nE Light Contract  Q summon/recall  T day/dusk  H hide",
-		Color(HD2DUI.CREAM, 0.92), false, false, true)
-	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	help.position.x = 8
-	help.position.y -= 6
+		HD2DUI.CREAM_DIM, false, false)
+	help.add_theme_stylebox_override(&"normal", HD2DUI.plate_style())
 	help.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	layer.add_child(help)
+	help.reset_size()  # size it with the fine font now that it is in the tree
+	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 6)
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -738,9 +738,16 @@ func _ui_tour(dir: String) -> void:
 		img.save_png(dir.path_join("%s.png" % n))
 		print("HD2D ui shot %s" % n)
 	notice.card("Joined Zeke Nation", "Zeke will find you on the road", "contract")
-	HD2DFx.emote(z, "!", Color(1, 0.6, 0.4), 2.2, 2.0)
-	for i in followers.size():
-		HD2DFx.emote(followers[i], ["<3", "?", "z"][i % 3], [Color(1, 0.55, 0.7), Color(1, 0.9, 0.45), Color(0.8, 0.9, 1.0)][i % 3], 1.1, 2.0)
+	HD2DFx.emote(z, "!", Color(1, 0.6, 0.4), 2.95, 2.0)
+	if not followers.is_empty():
+		HD2DFx.emote(followers[0], "<3", Color(1, 0.55, 0.7), 1.1, 2.0)
+	if followers.size() > 1:
+		HD2DFx.emote(followers[1], "z", Color(0.8, 0.9, 1.0), 1.1, 2.0)
+	var near: HD2DWild = null
+	for w: HD2DWild in wilds:
+		if near == null or w.global_position.distance_to(hero.global_position) < near.global_position.distance_to(hero.global_position):
+			near = w
+	HD2DFx.emote(near if near else hero, "?", Color(1, 0.9, 0.45), 1.25 if near else 2.2, 2.0)
 	await get_tree().create_timer(0.3).timeout
 	chain.press("strike")
 	chain.press("call")
@@ -753,13 +760,13 @@ func _ui_tour(dir: String) -> void:
 	await shot.call("02_talk_opening")
 	await get_tree().create_timer(2.4).timeout
 	await shot.call("03_talk_zeke")
-	talk._advance = true
+	talk.advance()
 	await get_tree().create_timer(1.6).timeout
 	await shot.call("04_talk_you_portrait")
-	talk._advance = true
+	talk.advance()
 	await get_tree().create_timer(2.6).timeout
 	await shot.call("05_talk_narration")
-	talk._advance = true
+	talk.advance()
 	notice.card("Contract sealed", "Froggle joins you", "contract")
 	notice.card("Summon", "Your Popples answer your call", "summon")
 	notice.toast("Saved")
@@ -767,6 +774,11 @@ func _ui_tour(dir: String) -> void:
 	await shot.call("06_after_talk")
 	await get_tree().create_timer(1.6).timeout
 	await shot.call("07_second_card")
+	help.visible = true
+	tod = 0.3
+	_apply_tod()
+	await get_tree().create_timer(0.4).timeout
+	await shot.call("08_day_help")
 	print("HD2D ui tour done")
 	get_tree().quit()
 

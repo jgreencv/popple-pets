@@ -193,6 +193,12 @@ func say(lines: Array) -> void:
 	done.emit()
 
 
+## Move on to the next line once this one has typed out (as Space does).
+func advance() -> void:
+	if busy and _text.visible_ratio >= 1.0:
+		_advance = true
+
+
 func _unhandled_input(e: InputEvent) -> void:
 	if not busy:
 		return

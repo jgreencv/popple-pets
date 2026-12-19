@@ -131,6 +131,19 @@ static func well(ci: CanvasItem, r: Rect2, edge := Color(GOLD, 0.35), alpha := 1
 	hairline(ci, r, Color(edge, edge.a * alpha))
 
 
+## A plain translucent ink plate for Labels (the key help): no frame, just enough to read over the world.
+static func plate_style() -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(PANEL_BOT, 0.78)
+	sb.border_color = Color(GOLD, 0.0)
+	sb.anti_aliasing = false
+	sb.content_margin_left = 6
+	sb.content_margin_right = 6
+	sb.content_margin_top = 3
+	sb.content_margin_bottom = 4
+	return sb
+
+
 # Icons --------------------------------------------------------------------------------------------------------------
 
 ## Pixel maps, one char per 960x540 pixel. Draw them at half size (DOT per pixel) to sit on the fine grid.
