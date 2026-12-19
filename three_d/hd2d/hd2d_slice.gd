@@ -107,6 +107,8 @@ func _ready() -> void:
 				_film_home.call_deferred()
 			"zeke":
 				_film_zeke.call_deferred()
+			"part1":
+				_film_part1.call_deferred()
 			_:
 				_film.call_deferred()
 
@@ -1338,6 +1340,69 @@ func _film_zeke() -> void:
 	results.append(_verdict("New Popples", shown == 10, "%d of 10 in the world" % shown))
 	results.append(_verdict("Set dressing", decor.placed.size() >= 20, "%d props" % decor.placed.size()))
 	await _results_card(results, "Z Nation and the Dec 19 art")
+
+
+## Film: part one in Suiren (Dec 19): your friend Taiga shows you Hunto at the north gate, then Zeke, the first
+## main character, asks you into Z Nation across the bridge.
+func _film_part1() -> void:
+	_film_setup()
+	var results := PackedStringArray()
+	await _scene_at(Vector3(9.5, 0, 2.6), 0.42, "Suiren, after your first Light Contract")
+	hero.scripted_input = Vector2(1, 0)
+	await _w(3.6)
+	hero.scripted_input = Vector2.ZERO
+	await _w(0.4)
+	var tg: HD2DNpc = npcs.get("taiga")
+	await _scene_at(tg.global_position + Vector3(0, 0.3, 3.2), 0.55, "Taiga, your friend from home, got here first")
+	talk.auto = true
+	hero.input_enabled = true
+	var t := 0.0
+	while not talk.busy and t < 3.0:
+		var v := tg.global_position - hero.global_position
+		hero.scripted_input = Vector2(v.x, v.z).normalized()
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	hero.scripted_input = Vector2.ZERO
+	print("HD2D part1 taiga dist ", hero.global_position.distance_to(tg.global_position), " busy ", talk.busy, " state ", hero.state)
+	if not talk.busy and not met_taiga:
+		taiga_welcome()  # walked up but not quite in range: start the scene the way the trigger would
+	_caption.text = ""
+	t = 0.0
+	while not met_taiga and t < 70.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	results.append(_verdict("Taiga's welcome", met_taiga, "%d lines" % talk.spoken.size()))
+	await _w(1.6)
+	await _scene_at(Vector3(45.5, 0, -22.5), 0.74, "Across the north bridge, under a black Z banner")
+	hero.scripted_input = Vector2(0, -1)
+	await _w(1.6)
+	var z: HD2DNpc = npcs.get("zeke")
+	_caption.text = "Zeke, the first main character you meet"
+	var n0 := talk.spoken.size()
+	t = 0.0
+	while not talk.busy and t < 8.0:
+		var v := z.global_position - hero.global_position
+		hero.scripted_input = Vector2(v.x, v.z).normalized()
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	hero.scripted_input = Vector2.ZERO
+	if not talk.busy and not nation:
+		zeke_recruit()
+	_caption.text = ""
+	t = 0.0
+	while not nation and t < 50.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	hero.input_enabled = false
+	results.append(_verdict("Z Nation", nation, "%d lines" % (talk.spoken.size() - n0)))
+	await _w(2.6)
+	await _scene_at(Vector3(56.5, 0, -35.5), 0.4, "The road north opens")
+	hero.scripted_input = Vector2(1, -0.3)
+	await _w(3.0)
+	hero.scripted_input = Vector2.ZERO
+	await _w(1.5)
+	await _results_card(results, "Part one: Taiga, then Zeke")
+
 
 
 ## Film: a real-time chain fight with the feisty Kindlit; the Popples out with you join in.
