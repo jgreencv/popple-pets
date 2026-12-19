@@ -122,6 +122,12 @@
     {
      "id": "act1:hollows_first",
      "note": "unchanged; opens the road north"
+    },
+    {
+     "id": "cutscene:cs_zeke_nation",
+     "kind": "cutscene",
+     "note": "Zeke recruits you into Zeke Nation (Jerome, Dec 19); see zeke_beats",
+     "sets": "v07_zeke_nation"
     }
    ]
   },
@@ -464,7 +470,8 @@
   "v07_class_road_done",
   "v07_class_hall_<n>",
   "v07_dojo_challenge_<dojo>_<n>",
-  "v07_class_advanced_hunto"
+  "v07_class_advanced_hunto",
+  "v07_zeke_nation"
  ],
  "tower_bosses": {
   "_doc": "Jerome, Dec 17: optional boss-level Popples inside the towers; drops in towers.json rules.gear_set.",
@@ -525,6 +532,46 @@
    "Do races' homelands in races_classes.json (all now inside Hunto) move to their regions?",
    "Does a swapped-in master keep their own level and Popples, or share yours?",
    "Can recruits fight beside you in the same battle, or only swap in?"
+  ]
+ },
+ "zeke_beats": {
+  "_doc": "Zeke Nation (Jerome, Dec 19). Zeke recruits you after your first Hollows fight, then pops in to point the story on. Collectible timing is still to be decided (suggested: end of region 2).",
+  "beats": [
+   {
+    "when": "after act1:hollows_first",
+    "id": "cutscene:cs_zeke_nation",
+    "age": 13,
+    "what": "Zeke, who walked out of the Hollow Accord, finds you at his camp and asks you into Zeke Nation (sets v07_zeke_nation)"
+   },
+   {
+    "when": "act1:arrive_kirimori",
+    "age": 13,
+    "what": "Zeke turns up with word of a Hollow trace in the mist and points you to the Mist Temple"
+   },
+   {
+    "when": "act1:arrive_town_6",
+    "age": 14,
+    "what": "Zeke has two new Nation kids with him; he warns you Ren wants the spark"
+   },
+   {
+    "when": "act1:arrive_hanyao",
+    "age": 14,
+    "what": "after Ren lets your Popple's contract go, Zeke says the Accord is splitting and the Nation can take the pieces"
+   },
+   {
+    "when": "cs_towers_rise",
+    "age": 15,
+    "what": "Zeke, now in the long coat, picks a tower and climbs from the other side"
+   },
+   {
+    "when": "lantern_crown",
+    "age": 15,
+    "what": "Zeke stands with you against Ren"
+   },
+   {
+    "when": "region 2 close (suggested)",
+    "what": "Zeke joins your party as a collectible character"
+   }
   ]
  }
 }

@@ -56,6 +56,11 @@ var _cam_target := Vector3.ZERO
 var _trail_t := 0.0
 var _water_mat: ShaderMaterial
 var _args := {}
+var decor: HD2DDecor
+var npcs := {}                   ## id -> HD2DNpc
+var talk: HD2DTalk
+var nation := false              ## joined Zeke Nation (Zeke's recruit scene at the camp across the north bridge)
+var _scene_on := false
 
 
 func _ready() -> void:
@@ -94,6 +99,8 @@ func _ready() -> void:
 				_film_creator_end.call_deferred()
 			"home":
 				_film_home.call_deferred()
+			"zeke":
+				_film_zeke.call_deferred()
 			_:
 				_film.call_deferred()
 
@@ -205,6 +212,10 @@ func _build_world(cfg: Dictionary) -> void:
 	room.build()
 	_door_prompt = HD2DFx.text(vp, world.points.get("hd2d:home_door", Vector3(9, 0, 9)) + Vector3(0, 2.6, -0.4), "Home: walk up to go in", Color(1, 0.92, 0.7), 1.0, 0.0, 99999.0)
 	_door_prompt.visible = false
+	decor = HD2DDecor.new()
+	decor.name = "Decor"
+	vp.add_child(decor)
+	decor.build(world, cfg.get("decor", []), pitch * world.prop_lean)
 
 
 func _build_actors(cfg: Dictionary) -> void:
@@ -263,6 +274,17 @@ func _build_actors(cfg: Dictionary) -> void:
 	bond.world = world
 	bond.lean = pitch
 	add_child(bond)
+	for nd: Dictionary in cfg.get("npcs", []):
+		var n := HD2DNpc.new()
+		vp.add_child(n)
+		n.setup(String(nd["id"]), String(nd.get("name", nd["id"])), String(nd["sheet"]), pitch, String(nd.get("face", "s")))
+		var nat: Array = nd["at"]
+		var cell := Vector2i(int(floor(float(nat[0]))), int(floor(float(nat[1]))))
+		n.global_position = Vector3(float(nat[0]), maxf(0.0, world.height_at(cell)), float(nat[1]))
+		npcs[String(nd["id"])] = n
+	talk = HD2DTalk.new()
+	talk.name = "Talk"
+	add_child(talk)
 
 
 ## Start as the menu or creator asked (HD2DSave.boot), or carry on from the save file when the scene is run on its
@@ -306,6 +328,7 @@ func _boot() -> void:
 	for k in (d.get("knowledge", {}) as Dictionary):
 		knowledge[k] = int(d["knowledge"][k])
 	contracted = d.get("contracted", [])
+	nation = bool(d.get("nation", false))
 	if d.has("gear"):
 		gear = d.get("gear", {})
 		inventory = d.get("inventory", [])
@@ -340,7 +363,7 @@ func autosave(reason := "") -> void:
 	var p := hero.global_position
 	var ok := HD2DSave.write({"look": look.to_dict(), "area": "suiren", "at": [snappedf(p.x, 0.01), snappedf(p.y, 0.01), snappedf(p.z, 0.01)],
 		"tod": snappedf(tod, 0.001), "party": party, "home": bond.home.duplicate(true), "knowledge": knowledge,
-		"contracted": contracted, "gear": gear, "inventory": inventory, "inside": inside, "reason": reason})
+		"contracted": contracted, "gear": gear, "inventory": inventory, "inside": inside, "nation": nation, "reason": reason})
 	if ok:
 		saves += 1
 		notice.toast("Saved")
@@ -500,6 +523,7 @@ func _process(delta: float) -> void:
 		if _autosave_t > AUTOSAVE_EVERY and not bond.busy and hero.state == &"ground":
 			autosave("timer")
 	_doors(delta)
+	_zeke_check()
 	_trail_t += delta
 	if _trail_t > 0.08 and hero.state == &"ground":
 		_trail_t = 0.0
@@ -515,6 +539,51 @@ func _process(delta: float) -> void:
 		int(chain.hp), int(chain.max_hp), " ".join(links)]
 	if exp_bonus() > 0:
 		info.text += "   EXP +%d%%" % exp_bonus()
+
+
+## Zeke Nation: Zeke (Captain Z as a boy, 13) waits at his camp across the north bridge. Walk up and he asks you in.
+## In the story this comes after your first Hollows fight (data/story/hunto/outline.json, Zeke beats).
+const ZEKE_LINES := [
+	["Zeke", "You stood up to those Hollows. Most people in Suiren just look away."],
+	["Zeke", "The Hollow Accord takes Popples and calls it keeping order. I wore their colours once. I walked out."],
+	["Zeke", "So I'm building my own thing. No masters, no cages. Just us and our Popples."],
+	["Zeke", "Zeke Nation. It's small right now. Want in?"],
+	["You", "I'm in."],
+	["Zeke", "Then you're Nation now. Go see the world. I'll find you on the road."],
+]
+
+
+func _zeke_check() -> void:
+	var z: HD2DNpc = npcs.get("zeke")
+	if z == null or _scene_on or inside:
+		return
+	var d := Vector2(hero.global_position.x - z.global_position.x, hero.global_position.z - z.global_position.z).length()
+	z.label.visible = d < 6.0
+	if d < 4.0 and not talk.busy:
+		z.face_toward(hero.global_position)
+	if not nation and d < 1.9 and hero.state == &"ground":
+		zeke_recruit()
+
+
+## Zeke's recruit scene. Returns when it ends.
+func zeke_recruit() -> void:
+	var z: HD2DNpc = npcs.get("zeke")
+	if z == null or _scene_on:
+		return
+	_scene_on = true
+	var was := hero.input_enabled
+	hero.input_enabled = false
+	hero.scripted_input = Vector2.ZERO
+	z.face_toward(hero.global_position)
+	hero.facing = HD2DNpc.dir_of(z.global_position - hero.global_position)
+	hero.sprite.play("idle", hero.facing)
+	talk.say(ZEKE_LINES)
+	await talk.done
+	nation = true
+	notice.card("Joined Zeke Nation", "Zeke will find you on the road", "contract")
+	hero.input_enabled = was
+	_scene_on = false
+	autosave("nation")
 
 
 func _clock() -> String:
@@ -733,8 +802,37 @@ func _checks() -> void:
 	var lit_dusk := world.lights.filter(func(l): return l.visible).size()
 	if lit_day != 0 or lit_dusk < 10:
 		fails.append("lanterns: %d lit at midday, %d at dusk" % [lit_day, lit_dusk])
+	# Dec 19 art: set dressing, the new Popples and Zeke's recruit scene
+	if decor.placed.size() < 20:
+		fails.append("decor: %d props placed" % decor.placed.size())
+	for w: HD2DWild in wilds:
+		if w.sprite == null or w.sprite.tex == null:
+			fails.append("wild %s: no sprite" % w.species)
+	var z: HD2DNpc = npcs.get("zeke")
+	if z == null or z.sprite == null or not String(z.sprite.tex.resource_path).ends_with("zeke-young.png"):
+		fails.append("zeke: missing or wrong sheet")
+	else:
+		talk.auto = true
+		hero.input_enabled = true
+		hero.global_position = z.global_position + Vector3(0, 0.3, 2.5)
+		hero.velocity = Vector3.ZERO
+		hero.state = &"air"
+		await wait.call(0.4)
+		hero.scripted_input = Vector2(0, -1)
+		var t := 0.0
+		while not talk.busy and t < 3.0:
+			await get_tree().process_frame
+			t += get_process_delta_time()
+		hero.scripted_input = Vector2.ZERO
+		t = 0.0
+		while not nation and t < 40.0:
+			await get_tree().process_frame
+			t += get_process_delta_time()
+		hero.input_enabled = false
+		if not nation or talk.spoken.size() != ZEKE_LINES.size() or notice.shown.back()[0] != "Joined Zeke Nation":
+			fails.append("zeke: recruit scene did not finish (nation %s, %d lines)" % [nation, talk.spoken.size()])
 	if fails.is_empty():
-		print("HD2D checks: all pass (walk, crate, ledge, climb, water, follow, contract, summon, lanterns; %d cells, %d lights)" % [world.cells.size(), world.lights.size()])
+		print("HD2D checks: all pass (walk, crate, ledge, climb, water, follow, contract, summon, lanterns, decor, Zeke Nation; %d cells, %d lights, %d props, %d wilds)" % [world.cells.size(), world.lights.size(), decor.placed.size(), wilds.size()])
 	else:
 		for f in fails:
 			print("HD2D FAIL ", f)
@@ -1010,6 +1108,65 @@ func _film_meet() -> void:
 	await _w(1.6)
 	results.append(_verdict("Feisty challenges", _wild("kindlit").in_fight(), "state %s" % _wild("kindlit").state))
 	await _results_card(results, "Popple meetings")
+
+
+## Film: the Dec 19 art in the slice (market and lantern props, the new Popples) and Zeke's Zeke Nation scene.
+func _film_zeke() -> void:
+	_film_setup()
+	var results := PackedStringArray()
+	await _scene_at(Vector3(10.5, 0, 6.2), 0.5, "Suiren market: new stalls, carts and lanterns from the Dec 19 concepts")
+	hero.scripted_input = Vector2(1, 0)
+	await _w(4.2)
+	hero.scripted_input = Vector2.ZERO
+	await _w(0.6)
+	await _scene_at(Vector3(45.5, 0, 8.0), 0.78, "Dusk at the north gate: the lantern posts light up")
+	hero.scripted_input = Vector2(0, -1)
+	await _w(2.4)
+	hero.scripted_input = Vector2.ZERO
+	await _w(0.8)
+	await _scene_at(Vector3(45.5, 0, -22.5), 0.74, "Across the north bridge, a camp under a black Z banner")
+	hero.scripted_input = Vector2(0, -1)
+	await _w(1.6)
+	var z: HD2DNpc = npcs.get("zeke")
+	_caption.text = "Zeke, Captain Z as a boy (13)"
+	talk.auto = true
+	var t := 0.0
+	while not talk.busy and t < 8.0:
+		var v := z.global_position - hero.global_position
+		hero.scripted_input = Vector2(v.x, v.z).normalized()
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	hero.scripted_input = Vector2.ZERO
+	_caption.text = ""
+	t = 0.0
+	while not nation and t < 40.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	hero.input_enabled = false
+	results.append(_verdict("Zeke Nation", nation, "%d lines" % talk.spoken.size()))
+	await _w(2.4)
+	await _scene_at(Vector3(56.5, 0, -35.5), 0.4, "New Popples on the north road: Glimby, Pandle, Rumblin")
+	hero.scripted_input = Vector2(1, -0.3)
+	await _w(2.6)
+	hero.scripted_input = Vector2.ZERO
+	await _w(2.6)
+	await _scene_at(Vector3(66.5, 0, -40.5), 0.42, "Hoshika and Frostsage further up the road")
+	hero.scripted_input = Vector2(0.3, 1)
+	await _w(1.2)
+	hero.scripted_input = Vector2.ZERO
+	await _w(3.0)
+	await _scene_at(Vector3(13.5, 0, 31.6), 0.46, "And in the Suiren meadow: Mudlet, Uribun and Lanternfin")
+	hero.scripted_input = Vector2(1, 0)
+	await _w(2.2)
+	hero.scripted_input = Vector2.ZERO
+	await _w(3.0)
+	var shown := 0
+	for w: HD2DWild in wilds:
+		if ["mudlet", "rumblin", "pandle", "glimby", "uribun", "hoshika", "boltanu", "frostsage", "saildrake", "lanternfin"].has(w.species):
+			shown += 1
+	results.append(_verdict("New Popples", shown == 10, "%d of 10 in the world" % shown))
+	results.append(_verdict("Set dressing", decor.placed.size() >= 20, "%d props" % decor.placed.size()))
+	await _results_card(results, "Zeke Nation and the Dec 19 art")
 
 
 ## Film: a real-time chain fight with the feisty Kindlit; the Popples out with you join in.

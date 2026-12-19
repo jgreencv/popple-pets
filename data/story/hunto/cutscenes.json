@@ -756,6 +756,71 @@
     ]
    ],
    "then": "act1.json ren 'lantern_hall' (Ren's lantern, no skyship ticket), then the Pale Keep 'act_close' visit, where Lyra sends you on to Hoshirai as light"
+  },
+  {
+   "id": "cs_zeke_nation",
+   "when": "after act1 'hollows_first': at Zeke's camp across Suiren's north bridge",
+   "sets": "v07_zeke_nation",
+   "music": "suiren_dusk",
+   "_doc": "Jerome, Dec 19: Zeke is Captain Z as a boy (13 here). He walked out of the Hollow Accord to found Zeke Nation, and asks you in. Played in the HD-2D slice by HD2DSlice.zeke_recruit.",
+   "shots": [
+    {
+     "shot": 1,
+     "camera": "wide",
+     "subject": "zeke_camp",
+     "action": "a black banner with a white Z over a small camp; a campfire; a boy in a black jacket sits by it",
+     "dur": 2.0,
+     "sfx": "campfire"
+    },
+    {
+     "shot": 2,
+     "camera": "medium",
+     "subject": "zeke",
+     "action": "Zeke stands as you come up and turns to face you",
+     "dur": 1.2
+    },
+    {
+     "shot": 3,
+     "camera": "close",
+     "subject": "zeke",
+     "action": "Zeke holds out his hand",
+     "dur": 1.5
+    },
+    {
+     "shot": 4,
+     "camera": "pull_out",
+     "subject": "zeke_camp",
+     "action": "the two of you by the fire under the banner",
+     "dur": 2.0,
+     "music": "sting_join"
+    }
+   ],
+   "lines": [
+    [
+     "Zeke",
+     "You stood up to those Hollows. Most people in Suiren just look away."
+    ],
+    [
+     "Zeke",
+     "The Hollow Accord takes Popples and calls it keeping order. I wore their colours once. I walked out."
+    ],
+    [
+     "Zeke",
+     "So I'm building my own thing. No masters, no cages. Just us and our Popples."
+    ],
+    [
+     "Zeke",
+     "Zeke Nation. It's small right now. Want in?"
+    ],
+    [
+     "{hero}",
+     "I'm in."
+    ],
+    [
+     "Zeke",
+     "Then you're Nation now. Go see the world. I'll find you on the road."
+    ]
+   ]
   }
  ]
 }

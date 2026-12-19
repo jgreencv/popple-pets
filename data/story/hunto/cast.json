@@ -41,7 +41,34 @@
    "abbess_mifuyu",
    "kilnmaster_hibana",
    "rootstone_master"
-  ]
+  ],
+  "zeke": {
+   "id": "zeke",
+   "name": "Zeke",
+   "age": [
+    13,
+    15
+   ],
+   "_why": "Jerome, Dec 19: Zeke is Captain Z as a boy (same face, dark brown skin, black curls with a fade), younger here because Popple Pets is for younger players. He grows from 13 to 15 across the game.",
+   "role": "guide who pops into the story to point it on, then a character the player can collect",
+   "faction": "zeke_nation",
+   "left": "hollow_accord",
+   "wants": "break up the Hollow Accord and found his own nation, with no masters and no cages",
+   "look": {
+    "13": "short black double-breasted jacket with brown buttons, white Z patch, red scarf",
+    "14": "red scarf, Z patch, steel short sword",
+    "15": "long black double-breasted coat, rings on his hands (the look that grows into Captain Z)"
+   },
+   "sprite": "res://assets/sprites/hd2d/zeke-young.json",
+   "open": "the player's default boy name is also Zeke (act1.json, Dec 5); one of the two needs a new name"
+  },
+  "nation": {
+   "id": "zeke_nation",
+   "name": "Zeke Nation",
+   "founder": "zeke",
+   "sign": "black banner with a white Z",
+   "camp": "across Suiren's north bridge (HD-2D slice)"
+  }
  },
  "rival": {
   "id": "taiga",

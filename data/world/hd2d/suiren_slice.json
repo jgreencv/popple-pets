@@ -191,7 +191,309 @@
         33.5
       ],
       "level": 2
+    },
+    {
+      "species": "mudlet",
+      "sheet": "res://assets/sprites/hd2d/mudlet.json",
+      "temperament": "curious",
+      "at": [
+        20.5,
+        30.0
+      ],
+      "level": 2
+    },
+    {
+      "species": "uribun",
+      "sheet": "res://assets/sprites/hd2d/uribun.json",
+      "temperament": "feisty",
+      "at": [
+        6.5,
+        33.0
+      ],
+      "level": 3
+    },
+    {
+      "species": "lanternfin",
+      "sheet": "res://assets/sprites/hd2d/lanternfin.json",
+      "temperament": "shy",
+      "at": [
+        38.5,
+        27.4
+      ],
+      "level": 3
+    },
+    {
+      "species": "saildrake",
+      "sheet": "res://assets/sprites/hd2d/saildrake.json",
+      "temperament": "curious",
+      "at": [
+        50.5,
+        -24.6
+      ],
+      "level": 3
+    },
+    {
+      "species": "glimby",
+      "sheet": "res://assets/sprites/hd2d/glimby.json",
+      "temperament": "shy",
+      "at": [
+        52.5,
+        -36.5
+      ],
+      "level": 3
+    },
+    {
+      "species": "pandle",
+      "sheet": "res://assets/sprites/hd2d/pandle.json",
+      "temperament": "curious",
+      "at": [
+        64.5,
+        -33.6
+      ],
+      "level": 4
+    },
+    {
+      "species": "rumblin",
+      "sheet": "res://assets/sprites/hd2d/rumblin.json",
+      "temperament": "feisty",
+      "at": [
+        58.5,
+        -40.0
+      ],
+      "level": 4
+    },
+    {
+      "species": "hoshika",
+      "sheet": "res://assets/sprites/hd2d/hoshika.json",
+      "temperament": "shy",
+      "at": [
+        70.5,
+        -38.5
+      ],
+      "level": 4
+    },
+    {
+      "species": "boltanu",
+      "sheet": "res://assets/sprites/hd2d/boltanu.json",
+      "temperament": "feisty",
+      "at": [
+        76.5,
+        -31.0
+      ],
+      "level": 4
+    },
+    {
+      "species": "frostsage",
+      "sheet": "res://assets/sprites/hd2d/frostsage.json",
+      "temperament": "curious",
+      "at": [
+        66.5,
+        -48.0
+      ],
+      "level": 5
     }
   ],
-  "_wilds_note": "First pass of wild Popples in Suiren's south meadow, for Popple-to-Popple reactions and the first chain fights. Popple zones (spawn, cluster, chase, respawn) come in Step 2."
+  "_wilds_note": "First pass of wild Popples in Suiren's south meadow, for Popple-to-Popple reactions and the first chain fights. Popple zones (spawn, cluster, chase, respawn) come in Step 2.",
+  "_decor_note": "Dec 19 set dressing (assets/tiles/suiren-props-r2.json): market and lanterns in Suiren, and the Zeke Nation camp across the north bridge. at is [x, z] in cells.",
+  "decor": [
+    {
+      "prop": "fish_stall",
+      "at": [
+        12.0,
+        4.2
+      ]
+    },
+    {
+      "prop": "noodle_cart",
+      "at": [
+        18.6,
+        4.2
+      ]
+    },
+    {
+      "prop": "rice_sacks",
+      "at": [
+        22.2,
+        3.6
+      ]
+    },
+    {
+      "prop": "lantern_string",
+      "at": [
+        26.6,
+        3.4
+      ]
+    },
+    {
+      "prop": "potted_pine",
+      "at": [
+        24.4,
+        7.8
+      ]
+    },
+    {
+      "prop": "stone_lantern2",
+      "at": [
+        35.0,
+        7.4
+      ]
+    },
+    {
+      "prop": "notice_board",
+      "at": [
+        40.0,
+        3.2
+      ]
+    },
+    {
+      "prop": "lantern_pole",
+      "at": [
+        43.2,
+        5.6
+      ]
+    },
+    {
+      "prop": "lantern_pole",
+      "at": [
+        47.8,
+        5.6
+      ],
+      "flip": true
+    },
+    {
+      "prop": "hand_cart",
+      "at": [
+        30.0,
+        23.7
+      ]
+    },
+    {
+      "prop": "net_crate",
+      "at": [
+        34.6,
+        20.9
+      ]
+    },
+    {
+      "prop": "potted_pine",
+      "at": [
+        20.5,
+        24.6
+      ]
+    },
+    {
+      "prop": "lantern_boat",
+      "at": [
+        26.0,
+        16.2
+      ]
+    },
+    {
+      "prop": "rowboat",
+      "at": [
+        38.2,
+        15.8
+      ],
+      "flip": true
+    },
+    {
+      "prop": "reeds_tall",
+      "at": [
+        46.6,
+        29.6
+      ]
+    },
+    {
+      "prop": "lotus",
+      "at": [
+        42.2,
+        29.4
+      ]
+    },
+    {
+      "prop": "lotus",
+      "at": [
+        44.3,
+        28.6
+      ],
+      "flip": true
+    },
+    {
+      "prop": "lantern_gate",
+      "at": [
+        45.5,
+        -28.3
+      ],
+      "walk_through": true
+    },
+    {
+      "prop": "zn_sign",
+      "at": [
+        49.0,
+        -28.6
+      ]
+    },
+    {
+      "prop": "zn_banner",
+      "at": [
+        52.4,
+        -30.8
+      ]
+    },
+    {
+      "prop": "zn_campfire",
+      "at": [
+        55.6,
+        -28.6
+      ]
+    },
+    {
+      "prop": "zn_tent",
+      "at": [
+        59.0,
+        -31.4
+      ]
+    },
+    {
+      "prop": "zn_bedroll",
+      "at": [
+        57.4,
+        -27.3
+      ]
+    },
+    {
+      "prop": "zn_rack",
+      "at": [
+        61.0,
+        -27.2
+      ]
+    },
+    {
+      "prop": "zn_crates",
+      "at": [
+        62.2,
+        -30.2
+      ]
+    },
+    {
+      "prop": "zn_barrel",
+      "at": [
+        63.4,
+        -28.9
+      ]
+    }
+  ],
+  "_npcs_note": "Zeke: Captain Z as a boy, 13 (Jerome, Dec 19), at his Zeke Nation camp. Sheet: tools/hd2d/make_npc_sheets.py.",
+  "npcs": [
+    {
+      "id": "zeke",
+      "name": "Zeke",
+      "sheet": "res://assets/sprites/hd2d/zeke-young.json",
+      "at": [
+        54.4,
+        -27.0
+      ],
+      "face": "s"
+    }
+  ]
 }
