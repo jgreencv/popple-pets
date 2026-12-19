@@ -1,6 +1,6 @@
 # Popple Pets · Alignment doc
 
-Source of truth for Popple Pets decisions, features and open items. Updated Sat Dec 19, 2026, ~1:20 PM ET.
+Source of truth for Popple Pets decisions, features and open items. Updated Sat Dec 19, 2026, ~1:45 PM ET (Popple Pets workstream).
 Repo: jgreencv/popple-pets. Project files: popple-pets/. Every item carries its date and where it was decided.
 Status words: **decided** (his words), **built** (in a branch), **open** (waits on him), **retired**.
 
@@ -43,6 +43,7 @@ Status words: **decided** (his words), **built** (in a branch), **open** (waits 
 - **pets/part-one (Dec 19):** part one story rework (Taiga welcome, Zeke gated on meeting Taiga, Z Nation), premium UI (talk boxes, name labels, notices, HUD), bigger creator, Hunfolk tan, camp prop scale, --film=part1.
 - **art/round2-north-star (Dec 19):** docs/ART-DIRECTION.md + Round 2 reference crops + new-set manifest.
 - **pets/one-branch (Dec 19, today):** pets/part-one + art/round2-north-star, plus battle UI: dojo turn-based and tower action fight screens moved to the premium UI (commits 80da5db, ae46311). Tests: core 0 failures, save 0 failures, TB all pass, HD2D all pass, ACTION all pass.
+- **pets/one-branch 27895d0 (Dec 19, Popple Pets workstream):** floating damage numbers and words (HD2DFx.text) now use the premium UI type: outlined DotGothic16 at full 18 px detail, bold cut for numbers, HUD ink outline; same world size. GitHub test run on the branch passed (import, core tests, web export). Holds every commit of PRs 11 to 15 (each PR head is behind 0); main is behind 0, so a merge to main would be a fast-forward.
 
 ## Art made (Higgsfield)
 - Dec 18: 6 Soul 2.0 sheets + 15 Seedream concepts, 38.22 credits (Soul sheets off-style).
@@ -56,7 +57,7 @@ Status words: **decided** (his words), **built** (in a branch), **open** (waits 
 - part-one/storyboards/f000-f043.jpg
 
 ## In flight and handed to the new Popple Pets workstream
-- Battle UI update: done today, clip ready for his review. Rough spots: floating damage text still in the older font; big titles a bit chunky; tower fight staged on the arena meadow, not in a tower; command-bar portraits slightly soft.
+- Battle UI update: done today, clip ready for his review. Rough spots: floating damage text font fixed in 27895d0 (clip not yet re-recorded; Godot on the cloud computer waits on his yes); big titles a bit chunky; tower fight staged on the arena meadow, not in a tower; command-bar portraits slightly soft.
 - Storyboard rough spots: 4 place frames (Kirimori, Nagawa, Thunderkiln, Lantern Crown) copied world boards; skin range shows 5 tones.
 - Audio fact check: Popple has hit-stop, damage numbers, impact shake/flash and a full music system (36 tracks) but no sound effects, and the 3D dojo and tower screens play no music.
 
