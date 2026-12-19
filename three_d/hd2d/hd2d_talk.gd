@@ -7,7 +7,7 @@ signal done
 signal line_shown(speaker: String, text: String)
 
 const W := 330.0
-const H := 50.0
+const H := 70.0
 
 var busy := false
 var auto := false        ## move on by itself (films, tests)
@@ -49,7 +49,7 @@ func _ready() -> void:
 	_hint.text = "Space"
 	_hint.add_theme_color_override(&"font_color", Color(1, 0.9, 0.6, 0.7))
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	col.add_child(_hint)
+	_hint.visible = false  # the box is sized for a name and three lines; Space to go on is in the help line
 	_panel.visible = false
 	add_child(_panel)
 
@@ -58,7 +58,7 @@ func say(lines: Array) -> void:
 	busy = true
 	_panel.visible = true
 	var vs := get_viewport().get_visible_rect().size
-	_panel.position = Vector2((vs.x - W) / 2.0, vs.y - H - 10)
+	_panel.position = Vector2((vs.x - W) / 2.0, vs.y - H - 6)
 	for ln: Array in lines:
 		var who := String(ln[0])
 		var txt := String(ln[1])
@@ -67,12 +67,14 @@ func say(lines: Array) -> void:
 		_name.text = who
 		_text.text = txt
 		_text.visible_ratio = 0.0
-		_hint.visible = false
+		await get_tree().process_frame  # let the wrapped text size the box, then sit it on the bottom edge
+		_panel.position = Vector2((vs.x - W) / 2.0, vs.y - maxf(H, _panel.size.y) - 4)
+		if OS.is_debug_build() and spoken.size() == 2:
+			print("HD2D talk box ", _panel.size, " in ", vs)
 		var type_t := clampf(txt.length() * 0.028, 0.35, 2.2)
 		var tw := create_tween()
 		tw.tween_property(_text, "visible_ratio", 1.0, type_t)
 		await tw.finished
-		_hint.visible = not auto
 		_advance = false
 		var wait := 0.0
 		var need := 1.1 + txt.length() * 0.035

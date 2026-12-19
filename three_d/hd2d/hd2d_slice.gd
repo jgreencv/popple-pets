@@ -545,7 +545,8 @@ func _process(delta: float) -> void:
 ## In the story this comes after your first Hollows fight (data/story/hunto/outline.json, Zeke beats).
 const ZEKE_LINES := [
 	["Zeke", "You stood up to those Hollows. Most people in Suiren just look away."],
-	["Zeke", "The Hollow Accord takes Popples and calls it keeping order. I wore their colours once. I walked out."],
+	["Zeke", "The Hollow Accord takes Popples and calls it keeping order."],
+	["Zeke", "I wore their colours once. Then I walked out."],
 	["Zeke", "So I'm building my own thing. No masters, no cages. Just us and our Popples."],
 	["Zeke", "Zeke Nation. It's small right now. Want in?"],
 	["You", "I'm in."],
@@ -1114,7 +1115,7 @@ func _film_meet() -> void:
 func _film_zeke() -> void:
 	_film_setup()
 	var results := PackedStringArray()
-	await _scene_at(Vector3(10.5, 0, 6.2), 0.5, "Suiren market: new stalls, carts and lanterns from the Dec 19 concepts")
+	await _scene_at(Vector3(9.5, 0, 2.6), 0.5, "Suiren market: Dec 19 stalls, carts and lanterns")
 	hero.scripted_input = Vector2(1, 0)
 	await _w(4.2)
 	hero.scripted_input = Vector2.ZERO
