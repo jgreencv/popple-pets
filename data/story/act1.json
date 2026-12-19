@@ -4,17 +4,17 @@
   "region": "hunto",
   "names": {
     "hero_default": {
-      "boy": "Zeke",
+      "boy": "Sora",
       "girl": "Mika"
     },
     "name_presets": {
       "boy": [
-        "Zeke",
+        "Sora",
         "Kai",
         "Taro",
         "Leo",
         "Finn",
-        "Sora"
+        "Haru"
       ],
       "girl": [
         "Mika",

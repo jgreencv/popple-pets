@@ -118,10 +118,10 @@ static func beats() -> Array:
 	return data().get("beats", [])
 
 
-## Default hero name for a hero id ("boy" -> Zeke, "girl" -> Mika).
+## Default hero name for a hero id ("boy" -> Sora, "girl" -> Mika).
 static func default_name(hero_id: String) -> String:
 	var d: Variant = section("names").get("hero_default", {})
-	return String((d as Dictionary).get(hero_id, "Zeke")) if d is Dictionary else "Zeke"
+	return String((d as Dictionary).get(hero_id, "Sora")) if d is Dictionary else "Sora"
 
 
 static func name_presets(hero_id: String) -> Array:
