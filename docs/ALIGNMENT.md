@@ -42,6 +42,7 @@ Status words: **decided** (his words), **built** (in a branch), **open** (waits 
 | PP-S25 | Make a brand and storybook for Popple Pets to present as he starts sharing it | Dec 20, timeline | started (direction doc + canvas) |
 | PP-S26 | Update this alignment doc every time a change or feature lands, and present it for review | Dec 20, timeline | decided (standing rule) |
 | PP-S27 | Merge pets/one-branch into main; close PRs 11 to 15 | Dec 20, typed in the task ("Merge to main", "Close PRs 11 to 15") | built: main fast-forwarded to 27895d0 (was dc22fe8); PRs 11, 12, 15 show as merged, 13 and 14 closed; branches kept |
+| PP-S28 | Act 1 script follow-ups from the region 1 story: HD-2D creator first in the opening; #1 TAIGA on the login ranking; Bram's "for the towers" line in Ishikiri; Ren's lantern replaces the skyship ticket (Lyra sends you on to Hoshirai as light). Fox Kit gift lines were already on main | From his Dec 17-18 story decisions (Taiga rival, no skyships, creator big); handed over Dec 20 | built on branch story/act1-followups (off main 27895d0), test run passed (core 0 failures); not on main, waits on his yes. Skyship mast prop and regions.json skyship_dock untouched (environment) |
 
 ## Features added (by branch)
 - **pets/hd2d-suiren (PR 11, open):** HD-2D Suiren slice (walk, crate, ledge, climb, water, lanterns), 30 px hero sheets, following, wilds, chain fighting, summon/contract light, start screen, creator, autosave, tree-hollow home, Make Believe crown, Resonance gear rules.
@@ -73,7 +74,7 @@ Status words: **decided** (his words), **built** (in a branch), **open** (waits 
 - Audio fact check: Popple has hit-stop, damage numbers, impact shake/flash and a full music system (36 tracks) but no sound effects, and the 3D dojo and tower screens play no music.
 
 ## Open questions (his to answer)
-0. Godot set up + battles clip (asked Dec 19, no answer yet). Merge and PR close done Dec 20 (PP-S27).
+0. Godot set up + battles clip (asked Dec 19, no answer yet). Merge and PR close done Dec 20 (PP-S27). Merge story/act1-followups (PP-S28) into main?
 0a. Hero in full anime cutscenes: default Sora/Mika, face out of shot, or 2-4 preset looks?
 0b. Voiced cutscenes (needed for lip sync) or text with mouth flaps?
 0c. Are the 6 proposed full-anime beats right (Pale Keep arrival, Make Believe Crown, first Light Contract, Taiga's welcome and meeting Zeke, towers rise, region close)?
