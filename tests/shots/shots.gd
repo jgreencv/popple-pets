@@ -1881,7 +1881,7 @@ func _hollows(g: Node) -> void:
 	await wait(0.5)
 	check_dream(st.call("mode") == "" and (g.get("flags") as PackedStringArray).has("act1_scene2_open"), "one key closes the card")
 	await shot("hollows-10-after")
-	# compiler review: town 10 after dojo 4: the arrival beat, then the Lantern Hall (Ren's story, the skyship ticket)
+	# compiler review: town 10 after dojo 4: the arrival beat, then the Lantern Hall (Ren's story, Ren's lantern)
 	var f10: PackedStringArray = g.get("flags")
 	f10.append("act1_ren_lantern_barge")
 	g.set("flags", f10)
@@ -1991,7 +1991,7 @@ func _story_walk(g: Node) -> void:
 				await shot("walk-10-town_10-lantern-hall")
 				await _env_story_clear()
 				await wait(0.4)
-				check_dream(String(g.get("dream_pending")) == "" and (g.get("flags") as PackedStringArray).has("act1_ren_lantern_hall"), "walk: the skyship ticket is handed over (toast: Skyship ticket received)")
+				check_dream(String(g.get("dream_pending")) == "" and (g.get("flags") as PackedStringArray).has("act1_ren_lantern_hall"), "walk: Ren's lantern is handed over (toast: Ren's lantern received)")
 			else:
 				check_dream(String(st.call("mode")) == "", "walk: no beat replays in %s after the dojo" % aid)
 			var after := String(st.call("goal_text"))

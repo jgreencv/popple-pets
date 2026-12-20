@@ -656,18 +656,18 @@ func _v06_story_tests() -> void:
 	check(not StoryAct1.road_open(sk), "the tutorial-only skip (quick starts, old saves) keeps the road closed")
 	var merged := StoryAct1.with_tutorial_skipped(PackedStringArray(["x", StoryAct1.FROGGLE_FLAG]))
 	check(merged.has("x") and merged.count(StoryAct1.FROGGLE_FLAG) == 1 and merged.has(StoryAct1.HOLLOWS_FLAG), "with_tutorial_skipped keeps flags, adds no duplicates")
-	# Ren in the Lantern Hall: after the barge, in town_10, once; then the ticket
+	# Ren in the Lantern Hall: after the barge, in town_10, once; then Ren's lantern
 	var barge := PackedStringArray([StoryScript.ren_flag("lantern_barge")])
 	check(TownBeats.pending_ren("town_10", none, "Nova").is_empty(), "no Lantern Hall beat before the barge")
 	var hall := TownBeats.pending_ren("town_10", barge, "Nova")
 	check(String(hall.get("id", "")) == "lantern_hall" and (hall.get("lines", []) as Array).size() >= 3, "the Lantern Hall beat plays after act1_ren_lantern_barge")
-	check(JSON.stringify(hall.get("lines", [])).contains("skyship ticket") and JSON.stringify(hall.get("lines", [])).contains("Nova"), "it hands over the skyship ticket and names the hero")
+	check(JSON.stringify(hall.get("lines", [])).contains("his lantern") and JSON.stringify(hall.get("lines", [])).contains("Nova"), "it hands over Ren's lantern and names the hero")
 	check(TownBeats.pending_ren("hanyao", barge, "Nova").is_empty(), "only in town_10")
 	barge.append(StoryScript.ren_flag("lantern_hall"))
 	check(TownBeats.pending_ren("town_10", barge, "Nova").is_empty(), "the Lantern Hall beat plays once")
 	var four := PackedStringArray(["tide", "mist_temple", "kiln_court", "lantern_river"])
-	check(not String(StoryAct1.journey_rows(full, four)[1]["sub"]).contains("ticket"), "Journey: no ticket before the Lantern Hall")
-	check(String(StoryAct1.journey_rows(barge + full, four)[1]["sub"]).contains("ticket"), "Journey: the ticket after the Lantern Hall")
+	check(not String(StoryAct1.journey_rows(full, four)[1]["sub"]).contains("Ren's lantern"), "Journey: no lantern before the Lantern Hall")
+	check(String(StoryAct1.journey_rows(barge + full, four)[1]["sub"]).contains("Ren's lantern"), "Journey: Ren's lantern after the Lantern Hall")
 	# the Keep: gated visits play when their need is met and never block later ones
 	var seen0 := PackedStringArray(["crossing"])
 	check(DreamKeep.next_visit("dojo", PackedStringArray(["crossing", "first_rest"]), PackedStringArray(["tide"]), none) == "tide_cleared", "dojo 1 clear: tide_cleared goes before the open first_contract visit")
@@ -751,7 +751,7 @@ func _v06_story_data_tests() -> void:
 	var light: Array = StoryAct1.light_lines()
 	check(light.size() >= 3 and light.size() <= 5, "light cutscene has 3 to 5 lines")
 	var order: Array = StoryScript.section("opening").get("order", [])
-	check(order == ["light", "choose", "home", "login", "night", "keep", "wake"], "opening order is fixed")
+	check(order == ["light", "creator", "home", "login", "night", "keep", "wake"], "opening order is fixed (the HD-2D creator replaces choose)")
 	var town_ids := ["suiren", "town_2", "kirimori", "town_4", "town_5", "town_6", "hanyao", "town_8", "town_9", "town_10"]
 	for id in town_ids:
 		var n := StoryScript.town_arrival(id, "Zeke").size()

@@ -73,10 +73,10 @@
     "ren_prefix": "act1_ren_"
   },
   "opening": {
-    "_doc": "The v0.6 opening, in play order. Wired in v0.6: light (scripts/ui/intro.gd), choose (the same scene: hero, name, race, path, weapon), home (scripts/story/home_town.gd), login + night (scripts/story/login_night.gd), keep (the Pale Keep 'crossing' visit in data/dream_keep.json), wake (StoryDirector).",
+    "_doc": "The v0.6 opening, in play order. Wired in v0.6: light (scripts/ui/intro.gd), creator (the HD-2D character creator, three_d/hd2d/hd2d_creator.gd: look, path, name; replaces the v0.6 'choose' screens), home (scripts/story/home_town.gd), login + night (scripts/story/login_night.gd), keep (the Pale Keep 'crossing' visit in data/dream_keep.json), wake (StoryDirector).",
     "order": [
       "light",
-      "choose",
+      "creator",
       "home",
       "login",
       "night",
@@ -158,6 +158,7 @@
       "play_lines": [
         "WELCOME, {hero}.",
         "A dock town built on water. Lanterns. A small green Popple watching you from a lily pad.",
+        "At the top of the HUNTO server ranking, one name never moves: #1 TAIGA.",
         "You play until the house goes quiet."
       ]
     },
@@ -434,7 +435,7 @@
       "arrival": [
         ["", "{town}. White stone cut in steps, deeper than any building is tall."],
         ["BRAM", "{hero}. You're real. Good. I was starting to think I'd made you all up."],
-        ["BRAM", "They had me hauling stone under the quarry. There are vats down there. Things growing with nothing inside."],
+        ["BRAM", "They had me hauling stone under the quarry. Vats down there, things growing with nothing inside. 'For the towers,' the Binders said."],
         ["BRAM", "One of them looked at me. Hollows don't look at anything. I'm going back for it. With you."]
       ],
       "friend": "bram",
@@ -629,7 +630,7 @@
       "town": "town_10",
       "requires_flag": "act1_ren_lantern_barge",
       "goal": "Visit the Lantern Hall",
-      "gives": "skyship_ticket",
+      "gives": "rens_lantern",
       "when": "after the fourth dojo and the barge, inside the Lantern Hall, before the act_close Keep visit",
       "seen_as": "not seen; the Grand Lamplighter, head of the Lantern Guild, tells who Ren was",
       "speaks": false,
@@ -638,7 +639,7 @@
         ["GRAND LAMPLIGHTER", "Every dark one is a partnerless Popple whose name I gave the Accord. I told myself they would be cared for."],
         ["GRAND LAMPLIGHTER", "Ren was my apprentice. He came to this river as a boy, with no family and one small Popple."],
         ["GRAND LAMPLIGHTER", "One winter his Popple's lantern went dark, and I could not tell him why. He stopped believing in lanterns."],
-        ["GRAND LAMPLIGHTER", "He left you a skyship ticket. Take it. And {hero}... light one for him. I no longer can."],
+        ["GRAND LAMPLIGHTER", "He left you his lantern. Take it. And {hero}... light one for him. I no longer can."],
         ["", "You light a lantern for a boy you have never met. It burns violet for a moment, then white."]
       ]
     }
@@ -725,7 +726,8 @@
       "requires_flag": "act1_ren_lantern_hall",
       "wired": false,
       "lines": [
-        ["Lyra", "Four seals, and a ticket across the sea. The Guild is relighting the hall. You leave Hunto brighter than you found it."],
+        ["Lyra", "Four seals, and Ren's lantern in your hands. The Guild is relighting the hall. You leave Hunto brighter than you found it."],
+        ["Lyra", "There are no ships to Hoshirai. When you are ready, I will send you on the way you first came here: as light."],
         ["Lyra", "Ren said 'this time'? ... Not tonight, {hero}. Hoshirai first: academies, licences, tamers who think a bond is a score."],
         ["", "Behind Lyra, where the cloud sea meets the white wall, a second shadow is standing. She does not turn around."],
         ["Lyra", "Sleep well. I will be here. I am always here."]

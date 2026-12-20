@@ -422,7 +422,7 @@ func _process(delta: float) -> void:
 
 
 ## A Ren beat that plays by itself in this town once its `requires_flag` is set (act1.json "ren"): in v0.6 the
-## Lantern Hall in town_10 after the barge (act1_ren_lantern_barge), which hands over the skyship ticket.
+## Lantern Hall in town_10 after the barge (act1_ren_lantern_barge), which hands over Ren's lantern (no skyships: Jerome, Dec 17).
 ## If the environment farm places StoryMarkers/<beat id> (e.g. `lantern_hall`) it plays when the hero walks there;
 ## without the marker it plays as soon as the town is entered.
 func _check_ren() -> void:
@@ -436,7 +436,7 @@ func _check_ren() -> void:
 	_flag(StoryScript.ren_flag(id))
 	say(rb["lines"], func() -> void:
 		if id == StoryAct1.TICKET_BEAT:
-			Events.toast.emit("Skyship ticket received")
+			Events.toast.emit("Ren's lantern received")
 		Game.save_game())
 
 

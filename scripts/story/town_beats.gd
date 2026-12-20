@@ -19,7 +19,7 @@ static func pending_arrival(area_id: String, flags: PackedStringArray, hero_name
 
 ## The next Ren beat that plays by itself in this town: an entry in act1.json "ren" with `town` == area_id and a
 ## `requires_flag` that is set, not played yet (act1_ren_<id>). Returns {"id", "lines"} or {}.
-## v0.6 uses it for `lantern_hall` (town_10, after act1_ren_lantern_barge): the skyship ticket.
+## v0.6 uses it for `lantern_hall` (town_10, after act1_ren_lantern_barge): Ren's lantern.
 static func pending_ren(area_id: String, flags: PackedStringArray, hero_name: String, popple := "your Popple") -> Dictionary:
 	for r in StoryScript.ren_appearances():
 		if not (r is Dictionary) or String(r.get("town", "")) != area_id:

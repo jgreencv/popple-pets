@@ -111,7 +111,8 @@
       "requires_dojo": "lantern_river",
       "requires_flag": "act1_ren_lantern_hall",
       "lines": [
-        ["Lyra", "Four seals, and a ticket across the sea. The Guild is relighting the hall. You leave Hunto brighter than you found it."],
+        ["Lyra", "Four seals, and Ren's lantern in your hands. The Guild is relighting the hall. You leave Hunto brighter than you found it."],
+        ["Lyra", "There are no ships to Hoshirai. When you are ready, I will send you on the way you first came here: as light."],
         ["Lyra", "Ren said 'this time'? ... Not tonight, {hero}. Hoshirai first: academies, licences, tamers who think a bond is a score."],
         ["", "Behind Lyra, where the cloud sea meets the white wall, a second shadow is standing. She does not turn around."],
         ["Lyra", "Sleep well. I will be here. I am always here."]

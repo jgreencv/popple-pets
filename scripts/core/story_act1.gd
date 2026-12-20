@@ -38,7 +38,7 @@ const STEPS := [
 	{"id": "hollows", "goal": "Something is wrong at the edge of town. Go and see", "short": "Go to the edge of town"},
 ]
 
-const TICKET_BEAT := "lantern_hall"  ## the Ren beat that hands over the skyship ticket (flag act1_ren_lantern_hall)
+const TICKET_BEAT := "lantern_hall"  ## the Ren beat that hands over Ren's lantern (flag act1_ren_lantern_hall)
 const KEEPER_NAME := "LANTERN KEEPER"
 const UNLOCK_TITLE := "THE ROAD NORTH IS OPEN"
 
@@ -275,9 +275,9 @@ static func journey_rows(flags: PackedStringArray, dojos: PackedStringArray) -> 
 			next = d
 			break
 	if next.is_empty():
-		# the skyship ticket is handed over in the Lantern Hall (ren beat lantern_hall), after Ren's barge
+		# Ren's lantern is handed over in the Lantern Hall (ren beat lantern_hall), after Ren's barge
 		if flags.has(StoryScript.ren_flag(TICKET_BEAT)):
-			rows.append({"text": "All four Hunto seals", "sub": "You hold a skyship ticket. Hoshirai is next."})
+			rows.append({"text": "All four Hunto seals", "sub": "You hold Ren's lantern. Lyra will send you on to Hoshirai."})
 		else:
 			rows.append({"text": "All four Hunto seals", "sub": "Someone in the Lantern Hall in " + StoryScript.town_name("town_10") + " owes you the truth."})
 	else:
@@ -294,7 +294,7 @@ static func pays_xp(f: String) -> bool:
 
 # ---------- v0.6 per-town goal line ----------
 
-const TICKET_DREAM := "act_close"  ## the Pale Keep visit after the skyship ticket (data/dream_keep.json)
+const TICKET_DREAM := "act_close"  ## the Pale Keep visit after Ren's lantern (data/dream_keep.json)
 
 ## The towns of a region in regions.json order (Hunto by default).
 static func town_order(region_id := "hunto") -> Array:
