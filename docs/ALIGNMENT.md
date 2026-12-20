@@ -52,7 +52,7 @@ Status words: **decided** (his words), **built** (in a branch), **open** (waits 
 - **pets/one-branch (Dec 19, today):** pets/part-one + art/round2-north-star, plus battle UI: dojo turn-based and tower action fight screens moved to the premium UI (commits 80da5db, ae46311). Tests: core 0 failures, save 0 failures, TB all pass, HD2D all pass, ACTION all pass.
 - **pets/one-branch 27895d0 (Dec 19, Popple Pets workstream):** floating damage numbers and words (HD2DFx.text) now use the premium UI type: outlined DotGothic16 at full 18 px detail, bold cut for numbers, HUD ink outline; same world size. GitHub test run on the branch passed (import, core tests, web export). Holds every commit of PRs 11 to 15 (each PR head is behind 0); main is behind 0, so a merge to main would be a fast-forward.
 
-- **Direction, Dec 20 (no code, no credits):** direction doc `docs/direction/2026-12-20-feel-2.5d-brand-cutscenes.md` (repo, docs/alignment) and `popple-pets/direction/` (project files): feel rules, 2.5D gap and plan, brand, Suzu as face, storybook start, 3-tier cutscene system, credit estimate from Higgsfield quotes. Review canvas "Popple Pets · Alignment and direction".
+- **Direction, Dec 20 (no code, no credits):** direction doc `docs/direction/2026-12-20-feel-2.5d-brand-cutscenes.md` (repo, docs/alignment) and `popple-pets/direction/` (project files): feel rules, 2.5D gap and plan, brand, Suzu as face, storybook start, 3-tier cutscene system, credit estimate from Higgsfield quotes. Review canvas "Popple Pets · Alignment and direction" https://claude.ai/artifact/1RXLtRaihiLdNtN3Z67AKv (6 boards: alignment, feel rules, 2.5D, brand and Suzu, storybook, cutscenes and credits).
 
 ## Art made (Higgsfield)
 - Dec 18: 6 Soul 2.0 sheets + 15 Seedream concepts, 38.22 credits (Soul sheets off-style).
@@ -87,4 +87,4 @@ Status words: **decided** (his words), **built** (in a branch), **open** (waits 
 
 ## Sources
 Task threads (main channel): part one cmsg_01Kb44xokm8NRWNR9Apz7zG57mixsYoKDH3m9GPgah7Ui7 · region 1 story cmsg_01Kb44xokm8NRWNR9Apz7zG5BJiGMaUmb9uNqDvtvpQtif · Suiren slice cmsg_01Kb44xokm8NRWNR9Apz7zG58qLZTrfRYEFgXHeGDobG3L · hero sheets / Round 2 lock cmsg_01Kb44xokm8NRWNR9Apz7zG5545pixXFCcBDfKiWzGBcQz · combined workstream cmsg_01Kb44xokm8NRWNR9Apz7zG5XDqQgLbq6BWUv4Z3QHCSbn.
-Canvases: Art library https://claude.ai/artifact/Gd1JsPSdLywqJ1dKf1s1ve · Region 1 story https://claude.ai/artifact/88n6VJiorA2RfmjX3prBq8 · Gap analysis https://claude.ai/artifact/6hmHbS3aLciHhoRZN27XJx
+Canvases: Alignment and direction https://claude.ai/artifact/1RXLtRaihiLdNtN3Z67AKv · Art library https://claude.ai/artifact/Gd1JsPSdLywqJ1dKf1s1ve · Region 1 story https://claude.ai/artifact/88n6VJiorA2RfmjX3prBq8 · Gap analysis https://claude.ai/artifact/6hmHbS3aLciHhoRZN27XJx
