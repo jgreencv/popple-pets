@@ -43,6 +43,7 @@ Status words: **decided** (his words), **built** (in a branch), **open** (waits 
 | PP-S26 | Update this alignment doc every time a change or feature lands, and present it for review | Dec 20, timeline | decided (standing rule) |
 | PP-S27 | Merge pets/one-branch into main; close PRs 11 to 15 | Dec 20, typed in the task ("Merge to main", "Close PRs 11 to 15") | built: main fast-forwarded to 27895d0 (was dc22fe8); PRs 11, 12, 15 show as merged, 13 and 14 closed; branches kept |
 | PP-S28 | Act 1 script follow-ups from the region 1 story: HD-2D creator first in the opening; #1 TAIGA on the login ranking; Bram's "for the towers" line in Ishikiri; Ren's lantern replaces the skyship ticket (Lyra sends you on to Hoshirai as light). Fox Kit gift lines were already on main | From his Dec 17-18 story decisions (Taiga rival, no skyships, creator big); handed over Dec 20 | built on branch story/act1-followups (off main 27895d0), test run passed (core 0 failures); not on main, waits on his yes. Skyship mast prop and regions.json skyship_dock untouched (environment) |
+| PP-S29 | Tagline ideas: his second line "the a premium pixel pet adventure" (read as "A premium pixel pet adventure."), beside "Explore, grow and expand in pixels with your pets." Four options added for him to pick from (both together; "Explore. Grow. Expand. In pixels, with your pets."; "You don't catch them. You promise them."; "Grow up together, one pixel at a time.") | Dec 20 ~1:18 PM ET, timeline ("working in tagline ideas please document and represent on the brand board") | open: shown on the Brand board of the Alignment and direction canvas; waits on his pick |
 
 ## Features added (by branch)
 - **pets/hd2d-suiren (PR 11, open):** HD-2D Suiren slice (walk, crate, ledge, climb, water, lanterns), 30 px hero sheets, following, wilds, chain fighting, summon/contract light, start screen, creator, autosave, tree-hollow home, Make Believe crown, Resonance gear rules.
@@ -80,6 +81,7 @@ Status words: **decided** (his words), **built** (in a branch), **open** (waits 
 0c. Are the 6 proposed full-anime beats right (Pale Keep arrival, Make Believe Crown, first Light Contract, Taiga's welcome and meeting Zeke, towers rise, region close)?
 0d. 2.5D storyboard test of 6 frames (about 9 credits) or the full pilot (about 100)?
 0e. Logo before Suzu's first post; newsletter name ("Suzu's Lantern Letter", working)?
+0f. Which tagline (PP-S29): his two lines, or options A to D?
 1. Done Dec 20: pets/one-branch merged to main.
 2. Done Dec 20: PRs 11 to 15 closed.
 3. Older branches left untouched: character/zeke-body-style, claude/project-thread-nxskt1 and z-world hold early Z World (Godot-built Zeke) work inside this repo. Keep, or archive?
