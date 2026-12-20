@@ -1,6 +1,6 @@
 # Popple Pets · Alignment doc
 
-Source of truth for Popple Pets decisions, features and open items. Updated Sat Dec 19, 2026, ~1:45 PM ET (Popple Pets workstream).
+Source of truth for Popple Pets decisions, features and open items. Updated Sun Dec 20, 2026, ~1:30 PM ET (Popple Pets workstream). Standing rule (his words, Dec 20): update this doc every time a change or feature lands.
 Repo: jgreencv/popple-pets. Project files: popple-pets/. Every item carries its date and where it was decided.
 Status words: **decided** (his words), **built** (in a branch), **open** (waits on him), **retired**.
 
@@ -34,6 +34,13 @@ Status words: **decided** (his words), **built** (in a branch), **open** (waits 
 | PP-S17 | Collapse each game's lanes into one branch; nothing to main without his yes | Dec 18-19 | decided |
 | PP-S18 | Popple dojo/tower battle update is UI only; Z World hit effects and sound not folded in ("No need.") | Dec 19, call | decided |
 | PP-S19 | Each project keeps its own repo and its own workstream; don't merge across projects | Dec 19, call ~1:10 PM | decided |
+| PP-S20 | Tagline: "explore grow and expand in pixels with your pets" (his words; written "Explore, grow and expand in pixels with your pets.") | Dec 20, timeline | decided |
+| PP-S21 | Suzu is the face of Popple Pets for the first social posts and newsletters | Dec 20, timeline (his idea: "it might be a great idea") | proposed, waits on his yes to drafts |
+| PP-S22 | Push 2.5D: 2D anime look and depth on the 3D world, like Hunter x Hunter; the Dec 19 storyboards don't show it yet | Dec 20, timeline | decided (goal); plan proposed |
+| PP-S23 | Feel references: Hunter x Hunter, Medabots (fight scenes), Kingdom Hearts, Digimon; broken into 6 rules (low camera, impact frames, pose cards, animate on twos, soaring key art, drawn effects) | Dec 20, timeline + 7 images | rules proposed (direction doc) |
+| PP-S24 | Cutscenes: full anime art for every main and side story character, tied to the character creator; talking portraits; lip movement only at large story points; fully animated cutscenes for big beats, especially early | Dec 20, timeline | decided (goal); 3-tier plan proposed |
+| PP-S25 | Make a brand and storybook for Popple Pets to present as he starts sharing it | Dec 20, timeline | started (direction doc + canvas) |
+| PP-S26 | Update this alignment doc every time a change or feature lands, and present it for review | Dec 20, timeline | decided (standing rule) |
 
 ## Features added (by branch)
 - **pets/hd2d-suiren (PR 11, open):** HD-2D Suiren slice (walk, crate, ledge, climb, water, lanterns), 30 px hero sheets, following, wilds, chain fighting, summon/contract light, start screen, creator, autosave, tree-hollow home, Make Believe crown, Resonance gear rules.
@@ -44,6 +51,8 @@ Status words: **decided** (his words), **built** (in a branch), **open** (waits 
 - **art/round2-north-star (Dec 19):** docs/ART-DIRECTION.md + Round 2 reference crops + new-set manifest.
 - **pets/one-branch (Dec 19, today):** pets/part-one + art/round2-north-star, plus battle UI: dojo turn-based and tower action fight screens moved to the premium UI (commits 80da5db, ae46311). Tests: core 0 failures, save 0 failures, TB all pass, HD2D all pass, ACTION all pass.
 - **pets/one-branch 27895d0 (Dec 19, Popple Pets workstream):** floating damage numbers and words (HD2DFx.text) now use the premium UI type: outlined DotGothic16 at full 18 px detail, bold cut for numbers, HUD ink outline; same world size. GitHub test run on the branch passed (import, core tests, web export). Holds every commit of PRs 11 to 15 (each PR head is behind 0); main is behind 0, so a merge to main would be a fast-forward.
+
+- **Direction, Dec 20 (no code, no credits):** direction doc `docs/direction/2026-12-20-feel-2.5d-brand-cutscenes.md` (repo, docs/alignment) and `popple-pets/direction/` (project files): feel rules, 2.5D gap and plan, brand, Suzu as face, storybook start, 3-tier cutscene system, credit estimate from Higgsfield quotes. Review canvas "Popple Pets · Alignment and direction".
 
 ## Art made (Higgsfield)
 - Dec 18: 6 Soul 2.0 sheets + 15 Seedream concepts, 38.22 credits (Soul sheets off-style).
@@ -58,10 +67,17 @@ Status words: **decided** (his words), **built** (in a branch), **open** (waits 
 
 ## In flight and handed to the new Popple Pets workstream
 - Battle UI update: done today, clip ready for his review. Rough spots: floating damage text font fixed in 27895d0 (clip not yet re-recorded; Godot on the cloud computer waits on his yes); big titles a bit chunky; tower fight staged on the arena meadow, not in a tower; command-bar portraits slightly soft.
+- Storyboard gaps (Dec 20 review): soft CG look, eye-level camera only, no anime grammar, and the player hero in most frames still wears the retired light-skin, red-headband look.
 - Storyboard rough spots: 4 place frames (Kirimori, Nagawa, Thunderkiln, Lantern Crown) copied world boards; skin range shows 5 tones.
 - Audio fact check: Popple has hit-stop, damage numbers, impact shake/flash and a full music system (36 tracks) but no sound effects, and the 3D dojo and tower screens play no music.
 
 ## Open questions (his to answer)
+0. Dec 20 asks: Godot set up + battles clip; merge pets/one-branch to main; close PRs 11 to 15 (all asked Dec 19, no answer yet).
+0a. Hero in full anime cutscenes: default Sora/Mika, face out of shot, or 2-4 preset looks?
+0b. Voiced cutscenes (needed for lip sync) or text with mouth flaps?
+0c. Are the 6 proposed full-anime beats right (Pale Keep arrival, Make Believe Crown, first Light Contract, Taiga's welcome and meeting Zeke, towers rise, region close)?
+0d. 2.5D storyboard test of 6 frames (about 9 credits) or the full pilot (about 100)?
+0e. Logo before Suzu's first post; newsletter name ("Suzu's Lantern Letter", working)?
 1. Merge pets/one-branch (or pets/part-one) into main, or keep playing it first?
 2. PRs 11 to 15 are still open: close them in favour of the one branch, or keep for history?
 3. Older branches left untouched: character/zeke-body-style, claude/project-thread-nxskt1 and z-world hold early Z World (Godot-built Zeke) work inside this repo. Keep, or archive?
