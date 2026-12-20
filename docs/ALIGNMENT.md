@@ -1,6 +1,6 @@
 # Popple Pets · Alignment doc
 
-Source of truth for Popple Pets decisions, features and open items. Updated Sun Dec 20, 2026, ~1:30 PM ET (Popple Pets workstream). Standing rule (his words, Dec 20): update this doc every time a change or feature lands.
+Source of truth for Popple Pets decisions, features and open items. Updated Sun Dec 20, 2026, ~1:10 PM ET (Popple Pets workstream). Standing rule (his words, Dec 20): update this doc every time a change or feature lands.
 Repo: jgreencv/popple-pets. Project files: popple-pets/. Every item carries its date and where it was decided.
 Status words: **decided** (his words), **built** (in a branch), **open** (waits on him), **retired**.
 
@@ -41,6 +41,7 @@ Status words: **decided** (his words), **built** (in a branch), **open** (waits 
 | PP-S24 | Cutscenes: full anime art for every main and side story character, tied to the character creator; talking portraits; lip movement only at large story points; fully animated cutscenes for big beats, especially early | Dec 20, timeline | decided (goal); 3-tier plan proposed |
 | PP-S25 | Make a brand and storybook for Popple Pets to present as he starts sharing it | Dec 20, timeline | started (direction doc + canvas) |
 | PP-S26 | Update this alignment doc every time a change or feature lands, and present it for review | Dec 20, timeline | decided (standing rule) |
+| PP-S27 | Merge pets/one-branch into main; close PRs 11 to 15 | Dec 20, typed in the task ("Merge to main", "Close PRs 11 to 15") | built: main fast-forwarded to 27895d0 (was dc22fe8); PRs 11, 12, 15 show as merged, 13 and 14 closed; branches kept |
 
 ## Features added (by branch)
 - **pets/hd2d-suiren (PR 11, open):** HD-2D Suiren slice (walk, crate, ledge, climb, water, lanterns), 30 px hero sheets, following, wilds, chain fighting, summon/contract light, start screen, creator, autosave, tree-hollow home, Make Believe crown, Resonance gear rules.
@@ -72,14 +73,14 @@ Status words: **decided** (his words), **built** (in a branch), **open** (waits 
 - Audio fact check: Popple has hit-stop, damage numbers, impact shake/flash and a full music system (36 tracks) but no sound effects, and the 3D dojo and tower screens play no music.
 
 ## Open questions (his to answer)
-0. Dec 20 asks: Godot set up + battles clip; merge pets/one-branch to main; close PRs 11 to 15 (all asked Dec 19, no answer yet).
+0. Godot set up + battles clip (asked Dec 19, no answer yet). Merge and PR close done Dec 20 (PP-S27).
 0a. Hero in full anime cutscenes: default Sora/Mika, face out of shot, or 2-4 preset looks?
 0b. Voiced cutscenes (needed for lip sync) or text with mouth flaps?
 0c. Are the 6 proposed full-anime beats right (Pale Keep arrival, Make Believe Crown, first Light Contract, Taiga's welcome and meeting Zeke, towers rise, region close)?
 0d. 2.5D storyboard test of 6 frames (about 9 credits) or the full pilot (about 100)?
 0e. Logo before Suzu's first post; newsletter name ("Suzu's Lantern Letter", working)?
-1. Merge pets/one-branch (or pets/part-one) into main, or keep playing it first?
-2. PRs 11 to 15 are still open: close them in favour of the one branch, or keep for history?
+1. Done Dec 20: pets/one-branch merged to main.
+2. Done Dec 20: PRs 11 to 15 closed.
 3. Older branches left untouched: character/zeke-body-style, claude/project-thread-nxskt1 and z-world hold early Z World (Godot-built Zeke) work inside this repo. Keep, or archive?
 4. Offered Dec 19, no answer: archive 2 overtaken tasks (first Suiren build, Soul 2.0 hero sheets); fold region 1 story canvas into the art library canvas.
 5. Bosses still on Dec 19 sheets, not redrawn in Round 2; no Round 2 UI art yet.
