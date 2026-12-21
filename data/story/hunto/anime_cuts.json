@@ -1,0 +1,307 @@
+{
+ "_doc": "Dec 21, Popple Pets cutscene system (ALIGNMENT PP-S30). Jerome, Dec 20: talking portraits for most scenes, manga-style panels for mid-size moments, full anime for the big early beats, lips moving only at big story points. Each cut plays in AnimeCut (three_d/anime/anime_cut.gd) over the game. tier 'panels' = Round 2 anime key art moved like a 2.5D multiplane camera; tier 'anime' = full animated shots: a shot plays assets/anime/clips/<img>.ogv when that file is in the build (the 9 Seedance shots made Dec 21 are 5 s each), otherwise its approved keyframe with camera motion. 'lines' are [speaker, text, mood?] or a pointer 'file#/path' into the story data (the words stay in one place); 'range' [from, to] takes part of a pointed list. move: push pull pan_l pan_r tilt_up tilt_down. flash: impact frame with speed lines. card: the item-get card from cutscenes.json. Speakers with an anime set get their talking bust (AnimeCast); the hero is Sora or Mika's default bust until the layered creator bust lands.",
+ "order": [
+  "home_friends",
+  "pale_keep",
+  "make_believe_crown",
+  "first_popple",
+  "fox_kit",
+  "lantern_map",
+  "taiga_welcome",
+  "zeke_nation"
+ ],
+ "cuts": {
+  "home_friends": {
+   "tier": "panels",
+   "story": "act1 opening home (KAIOLU BAY, AFTER SCHOOL)",
+   "shots": [
+    {
+     "img": "p_home_tree",
+     "tier": "panels",
+     "move": "pull",
+     "dur": 2.4,
+     "lines": "act1.json#/opening/home/arrive",
+     "range": [
+      2,
+      3
+     ]
+    },
+    {
+     "img": "p_home_tree",
+     "tier": "panels",
+     "move": "pan_r",
+     "dur": 1.0,
+     "lines": "act1.json#/opening/home/friends/0/lines"
+    },
+    {
+     "img": "p_home_screen",
+     "tier": "panels",
+     "move": "push",
+     "dur": 1.0,
+     "lines": "act1.json#/opening/home/friends/1/lines"
+    }
+   ]
+  },
+  "pale_keep": {
+   "tier": "anime",
+   "story": "cs_pale_keep_arrival: the crossing (dream_keep.json crossing)",
+   "shots": [
+    {
+     "img": "k_keep_light",
+     "tier": "anime",
+     "move": "push",
+     "dur": 2.2,
+     "lines": "dream_keep.json#/visits/0/lines",
+     "range": [
+      0,
+      1
+     ],
+     "flash": true
+    },
+    {
+     "img": "k_keep_form",
+     "tier": "anime",
+     "move": "tilt_up",
+     "dur": 1.2,
+     "lines": "dream_keep.json#/visits/0/lines",
+     "range": [
+      1,
+      2
+     ]
+    },
+    {
+     "img": "k_keep_lyra",
+     "tier": "anime",
+     "move": "push",
+     "dur": 1.2,
+     "lines": "dream_keep.json#/visits/0/lines",
+     "range": [
+      2,
+      5
+     ]
+    }
+   ]
+  },
+  "make_believe_crown": {
+   "tier": "panels",
+   "story": "cs_make_believe_crown (inside the crossing)",
+   "shots": [
+    {
+     "img": "m_crown_give",
+     "tier": "panels",
+     "move": "push",
+     "dur": 1.0,
+     "lines": "hunto/cutscenes.json#/scenes/1/before_lines"
+    },
+    {
+     "img": "m_crown_raise",
+     "tier": "panels",
+     "move": "tilt_up",
+     "dur": 1.6,
+     "lines": [],
+     "flash": true,
+     "card": {
+      "title": "MAKE BELIEVE CROWN",
+      "body": "A gift from the Pale Keep. Wear it and you learn faster: +25% EXP."
+     }
+    },
+    {
+     "img": "m_crown_settle",
+     "tier": "panels",
+     "move": "pull",
+     "dur": 1.0,
+     "lines": "hunto/cutscenes.json#/scenes/1/after_lines"
+    },
+    {
+     "img": "k_keep_light",
+     "tier": "anime",
+     "move": "push",
+     "dur": 1.6,
+     "lines": "dream_keep.json#/visits/0/after_lines"
+    }
+   ]
+  },
+  "first_popple": {
+   "tier": "anime",
+   "story": "cs_first_popple: the Froggle Light Contract on the Suiren docks",
+   "shots": [
+    {
+     "img": "k_pop_offer",
+     "tier": "anime",
+     "move": "push",
+     "dur": 1.0,
+     "lines": "act1.json#/tutorial/intro_lines"
+    },
+    {
+     "img": "k_pop_raise",
+     "tier": "anime",
+     "move": "tilt_up",
+     "dur": 1.6,
+     "lines": [],
+     "flash": true,
+     "card": {
+      "title": "FIRST LIGHT CONTRACT",
+      "body": "Froggle trusts you. Your Popples fight with you and travel with you."
+     }
+    },
+    {
+     "img": "k_pop_shoulder",
+     "tier": "anime",
+     "move": "pull",
+     "dur": 1.2,
+     "lines": "hunto/cutscenes.json#/scenes/2/after_lines"
+    }
+   ]
+  },
+  "fox_kit": {
+   "tier": "panels",
+   "story": "cs_fox_kit: Suzu brings the Fox Kit",
+   "shots": [
+    {
+     "img": "p_fox_gift",
+     "tier": "panels",
+     "move": "pan_l",
+     "dur": 1.0,
+     "lines": "act1.json#/tutorial/fox_gift_lines",
+     "range": [
+      0,
+      4
+     ]
+    },
+    {
+     "img": "p_fox_frog",
+     "tier": "panels",
+     "move": "push",
+     "dur": 1.4,
+     "lines": "act1.json#/tutorial/fox_gift_lines",
+     "range": [
+      4,
+      7
+     ],
+     "card": {
+      "title": "FOX KIT JOINED YOU",
+      "body": "A gift from Suzu. It was waiting for you."
+     }
+    },
+    {
+     "img": "p_fox_gift",
+     "tier": "panels",
+     "move": "pull",
+     "dur": 1.0,
+     "lines": "hunto/cutscenes.json#/scenes/3/added_lines"
+    }
+   ]
+  },
+  "lantern_map": {
+   "tier": "panels",
+   "story": "cs_lantern_map: end of the first Lantern Keeper talk",
+   "shots": [
+    {
+     "img": "l_map_give",
+     "tier": "panels",
+     "move": "push",
+     "dur": 1.0,
+     "lines": "hunto/cutscenes.json#/scenes/5/before_lines"
+    },
+    {
+     "img": "l_map_raise",
+     "tier": "panels",
+     "move": "tilt_up",
+     "dur": 1.6,
+     "lines": [],
+     "flash": true,
+     "card": {
+      "title": "LANTERN MAP",
+      "body": "Every Guild lantern in Hunto, and the roads between them. Open it any time."
+     }
+    },
+    {
+     "img": "l_map_insert",
+     "tier": "panels",
+     "move": "pan_r",
+     "dur": 1.0,
+     "lines": "hunto/cutscenes.json#/scenes/5/after_lines"
+    }
+   ]
+  },
+  "taiga_welcome": {
+   "tier": "panels",
+   "story": "cs_taiga_welcome: by Suiren north gate; line 0 plays in the world, then this cut",
+   "shots": [
+    {
+     "img": "t_gate_wide",
+     "tier": "panels",
+     "move": "pull",
+     "dur": 1.0,
+     "lines": "hunto/cutscenes.json#/scenes/4/lines",
+     "range": [
+      1,
+      2
+     ]
+    },
+    {
+     "img": "t_grin",
+     "tier": "panels",
+     "move": "push",
+     "dur": 1.0,
+     "lines": "hunto/cutscenes.json#/scenes/4/lines",
+     "range": [
+      2,
+      4
+     ]
+    },
+    {
+     "img": "t_point",
+     "tier": "panels",
+     "move": "pan_l",
+     "dur": 1.4,
+     "lines": "hunto/cutscenes.json#/scenes/4/lines",
+     "range": [
+      4,
+      6
+     ]
+    }
+   ]
+  },
+  "zeke_nation": {
+   "tier": "anime",
+   "story": "cs_zeke_nation: Zeke camp across the north bridge; line 0 plays in the world, then this cut",
+   "shots": [
+    {
+     "img": "k_zeke_camp",
+     "tier": "anime",
+     "move": "pull",
+     "dur": 1.0,
+     "lines": "hunto/cutscenes.json#/scenes/19/lines",
+     "range": [
+      1,
+      3
+     ]
+    },
+    {
+     "img": "k_zeke_stand",
+     "tier": "anime",
+     "move": "tilt_up",
+     "dur": 1.0,
+     "lines": "hunto/cutscenes.json#/scenes/19/lines",
+     "range": [
+      3,
+      5
+     ]
+    },
+    {
+     "img": "k_zeke_hand",
+     "tier": "anime",
+     "move": "push",
+     "dur": 1.6,
+     "lines": "hunto/cutscenes.json#/scenes/19/lines",
+     "range": [
+      5,
+      7
+     ],
+     "flash": true
+    }
+   ]
+  }
+ }
+}

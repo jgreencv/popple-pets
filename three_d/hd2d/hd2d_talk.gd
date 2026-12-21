@@ -5,6 +5,8 @@ extends CanvasLayer
 ## typing out in the fine pixel font, and a bobbing gold arrow once it has. Slides and fades in and out.
 ## Waits for Space or Enter (or moves on by itself in films and tests). `say` takes [[speaker, line], ...] and
 ## finishes with `done`. `portraits` maps a speaker to a Texture2D (48 x 48, shown with hard pixels).
+## Dec 21: speakers with an anime set (AnimeCast) get their talking bust standing on the box's right end instead of
+## the pixel well; its mouth moves while the line types. A line's optional third field is the bust's mood.
 
 signal done
 signal line_shown(speaker: String, text: String)
@@ -19,6 +21,11 @@ var busy := false
 var auto := false        ## move on by itself (films, tests)
 var spoken: Array = []   ## every line shown: [speaker, text]
 var portraits := {}      ## speaker -> Texture2D
+var busts := true        ## anime talking busts for speakers that have a set
+var hero_girl := false   ## "You" lines use the girl hero's default bust
+const BUST := 112.0
+var _bust: AnimeBust
+var bust_keys: Array = []  ## every bust shown, in order (tests and films)
 var _root: Control
 var _box: Control
 var _tab: Control
@@ -77,6 +84,10 @@ func _ready() -> void:
 	_arrow.draw.connect(_draw_arrow)
 	_arrow.visible = false
 	_root.add_child(_arrow)
+	_bust = AnimeBust.new()
+	_bust.size = Vector2(BUST, BUST)
+	add_child(_bust)
+	move_child(_bust, 0)  # behind the box, so the box's top edge crosses the bust's chest
 
 
 func _draw_tab() -> void:
@@ -106,8 +117,8 @@ func _process(delta: float) -> void:
 		_arrow.position.y = H - 8.0 + roundf((sin(_bob * 5.0) * 0.5 + 0.5) * 2.0) * HD2DUI.DOT
 
 
-func _layout(who: String) -> void:
-	var has_face := portraits.has(who) and portraits[who] is Texture2D
+func _layout(who: String, bust := false) -> void:
+	var has_face := not bust and portraits.has(who) and portraits[who] is Texture2D
 	_well.visible = has_face
 	if has_face:
 		_face.texture = portraits[who]
@@ -131,6 +142,7 @@ func _layout(who: String) -> void:
 func _place() -> void:
 	var vs := get_viewport().get_visible_rect().size
 	_root.position = Vector2(roundf((vs.x - W) / 2.0), vs.y - H - 6.0)
+	_bust.position = Vector2(_root.position.x + W - BUST + 6.0, _root.position.y - BUST + 16.0)
 
 
 func _open() -> void:
@@ -150,6 +162,7 @@ func _open() -> void:
 
 func _close() -> void:
 	_shown = false
+	_bust.hide_bust()
 	_arrow.visible = false
 	if _tw:
 		_tw.kill()
@@ -169,7 +182,15 @@ func say(lines: Array) -> void:
 		var txt := String(ln[1])
 		spoken.append([who, txt])
 		line_shown.emit(who, txt)
-		_layout(who)
+		var key := AnimeCast.key_for(who, hero_girl) if busts else ""
+		var has_bust := AnimeCast.has_set(key)
+		if has_bust:
+			_bust.show_speaker(key, String(ln[2]) if ln.size() > 2 else "neutral")
+			bust_keys.append(key)
+			_bust.talking = true
+		else:
+			_bust.hide_bust()
+		_layout(who, has_bust)
 		_text.text = txt
 		_text.visible_ratio = 0.0
 		_arrow.visible = false
@@ -180,6 +201,7 @@ func say(lines: Array) -> void:
 		var tw := create_tween()
 		tw.tween_property(_text, "visible_ratio", 1.0, type_t)
 		await tw.finished
+		_bust.talking = false
 		_bob = 0.0
 		_arrow.visible = true
 		_advance = false

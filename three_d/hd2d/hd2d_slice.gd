@@ -62,6 +62,7 @@ var _args := {}
 var decor: HD2DDecor
 var npcs := {}                   ## id -> HD2DNpc
 var talk: HD2DTalk
+var cut: AnimeCut                ## the anime cutscene player (Dec 21: data/story/hunto/anime_cuts.json)
 var nation := false              ## joined Z Nation (Zeke's recruit scene at the camp across the north bridge)
 var met_taiga := false           ## Taiga, your friend from home, has shown you around (he stands by the north gate)
 var _scene_on := false
@@ -109,6 +110,8 @@ func _ready() -> void:
 				_film_zeke.call_deferred()
 			"part1":
 				_film_part1.call_deferred()
+			"part1_cutscenes":
+				_film_part1_cutscenes.call_deferred()
 			_:
 				_film.call_deferred()
 
@@ -293,6 +296,9 @@ func _build_actors(cfg: Dictionary) -> void:
 	talk = HD2DTalk.new()
 	talk.name = "Talk"
 	add_child(talk)
+	cut = AnimeCut.new()
+	cut.name = "AnimeCut"
+	add_child(cut)
 
 
 ## Start as the menu or creator asked (HD2DSave.boot), or carry on from the save file when the scene is run on its
@@ -316,10 +322,7 @@ func _boot() -> void:
 	if mode == "new":
 		look = b["look"]
 		look.apply(hero.sprite)
-		_arrive_from_light()
-		_gift()
-		autosave("new")
-		notice.card("Welcome to Suiren", "%s, %s" % [look.name, HD2DLook.PATH_NAMES[look.path]], "info")
+		_new_game.call_deferred()
 		return
 	var d := HD2DSave.read()
 	if d.is_empty():
@@ -360,6 +363,39 @@ func _boot() -> void:
 			f.reset_to_hero()
 	_snap_camera()
 	notice.card("Welcome back", "%s, %s" % [look.name, HD2DLook.PATH_NAMES[look.path]], "info")
+
+
+## A new game (Dec 21): the crossing plays as anime (the Pale Keep, then Lyra's gift of the Make Believe Crown),
+## then the screen fades from light into Suiren. Esc skips a cut.
+func _new_game() -> void:
+	hero.input_enabled = false
+	await play_cut("pale_keep")
+	await play_cut("make_believe_crown")
+	hero.input_enabled = true
+	_arrive_from_light()
+	_gift()
+	autosave("new")
+	notice.card("Welcome to Suiren", "%s, %s" % [look.name, HD2DLook.PATH_NAMES[look.path]], "info")
+
+
+## Gates per path, for the Lantern Keeper's "Your road is the {path_gate}" (data/story/hunto/class_roads.json).
+const PATH_GATES := {"sword_master": "West Gate", "light_bearer": "East Gate", "beast_tamer": "South Pier"}
+
+
+## Plays one anime cut (AnimeCut) with this hero's name and path filled in, the HUD hidden. Returns when it ends.
+func play_cut(id: String) -> void:
+	if not AnimeCut.has_cut(id):
+		return
+	cut.hero_name = look.name
+	cut.hero_girl = look.name.to_lower() == "mika"  # the girl default; the creator's layered bust replaces this
+	cut.vars = {"path_name": HD2DLook.PATH_NAMES.get(look.path, "Warrior"), "path_gate": PATH_GATES.get(look.path, "West Gate")}
+	cut.auto = talk.auto
+	var hud_was := hud.visible
+	hud.visible = false
+	help.visible = false
+	await cut.play(id)
+	hud.visible = hud_was
+	help.visible = not _args.has("film")
 
 
 ## A new tamer arrives from the creator's white-out: the screen fades from light into Suiren.
@@ -614,8 +650,10 @@ func taiga_welcome() -> void:
 	hero.facing = HD2DNpc.dir_of(tg.global_position - hero.global_position)
 	hero.sprite.play("idle", hero.facing)
 	HD2DFx.emote(tg, "!", Color(1, 0.85, 0.45), 2.95, 1.4)
-	talk.say(TAIGA_LINES)
+	_talk_portraits()
+	talk.say(TAIGA_LINES.slice(0, 1))  # in the world, with Taiga's talking bust
 	await talk.done
+	await play_cut("taiga_welcome")    # then the manga panels carry the rest (Dec 21)
 	met_taiga = true
 	notice.card("Taiga showed you Hunto", "Meet Zeke across the north bridge", "info")
 	hero.input_enabled = was
@@ -648,8 +686,9 @@ func zeke_recruit() -> void:
 	hero.facing = HD2DNpc.dir_of(z.global_position - hero.global_position)
 	hero.sprite.play("idle", hero.facing)
 	_talk_portraits()
-	talk.say(ZEKE_LINES)
+	talk.say(ZEKE_LINES.slice(0, 1))  # in the world, with Zeke's talking bust
 	await talk.done
+	await play_cut("zeke_nation")      # then the full anime beat (Dec 21)
 	nation = true
 	notice.card("Joined Z Nation", "Zeke will find you on the road", "contract")
 	hero.input_enabled = was
@@ -657,10 +696,21 @@ func zeke_recruit() -> void:
 	autosave("nation")
 
 
+## Lines the anime cuts have shown since the last call (tests count them with the in-world lines).
+func _cut_lines() -> int:
+	var n := 0
+	for e: Array in cut.shown:
+		if e[0] == "line":
+			n += 1
+	cut.shown.clear()
+	return n
+
+
 ## The hero's creator portrait in the dialogue box for the hero's lines ("You").
 func _talk_portraits() -> void:
 	var tex := ImageTexture.create_from_image(HD2DPortrait.draw_look(look))
 	talk.portraits = {"You": tex}
+	talk.hero_girl = look.name.to_lower() == "mika"
 
 
 func _clock() -> String:
@@ -979,8 +1029,9 @@ func _checks() -> void:
 			await get_tree().process_frame
 			tt += get_process_delta_time()
 		hero.input_enabled = false
-		if not met_taiga or talk.spoken.size() != TAIGA_LINES.size():
-			fails.append("taiga: welcome did not finish (met %s, %d lines)" % [met_taiga, talk.spoken.size()])
+		var tl := talk.spoken.size() + _cut_lines()
+		if not met_taiga or tl != TAIGA_LINES.size():
+			fails.append("taiga: welcome did not finish (met %s, %d lines)" % [met_taiga, tl])
 		talk.spoken.clear()
 	met_taiga = true
 	var z: HD2DNpc = npcs.get("zeke")
@@ -1004,10 +1055,24 @@ func _checks() -> void:
 			await get_tree().process_frame
 			t += get_process_delta_time()
 		hero.input_enabled = false
-		if not nation or talk.spoken.size() != ZEKE_LINES.size() or notice.shown.back()[0] != "Joined Z Nation":
-			fails.append("zeke: recruit scene did not finish (nation %s, %d lines)" % [nation, talk.spoken.size()])
+		var zl := talk.spoken.size() + _cut_lines()
+		if not nation or zl != ZEKE_LINES.size() or notice.shown.back()[0] != "Joined Z Nation":
+			fails.append("zeke: recruit scene did not finish (nation %s, %d lines)" % [nation, zl])
+	# Dec 21: every anime cut resolves its lines and art, and every main speaker has a talking bust
+	for id: String in AnimeCut.data().get("order", []):
+		var c: Dictionary = AnimeCut.data()["cuts"][id]
+		for shot: Dictionary in c["shots"]:
+			if not ResourceLoader.exists(AnimeCut.PANELS + String(shot["img"]) + ".webp"):
+				fails.append("cut %s: no art %s" % [id, shot["img"]])
+			var src: Variant = shot.get("lines", [])
+			if src is String and AnimeCut.resolve_lines(src).is_empty():
+				fails.append("cut %s: lines do not resolve: %s" % [id, src])
+	for k in ["suzu", "taiga", "lyra", "lk", "zeke", "ollo", "bram", "sora", "girl"]:
+		for f in ["neutral", "smile", "m_closed", "m_half", "m_open", "s_open", "m_blink"]:
+			if AnimeCast.frame(k, f) == null:
+				fails.append("bust %s: no %s" % [k, f])
 	if fails.is_empty():
-		print("HD2D checks: all pass (walk, crate, ledge, climb, water, follow, contract, summon, lanterns, decor, Taiga, Z Nation; %d cells, %d lights, %d props, %d wilds)" % [world.cells.size(), world.lights.size(), decor.placed.size(), wilds.size()])
+		print("HD2D checks: all pass (walk, crate, ledge, climb, water, follow, contract, summon, lanterns, decor, Taiga, Z Nation, anime cuts and busts; %d cells, %d lights, %d props, %d wilds)" % [world.cells.size(), world.lights.size(), decor.placed.size(), wilds.size()])
 	else:
 		for f in fails:
 			print("HD2D FAIL ", f)
@@ -1402,6 +1467,88 @@ func _film_part1() -> void:
 	hero.scripted_input = Vector2.ZERO
 	await _w(1.5)
 	await _results_card(results, "Part one: Taiga, then Zeke")
+
+
+## Film (Dec 21): part one with the anime cutscenes, for review. The home town panels, the crossing as full anime,
+## Lyra's crown, the first Light Contract, Suzu's Fox Kit, the Lantern Keeper's map, then Taiga and Zeke live in
+## Suiren with their talking busts, each handing over to their cut. Run with --write-movie.
+func _film_part1_cutscenes() -> void:
+	_film_setup()
+	talk.auto = true
+	var results := PackedStringArray()
+	var cuts_played := 0
+	_caption.text = ""
+	for id in ["home_friends", "pale_keep", "make_believe_crown"]:
+		await play_cut(id)
+		cuts_played += 1
+	_fade.color.a = 1.0
+	await _scene_at(Vector3(9.5, 0, 2.6), 0.3, "")
+	_arrive_from_light()
+	_gift()
+	await _w(2.0)
+	for id in ["first_popple", "fox_kit"]:
+		await play_cut(id)
+		cuts_played += 1
+	# the Lantern Keeper on the docks, in the world with his talking bust, then his map as manga panels
+	await _scene_at(Vector3(9.5, 0, 12.0), 0.35, "")
+	_talk_portraits()
+	var lk: Array = AnimeCut.resolve_lines("act1.json#/suiren_chain/keeper_first")
+	talk.say(lk.slice(0, 3))
+	await talk.done
+	await play_cut("lantern_map")
+	cuts_played += 1
+	var tg: HD2DNpc = npcs.get("taiga")
+	await _scene_at(tg.global_position + Vector3(0, 0.3, 3.2), 0.55, "")
+	hero.input_enabled = true
+	var t := 0.0
+	while not talk.busy and not _scene_on and t < 3.0:
+		var v := tg.global_position - hero.global_position
+		hero.scripted_input = Vector2(v.x, v.z).normalized()
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	hero.scripted_input = Vector2.ZERO
+	if not _scene_on and not met_taiga:
+		taiga_welcome()
+	t = 0.0
+	while not met_taiga and t < 90.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	cuts_played += 1
+	await _w(1.2)
+	await _scene_at(Vector3(45.5, 0, -22.5), 0.74, "")
+	hero.scripted_input = Vector2(0, -1)
+	await _w(1.4)
+	var z: HD2DNpc = npcs.get("zeke")
+	t = 0.0
+	while not talk.busy and not _scene_on and t < 8.0:
+		var v := z.global_position - hero.global_position
+		hero.scripted_input = Vector2(v.x, v.z).normalized()
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	hero.scripted_input = Vector2.ZERO
+	if not _scene_on and not nation:
+		zeke_recruit()
+	t = 0.0
+	while not nation and t < 90.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	cuts_played += 1
+	hero.input_enabled = false
+	var lines := 0
+	var shots := 0
+	for e: Array in cut.shown:
+		if e[0] == "line":
+			lines += 1
+		elif e[0] == "shot":
+			shots += 1
+	var keys := {}
+	for k in talk.bust_keys:
+		keys[k] = true
+	results.append(_verdict("Anime cuts", cuts_played == 8, "%d of 8, %d shots, %d lines" % [cuts_played, shots, lines]))
+	results.append(_verdict("Talking busts in Suiren", keys.has("lk") and keys.has("taiga") and keys.has("zeke"), ", ".join(keys.keys())))
+	results.append(_verdict("Taiga, then Zeke", met_taiga and nation, "Z Nation joined" if nation else "not joined"))
+	await _w(1.5)
+	await _results_card(results, "Part one with cutscenes")
 
 
 
