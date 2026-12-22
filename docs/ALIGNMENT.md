@@ -57,6 +57,7 @@ Status words: **decided** (his words), **built** (in a branch), **open** (waits 
 | PP-S40 | Tower boss fights inside the towers, massive monsters, feel of Granblue Fantasy: Relink's boss fights ("I do want the boss fights for the monsters in the towers to be in the towers and to look and not look but feel like this") | Dec 22, call + his Relink video link | to do on a test branch; the fight is staged on the arena meadow today. The video wouldn't play in my browser ("Video unavailable"), so I worked from reviews and the Relink combat guide |
 | PP-S41 | Sprite reference is Final Fantasy Tactics Advance on the Game Boy Advance, for Popples and masters ("we have to align Popple Pets to that Final Fantasy Tactics Advance Game Boy Advance look, for the Popples and then for the actual masters") | Dec 22, call | replaces "Final Fantasy Tactics" in PP-S33; the redraw of Old Nami and Froggle follows it |
 | PP-S42 | Hair that flows and is a signature for each character and class ("the hairstyles in both games they just don't flow at all ... develop hair that actually flows and is like is signature to the characters, and the class types ... On the pixel") | Dec 22, call | to show on the Old Nami redraw |
+| PP-S43 | Sprite test v1: Old Nami (24x35, 16 colours) and Froggle (24x23, 13 colours) drawn pixel by pixel to the Final Fantasy Tactics Advance rules, with Old Nami's white wave ponytail as signature hair (2-frame sway); reviewer scripts tools/review/sprite_check.py and motion_check.py | Dec 22, from PP-S33, PP-S37, PP-S41, PP-S42 | built on branch pets/studio-test 7e22531 (off pets/cutscenes-part-one); not in the game yet (shown as a mock on a dojo frame, canvas "Sprite test v1"); Old Nami's look is my design proposal. Waits on his review |
 
 ## Features added (by branch)
 - **pets/hd2d-suiren (PR 11, open):** HD-2D Suiren slice (walk, crate, ledge, climb, water, lanterns), 30 px hero sheets, following, wilds, chain fighting, summon/contract light, start screen, creator, autosave, tree-hollow home, Make Believe crown, Resonance gear rules.
@@ -97,6 +98,7 @@ Status words: **decided** (his words), **built** (in a branch), **open** (waits 
 0g. Merge pets/cutscenes-part-one (PP-S30) into main?
 0i. Story clean-up (his words, Dec 21 call: "we need to clean up the story in Popple"). Logged only; no rewrite asked yet. Story sequences are a separate piece of work from gameplay.
 0j. Done Dec 22: all five story questions answered (PP-S11 update, PP-S38, PP-S39).
+0m. Open, not asked right now (his Dec 22 call: close stalled asks): lock the settled storyboard as part one and change the game's lines; merge pets/cutscenes-part-one; review sprite test v1. Asked again only when there is something finished to look at.
 0k. Is the $20 iPhone Monster Hunter "Monster Hunter Stories"?
 0l. Cross-project: Suzu is a young adult intern in Captain Z and Z World, a school friend in Popple Pets; Zeke left Enzo Industries there, the Hollow Accord here. Popple only changes on his word.
 0h. Bring the 9 animated shots into the game: needs the cloud computer allowed to download from Higgsfield's video host, or the files dropped into the repo by hand.
