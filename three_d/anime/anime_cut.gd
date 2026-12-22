@@ -17,6 +17,18 @@ const CLIPS := "res://assets/anime/clips/"
 const BAR := 0.085        ## letterbox bar height, as a share of the screen
 const FADE := 0.22
 const CHAR_TIME := 0.026
+## Dec 22 fix for the shake Jerome saw when a cut zooms in: the project snaps 2D transforms to the 480x270 pixel grid
+## (rendering/2d/snap), so tweening the picture's position and scale jumped it a whole UI pixel (4 screen pixels) at a
+## time. The camera now pans and zooms inside the texture in a shader, which moves smoothly at any speed.
+const ZOOM := 1.18  ## the picture fills the screen at this zoom, leaving a margin to pan in
+const CAM_SHADER := """
+shader_type canvas_item;
+uniform float zoom = 1.18;
+uniform vec2 pan = vec2(0.0);
+void fragment() {
+	COLOR = texture(TEXTURE, (UV - 0.5) / zoom + 0.5 + pan);
+}
+"""
 
 var auto := false
 var hero_name := "Sora"
@@ -27,6 +39,7 @@ var shown: Array = []     ## every shot and line shown, for tests: ["shot", img]
 
 var _root: Control
 var _pic: TextureRect
+var _cam: ShaderMaterial  ## the 2.5D camera moves inside the texture (UV), so the picture never snaps to the pixel grid
 var _video: VideoStreamPlayer
 var _bars: Array[ColorRect] = []
 var _black: ColorRect
@@ -77,9 +90,14 @@ func _ready() -> void:
 	_root.add_child(bg)
 	_pic = TextureRect.new()
 	_pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_pic.stretch_mode = TextureRect.STRETCH_SCALE
 	_pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_cam = ShaderMaterial.new()
+	_cam.shader = Shader.new()
+	_cam.shader.code = CAM_SHADER
+	_pic.material = _cam
 	_root.add_child(_pic)
 	_video = VideoStreamPlayer.new()
 	_video.expand = true
@@ -281,43 +299,37 @@ func _lines_time(lines: Array) -> float:
 	return t
 
 
-## The 2.5D camera on a still: the picture is drawn 18% larger than the screen and moves inside that margin.
+## The 2.5D camera on a still: zoom and pan inside the picture (UV), eased, never snapped to pixels.
 func _start_move(kind: String, dur: float) -> void:
-	var vs := get_viewport().get_visible_rect().size
-	var big := vs * 1.18
-	var m := big - vs
-	_pic.size = big
-	var a := -m / 2.0
-	var b := -m / 2.0
-	var s0 := 1.0
-	var s1 := 1.0
+	var m := (1.0 - 1.0 / ZOOM) / 2.0  ## how far the view can pan at ZOOM before showing an edge
+	var a := Vector2.ZERO
+	var b := Vector2.ZERO
+	var z0 := ZOOM
+	var z1 := ZOOM
 	match kind:
 		"push":
-			s0 = 1.0
-			s1 = 1.12
+			z1 = ZOOM * 1.12
 		"pull":
-			s0 = 1.12
-			s1 = 1.0
+			z0 = ZOOM * 1.12
 		"pan_l":
-			a = Vector2(0, -m.y / 2.0)
-			b = Vector2(-m.x, -m.y / 2.0)
+			a = Vector2(-m, 0)
+			b = Vector2(m, 0)
 		"pan_r":
-			a = Vector2(-m.x, -m.y / 2.0)
-			b = Vector2(0, -m.y / 2.0)
+			a = Vector2(m, 0)
+			b = Vector2(-m, 0)
 		"tilt_up":
-			a = Vector2(-m.x / 2.0, -m.y)
-			b = Vector2(-m.x / 2.0, 0)
+			a = Vector2(0, m)
+			b = Vector2(0, -m)
 		"tilt_down":
-			a = Vector2(-m.x / 2.0, 0)
-			b = Vector2(-m.x / 2.0, -m.y)
-	_pic.pivot_offset = big / 2.0
-	_pic.position = a
-	_pic.scale = Vector2(s0, s0)
+			a = Vector2(0, -m)
+			b = Vector2(0, m)
+	_cam.set_shader_parameter("zoom", z0)
+	_cam.set_shader_parameter("pan", a)
 	if _move:
 		_move.kill()
 	_move = create_tween().set_parallel(true)
-	_move.tween_property(_pic, "position", b, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_move.tween_property(_pic, "scale", Vector2(s1, s1), dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_move.tween_method(func(v: float) -> void: _cam.set_shader_parameter("zoom", v), z0, z1, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_move.tween_method(func(v: Vector2) -> void: _cam.set_shader_parameter("pan", v), a, b, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 ## Impact frame: a white flash and anime speed lines for a moment (Medabots-style hit).
