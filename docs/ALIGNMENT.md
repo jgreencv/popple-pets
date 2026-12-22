@@ -28,7 +28,7 @@ Status words: **decided** (his words), **built** (in a branch), **open** (waits 
 | PP-S11 | Taiga is the rival, then joins as Hunto's recruit | Dec 17 + Dec 18 ("Yes, Taiga joins") | decided UPDATED Dec 22 (call, his words: "he's a warm friend"): Taiga is a warm friend who also races you; the Hollow Accord temptation is dropped. |
 | PP-S12 | Popple gear: armband, backpack, small crown (tower drops, forged with dungeon materials); Lillyflower set first | Dec 17, story thread | decided |
 | PP-S13 | Divinity Light gauge casts when full; at Lv 60 Divinities become Blooms (Covenant Bloom folds in) | Dec 17, story thread | documented for refinement |
-| PP-S14 | No skyships; leave regions through the Pale Keep | Dec 17, story thread | decided (my reading of the route, to confirm) |
+| PP-S14 | No skyships; leave regions through the Pale Keep | Dec 17, story thread | decided (my reading of the route, to confirm) CONFIRMED Dec 22 for skyships (call, his words: "the flying ships and pirate ships is only applicable to Z World. In Papa Pets, you're still like you have mounts that you're going to use to get around faster. But again, we're not going to have pirate ships. Maybe we will, but right now that's not the goal."). Leaving regions through the Pale Keep is still my reading. The skyship mast prop in Hanyao is leftover art to remove. |
 | PP-S15 | Start Hunfolk only; one master recruit per region | Dec 17, story thread | decided |
 | PP-S16 | Working names (tbd) kept for now | Dec 18, story thread ("Keep them for now") | decided |
 | PP-S17 | Collapse each game's lanes into one branch; nothing to main without his yes | Dec 18-19 | decided |
