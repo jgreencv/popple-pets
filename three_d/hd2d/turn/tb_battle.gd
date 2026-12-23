@@ -23,6 +23,7 @@ signal turn_done()
 var cfg: Dictionary
 var board: TBRules.Board
 var view: TBBoardView
+var k := 1.0                   ## the board's scale: with the Dec 23 sprites every tile grows as the people did (44 / 30)
 var units: Array = []          ## CombatUnit
 var actors := {}               ## CombatUnit -> TBActor
 var ct: Array = []
@@ -77,6 +78,9 @@ func _ready() -> void:
 		var kv := String(a).trim_prefix("--").split("=", true, 1)
 		_args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	_rng.seed = 1217
+	HD2DSprites.read_args(_args)
+	k = HD2DSprites.SCALE if HD2DSprites.on else 1.0
+	HD2DFx.grow = k
 	if _args.has("test"):
 		_checks.call_deferred()
 		return
@@ -93,9 +97,11 @@ func _ready() -> void:
 	_build_view()
 	view = TBBoardView.new()
 	view.name = "Board"
+	view.k = k
 	vp.add_child(view)
 	view.build(board)
 	for ud: Dictionary in cfg.get("units", []):
+		_dress(ud)
 		var u := CombatUnit.from_dict(ud)
 		units.append(u)
 		var a := TBActor.new()
@@ -119,6 +125,8 @@ func _ready() -> void:
 		auto = true
 		if String(_args["film"]) == "dojo":
 			_film_dojo.call_deferred()
+		elif String(_args["film"]) == "cast":
+			_film_cast.call_deferred()
 		else:
 			_film.call_deferred()
 	else:
@@ -126,6 +134,22 @@ func _ready() -> void:
 
 
 # --- view --------------------------------------------------------------------------------------------------------
+
+## The Dec 23 sprites on this field: the new sheet for each unit that has one. A person the set draws loses the tint
+## that told recoloured heroes apart.
+func _dress(ud: Dictionary) -> void:
+	if not HD2DSprites.on:
+		return
+	var id := String(ud.get("id", ""))
+	var was := String(ud.get("sheet", ""))
+	ud["sheet"] = HD2DSprites.fit(was, id)
+	if (HD2DSprites.data().get("by_unit", {}) as Dictionary).has(id):
+		ud.erase("tint")
+
+
+func _exit_tree() -> void:
+	HD2DFx.grow = 1.0
+
 
 func _build_view() -> void:
 	vp = SubViewport.new()
@@ -207,7 +231,7 @@ func _build_hud() -> void:
 
 
 func _cam_offset() -> Vector3:
-	var dist := VIEW_H * zoom / (2.0 * tan(deg_to_rad(FOV) / 2.0))
+	var dist := VIEW_H * k * zoom / (2.0 * tan(deg_to_rad(FOV) / 2.0))
 	return Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * dist
 
 
@@ -270,17 +294,17 @@ func _enter() -> void:
 	tw.tween_property(self, "zoom", 1.0, 1.2).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tw.tween_property(self, "pitch", deg_to_rad(PITCH), 1.2).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	hud.cast_caption("%s  -  %s" % [cfg.get("name", "Battle"), cfg.get("subtitle", "")], TBHud.PAPER)
-	var k := 0
+	var nth := 0
 	for u in actors:
 		var a: TBActor = actors[u]
 		var home := a.position
-		a.position = home + Vector3(0, 4.0, 0)
+		a.position = home + Vector3(0, 4.0 * k, 0)
 		a.visible = true
 		var dt := create_tween()
-		dt.tween_interval(0.25 + 0.08 * k)
+		dt.tween_interval(0.25 + 0.08 * nth)
 		dt.tween_property(a, "position", home, 0.32).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 		dt.tween_callback(func(): HD2DFx.puff(vp, a.global_position + Vector3(0, 0.1, 0), Color(0.9, 0.88, 0.8, 0.9), 10, 0.09))
-		k += 1
+		nth += 1
 	await tw.finished
 	_yaw_shown = 999.0
 	_apply_camera()
@@ -329,7 +353,7 @@ func _take_turn() -> void:
 	_timeline()
 	hud.set_chain([], "")
 	view.mark("turn", [a.cell])
-	await _cam_to(a.position + Vector3(0, 0.6, 0), 0.82, 0.4)
+	await _cam_to(a.position + Vector3(0, 0.6 * k, 0), 0.82, 0.4)
 	var sub := "%s  ·  AP %d  MP %d" % [_cls(cur), ap, mp]
 	await hud.showcase(cur, sub)
 	_refresh_bar()
@@ -594,7 +618,7 @@ func _move(u: CombatUnit, to: Vector2i) -> void:
 	view.clear_marks("move")
 	view.mark("path", steps)
 	var tw := create_tween()
-	tw.tween_property(self, "focus", view.cell_pos(to) + Vector3(0, 0.6, 0), 0.25 * steps.size()).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(self, "focus", view.cell_pos(to) + Vector3(0, 0.6 * k, 0), 0.25 * steps.size()).set_ease(Tween.EASE_IN_OUT)
 	await a.walk(steps)
 	mp -= spent
 	moved = true
@@ -622,9 +646,9 @@ func _cast(u: CombatUnit, id: String, target: Vector2i) -> void:
 	a.idle()
 	var col := Color(String(sk.get("color", "#ffffff")))
 	hud.cast_caption(String(sk["name"]) + ("" if step == 0 else "  x%d" % (step + 1)), col)
-	HD2DFx.text(vp, a.global_position + Vector3(0, a.height + 0.4, 0), String(sk["name"]), col, 1.1, 0.4, 0.9)
+	HD2DFx.text(vp, a.global_position + Vector3(0, a.height + 0.4 * k, 0), String(sk["name"]), col, 1.1, 0.4, 0.9)
 	var tp := view.cell_pos(target)
-	await _cam_to((a.position + tp) * 0.5 + Vector3(0, 0.6, 0), 0.62, 0.22)
+	await _cam_to((a.position + tp) * 0.5 + Vector3(0, 0.6 * k, 0), 0.62, 0.22)
 	var landed := false
 	if sk.get("call", false):
 		landed = await _call(u, target, sk, step)
@@ -637,7 +661,7 @@ func _cast(u: CombatUnit, id: String, target: Vector2i) -> void:
 		landed = await _apply(u, sk, a.cell, target, step)
 	elif sk.get("bolt", false):
 		a.cast_pose()
-		await _bolt(a.position + Vector3(0, a.height * 0.6, 0), tp + Vector3(0, 0.6, 0), col)
+		await _bolt(a.position + Vector3(0, a.height * 0.6, 0), tp + Vector3(0, 0.6 * k, 0), col)
 		landed = await _apply(u, sk, a.cell, target, step)
 	elif String(sk.get("kind", "")) == "support":
 		a.cast_pose()
@@ -646,7 +670,7 @@ func _cast(u: CombatUnit, id: String, target: Vector2i) -> void:
 	else:
 		a.lunge_at(tp)
 		await get_tree().create_timer(0.12).timeout
-		HD2DFx.arc(vp, a.global_position + Vector3(0, 0.7, 0) + (tp - a.position).normalized() * 0.4, (tp - a.position).normalized(), col, 0.55)
+		HD2DFx.arc(vp, a.global_position + Vector3(0, 0.7 * k, 0) + (tp - a.position).normalized() * 0.4 * k, (tp - a.position).normalized(), col, 0.55 * k)
 		landed = await _apply(u, sk, a.cell, target, step)
 		await get_tree().create_timer(0.2).timeout
 	if landed and u.kind == "master":
@@ -655,14 +679,14 @@ func _cast(u: CombatUnit, id: String, target: Vector2i) -> void:
 	if landed and String(sk.get("kind", "")) != "support":
 		var gain := CombatSkills.momentum_mp()
 		mp += gain
-		HD2DFx.text(vp, a.global_position + Vector3(0, a.height + 0.1, 0), "+%d MP" % gain, TBHud.MP_C, 1.0, 0.6, 0.8)
+		HD2DFx.text(vp, a.global_position + Vector3(0, a.height + 0.1 * k, 0), "+%d MP" % gain, TBHud.MP_C, 1.0, 0.6, 0.8)
 	log.append("%s used %s" % [u.name, sk["name"]])
 	if chain.size() == MAX_LINKS:
 		var f := CombatSkills.fuse(chain)
 		if not f.is_empty():
 			await _fusion(u, f, target)
 	_refresh_bar()
-	await _cam_to(a.position + Vector3(0, 0.6, 0), 0.82, 0.3)
+	await _cam_to(a.position + Vector3(0, 0.6 * k, 0), 0.82, 0.3)
 	_check_end()
 
 
@@ -698,14 +722,14 @@ func _popple_chain(u: CombatUnit, sk: Dictionary, target: Vector2i, step: int, f
 ## Brighter and pinker with a matching set (Lillyflower).
 func _resonance_fx(a: TBActor, b: TBActor, res: float, gain: int, by_bond: bool, matching := false) -> void:
 	var setc := Color("ffc8e6") if matching else Color("fff3c0")
-	var from := a.global_position + Vector3(0, 0.8, 0)
-	var to := b.global_position + Vector3(0, 0.5, 0)
+	var from := a.global_position + Vector3(0, 0.8 * k, 0)
+	var to := b.global_position + Vector3(0, 0.5 * k, 0)
 	var beads: Array = []
 	var n := 10
 	for i in n:
 		var mi := MeshInstance3D.new()
 		var q := QuadMesh.new()
-		q.size = Vector2(0.14, 0.14) * (1.0 + (res - 1.0))
+		q.size = Vector2(0.14, 0.14) * (1.0 + (res - 1.0)) * k
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
@@ -724,16 +748,16 @@ func _resonance_fx(a: TBActor, b: TBActor, res: float, gain: int, by_bond: bool,
 	vp.add_child(glow)
 	_ring(a.global_position, setc, 1.1)
 	_ring(b.global_position, setc, 0.9)
-	HD2DFx.text(vp, (from + to) * 0.5 + Vector3(0, 0.9, 0), ("Resonance x%.2f  set match" % res) if matching else ("Resonance x%.2f" % res if res > 1.01 else "Resonance"), setc, 1.1, 0.5, 1.1)
-	HD2DFx.text(vp, a.global_position + Vector3(0, a.height + 0.6, 0), "+%d Light" % gain, Color(1, 0.95, 0.7), 1.2, 0.7, 1.0)
+	HD2DFx.text(vp, (from + to) * 0.5 + Vector3(0, 0.9 * k, 0), ("Resonance x%.2f  set match" % res) if matching else ("Resonance x%.2f" % res if res > 1.01 else "Resonance"), setc, 1.1, 0.5, 1.1)
+	HD2DFx.text(vp, a.global_position + Vector3(0, a.height + 0.6 * k, 0), "+%d Light" % gain, Color(1, 0.95, 0.7), 1.2, 0.7, 1.0)
 	if by_bond:
-		HD2DFx.text(vp, b.global_position + Vector3(0, b.height + 0.5, 0), "Bond full!", Color(1, 0.8, 0.5), 1.0, 0.6, 1.0)
+		HD2DFx.text(vp, b.global_position + Vector3(0, b.height + 0.5 * k, 0), "Bond full!", Color(1, 0.8, 0.5), 1.0, 0.6, 1.0)
 	var tw := create_tween()
-	tw.tween_method(func(k: float) -> void:
+	tw.tween_method(func(g: float) -> void:
 		for i in n:
-			var f := fposmod(float(i) / n + k * 2.0, 1.0)
+			var f := fposmod(float(i) / n + g * 2.0, 1.0)
 			(beads[i] as Node3D).global_position = from.lerp(to, f) + Vector3(0, sin(f * PI) * 0.6, 0)
-		glow.global_position = from.lerp(to, 0.5) + Vector3(0, 0.6, 0), 0.0, 1.0, 0.7)
+		glow.global_position = from.lerp(to, 0.5) + Vector3(0, 0.6 * k, 0), 0.0, 1.0, 0.7)
 	await tw.finished
 	for mi: Node in beads:
 		mi.queue_free()
@@ -759,8 +783,8 @@ func _land_cell(from: Vector2i, target: Vector2i) -> Vector2i:
 func _bolt(from: Vector3, to: Vector3, col: Color) -> void:
 	var mi := MeshInstance3D.new()
 	var sm := SphereMesh.new()
-	sm.radius = 0.14
-	sm.height = 0.28
+	sm.radius = 0.14 * k
+	sm.height = 0.28 * k
 	mi.mesh = sm
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -779,8 +803,8 @@ func _bolt(from: Vector3, to: Vector3, col: Color) -> void:
 	mi.add_child(light)
 	var tw := create_tween()
 	var dist := from.distance_to(to)
-	tw.tween_method(func(k: float) -> void:
-		mi.global_position = from.lerp(to, k) + Vector3(0, sin(k * PI) * 0.4 * dist / 4.0, 0), 0.0, 1.0, clampf(dist * 0.06, 0.15, 0.4))
+	tw.tween_method(func(g: float) -> void:
+		mi.global_position = from.lerp(to, g) + Vector3(0, sin(g * PI) * 0.4 * dist / 4.0, 0), 0.0, 1.0, clampf(dist * 0.06, 0.15, 0.4))
 	await tw.finished
 	HD2DFx.puff(vp, to, Color(col, 0.9), 14, 0.1)
 	mi.queue_free()
@@ -801,11 +825,11 @@ func _apply(u: CombatUnit, sk: Dictionary, from: Vector2i, target: Vector2i, ste
 				continue
 			if sk.has("heal"):
 				var n := t.heal(float(sk["heal"]))
-				HD2DFx.text(vp, ta.global_position + Vector3(0, ta.height + 0.2, 0), "+%d" % n, Color(0.6, 1, 0.65), 1.2, 0.8, 0.9)
+				HD2DFx.text(vp, ta.global_position + Vector3(0, ta.height + 0.2 * k, 0), "+%d" % n, Color(0.6, 1, 0.65), 1.2, 0.8, 0.9)
 			if sk.has("buff"):
 				t.add_buff("pwr", float(sk["buff"].get("pwr", 1.2)), int(sk["buff"].get("turns", 2)))
-				HD2DFx.text(vp, ta.global_position + Vector3(0, ta.height + 0.2, 0), "POW up", Color(1, 0.75, 0.45), 1.0, 0.8, 0.9)
-			HD2DFx.puff(vp, ta.global_position + Vector3(0, 0.6, 0), Color(col, 0.9), 12, 0.1)
+				HD2DFx.text(vp, ta.global_position + Vector3(0, ta.height + 0.2 * k, 0), "POW up", Color(1, 0.75, 0.45), 1.0, 0.8, 0.9)
+			HD2DFx.puff(vp, ta.global_position + Vector3(0, 0.6 * k, 0), Color(col, 0.9), 12, 0.1)
 			ta.update_bar()
 			hit_any = true
 			continue
@@ -849,11 +873,11 @@ func _hit(u: CombatUnit, t: CombatUnit, sk: Dictionary, from: Vector2i, step: in
 func _damage(t: CombatUnit, n: int, col: Color, note := "", from := Vector3.INF) -> void:
 	var ta: TBActor = actors[t]
 	t.hp = maxi(0, t.hp - n)
-	HD2DFx.text(vp, ta.global_position + Vector3(0, ta.height + 0.15, 0), str(n), col, 1.5, 0.8, 0.9)
+	HD2DFx.text(vp, ta.global_position + Vector3(0, ta.height + 0.15 * k, 0), str(n), col, 1.5, 0.8, 0.9)
 	if note != "":
-		HD2DFx.text(vp, ta.global_position + Vector3(0, ta.height + 0.55, 0), note, Color(0.85, 0.95, 1.0), 0.9, 0.5, 0.9)
+		HD2DFx.text(vp, ta.global_position + Vector3(0, ta.height + 0.55 * k, 0), note, Color(0.85, 0.95, 1.0), 0.9, 0.5, 0.9)
 	ta.recoil(from if from != Vector3.INF else ta.position + Vector3(0, 0, -1))
-	HD2DFx.puff(vp, ta.global_position + Vector3(0, 0.6, 0), Color(1, 0.95, 0.8, 0.9), 10, 0.09)
+	HD2DFx.puff(vp, ta.global_position + Vector3(0, 0.6 * k, 0), Color(1, 0.95, 0.8, 0.9), 10, 0.09)
 	if t.kind == "popple":
 		(chains[t.side] as PoppleChain).feed_bond(t, "hit_taken")
 	if not t.alive():
@@ -889,7 +913,7 @@ func _call(u: CombatUnit, target: Vector2i, sk: Dictionary, step: int) -> bool:
 		var pa: TBActor = actors[p]
 		if TBRules.manhattan(pa.cell, target) > 4:
 			continue
-		HD2DFx.emote(pa, "!", Color(1, 0.85, 0.5), pa.height + 0.3, 0.6)
+		HD2DFx.emote(pa, "!", Color(1, 0.85, 0.5), pa.height + 0.3 * k, 0.6)
 		var land := _land_cell(pa.cell, target)
 		if land != pa.cell:
 			await pa.leap_to(land, 0.9, 0.3)
@@ -909,7 +933,7 @@ func _fusion(u: CombatUnit, f: Dictionary, target: Vector2i) -> void:
 	fusions_fired.append(String(f["name"]))
 	log.append("%s fused %s" % [u.name, f["name"]])
 	hud.cast_caption("FUSION  %s" % f["name"], col)
-	await _cam_to(a.position.lerp(view.cell_pos(target), 0.5) + Vector3(0, 0.6, 0), 0.5, 0.25)
+	await _cam_to(a.position.lerp(view.cell_pos(target), 0.5) + Vector3(0, 0.6 * k, 0), 0.5, 0.25)
 	_flash(col)
 	var sk := f.duplicate()
 	sk["shape"] = {"line": "line", "burst": "burst"}.get(String(f.get("kind", "")), "single")
@@ -975,7 +999,7 @@ func _ring(at: Vector3, col: Color, radius: float) -> void:
 	mi.global_position = at + Vector3(0, 0.15, 0)
 	mi.scale = Vector3(0.2, 0.2, 0.2)
 	var tw := mi.create_tween().set_parallel(true)
-	tw.tween_property(mi, "scale", Vector3(radius, 0.4, radius), 0.35).set_ease(Tween.EASE_OUT)
+	tw.tween_property(mi, "scale", Vector3(radius * k, 0.4, radius * k), 0.35).set_ease(Tween.EASE_OUT)
 	tw.tween_property(m, "albedo_color:a", 0.0, 0.45)
 	tw.chain().tween_callback(mi.queue_free)
 
@@ -1049,8 +1073,8 @@ func _do_divinity() -> void:
 func _pillar(at: Vector3, col: Color) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
-	cm.top_radius = 0.38
-	cm.bottom_radius = 0.42
+	cm.top_radius = 0.38 * k
+	cm.bottom_radius = 0.42 * k
 	cm.height = 9.0
 	mi.mesh = cm
 	var m := StandardMaterial3D.new()
@@ -1188,6 +1212,9 @@ func _results() -> void:
 		t += "   +%d EXP (dojo x%.1f)" % [gained, float(dojo.get("exp_mult", 1.5))]
 		log.append("EXP %d" % gained)
 	hud.cast_caption(t, TBHud.GOLD if winner == 0 else TBHud.FOE)
+	for u: CombatUnit in units:
+		if u.side == winner:
+			(actors[u] as TBActor).cheer()
 	await get_tree().create_timer(2.0).timeout
 
 
@@ -1310,8 +1337,8 @@ func _film_fuse(target_id: String) -> void:
 				bc = int(reach[c])
 				best = c
 		if best.x < 0:
-			# nobody in reach this turn: close in, and try the chain again on Ren's next turn
-			_say("Out of reach: Ren closes in, and chains next turn")
+			# nobody in reach this turn: close in, and try the chain again on Sora's next turn
+			_say("Out of reach: Sora closes in, and chains next turn")
 			var near := _approach(cur, _melee_spots(t))
 			if near != a.cell:
 				await _run_plan([["move", near]])
@@ -1496,8 +1523,8 @@ func _film() -> void:
 	# the scripted turns; everyone else plays on the AI
 	_script = {
 		"ren": [
-			[["say", "Ren steps to the mound's edge and Tide Cleave knocks Kindlit off. Froggle is close, so it joins: a chain move"], ["ledge"], ["wait", 0.5], ["say", ""]],
-			[["say", "Three links with the Popples beside Ren. Each Popple that joins builds Light; Lillyflower sets build more"], ["fuse", ""], ["wait", 0.4], ["camera", 1], ["say", ""]],
+			[["say", "Sora steps to the mound's edge and Tide Cleave knocks a foe off. Froggle is close, so it joins: a chain move"], ["ledge"], ["wait", 0.5], ["say", ""]],
+			[["say", "Three links with the Popples beside Sora. Each Popple that joins builds Light; Lillyflower sets build more"], ["fuse", ""], ["wait", 0.4], ["camera", 1], ["say", ""]],
 			[["light", ""], ["wait", 0.6], ["camera", -1], ["say", ""]],
 			[["light", ""], ["wait", 0.6], ["say", ""]],
 			[["light", ""], ["wait", 0.6], ["say", ""]],
@@ -1572,6 +1599,36 @@ func _film_dojo() -> void:
 	_caption.text = "Dojo fights: 4 hall battles to clear the dojo, 6 challenges any time\nFoes scale to your level (+1 to +5)\nBeating this set pays %d EXP here, %d in the open world" % [gained, open_world]
 	await _w(4.0)
 	print("TB dojo film done: %d EXP vs %d; %d Popple chain moves, Light %d, Divinity cast %d" % [gained, open_world, chain_log.size(), int((chains[0] as PoppleChain).light.value), log.filter(func(l: String) -> bool: return l.contains("cast Divinity")).size()])
+	get_tree().quit()
+
+
+## Film: any board on auto (sprite checks). Run with --film=cast --board=... --turns=N.
+func _film_cast() -> void:
+	_film_setup()
+	_say("%s  -  %s" % [cfg.get("name", ""), cfg.get("subtitle", "")])
+	await _fade_to(0.0, 0.5)
+	await _enter()
+	await _w(0.8)
+	_say("")
+	var turns := 0
+	while not over and turns < int(_args.get("turns", 10)):
+		var speeds := units.map(func(u: CombatUnit) -> int: return u.speed())
+		var alive := units.map(func(u: CombatUnit) -> bool: return u.alive())
+		var i := TBRules.next_turn(ct, speeds, alive)
+		cur = units[i]
+		await _take_turn()
+		ct[i] = float(ct[i]) - TBRules.ct_spent(moved, acted)
+		_check_end()
+		turns += 1
+	hud.hide_bar()
+	view.clear_marks()
+	for a: TBActor in actors.values():
+		if a.unit.side == 0 or winner == a.unit.side:
+			a.cheer()
+	await _cam_to(view.centre(), 0.95, 0.6)
+	await _w(1.6)
+	await _fade_to(1.0, 0.4)
+	print("TB cast film done: %d turns\n%s" % [turns, "\n".join(log)])
 	get_tree().quit()
 
 

@@ -17,6 +17,8 @@ var airborne := false
 var sprite: PixelSprite3D
 var move_anim := "trot"
 var facing := "s"
+var tall := 0.94                   ## the drawn height (numbers, bar)
+var girth := 0.0                   ## extra half width over the 15 px Popples the fight was tuned for
 var state: StringName = &"enter"   ## enter, stalk, windup, lunge, recover, hurt, air, down, pinned, gone
 var director: Node                 ## HD2DAction: tokens, hero, hero_hurt()
 var world: HD2DWorld               ## for where it may stand (no water)
@@ -60,8 +62,10 @@ func setup(p_unit: CombatUnit, sheet: String, lean: float, p_director: Node, siz
 	sprite = PixelSprite3D.from_sheet(sheet, PS * size, lean)
 	sprite.set_rim(0.5)
 	add_child(sprite)
+	tall = sprite.tall() if sprite.tall() > 0.0 else tall
+	girth = sprite.girth()
 	var anims: Dictionary = sprite.sheet.get("anims", {})
-	for m in ["trot", "hop", "lope", "crawl", "swim"]:
+	for m in ["trot", "hop", "lope", "crawl", "swim", "walk"]:
 		if anims.has(m + "_s") or anims.has(m + "_e"):
 			move_anim = m
 			break
@@ -81,14 +85,14 @@ func make_boss(def: Dictionary) -> void:
 	ring = float(def.get("ring", 3.4))
 	if def.has("tint"):
 		sprite.set_tint(Color(String(def["tint"])))
-	_bar.position.y = 1.3 * float(def.get("size", 2.5)) * 0.9
+	_bar.position.y = tall + 0.36 + hover
 	_bar.scale = Vector3(1.8, 1.8, 1.8)
 
 
 func _make_bar() -> void:
 	_bar = Node3D.new()
 	add_child(_bar)
-	_bar.position = Vector3(0, 1.3, 0)
+	_bar.position = Vector3(0, tall + 0.36, 0)
 	for i in 2:
 		var mi := MeshInstance3D.new()
 		var q := QuadMesh.new()
@@ -171,7 +175,7 @@ func _physics_process(delta: float) -> void:
 			var spd := 13.0 if attack == "charge" else 8.5
 			var dur := 0.45 if attack == "charge" else 0.28
 			_slide(lunge_dir * spd * delta)
-			var reach := 2.6 if bool(director.call("dodging")) else 1.0  # a dodge into the swing still meets it (perfect)
+			var reach := (2.6 if bool(director.call("dodging")) else 1.0) + _contact(h)  # a dodge into the swing still meets it (perfect)
 			if not boss.is_empty():
 				reach += float(boss.get("size", 2.5)) * 0.35
 			if h and _flat(h.global_position - global_position).length() < reach and absf(h.global_position.y - global_position.y) < 1.2:
@@ -226,9 +230,15 @@ func _stalk(h: Node3D, delta: float) -> void:
 	var to := _flat(h.global_position - global_position)
 	var d := to.length()
 	var dir := to.normalized() if d > 0.01 else Vector3(1, 0, 0)
-	var want := dir * (d - ring)
+	var stand := ring + _contact(h)
+	var want := dir * (d - stand)
 	var side := Vector3(-dir.z, 0, dir.x) * _orbit * 0.9
-	var move := (want.limit_length(1.0) + side * (0.6 if d < ring + 1.0 else 0.0))
+	if String(sprite.sheet.get("faces", "")) == "side" and absf(dir.z) > 0.5:
+		# drawn from the side: it circles round to the hero's left or right, where it can face him and does not
+		# stand in front of him (dir points at the hero, so round toward the side it is already on)
+		var turn := signf(dir.z * dir.x) if absf(dir.x) > 0.05 else _orbit
+		side = Vector3(-dir.z, 0, dir.x) * turn * 1.5
+	var move := (want.limit_length(1.0) + side * (0.6 if d < stand + 1.0 else 0.0))
 	move += _separation() * 1.4
 	if move.length() > 0.05:
 		_slide(move.normalized() * speed * delta * clampf(move.length(), 0.3, 1.0))
@@ -237,7 +247,7 @@ func _stalk(h: Node3D, delta: float) -> void:
 	else:
 		_face(h.global_position)
 		sprite.play("idle", facing)
-	if _cool <= 0.0 and d < ring + 1.4 and director.call("take_token", self):
+	if _cool <= 0.0 and d < stand + 1.4 and director.call("take_token", self):
 		has_token = true
 		attack = "swipe"
 		if not boss.is_empty():
@@ -277,8 +287,9 @@ func _separation() -> Vector3:
 			continue
 		var v := _flat(global_position - o.global_position)
 		var l := v.length()
-		if l < 1.1 and l > 0.001:
-			push += v / l * (1.1 - l)
+		var room := 1.1 + (girth + o.girth) * 0.8
+		if l < room and l > 0.001:
+			push += v / l * (room - l)
 	return push
 
 
@@ -316,7 +327,7 @@ func react(result: Dictionary, from: Vector3, aerial := false) -> void:
 				poise = 0.0
 				staggers += 1
 				launch = 2.6
-				HD2DFx.text(get_parent(), global_position + Vector3(0, 3.6, 0), "Staggered!", Color(1, 0.9, 0.5), 1.5, 0.6, 1.2)
+				HD2DFx.text(get_parent(), global_position + Vector3(0, tall + 0.8, 0), "Staggered!", Color(1, 0.9, 0.5), 1.5, 0.6, 1.2)
 				director.call("impact_out", 1.0)
 			else:
 				launch = 0.0
@@ -335,6 +346,10 @@ func react(result: Dictionary, from: Vector3, aerial := false) -> void:
 	if knock > 0.0:
 		var tw2 := create_tween()
 		var to := global_position + away * knock
+		for i in 6:  # never off the bank: a foe knocked into the river had no way back
+			if land_ok(world, to + away * 0.3):
+				break
+			to = global_position + away * knock * (1.0 - (i + 1) / 6.0)
 		tw2.tween_method(func(p: Vector3): global_position = Vector3(p.x, global_position.y, p.z), global_position, to, 0.14)
 	if bool(result.get("ko", false)) and state != &"air":
 		_beaten()
@@ -354,7 +369,7 @@ func _boss_phase() -> void:
 		phase = 2
 		speed *= 1.3
 		sprite.set_tint(Color(String(boss.get("tint", "#ffffff"))).lerp(Color(1, 0.45, 0.4), 0.45))
-		HD2DFx.text(get_parent(), global_position + Vector3(0, 3.8, 0), "%s is enraged" % unit.name, Color(1, 0.5, 0.4), 1.4, 0.6, 1.6)
+		HD2DFx.text(get_parent(), global_position + Vector3(0, tall + 1.0, 0), "%s is enraged" % unit.name, Color(1, 0.5, 0.4), 1.4, 0.6, 1.6)
 		phase_changed.emit(self, 2)
 
 
@@ -369,7 +384,7 @@ func _slam_wave(h: Node3D) -> void:
 	if d <= r:
 		if off_ground or bool(director.call("dodging")):
 			slams_dodged += 1
-			HD2DFx.text(get_parent(), h.global_position + Vector3(0, 2.0, 0), "Clear!", Color(0.7, 1, 1), 1.0)
+			HD2DFx.text(get_parent(), h.global_position + Vector3(0, float(h.get("tall")) + 0.12, 0), "Clear!", Color(0.7, 1, 1), 1.0)
 			if bool(director.call("dodging")):
 				director.call("hero_hurt", self, 0.0)  # counts as a perfect dodge
 		else:
@@ -400,11 +415,18 @@ func _release() -> void:
 func _go(s: StringName) -> void:
 	state = s
 	_t = 0.0
+	if (s == &"hurt" or s == &"air") and sprite and sprite.has_anim("hurt"):
+		sprite.play("hurt", facing, true)
+
+
+## Extra room between this foe and the hero because their drawings are wider than the ones the fight was tuned for.
+func _contact(h: Node3D) -> float:
+	return girth + (float(h.get("girth")) if h is HD2DHero else 0.0)
 
 
 func _slide(step: Vector3) -> void:
 	var next := global_position + step
-	if not land_ok(world, next):
+	if not land_ok(world, next) and land_ok(world, global_position):
 		return
 	var gy := _ground_at(next)
 	if absf(gy - ground_y) > 0.6 and state != &"air":

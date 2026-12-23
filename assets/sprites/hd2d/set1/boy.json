@@ -1,0 +1,576 @@
+{
+ "image": "boy.png",
+ "cell": [
+  56,
+  48
+ ],
+ "anchor": [
+  28,
+  46
+ ],
+ "columns": 4,
+ "rows": 4,
+ "directions": [
+  "e"
+ ],
+ "mirror": {
+  "w": "e",
+  "sw": "e",
+  "nw": "e"
+ },
+ "faces": "side",
+ "native_resolution": [
+  480,
+  270
+ ],
+ "target_height": 42,
+ "body_width": 23,
+ "set": "sprite-set-2026-12-23",
+ "made_by": "tools/hd2d/import_sprite_set.py",
+ "borrowed": [
+  "run",
+  "slash2",
+  "rising",
+  "jump",
+  "fall",
+  "climb",
+  "hang"
+ ],
+ "frames": [
+  {
+   "i": 0,
+   "x": 0,
+   "y": 0,
+   "w": 56,
+   "h": 48,
+   "lift": 0
+  },
+  {
+   "i": 1,
+   "x": 56,
+   "y": 0,
+   "w": 56,
+   "h": 48,
+   "lift": 0
+  },
+  {
+   "i": 2,
+   "x": 112,
+   "y": 0,
+   "w": 56,
+   "h": 48,
+   "lift": 0
+  },
+  {
+   "i": 3,
+   "x": 168,
+   "y": 0,
+   "w": 56,
+   "h": 48,
+   "lift": 0
+  },
+  {
+   "i": 4,
+   "x": 0,
+   "y": 48,
+   "w": 56,
+   "h": 48,
+   "lift": 0
+  },
+  {
+   "i": 5,
+   "x": 56,
+   "y": 48,
+   "w": 56,
+   "h": 48,
+   "lift": 0
+  },
+  {
+   "i": 6,
+   "x": 112,
+   "y": 48,
+   "w": 56,
+   "h": 48,
+   "lift": 0
+  },
+  {
+   "i": 7,
+   "x": 168,
+   "y": 48,
+   "w": 56,
+   "h": 48,
+   "lift": 0
+  },
+  {
+   "i": 8,
+   "x": 0,
+   "y": 96,
+   "w": 56,
+   "h": 48,
+   "lift": 0
+  },
+  {
+   "i": 9,
+   "x": 56,
+   "y": 96,
+   "w": 56,
+   "h": 48,
+   "lift": 0
+  },
+  {
+   "i": 10,
+   "x": 112,
+   "y": 96,
+   "w": 56,
+   "h": 48,
+   "lift": 0
+  },
+  {
+   "i": 11,
+   "x": 168,
+   "y": 96,
+   "w": 56,
+   "h": 48,
+   "lift": 0
+  },
+  {
+   "i": 12,
+   "x": 0,
+   "y": 144,
+   "w": 56,
+   "h": 48,
+   "lift": 0
+  },
+  {
+   "i": 13,
+   "x": 56,
+   "y": 144,
+   "w": 56,
+   "h": 48,
+   "lift": 0
+  },
+  {
+   "i": 14,
+   "x": 112,
+   "y": 144,
+   "w": 56,
+   "h": 48,
+   "lift": 2
+  },
+  {
+   "i": 15,
+   "x": 168,
+   "y": 144,
+   "w": 56,
+   "h": 48,
+   "lift": 0
+  }
+ ],
+ "anims": {
+  "idle_e": {
+   "frames": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "count": 4,
+   "fps": 5,
+   "loop": true
+  },
+  "idle_s": {
+   "frames": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "count": 4,
+   "fps": 5,
+   "loop": true
+  },
+  "idle_n": {
+   "frames": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "count": 4,
+   "fps": 5,
+   "loop": true
+  },
+  "hurt_e": {
+   "frames": [
+    12,
+    13
+   ],
+   "count": 2,
+   "fps": 9,
+   "loop": false
+  },
+  "hurt_s": {
+   "frames": [
+    12,
+    13
+   ],
+   "count": 2,
+   "fps": 9,
+   "loop": false
+  },
+  "hurt_n": {
+   "frames": [
+    12,
+    13
+   ],
+   "count": 2,
+   "fps": 9,
+   "loop": false
+  },
+  "victory_e": {
+   "frames": [
+    14,
+    15
+   ],
+   "count": 2,
+   "fps": 3,
+   "loop": true
+  },
+  "victory_s": {
+   "frames": [
+    14,
+    15
+   ],
+   "count": 2,
+   "fps": 3,
+   "loop": true
+  },
+  "victory_n": {
+   "frames": [
+    14,
+    15
+   ],
+   "count": 2,
+   "fps": 3,
+   "loop": true
+  },
+  "walk_e": {
+   "frames": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "count": 4,
+   "fps": 7,
+   "loop": true
+  },
+  "walk_s": {
+   "frames": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "count": 4,
+   "fps": 7,
+   "loop": true
+  },
+  "walk_n": {
+   "frames": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "count": 4,
+   "fps": 7,
+   "loop": true
+  },
+  "run_e": {
+   "frames": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "count": 4,
+   "fps": 11,
+   "loop": true
+  },
+  "run_s": {
+   "frames": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "count": 4,
+   "fps": 11,
+   "loop": true
+  },
+  "run_n": {
+   "frames": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "count": 4,
+   "fps": 11,
+   "loop": true
+  },
+  "slash1_e": {
+   "frames": [
+    8,
+    9,
+    10,
+    10,
+    11
+   ],
+   "count": 5,
+   "fps": 16,
+   "loop": false
+  },
+  "slash1_s": {
+   "frames": [
+    8,
+    9,
+    10,
+    10,
+    11
+   ],
+   "count": 5,
+   "fps": 16,
+   "loop": false
+  },
+  "slash1_n": {
+   "frames": [
+    8,
+    9,
+    10,
+    10,
+    11
+   ],
+   "count": 5,
+   "fps": 16,
+   "loop": false
+  },
+  "slash2_e": {
+   "frames": [
+    9,
+    10,
+    10,
+    11,
+    11
+   ],
+   "count": 5,
+   "fps": 16,
+   "loop": false
+  },
+  "slash2_s": {
+   "frames": [
+    9,
+    10,
+    10,
+    11,
+    11
+   ],
+   "count": 5,
+   "fps": 16,
+   "loop": false
+  },
+  "slash2_n": {
+   "frames": [
+    9,
+    10,
+    10,
+    11,
+    11
+   ],
+   "count": 5,
+   "fps": 16,
+   "loop": false
+  },
+  "rising_e": {
+   "frames": [
+    8,
+    9,
+    10,
+    10,
+    10,
+    11
+   ],
+   "count": 6,
+   "fps": 14,
+   "loop": false
+  },
+  "rising_s": {
+   "frames": [
+    8,
+    9,
+    10,
+    10,
+    10,
+    11
+   ],
+   "count": 6,
+   "fps": 14,
+   "loop": false
+  },
+  "rising_n": {
+   "frames": [
+    8,
+    9,
+    10,
+    10,
+    10,
+    11
+   ],
+   "count": 6,
+   "fps": 14,
+   "loop": false
+  },
+  "jump_e": {
+   "frames": [
+    4
+   ],
+   "count": 1,
+   "fps": 10,
+   "loop": false
+  },
+  "jump_s": {
+   "frames": [
+    4
+   ],
+   "count": 1,
+   "fps": 10,
+   "loop": false
+  },
+  "jump_n": {
+   "frames": [
+    4
+   ],
+   "count": 1,
+   "fps": 10,
+   "loop": false
+  },
+  "fall_e": {
+   "frames": [
+    6
+   ],
+   "count": 1,
+   "fps": 6,
+   "loop": false
+  },
+  "fall_s": {
+   "frames": [
+    6
+   ],
+   "count": 1,
+   "fps": 6,
+   "loop": false
+  },
+  "fall_n": {
+   "frames": [
+    6
+   ],
+   "count": 1,
+   "fps": 6,
+   "loop": false
+  },
+  "climb_e": {
+   "frames": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "count": 4,
+   "fps": 8,
+   "loop": true
+  },
+  "climb_s": {
+   "frames": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "count": 4,
+   "fps": 8,
+   "loop": true
+  },
+  "climb_n": {
+   "frames": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "count": 4,
+   "fps": 8,
+   "loop": true
+  },
+  "hang_e": {
+   "frames": [
+    5
+   ],
+   "count": 1,
+   "fps": 1,
+   "loop": false
+  },
+  "hang_s": {
+   "frames": [
+    5
+   ],
+   "count": 1,
+   "fps": 1,
+   "loop": false
+  },
+  "hang_n": {
+   "frames": [
+    5
+   ],
+   "count": 1,
+   "fps": 1,
+   "loop": false
+  },
+  "attack_e": {
+   "frames": [
+    8,
+    9,
+    10,
+    10,
+    11
+   ],
+   "count": 5,
+   "fps": 16,
+   "loop": false
+  },
+  "attack_s": {
+   "frames": [
+    8,
+    9,
+    10,
+    10,
+    11
+   ],
+   "count": 5,
+   "fps": 16,
+   "loop": false
+  },
+  "attack_n": {
+   "frames": [
+    8,
+    9,
+    10,
+    10,
+    11
+   ],
+   "count": 5,
+   "fps": 16,
+   "loop": false
+  }
+ }
+}

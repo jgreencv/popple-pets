@@ -44,6 +44,7 @@ func setup(p_hero: HD2DHero, _unused: Array, sheet: String, p_move_anim: String,
 	sprite = PixelSprite3D.from_sheet(sheet, POPPLE_PS, lean)
 	sprite.set_rim(0.5)
 	add_child(sprite)
+	spacing += sprite.girth()
 	move_anim = HD2DFollower.move_anim_of(sprite.sheet, p_move_anim)
 	sprite.play("idle", "s")
 
@@ -55,7 +56,7 @@ static func move_anim_of(sheet: Dictionary, preferred: String) -> String:
 		return preferred
 	for k: String in anims:
 		var base := k.rsplit("_", true, 1)[0]
-		if base != "idle" and base != "attack":
+		if base != "idle" and base != "attack" and base != "hurt" and base != "victory":
 			return base
 	return "idle"
 

@@ -48,6 +48,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		var kv := String(a).trim_prefix("--").split("=", true, 1)
 		_args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	HD2DSprites.read_args(_args)
 	_inputs()
 	_action_inputs()
 	var cfg: Variant = JSON.parse_string(FileAccess.get_file_as_string(SLICE))
@@ -63,7 +64,7 @@ func _ready() -> void:
 		var f := HD2DFollower.new()
 		f.name = "Ripplet"
 		vp.add_child(f)
-		f.setup(hero, trail, "res://assets/sprites/hd2d/ripplet.json", "lope", 6 + followers.size() * 6, pitch)
+		f.setup(hero, trail, HD2DSprites.fit("res://assets/sprites/hd2d/ripplet.json"), "lope", 6 + followers.size() * 6, pitch)
 		f.global_position = hero.global_position + Vector3(-1.2 - followers.size(), 0, 0.8)
 		f.world = world
 		f.slot = followers.size()
@@ -97,6 +98,8 @@ func _ready() -> void:
 		match String(_args["film"]):
 			"classes":
 				_film_classes.call_deferred()
+			"cast":
+				_film_cast.call_deferred()
 			"boss":
 				if String(_args.get("boss", "")) == "orian":
 					_film_orian.call_deferred()
@@ -106,6 +109,22 @@ func _ready() -> void:
 				_film_warrior.call_deferred()
 	else:
 		spawn_pack(hero.global_position + Vector3(5, 0, 0), 4, 4)
+
+
+## The new sprite set stands in for the hero and the Popples out with you (--hero=girl for Mika's sprite;
+## --sprites=old for the sheets from before). The rest of the world keeps its own sheets.
+func _build_actors(cfg: Dictionary) -> void:
+	if HD2DSprites.on:
+		cfg = cfg.duplicate(true)
+		var who := String(_args.get("hero", "boy"))
+		cfg["hero_sheet"] = HD2DSprites.sheet(who) if who != "boy" else HD2DSprites.fit(String(cfg.get("hero_sheet", "")))
+		for p: Dictionary in cfg.get("party", []):
+			p["sheet"] = HD2DSprites.fit(String(p["sheet"]))
+	super(cfg)
+
+
+func _pack() -> Array:
+	return HD2DSprites.data().get("pack", PACK) if HD2DSprites.on else PACK
 
 
 func _action_inputs() -> void:
@@ -134,8 +153,10 @@ func _action_inputs() -> void:
 
 # --- foes ----------------------------------------------------------------------------------------------------
 
-func spawn_pack(center: Vector3, n: int, level := 4, radius := 2.5, species: Array = PACK) -> Array:
+func spawn_pack(center: Vector3, n: int, level := 4, radius := 2.5, species: Array = []) -> Array:
 	var out: Array = []
+	if species.is_empty():
+		species = _pack()
 	for i in n:
 		var sp := String(species[i % species.size()])
 		var a := TAU * float(i) / float(n) + _rng.randf() * 0.4
@@ -154,7 +175,7 @@ func spawn_foe(sp: String, level: int, at: Vector3, size := 1.0, sheet := "") ->
 	f.name = "Foe_%s_%d" % [sp, foe_nodes.size()]
 	vp.add_child(f)
 	f.world = world
-	f.setup(HD2DAction.popple_unit(sp, level, 1), sheet if sheet != "" else "res://assets/sprites/hd2d/%s.json" % sp, pitch, action, size)
+	f.setup(HD2DAction.popple_unit(sp, level, 1), _foe_sheet(sp) if sheet == "" else sheet, pitch, action, size)
 	f.global_position = Vector3(at.x, hero.global_position.y + 0.5, at.z)
 	f.ground_y = f._ground_at(f.global_position)
 	f.global_position.y = f.ground_y
@@ -165,14 +186,28 @@ func spawn_foe(sp: String, level: int, at: Vector3, size := 1.0, sheet := "") ->
 	return f
 
 
+func _foe_sheet(sp: String) -> String:
+	var old := "res://assets/sprites/hd2d/%s.json" % sp
+	return HD2DSprites.fit(old) if ResourceLoader.exists(old.replace(".json", ".png")) else HD2DSprites.sheet(sp)
+
+
 ## A tower boss (data/combat/action_bosses.json): announced, then it lands.
 func spawn_boss(id: String, at: Vector3) -> HD2DFoe:
 	var defs: Dictionary = _boss_defs()
 	var def: Dictionary = defs.get(id, {})
 	if def.is_empty():
 		return null
+	# the bosses still wear the older drawings: they grow with the hero, so a boss towers over the new sprites as before
+	var k := HD2DSprites.old_scale(String(def.get("sheet", ""))) if HD2DSprites.in_set(hero.sprite) else 1.0
+	if k > 1.0:
+		def = def.duplicate(true)
+		var was := float(def.get("size", 2.5))
+		def["size"] = was * k
+		def["hover"] = float(def.get("hover", 0.0)) * k
 	var f := spawn_foe(String(def.get("species", "kindlit")), int(def.get("level", 14)), at, float(def.get("size", 2.5)),
 		String(def.get("sheet", "")))
+	if k > 1.0:
+		f.girth = 23.0 * HD2DSprites.PS * 0.5 * float(def["size"]) * (1.0 - 1.0 / k)  # its extra half width
 	f.make_boss(def)
 	if id == "orian":
 		orian_fight = OrianFight.new()
@@ -205,6 +240,7 @@ func _on_foe_beaten(f: HD2DFoe) -> void:
 	if f == boss_node:
 		var drop: Dictionary = f.boss.get("drop", {})
 		drops.append(String(drop.get("name", "a box")))
+		hero.pose("victory", 2.4)
 		HD2DFx.text(vp, f.global_position + Vector3(0, 2.0, 0), "%s beaten" % f.unit.name, Color(1, 0.9, 0.6), 1.8, 1.0, 2.5)
 		HD2DFx.text(vp, f.global_position + Vector3(0, 1.2, 0), "Drop: %s" % String(drop.get("name", "")), Color(0.8, 1, 0.9), 1.3, 0.8, 3.0)
 		_boss_box.visible = false
@@ -212,6 +248,8 @@ func _on_foe_beaten(f: HD2DFoe) -> void:
 	knowledge[f.unit.species] = int(knowledge.get(f.unit.species, 0)) + 1
 	action.foes.erase(f)
 	foe_nodes.erase(f)
+	if action.live_foes().is_empty():
+		hero.pose("victory", 1.6)
 	f.queue_free.call_deferred()
 
 
@@ -526,6 +564,8 @@ func _links(slots: Array, gap := 0.17) -> void:
 
 func _walk_to(f: HD2DFoe, stop := 1.5, limit := 1.6) -> void:
 	var t := 0.0
+	if is_instance_valid(f):
+		stop += hero.girth + f.girth
 	while is_instance_valid(f) and f.state != &"gone" and t < limit:
 		var to := Vector3(f.global_position.x - hero.global_position.x, 0, f.global_position.z - hero.global_position.z)
 		if to.length() < stop:
@@ -555,7 +595,7 @@ func _perfect_dodge(limit := 6.0) -> bool:
 		if _args.has("verbose") and int(t * 10) % 5 == 0:
 			print("pd t%.1f ", action.live_foes().map(func(f): return "%s %.1f" % [f.state, f.global_position.distance_to(hero.global_position)]))
 		for f: HD2DFoe in action.live_foes():
-			if f.state == &"lunge" and (f == near or f.global_position.distance_to(hero.global_position) < 2.3):
+			if f.state == &"lunge" and (f == near or f.global_position.distance_to(hero.global_position) < 2.3 + hero.girth + f.girth):
 				var away := Vector3(hero.global_position.x - f.global_position.x, 0, hero.global_position.z - f.global_position.z).normalized()
 				action.dodge(Vector2(-away.z, away.x))   # sideways through the swing
 				await _w(0.6)
@@ -1061,6 +1101,40 @@ func _film_classes() -> void:
 	results.append(_verdict("Beast Tamer fused", action.fusions_fired.size() - lb >= 2, ", ".join(PackedStringArray(action.fusions_fired.slice(lb)))))
 	results.append(_verdict("Popples fought", action.popple_hits >= 4, "%d Popple hits" % action.popple_hits))
 	await _results_card(results, "Three classes")
+
+
+## Sprite check: Akarima alone, then the people of the Dec 23 set as sparring foes, three at a time. Not a story fight.
+func _film_cast() -> void:
+	_film_setup()
+	await _scene("meadow_mid", 0.3, "Sprite check: Akarima beside the new hero")
+	_put_hero("meadow_mid")
+	var groups := [["akarima"], ["ren", "taiga", "zeke"], ["suzu", "lyra", "keeper"]]
+	var says := ["", "Ren, Taiga and Zeke as sparring foes", "Suzu, Lyra and the Lantern Keeper"]
+	for g in groups.size():
+		clear_foes()
+		_put_hero("meadow_mid")
+		if says[g] != "":
+			_caption.text = says[g]
+		var n := (groups[g] as Array).size()
+		for i in n:
+			var f := spawn_foe(String(groups[g][i]), 4, hero.global_position + Vector3(4.0 + i * 1.9, 0, 0.5 if i % 2 == 0 else -1.2))
+			f.unit.hp = f.unit.max_hp() * (5 if n == 1 else 2)
+		await _w(1.5)
+		await _fight_with(["strike", "strike", "strike"], 1)
+		await _w(0.5)
+		if n > 1:
+			await _fight_with(["cleave", "strike", "leap"], 1)
+			await _w(0.4)
+		await _fight_with(["leap", "strike", "call"], 1)
+		await _w(0.6)
+	for i in 5:
+		if _nearest() == null:
+			break
+		await _fight_with(["strike", "strike", "leap"], 1)
+	hero.pose("victory", 2.0)
+	await _w(1.8)
+	await _fade_to(1.0, 0.4)
+	get_tree().quit()
 
 
 func _film_boss() -> void:

@@ -4,11 +4,13 @@ extends RefCounted
 ## grid reads the shared skill's own cell shape. Shapes (data/combat/action_moves.json):
 ##   single: the nearest foe within size, in front first      cone: within size, inside angle degrees of dir
 ##   line:   a box size long and width wide along dir         circle: within size of the hero, or of the aim (at_target)
+## body: the attacker's extra half width; it and each foe's are added, so a move reaches the same distance from skin
+## to skin whatever the size of the drawings.
 ## reach_up: how far above or below a foe can be and still be reached (aerial play).
 
-static func pick(shape: Dictionary, origin: Vector3, dir: Vector3, foes: Array, reach_up := 1.6, aim = null) -> Array:
+static func pick(shape: Dictionary, origin: Vector3, dir: Vector3, foes: Array, reach_up := 1.6, aim = null, body := 0.0) -> Array:
 	var type := String(shape.get("type", "single"))
-	var size := float(shape.get("size", 1.5))
+	var base := float(shape.get("size", 1.5))
 	var fd := Vector3(dir.x, 0, dir.z)
 	fd = fd.normalized() if fd.length() > 0.001 else Vector3(0, 0, 1)
 	var centre := origin
@@ -22,6 +24,7 @@ static func pick(shape: Dictionary, origin: Vector3, dir: Vector3, foes: Array, 
 		var flat := Vector3(to.x, 0, to.z)
 		var d := flat.length()
 		var ok := absf(to.y) <= reach_up
+		var size := base + (f.girth + body if centre == origin else f.girth)
 		match type:
 			"cone":
 				ok = ok and d <= size and (d < 0.6 or rad_to_deg(fd.angle_to(flat)) <= float(shape.get("angle", 90)) * 0.5)
