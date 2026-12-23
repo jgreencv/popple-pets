@@ -66,6 +66,12 @@ var cut: AnimeCut                ## the anime cutscene player (Dec 21: data/stor
 var nation := false              ## joined Z Nation (Zeke's recruit scene at the camp across the north bridge)
 var met_taiga := false           ## Taiga, your friend from home, has shown you around (he stands by the north gate)
 var _scene_on := false
+## First-hour story (Jerome's Dec 22 answers, ALIGNMENT PP-S38/PP-S39): you arrive with no Popples. Taiga teaches the
+## bond and Froggle is your first; after Zeke, three trials with Froggle, then Suzu brings the gifted Fox Kit.
+## story_mode is on for a new game and for saves that carry it; tests, films and an old save keep the starting party.
+var story_mode := false
+var story := {"froggle": false, "trials": 0, "foxkit": false}
+const TRIALS := 3
 
 
 func _ready() -> void:
@@ -90,6 +96,8 @@ func _ready() -> void:
 		_tour.call_deferred(String(_args["shots"]))
 	elif _args.has("uishots"):
 		_ui_tour.call_deferred(String(_args["uishots"]))
+	elif String(_args.get("test", "")) == "story":
+		_story_checks.call_deferred()
 	elif _args.has("test"):
 		_checks.call_deferred()
 	elif _args.has("film"):
@@ -341,6 +349,9 @@ func _boot() -> void:
 		knowledge[k] = int(d["knowledge"][k])
 	contracted = d.get("contracted", [])
 	nation = bool(d.get("nation", false))
+	if d.get("story") is Dictionary:
+		story_mode = true
+		story = (d["story"] as Dictionary).duplicate()
 	met_taiga = bool(d.get("met_taiga", nation))
 	if d.has("gear"):
 		gear = d.get("gear", {})
@@ -369,6 +380,10 @@ func _boot() -> void:
 ## then the screen fades from light into Suiren. Esc skips a cut.
 func _new_game() -> void:
 	hero.input_enabled = false
+	story_mode = true
+	story = {"froggle": false, "trials": 0, "foxkit": false}
+	bond.restore([], [])  # you cross over with no Popples: Froggle comes first, with Taiga (Dec 22)
+	await play_cut("home_friends")  # Kaiolu Bay after school: Suzu, Ollo and the Essence on her screen
 	await play_cut("pale_keep")
 	await play_cut("make_believe_crown")
 	hero.input_enabled = true
@@ -376,6 +391,8 @@ func _new_game() -> void:
 	_gift()
 	autosave("new")
 	notice.card("Welcome to Suiren", "%s, %s" % [look.name, HD2DLook.PATH_NAMES[look.path]], "info")
+	await get_tree().create_timer(2.5).timeout
+	notice.card("Find Taiga", "Your friend from home waits by the north gate", "info")
 
 
 ## Gates per path, for the Lantern Keeper's "Your road is the {path_gate}" (data/story/hunto/class_roads.json).
@@ -426,7 +443,7 @@ func autosave(reason := "") -> void:
 	var p := hero.global_position
 	var ok := HD2DSave.write({"look": look.to_dict(), "area": "suiren", "at": [snappedf(p.x, 0.01), snappedf(p.y, 0.01), snappedf(p.z, 0.01)],
 		"tod": snappedf(tod, 0.001), "party": party, "home": bond.home.duplicate(true), "knowledge": knowledge,
-		"contracted": contracted, "gear": gear, "inventory": inventory, "inside": inside, "nation": nation, "met_taiga": met_taiga, "reason": reason})
+		"contracted": contracted, "gear": gear, "inventory": inventory, "inside": inside, "nation": nation, "met_taiga": met_taiga, "reason": reason, "story": story if story_mode else null})
 	if ok:
 		saves += 1
 		notice.toast("Saved")
@@ -540,6 +557,12 @@ func _notification(what: int) -> void:
 
 func _on_wild_beaten(w: HD2DWild) -> void:
 	knowledge[w.species] = int(knowledge.get(w.species, 0)) + 1
+	if story_mode and nation and not bool(story.get("foxkit", false)):
+		story["trials"] = int(story.get("trials", 0)) + 1
+		if int(story["trials"]) < TRIALS:
+			notice.card("Trial %d of %d" % [story["trials"], TRIALS], "Froggle is getting stronger", "info")
+		else:
+			_suzu_arrives.call_deferred()
 	HD2DFx.text(vp, w.global_position + Vector3(0, 1.0, 0), "+1 %s knowledge" % w.species.capitalize(), Color(0.75, 1, 0.8), 1.0, 1.0, 1.6)
 
 
@@ -606,7 +629,7 @@ func _process(delta: float) -> void:
 const ZEKE_LINES := [
 	["Zeke", "You're the new spark Taiga keeps talking about. Your Popples actually like you. Most people here just look away."],
 	["Zeke", "The Hollow Accord takes Popples and calls it keeping order."],
-	["Zeke", "I wore their colours once. Then I walked out."],
+	["Zeke", "I watched what the Accord does to Popples for a long time. Somebody had to make a stand."],
 	["Zeke", "So I'm building my own thing. No masters, no cages. Just us and our Popples."],
 	["Zeke", "Z Nation. It's small right now. Want in?"],
 	["You", "I'm in."],
@@ -620,7 +643,7 @@ const TAIGA_LINES := [
 	["Taiga", "Welcome to Hunto. Everything you made a contract with back home? They're alive here. Popples."],
 	["Taiga", "That thread on your wrist is a Light Contract. A promise, not a leash. Keep it and they'll fight for you."],
 	["Taiga", "Lanterns are the Guild's. Touch one and it remembers you. Three roads out of Suiren, one for each path."],
-	["", "Taiga's Popple bumps your Froggle hello. Across the bridge, smoke rises under a black banner."],
+	["", "Taiga's Popple bumps your hand hello. By the pond, a little Froggle hasn't taken its eyes off you."],
 	["Taiga", "Before your road, go meet Zeke. Across the bridge. He's the reason anybody here still stands up to the Hollows."],
 ]
 
@@ -655,6 +678,8 @@ func taiga_welcome() -> void:
 	await talk.done
 	await play_cut("taiga_welcome")    # then the manga panels carry the rest (Dec 21)
 	met_taiga = true
+	if story_mode and not bool(story.get("froggle", false)):
+		await _first_popple()
 	notice.card("Taiga showed you Hunto", "Meet Zeke across the north bridge", "info")
 	hero.input_enabled = was
 	_scene_on = false
@@ -691,9 +716,90 @@ func zeke_recruit() -> void:
 	await play_cut("zeke_nation")      # then the full anime beat (Dec 21)
 	nation = true
 	notice.card("Joined Z Nation", "Zeke will find you on the road", "contract")
+	if story_mode and not bool(story.get("foxkit", false)):
+		await get_tree().create_timer(2.0).timeout
+		notice.card("Your first trials", "Win %d fights in the wild with Froggle" % TRIALS, "info")
 	hero.input_enabled = was
 	_scene_on = false
 	autosave("nation")
+
+
+## Taiga teaches the bond and Froggle becomes your first Popple (Jerome, Dec 22: "First popple that you gain is going
+## to be Froggle. And Taiga shows you how to build that relationship."). Then the Lantern Map, and on to Zeke.
+func _first_popple() -> void:
+	await play_cut("first_popple")
+	bond._summon_one({"species": "froggle", "sheet": "res://assets/sprites/hd2d/froggle.json", "name": "Froggle"}, -1, false)
+	story["froggle"] = true
+	if not contracted.has("froggle"):
+		contracted.append("froggle")
+	notice.card("First Light Contract", "Froggle trusts you", "contract")
+	await get_tree().create_timer(1.2).timeout
+	await play_cut("lantern_map")
+	autosave("froggle")
+
+
+## After your first trials, Suzu, your friend from home, runs up with the Fox Kit (Jerome, Dec 22: "Foxkit is not
+## delivered immediately. You have to go through some trials ... the Foxkit that is gifted to you has better stats.
+## ... Suzu is the one that gives you Fox Kit."). She stays in Suiren afterwards.
+func _suzu_arrives() -> void:
+	if _scene_on or bool(story.get("foxkit", false)):
+		return
+	_scene_on = true
+	var was := hero.input_enabled
+	hero.input_enabled = false
+	hero.scripted_input = Vector2.ZERO
+	var s := HD2DNpc.new()
+	vp.add_child(s)
+	s.setup("suzu", "Suzu", "res://assets/sprites/hd2d/suzu-young.json", pitch, "n")
+	var d := HD2DLight.dir_vec(hero.facing)
+	s.global_position = hero.global_position + Vector3(d.x, 0, d.y) * 2.2
+	s.face_toward(hero.global_position)
+	npcs["suzu"] = s
+	HD2DFx.emote(s, "!", Color(1, 0.85, 0.45), 2.95, 1.4)
+	await get_tree().create_timer(0.8).timeout
+	await play_cut("fox_kit")
+	var fox := bond._summon_one({"species": "foxkit", "sheet": "res://assets/sprites/hd2d/foxkit.json", "name": "Fox Kit", "gifted": true}, -1, false)
+	fox.set_meta("gifted", true)  # the gifted Fox Kit grows stronger than a wild one (stat boost: next stretch)
+	story["foxkit"] = true
+	notice.card("Fox Kit joined you", "A gift from Suzu", "contract")
+	hero.input_enabled = was
+	_scene_on = false
+	autosave("foxkit")
+
+
+## First-hour story checks (Dec 23): godot --headless --path . res://three_d/hd2d/hd2d_slice.tscn -- --test=story
+## Runs the new-game story beats in order and exits 0 when all hold.
+func _story_checks() -> void:
+	var fails := PackedStringArray()
+	talk.auto = true
+	story_mode = true
+	story = {"froggle": false, "trials": 0, "foxkit": false}
+	bond.restore([], [])
+	if not followers.is_empty():
+		fails.append("start: %d Popples, want none" % followers.size())
+	for id in ["home_friends", "pale_keep", "make_believe_crown"]:
+		await play_cut(id)
+	await taiga_welcome()
+	if followers.size() != 1 or String(followers[0].species) != "froggle" or not bool(story["froggle"]):
+		fails.append("Froggle first: %d out" % followers.size())
+	await zeke_recruit()
+	if not nation:
+		fails.append("Zeke: not in Z Nation")
+	for i in TRIALS:
+		_on_wild_beaten(wilds[i % wilds.size()])
+		await get_tree().create_timer(0.3).timeout
+	var t := 0.0
+	while not bool(story["foxkit"]) and t < 90.0:
+		await get_tree().create_timer(0.5).timeout
+		t += 0.5
+	if not bool(story["foxkit"]) or followers.size() != 2 or String(followers[1].label) != "Fox Kit" or not npcs.has("suzu"):
+		fails.append("Fox Kit from Suzu after %d trials: %d out" % [TRIALS, followers.size()])
+	if fails.is_empty():
+		print("HD2D story checks: all pass (no Popples at start, home and Pale Keep cuts, Taiga teaches the Froggle bond, Lantern Map, Zeke, %d trials, Suzu gives the Fox Kit)" % TRIALS)
+	else:
+		for f in fails:
+			print("HD2D story FAIL: ", f)
+	get_tree().quit(0 if fails.is_empty() else 1)
 
 
 ## Lines the anime cuts have shown since the last call (tests count them with the in-world lines).

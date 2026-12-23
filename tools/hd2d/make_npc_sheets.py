@@ -24,6 +24,15 @@ NPCS = {
         "cloth_lo": (0x0b, 0x1f, 0x24), "cloth_hi": (0x4c, 0x9c, 0x98),
         "red": (0xe0, 0xb0, 0x4a),
     },
+    # Suzu (Dec 23, first-hour demo): your real-world friend, who gives you the Fox Kit after your first trials
+    # (Jerome, Dec 22). Round 2 colours: light skin, black hair, navy jacket, red apron. A stand-in until the new
+    # sprite set is drawn.
+    "suzu-young": {
+        "skin": (0xf0, 0xcc, 0xa8), "skin_ref": 0.7644,
+        "hair": (0x1c, 0x18, 0x20), "hair_ref": 0.3507,
+        "cloth_lo": (0x0e, 0x14, 0x26), "cloth_hi": (0x34, 0x50, 0x7a),
+        "red": (0xc2, 0x3a, 0x32),
+    },
 }
 
 
@@ -69,5 +78,7 @@ def bake(name, p):
 
 
 if __name__ == "__main__":
+    import sys
     for n, p in NPCS.items():
-        bake(n, p)
+        if len(sys.argv) < 2 or n in sys.argv[1:]:
+            bake(n, p)

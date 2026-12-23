@@ -145,6 +145,20 @@
      "",
      "Froggle climbs onto your shoulder as if it has always sat there."
     ]
+   ],
+   "offer_lines": [
+    [
+     "",
+     "The Froggle hops closer. It is not afraid of you. It is waiting for something."
+    ],
+    [
+     "Taiga",
+     "Slow. Crouch down, hand open. You're asking, not taking."
+    ],
+    [
+     "Taiga",
+     "That's all a Light Contract is. A promise. Offer it."
+    ]
    ]
   },
   {
@@ -167,7 +181,34 @@
      "SUZU",
      "Oh, and {hero}? Suiren has three roads out besides the north one. The Lantern Keeper will tell you which one is yours."
     ]
-   ]
+   ],
+   "gift_lines": [
+    [
+     "",
+     "Footsteps on the planks. Suzu runs up the dock, out of breath, a little fox kit at her heels."
+    ],
+    [
+     "SUZU",
+     "{hero}! Taiga told me you crossed over too!"
+    ],
+    [
+     "SUZU",
+     "You and Froggle made it through your first trials. I knew you'd be good at this."
+    ],
+    [
+     "SUZU",
+     "This one found me the moment I woke up. But it keeps looking down the docks, like it's waiting for someone."
+    ],
+    [
+     "",
+     "The Fox Kit sniffs your hand, then sits at your feet as if it has always belonged there."
+    ],
+    [
+     "SUZU",
+     "It was waiting for you. A gifted Fox Kit grows stronger than a wild one. Take care of each other."
+    ]
+   ],
+   "_dec22": "Jerome, Dec 22: Fox Kit is the second Popple, given by Suzu after trials; the gifted one has better stats; it can also be caught in the wild."
   },
   {
    "id": "cs_taiga_welcome",
@@ -217,7 +258,7 @@
     ],
     [
      "",
-     "Taiga's Popple bumps your Froggle hello. Across the bridge, smoke rises under a black banner."
+     "Taiga's Popple bumps your hand hello. By the pond, a little Froggle hasn't taken its eyes off you."
     ],
     [
      "Taiga",
@@ -860,7 +901,7 @@
     ],
     [
      "Zeke",
-     "I wore their colours once. Then I walked out."
+     "I watched what the Accord does to Popples for a long time. Somebody had to make a stand."
     ],
     [
      "Zeke",

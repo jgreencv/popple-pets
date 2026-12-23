@@ -130,7 +130,7 @@
      "tier": "anime",
      "move": "push",
      "dur": 1.0,
-     "lines": "act1.json#/tutorial/intro_lines"
+     "lines": "hunto/cutscenes.json#/scenes/2/offer_lines"
     },
     {
      "img": "k_pop_raise",
@@ -158,11 +158,11 @@
    "story": "cs_fox_kit: Suzu brings the Fox Kit",
    "shots": [
     {
-     "img": "p_fox_gift",
+     "img": "p_fox_frog",
      "tier": "panels",
      "move": "pan_l",
      "dur": 1.0,
-     "lines": "act1.json#/tutorial/fox_gift_lines",
+     "lines": "hunto/cutscenes.json#/scenes/3/gift_lines",
      "range": [
       0,
       4
@@ -173,24 +173,18 @@
      "tier": "panels",
      "move": "push",
      "dur": 1.4,
-     "lines": "act1.json#/tutorial/fox_gift_lines",
+     "lines": "hunto/cutscenes.json#/scenes/3/gift_lines",
      "range": [
       4,
-      7
+      6
      ],
      "card": {
       "title": "FOX KIT JOINED YOU",
       "body": "A gift from Suzu. It was waiting for you."
      }
-    },
-    {
-     "img": "p_fox_gift",
-     "tier": "panels",
-     "move": "pull",
-     "dur": 1.0,
-     "lines": "hunto/cutscenes.json#/scenes/3/added_lines"
     }
-   ]
+   ],
+   "_dec22": "Shots use p_fox_frog only: p_fox_gift shows an off-model Froggle (Jerome's Dec 22 review, 2:52)."
   },
   "lantern_map": {
    "tier": "panels",

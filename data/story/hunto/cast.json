@@ -52,7 +52,6 @@
    "_why": "Jerome, Dec 19: Zeke is Captain Z as a boy (same face, dark brown skin, black curls with a fade), younger here because Popple Pets is for younger players. He grows from 13 to 15 across the game.",
    "role": "guide who pops into the story to point it on, then a character the player can collect",
    "faction": "z_nation",
-   "left": "hollow_accord",
    "wants": "break up the Hollow Accord and found his own nation, with no masters and no cages",
    "look": {
     "13": "short black double-breasted jacket with brown buttons, white Z patch, red scarf",
@@ -61,7 +60,8 @@
    },
    "sprite": "res://assets/sprites/hd2d/zeke-young.json",
    "open": "Resolved Dec 19: the player's default boy name is Sora (placeholder); Zeke is never the player.",
-   "first_met": "chapter 1, right after Taiga's welcome: the first main character you meet (Jerome, Dec 19)"
+   "first_met": "chapter 1, right after Taiga's welcome: the first main character you meet (Jerome, Dec 19)",
+   "stand": "watched the Hollow Accord and chose to make a stand (Jerome, Dec 22: 'he looked at the Hollow Accord and he's watched what's happening and he wanted to make a stand'); his Enzo Industries past and nanites belong to Z World"
   },
   "nation": {
    "id": "z_nation",
@@ -84,7 +84,7 @@
   "look": "Dec 19 cast sheet: blue-black hair, teal Guild travel coat worn open, a gold #1 ranking badge pinned where a lantern charm should be",
   "wants": "to be first up every tower. He thinks Divinity is the top score.",
   "flaw": "treats Popples like a loadout. Fast, clever, and lonely about it.",
-  "arc": "your friend who got here first > shows you Hunto > friendly spar on the bridge > tempted by the Accord's shortcut at the third tower > sees what a Dark Contract does to thirty Popples at once > turns, and stands with you against Ren > joins",
+  "arc": "your friend from home who got here first > shows you Hunto and teaches you the bond with Froggle > a warm friend who also races you (friendly spar on the bridge) > stands with you against Ren",
   "starter": {
    "warrior": "kilnboar",
    "light_bearer": "hoshika",
@@ -100,7 +100,8 @@
   "recruit": "Hunto's recruit, confirmed by Jerome Dec 18 ('Yes, Taiga joins'): after the Lantern Crown, Taiga joins your team as a master you can switch to.",
   "role": "your best friend from home and friendly rival (Jerome, Dec 19: 'your friend Taiga ... introduces you to the world of Popple Pets')",
   "first_met": "at home in the prologue (he shows you the game); in Hunto he finds you by Suiren's north gate after your first Light Contract and shows you the world, then sends you to Zeke",
-  "sprite": "res://assets/sprites/hd2d/taiga-young.json"
+  "sprite": "res://assets/sprites/hd2d/taiga-young.json",
+  "_dec22": "Jerome, Dec 22: 'he's a warm friend.' The Hollow Accord temptation is dropped (PP-S11)."
  },
  "class_masters": [
   {
