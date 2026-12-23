@@ -414,6 +414,9 @@ func _new_game() -> void:
 	story_mode = true
 	story = {"froggle": false, "trials": 0, "foxkit": false}
 	bond.restore([], [])  # you cross over with no Popples: Froggle comes first, with Taiga (Dec 22)
+	gear = {}             # and with nothing worn: the crown is Lyra's to give, at the end of the railing
+	inventory = []
+	_wear()
 	await play_cut("home_friends")  # Kaiolu Bay after school: Suzu, Ollo and the Essence on her screen
 	await play_cut("pale_keep")
 	await enter_keep(true)
@@ -425,18 +428,23 @@ func _new_game() -> void:
 # --- the Pale Keep: walk around, Lyra, your path, the crown, the light gate --------------------------------------
 
 ## Lyra's lines in the Keep. A first pass to play with; the story lane's script replaces them (PP-S62).
+## Lines match the anime scene's script (first-hour-2026-12-23/Popple-Pets-prompts-to-paste.md, Scene 1 new part);
+## the stone lines are the game's own, since the film shows the three lights without words.
 const LYRA_FIRST := [
-	["Lyra", "You came through the light. Welcome to the Pale Keep."],
-	["Lyra", "Below the clouds is Hunto. It grows when people dream in it, and the Popples live there."],
-	["Lyra", "Some there would cage them. You will need a way to walk, and there are three."],
-	["Lyra", "Stand on each stone and see. Then choose the one that is yours."],
+	["Lyra", "This is the Pale Keep. Every spark lands here first."],
+	["Lyra", "Below the clouds is Hunto."],
+	["Lyra", "The promises that hold it together are breaking. It needs someone who can still keep one."],
+	["You", "Me?"],
+	["Lyra", "Three paths. Go and look, then choose."],
 ]
 const LYRA_STONES := [
 	["Lyra", "The Warrior. Sword and shield. You stand in front so the others don't have to."],
 	["Lyra", "The Light Bearer. Light itself, shaped into spells. It mends as well as it burns."],
 	["Lyra", "The Beast Tamer. You fight beside your Popples, and they grow strongest with you."],
 ]
-const LYRA_RAIL := [["Lyra", "Look down, past the clouds. That is Hunto. It has been waiting for you."]]
+const LYRA_RAIL := [["Lyra", "You didn't take long."], ["You", "That one felt like mine."]]
+const LYRA_CROWN := [["Lyra", "Then there's one last thing."]]
+const LYRA_SEND := [["Lyra", "Go on. I'll be here when you sleep."]]
 const LYRA_RETURN := [["Lyra", "The Keep remembers you. Rest a while, then the light will take you back."]]
 
 
@@ -559,7 +567,7 @@ func choose_path(path: String) -> void:
 	look.path = path
 	keep.mark_chosen(path)
 	keep_stage = "railing"
-	await talk.say([["Lyra", "The %s. Good. Walk with me a moment." % HD2DLook.PATH_NAMES.get(path, "Warrior")]])
+	await talk.say([["Lyra", "Walk with me."]])
 	keep.show_stones(false)
 	notice.card("Walk the railing with Lyra", "Stay close to her", "info")
 	hero.input_enabled = true
@@ -591,8 +599,10 @@ func _keep_railing() -> void:
 	hero.scripted_input = Vector2.ZERO
 	lyra.face_toward(hero.global_position)
 	keep_stage = "crown"
+	await talk.say(LYRA_CROWN)
 	await play_cut("make_believe_crown")
 	_gift()
+	await talk.say(LYRA_SEND)
 	keep.gate_open = true   # for later visits: the gate is how you come and go
 	keep_stage = "gate"
 	_keep_busy = false
@@ -699,9 +709,9 @@ func taiga_wake() -> void:
 	hero.facing = HD2DNpc.dir_of(fr.global_position - hero.global_position)
 	hero.sprite.play("idle", hero.facing)
 	tg.face_toward(fr.global_position)
-	await talk.say([["Taiga", "It seems like this Froggle is taking a liking to you."],
+	await talk.say([["Taiga", "Seems like this Froggle's taking a liking to you."],
 		["Taiga", "Have you heard of Light Contracts?"],
-		[look.name, "I only know about Light Contracts from the game."],
+		["You", "I only know them from the game."],
 		["Taiga", "No. Light Contracts are real."]])
 	met_taiga = true
 	fr.queue_free()
@@ -966,7 +976,7 @@ func _process(delta: float) -> void:
 	var links: Array = []
 	for i in mini(chain.chain.size(), 3):
 		links.append(String(chain.moves[chain.chain[i]]["name"]))
-	hud.show_state(look.name, "Home" if inside else "Suiren", _clock(), tod, tod_playing, chain.hp, chain.max_hp, links, exp_bonus())
+	hud.show_state(look.name, "Pale Keep" if in_keep else ("Home" if inside else "Suiren"), _clock(), tod, tod_playing, chain.hp, chain.max_hp, links, exp_bonus())
 	help.modulate.a = move_toward(help.modulate.a, 0.0 if talk.busy else 1.0, delta * 8.0)
 
 
@@ -1197,7 +1207,13 @@ func _story_checks() -> void:
 ## Walks the Pale Keep the way a player does (tests): reach Lyra, take a path stone, get the crown, go through the gate.
 func _keep_walkthrough(path: String) -> PackedStringArray:
 	var fails := PackedStringArray()
+	gear = {}
+	inventory = []
+	_wear()
+	var shots := String(_args.get("keepshot", ""))
 	await enter_keep(true)
+	if shots != "":
+		await _keep_snap(shots, "keep_1_arrive")
 	if not in_keep or not npcs.has("lyra"):
 		fails.append("keep: not inside, or no Lyra")
 		return fails
@@ -1218,6 +1234,8 @@ func _keep_walkthrough(path: String) -> PackedStringArray:
 		while (_keep_busy or not bool(_keep_seen[i])) and t < 20.0:
 			await get_tree().create_timer(0.25).timeout
 			t += 0.25
+		if shots != "" and i == 1:
+			await _keep_snap(shots, "keep_2_stones")
 	if keep_stage != "choose":
 		fails.append("keep: three stones seen, stage %s" % keep_stage)
 		return fails
@@ -1239,9 +1257,18 @@ func _keep_walkthrough(path: String) -> PackedStringArray:
 	if look.path != path or keep_stage != "railing":
 		fails.append("keep: path %s, stage %s" % [look.path, keep_stage])
 		return fails
+	if gear.has("head"):
+		fails.append("keep: you wear a crown before Lyra gives it")
+	var snapped := false
 	t = 0.0
 	while in_keep and t < 90.0:  # walk with Lyra round the railing
 		var lyra: HD2DNpc = npcs["lyra"]
+		if shots != "" and not snapped and lyra.global_position.distance_to(keep.rail_walk[2]) < 0.4 and hero.global_position.distance_to(lyra.global_position) < 2.0:
+			snapped = true
+			await _keep_snap(shots, "keep_3_railing")
+		if keep_stage == "crown" and gear.has("head") and shots != "" and not bool(get_meta("crown_snap", false)):
+			set_meta("crown_snap", true)
+			await _keep_snap(shots, "keep_4_crowned")
 		if hero.input_enabled and hero.global_position.distance_to(lyra.global_position) > 1.4:
 			var v := Vector2(lyra.global_position.x - hero.global_position.x, lyra.global_position.z - hero.global_position.z)
 			hero.scripted_input = v.normalized()
@@ -1255,6 +1282,8 @@ func _keep_walkthrough(path: String) -> PackedStringArray:
 	hero.scripted_input = Vector2.ZERO
 	if in_keep:
 		fails.append("keep: the light gate did not take you to Suiren")
+	if not gear.has("head"):
+		fails.append("keep: no crown after Lyra's gift")
 	return fails
 
 
@@ -1295,8 +1324,6 @@ func _keep_checks() -> void:
 	await enter_keep(false)
 	if keep_stage != "return" or not keep.gate_open:
 		fails.append("keep return: stage %s, gate %s" % [keep_stage, keep.gate_open])
-	if _args.has("keepshot"):
-		await _keep_shot(String(_args["keepshot"]))
 	_keep_walk(keep.gate_at + Vector3(0, 0, 0.3), 12.0)
 	var t := 0.0
 	while (in_keep or _keep_busy) and t < 30.0:
@@ -1310,6 +1337,14 @@ func _keep_checks() -> void:
 		for f in fails:
 			print("HD2D keep FAIL: ", f)
 	get_tree().quit(0 if fails.is_empty() else 1)
+
+
+## One picture of the game frame as it stands (the hero's own view, HUD and talk box included).
+func _keep_snap(dir: String, nm: String) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	for i in 8:
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(dir.path_join(nm + ".png"))
 
 
 func _keep_shot(dir: String) -> void:
