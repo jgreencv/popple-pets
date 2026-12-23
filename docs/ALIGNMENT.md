@@ -95,6 +95,11 @@ Status words: **decided** (his words), **built** (in a branch), **open** (waits 
 - **pets/one-branch (Dec 19, today):** pets/part-one + art/round2-north-star, plus battle UI: dojo turn-based and tower action fight screens moved to the premium UI (commits 80da5db, ae46311). Tests: core 0 failures, save 0 failures, TB all pass, HD2D all pass, ACTION all pass.
 - **pets/one-branch 27895d0 (Dec 19, Popple Pets workstream):** floating damage numbers and words (HD2DFx.text) now use the premium UI type: outlined DotGothic16 at full 18 px detail, bold cut for numbers, HUD ink outline; the text now reads about half its old size, finer and matching the UI. GitHub test run on the branch passed (import, core tests, web export). Holds every commit of PRs 11 to 15 (each PR head is behind 0); main is behind 0, so a merge to main would be a fast-forward.
 - **pets/cutscenes-part-one (Dec 21, not on main):** PP-S30. New: three_d/anime/anime_cast.gd, anime_bust.gd, anime_cut.gd; data/story/hunto/anime_cuts.json; assets/anime/panels (22 key art stills) and assets/anime/busts (144 frames). Changed: HD2DTalk shows the speaker's anime bust; hd2d_slice plays the crossing on a new game, Taiga and Zeke hand over to their cuts, new film --film=part1_cutscenes. Lines are pointers into the story data, so the words stay in one place.
+- **pets/combat-sprites (Dec 23, not on main, sits on pets/first-hour a9f576a):** the 13 sprites of PP-S61 play in the action fights and the turn-based battles. Fights only: the world keeps its old sheets until the game lane swaps them. The combat he approved (PP-S32) is unchanged; reach, spacing, bars, numbers, effects, bosses and the turn-based board follow the bigger bodies. New: hit and victory drawings play; foes stop at the river bank; the battle demo's fighter is Sora, because Ren is the villain. `-- --sprites=old` shows the sheets from before. Import tool: tools/hd2d/import_sprite_set.py. Checks: action, turn-based, Suiren, story, dojo round trip and core all pass; GitHub run passed.
+  - Moves with no drawing of their own yet, played with borrowed frames: back view, run, jump and fall, second slash, rising slash, climb, hang.
+  - Not carried over: the creator's hair and skin choices and the Make Believe Crown don't show on the new hero in fights.
+  - Still old art: tower bosses (Gusther, Orian and the rest), dojo trainers (tinted copies of the boy), and every wild Popple outside the set.
+  - Touches: game test version (this branch), character and class sheets (no back view, no crown on the hero). Storyboard and World Bible need no change.
 
 - **Direction, Dec 20 (no code, no credits):** direction doc `docs/direction/2026-12-20-feel-2.5d-brand-cutscenes.md` (repo, docs/alignment) and `popple-pets/direction/` (project files): feel rules, 2.5D gap and plan, brand, Suzu as face, storybook start, 3-tier cutscene system, credit estimate from Higgsfield quotes. Review canvas "Popple Pets · Alignment and direction" https://claude.ai/artifact/1RXLtRaihiLdNtN3Z67AKv (6 boards: alignment, feel rules, 2.5D, brand and Suzu, storybook, cutscenes and credits).
 
@@ -112,6 +117,7 @@ Status words: **decided** (his words), **built** (in a branch), **open** (waits 
 - part-one/battles-new-damage-font-2026-12-21.mp4 (75 s, Ironcrest dojo fight then Gusther tower boss, new damage font, Godot 4.7.2 render)
 - part-one/part-one-cutscenes-playthrough-2026-12-21.mp4 (test playthrough: home, crossing, crown, first contract, Fox Kit, Lantern Keeper's map, Taiga, Zeke)
 - Anime beats reel (50 s, the 9 animated shots): https://d2ol7oe51mr4n9.cloudfront.net/user_3Fpe9LguIu6QBVmZ7ZguKirS952/e082a752-3c5c-43e5-bc55-bfcd2e89ef04.mp4
+- combat-sprites-2026-12-23/ (new sprites in both kinds of fight, 5 clips and an old/new side by side)
 
 ## In flight and handed to the new Popple Pets workstream
 - Battle UI update: clip ready for his review. Rough spots: floating damage text font fixed in 27895d0 (re-recorded Dec 21); big titles a bit chunky; tower fight staged on the arena meadow, not in a tower; command-bar portraits slightly soft.
@@ -128,6 +134,7 @@ Status words: **decided** (his words), **built** (in a branch), **open** (waits 
 0k. Is the $20 iPhone Monster Hunter "Monster Hunter Stories"?
 0l. Cross-project: Suzu is a young adult intern in Captain Z and Z World, a school friend in Popple Pets; Zeke left Enzo Industries there, the Hollow Accord here. Popple only changes on his word.
 0h. Done Dec 23: the cloud computer can now download from Higgsfield's video hosts; the 9 shots are on pets/story-animation (PP-S54), still to be run in the game.
+0n. New sprites in fights (pets/combat-sprites): merge after pets/first-hour, and paint the missing moves (credits, no amount quoted yet)?
 0a. Hero in full anime cutscenes: default Sora/Mika, face out of shot, or 2-4 preset looks?
 0b. Voiced cutscenes (needed for lip sync) or text with mouth flaps?
 0c. Are the 6 proposed full-anime beats right (Pale Keep arrival, Make Believe Crown, first Light Contract, Taiga's welcome and meeting Zeke, towers rise, region close)?
