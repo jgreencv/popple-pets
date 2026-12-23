@@ -1,0 +1,254 @@
+{
+ "image": "akarima.png",
+ "cell": [
+  80,
+  80
+ ],
+ "anchor": [
+  40,
+  78
+ ],
+ "columns": 4,
+ "rows": 4,
+ "directions": [
+  "s"
+ ],
+ "mirror": {
+  "w": "s",
+  "sw": "s",
+  "nw": "s"
+ },
+ "frames": [
+  {
+   "anim": "idle_s",
+   "i": 0,
+   "x": 0,
+   "y": 0,
+   "w": 80,
+   "h": 80
+  },
+  {
+   "anim": "idle_s",
+   "i": 1,
+   "x": 80,
+   "y": 0,
+   "w": 80,
+   "h": 80
+  },
+  {
+   "anim": "idle_s",
+   "i": 2,
+   "x": 160,
+   "y": 0,
+   "w": 80,
+   "h": 80
+  },
+  {
+   "anim": "idle_s",
+   "i": 3,
+   "x": 240,
+   "y": 0,
+   "w": 80,
+   "h": 80
+  },
+  {
+   "anim": "walk_s",
+   "i": 0,
+   "x": 0,
+   "y": 80,
+   "w": 80,
+   "h": 80
+  },
+  {
+   "anim": "walk_s",
+   "i": 1,
+   "x": 80,
+   "y": 80,
+   "w": 80,
+   "h": 80
+  },
+  {
+   "anim": "walk_s",
+   "i": 2,
+   "x": 160,
+   "y": 80,
+   "w": 80,
+   "h": 80
+  },
+  {
+   "anim": "walk_s",
+   "i": 3,
+   "x": 240,
+   "y": 80,
+   "w": 80,
+   "h": 80
+  },
+  {
+   "anim": "run_s",
+   "i": 0,
+   "x": 0,
+   "y": 80,
+   "w": 80,
+   "h": 80
+  },
+  {
+   "anim": "run_s",
+   "i": 1,
+   "x": 80,
+   "y": 80,
+   "w": 80,
+   "h": 80
+  },
+  {
+   "anim": "run_s",
+   "i": 2,
+   "x": 160,
+   "y": 80,
+   "w": 80,
+   "h": 80
+  },
+  {
+   "anim": "run_s",
+   "i": 3,
+   "x": 240,
+   "y": 80,
+   "w": 80,
+   "h": 80
+  },
+  {
+   "anim": "attack_s",
+   "i": 0,
+   "x": 0,
+   "y": 160,
+   "w": 80,
+   "h": 80
+  },
+  {
+   "anim": "attack_s",
+   "i": 1,
+   "x": 80,
+   "y": 160,
+   "w": 80,
+   "h": 80
+  },
+  {
+   "anim": "attack_s",
+   "i": 2,
+   "x": 160,
+   "y": 160,
+   "w": 80,
+   "h": 80
+  },
+  {
+   "anim": "attack_s",
+   "i": 3,
+   "x": 240,
+   "y": 160,
+   "w": 80,
+   "h": 80
+  },
+  {
+   "anim": "hit_s",
+   "i": 0,
+   "x": 0,
+   "y": 240,
+   "w": 80,
+   "h": 80
+  },
+  {
+   "anim": "hit_s",
+   "i": 1,
+   "x": 80,
+   "y": 240,
+   "w": 80,
+   "h": 80
+  },
+  {
+   "anim": "victory_s",
+   "i": 0,
+   "x": 160,
+   "y": 240,
+   "w": 80,
+   "h": 80
+  },
+  {
+   "anim": "victory_s",
+   "i": 1,
+   "x": 240,
+   "y": 240,
+   "w": 80,
+   "h": 80
+  }
+ ],
+ "anims": {
+  "idle_s": {
+   "row": 0,
+   "frames": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "count": 4,
+   "fps": 5,
+   "loop": true
+  },
+  "walk_s": {
+   "row": 1,
+   "frames": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "count": 4,
+   "fps": 8,
+   "loop": true
+  },
+  "run_s": {
+   "row": 1,
+   "frames": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "count": 4,
+   "fps": 12,
+   "loop": true
+  },
+  "attack_s": {
+   "row": 2,
+   "frames": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "count": 4,
+   "fps": 10,
+   "loop": false
+  },
+  "hit_s": {
+   "row": 3,
+   "frames": [
+    16,
+    17
+   ],
+   "count": 2,
+   "fps": 8,
+   "loop": false
+  },
+  "victory_s": {
+   "row": 3,
+   "frames": [
+    18,
+    19
+   ],
+   "count": 2,
+   "fps": 4,
+   "loop": true
+  }
+ },
+ "made_by": "tools/hd2d/import_sprite_set.py (Dec 23 sprite set v1, PP-S61)"
+}

@@ -26,7 +26,7 @@
  "target_height": 50,
  "body_width": 48,
  "set": "sprite-set-2026-12-23",
- "made_by": "tools/hd2d/import_sprite_set.py",
+ "made_by": "tools/hd2d/import_fight_sheets.py",
  "borrowed": [],
  "frames": [
   {
