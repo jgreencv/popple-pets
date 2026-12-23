@@ -34,10 +34,11 @@ var force_chance := -1.0         ## tests and films: >= 0 overrides the roll's c
 var contracts_made := 0          ## counted for tests
 var contracts_failed := 0
 var _rng := RandomNumberGenerator.new()
+var blocked := false  ## no contracts or summons here (the Pale Keep, where E chooses your path)
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if busy or not hero.input_enabled:
+	if busy or not hero.input_enabled or blocked:
 		return
 	if e.is_action_pressed(&"hd2d_contract"):
 		var w := nearest_wild()
