@@ -99,6 +99,7 @@ Status words: **decided** (his words), **built** (in a branch), **open** (waits 
   - Moves with no drawing of their own yet, played with borrowed frames: back view, run, jump and fall, second slash, rising slash, climb, hang.
   - Not carried over: the creator's hair and skin choices and the Make Believe Crown don't show on the new hero in fights.
   - Still old art: tower bosses (Gusther, Orian and the rest), dojo trainers (tinted copies of the boy), and every wild Popple outside the set.
+  - Seen, not changed: the turn-based team menu's Equip page runs off the right edge for a person (game lane); world trees and doors look small beside the 44 px hero.
   - Touches: game test version (this branch), character and class sheets (no back view, no crown on the hero). Storyboard and World Bible need no change.
 
 - **Direction, Dec 20 (no code, no credits):** direction doc `docs/direction/2026-12-20-feel-2.5d-brand-cutscenes.md` (repo, docs/alignment) and `popple-pets/direction/` (project files): feel rules, 2.5D gap and plan, brand, Suzu as face, storybook start, 3-tier cutscene system, credit estimate from Higgsfield quotes. Review canvas "Popple Pets · Alignment and direction" https://claude.ai/artifact/1RXLtRaihiLdNtN3Z67AKv (6 boards: alignment, feel rules, 2.5D, brand and Suzu, storybook, cutscenes and credits).
