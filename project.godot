@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Popple Pets"
 config/description="Original pixel-art creature RPG by Make Believe."
-run/main_scene="res://scenes/ui/title.tscn"
+run/main_scene="res://three_d/hd2d/hd2d_start.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/bg_color=Color(0.101961, 0.0705882, 0.12549, 1)
 boot_splash/show_image=false

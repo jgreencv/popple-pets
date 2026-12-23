@@ -49,9 +49,8 @@ func _ready() -> void:
 	var items := []
 	if has_save:
 		items.append(["Continue: %s" % HD2DSave.summary(), _continue, true])
-	items.append(["New character", _new, true])
+	items.append(["New game", _new, true])  # the first-hour story run (Dec 23): creator, home, Pale Keep, Suiren
 	items.append(["Open world", _open, true])
-	items.append(["Story mode (comes next)", func() -> void: pass, false])
 	for i in items.size():
 		var b := Button.new()
 		b.text = String(items[i][0])
@@ -80,8 +79,8 @@ func _new() -> void:
 	if HD2DSave.exists() and not _confirm_new:
 		_confirm_new = true
 		for b in buttons:
-			if b.text == "New character":
-				b.text = "New character: replaces your save. Again?"
+			if b.text == "New game":
+				b.text = "New game: replaces your save. Again?"
 		return
 	get_tree().change_scene_to_file(CREATOR_SCENE)
 
