@@ -10,6 +10,9 @@ const VERSION := 1
 
 ## Set by the start menu or the creator before the slice opens: {mode: "new" | "continue" | "open", look: HD2DLook}.
 static var boot: Dictionary = {}
+## First-hour demo (Dec 23): a dojo fight started from the world, {dojo, fight, level}, and how it ended, {fight, won}.
+static var battle: Dictionary = {}
+static var battle_result: Dictionary = {}
 
 
 static func exists() -> bool:

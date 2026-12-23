@@ -70,8 +70,13 @@ var _scene_on := false
 ## bond and Froggle is your first; after Zeke, three trials with Froggle, then Suzu brings the gifted Fox Kit.
 ## story_mode is on for a new game and for saves that carry it; tests, films and an old save keep the starting party.
 var story_mode := false
-var story := {"froggle": false, "trials": 0, "foxkit": false}
+var story := {"froggle": false, "trials": 0, "foxkit": false, "halls": 0}
 const TRIALS := 3
+## The Ironcrest Dojo's four halls (data/combat/dojos/ironcrest_dojo.json), entered at the notice board in Suiren
+## once the Fox Kit has joined you; each hall is a turn-based fight, and you come back to the town after it.
+const DOJO_AT := Vector3(40.0, 0.0, 3.2)
+const DOJO_HALLS := 4
+var _dojo_prompt: Label3D
 
 
 func _ready() -> void:
@@ -373,6 +378,16 @@ func _boot() -> void:
 		for f in followers:
 			f.reset_to_hero()
 	_snap_camera()
+	if not HD2DSave.battle_result.is_empty():
+		var r := HD2DSave.battle_result
+		HD2DSave.battle_result = {}
+		if bool(r.get("won", false)):
+			story["halls"] = maxi(int(story.get("halls", 0)), int(String(r.get("fight", "hall_0")).trim_prefix("hall_")))
+			notice.card("Hall %d cleared" % int(story["halls"]), "Ironcrest Dojo" if int(story["halls"]) < DOJO_HALLS else "Ironcrest Dojo cleared", "contract")
+		else:
+			notice.card("Back in Suiren", "Rest, then try the hall again", "info")
+		autosave("dojo")
+		return
 	notice.card("Welcome back", "%s, %s" % [look.name, HD2DLook.PATH_NAMES[look.path]], "info")
 
 
@@ -607,6 +622,7 @@ func _process(delta: float) -> void:
 		if _autosave_t > AUTOSAVE_EVERY and not bond.busy and hero.state == &"ground":
 			autosave("timer")
 	_doors(delta)
+	_dojo_check()
 	_taiga_check()
 	_zeke_check()
 	_trail_t += delta
@@ -724,6 +740,31 @@ func zeke_recruit() -> void:
 	autosave("nation")
 
 
+## The dojo hall board: walk up into it to fight the next hall (turn-based), then come back to Suiren.
+func _dojo_check() -> void:
+	if _dojo_prompt == null:
+		_dojo_prompt = Label3D.new()
+		_dojo_prompt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_dojo_prompt.pixel_size = 0.012
+		_dojo_prompt.no_depth_test = true
+		_dojo_prompt.modulate = Color(1.0, 0.92, 0.7)
+		vp.add_child(_dojo_prompt)
+		_dojo_prompt.global_position = DOJO_AT + Vector3(0, 2.4, 0)
+	var open := (not story_mode or bool(story.get("foxkit", false))) and int(story.get("halls", 0)) < DOJO_HALLS
+	if inside or _scene_on or not open or not saving:
+		_dojo_prompt.visible = false
+		return
+	var d := Vector2(hero.global_position.x - DOJO_AT.x, hero.global_position.z - DOJO_AT.z).length()
+	var hall := int(story.get("halls", 0)) + 1
+	_dojo_prompt.text = "Ironcrest Dojo: Hall %d\nwalk up to enter" % hall
+	_dojo_prompt.visible = d < 4.0
+	if d < 1.8 and hero.state == &"ground" and hero.velocity.z < -0.4 and not _in_door:
+		_in_door = true
+		autosave("dojo")
+		HD2DSave.battle = {"dojo": "ironcrest", "fight": "hall_%d" % hall, "level": 4 + hall}
+		get_tree().change_scene_to_file("res://three_d/hd2d/turn/tb_battle.tscn")
+
+
 ## Taiga teaches the bond and Froggle becomes your first Popple (Jerome, Dec 22: "First popple that you gain is going
 ## to be Froggle. And Taiga shows you how to build that relationship."). Then the Lantern Map, and on to Zeke.
 func _first_popple() -> void:
@@ -762,6 +803,8 @@ func _suzu_arrives() -> void:
 	fox.set_meta("gifted", true)  # the gifted Fox Kit grows stronger than a wild one (stat boost: next stretch)
 	story["foxkit"] = true
 	notice.card("Fox Kit joined you", "A gift from Suzu", "contract")
+	await get_tree().create_timer(2.5).timeout
+	notice.card("The Ironcrest Dojo is open", "Its hall board stands in the town square", "info")
 	hero.input_enabled = was
 	_scene_on = false
 	autosave("foxkit")

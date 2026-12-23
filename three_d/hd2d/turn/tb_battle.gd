@@ -64,6 +64,7 @@ var focus := Vector3.ZERO
 var zoom := 1.0
 var _shake := 0.0
 var _args := {}
+var _from_world := {}          ## set when the world opened this fight: back to Suiren when it ends
 var _busy := false
 var _rng := RandomNumberGenerator.new()
 var _script := {}              ## film: unit id -> Array of turns (each an Array of steps)
@@ -79,6 +80,11 @@ func _ready() -> void:
 	if _args.has("test"):
 		_checks.call_deferred()
 		return
+	if not _args.has("dojo") and not HD2DSave.battle.is_empty():  # started from the world (first-hour demo)
+		_from_world = HD2DSave.battle.duplicate()
+		HD2DSave.battle = {}
+		for k in ["dojo", "fight", "level"]:
+			_args[k] = str(_from_world.get(k, ""))
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(String(_args.get("board", BOARD))))
 	cfg = d if d is Dictionary else {}
 	if _args.has("dojo"):
@@ -292,6 +298,10 @@ func _loop() -> void:
 		ct[i] = float(ct[i]) - TBRules.ct_spent(moved, acted)
 		_check_end()
 	await _results()
+	if not _from_world.is_empty():
+		HD2DSave.battle_result = {"fight": String(_from_world.get("fight", "")), "won": winner == 0}
+		HD2DSave.boot = {"mode": "continue"}
+		get_tree().change_scene_to_file("res://three_d/hd2d/hd2d_slice.tscn")
 
 
 func _timeline() -> void:
