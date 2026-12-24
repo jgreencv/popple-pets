@@ -99,7 +99,7 @@ func _ready() -> void:
 	hero.add_child(action)
 	action.world = world
 	action.gear = gear.duplicate()
-	action.setup(hero, followers, vp, String(_args.get("kit", "warrior")))
+	action.setup(hero, followers, vp, String(_args.get("kit", HD2DSave.battle.get("kit", "warrior"))))  # the class chosen at the Keep
 	action.impact.connect(func(s: float): _shake = maxf(_shake, s))
 	action.fused.connect(_on_fused)
 	action.divinity_started.connect(_on_divinity)

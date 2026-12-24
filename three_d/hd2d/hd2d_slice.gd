@@ -123,6 +123,11 @@ func _size_audit() -> void:
 
 
 ## A sheet for the open world: the Dec 23 set's drawing of the same person or Popple, where it has one.
+## The action fights' kit for the class you chose at the Keep (warrior until then).
+func _kit() -> String:
+	return "warrior" if look.path == "sword_master" or look.path == "" else look.path
+
+
 func world_sheet(path: String, id := "") -> String:
 	return HD2DSprites.fit(path, id) if HD2DSprites.on else path
 
@@ -985,7 +990,7 @@ func _gusther_fight() -> void:
 	hero.input_enabled = false
 	await talk.say([["", "The storm leans in. Something huge drops from the dark."]])
 	autosave("tower")
-	HD2DSave.battle = {"tower_boss": "gusther", "floor": 10, "back": [hero.global_position.x, hero.global_position.y, hero.global_position.z], "gear": gear.duplicate(true)}
+	HD2DSave.battle = {"kit": _kit(), "tower_boss": "gusther", "floor": 10, "back": [hero.global_position.x, hero.global_position.y, hero.global_position.z], "gear": gear.duplicate(true)}
 	if _args.has("test") or _args.has("film"):
 		_tower_busy = false
 		return
@@ -1684,6 +1689,8 @@ func _film_beat_keep() -> void:
 ## Film (Dec 23 evening): Thunderkiln for the review film. The shore and the walk to the Kiln Gate, floor 1's bright
 ## plate and its door, the climb, and the walk into Gusther's Storm Hall.
 func _film_tower_walk() -> void:
+	if _args.has("path"):
+		look.path = String(_args["path"])
 	crowned()
 	talk.auto = true
 	help.visible = false
@@ -2221,7 +2228,7 @@ func _spar() -> void:
 		await _spar_return({"spar": "done"})
 		return
 	autosave("spar")
-	HD2DSave.battle = {"spar": true, "party": followers.map(func(f: HD2DFollower) -> String: return f.species), "gear": gear.duplicate(true)}
+	HD2DSave.battle = {"kit": _kit(), "spar": true, "party": followers.map(func(f: HD2DFollower) -> String: return f.species), "gear": gear.duplicate(true)}
 	get_tree().change_scene_to_file(REN_ARENA)
 
 
@@ -2310,7 +2317,7 @@ func _ren_night() -> void:
 		await _ren_return({"ren": "fled"})  # the fight itself has its own check (action arena -- --ren --test)
 		return
 	autosave("ren")
-	HD2DSave.battle = {"ren": true, "party": followers.map(func(f: HD2DFollower) -> String: return f.species), "gear": gear.duplicate(true)}
+	HD2DSave.battle = {"kit": _kit(), "ren": true, "party": followers.map(func(f: HD2DFollower) -> String: return f.species), "gear": gear.duplicate(true)}
 	get_tree().change_scene_to_file(REN_ARENA)
 
 
@@ -3086,6 +3093,8 @@ var _fade: ColorRect
 func _film_setup() -> void:
 	hero.input_enabled = false
 	help.visible = false
+	if _args.has("path"):  # films after the Keep: the class you chose there (its weapon in the world)
+		look.path = String(_args["path"])
 	var layer := CanvasLayer.new()
 	layer.layer = 10
 	add_child(layer)
