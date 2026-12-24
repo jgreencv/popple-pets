@@ -65,7 +65,7 @@
       "spawns": {"player": [[1, 2], [0, 1], [0, 3], [1, 0], [2, 3], [0, 2], [0, 0]]},
       "units": [
         {"kind": "trainer", "name": "Acolyte Bao", "class": "monk", "level": 4, "cell": [7, 2]},
-        {"kind": "popple", "species": "kindlit", "level": 4, "cell": [5, 1], "owner": "Acolyte Bao"},
+        {"kind": "popple", "species": "uribun", "level": 4, "cell": [5, 1], "owner": "Acolyte Bao"},
         {"kind": "popple", "species": "kinpip", "level": 4, "cell": [5, 3], "owner": "Acolyte Bao"}
       ],
       "hazards": {},

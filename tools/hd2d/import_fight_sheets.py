@@ -33,6 +33,10 @@ POPPLES = ["froggle", "foxkit", "ripplet", "mudlet", "akarima"]
 NAMES = PEOPLE + POPPLES                       # raw/<index * 2>.png is the picked first try
 HEIGHT = {**{n: 44 for n in PEOPLE}, **{n: 28 for n in POPPLES}, "akarima": 52, "gusther": 74}
 BOSSES = {"gusther": "raw/gusther-try2.png"}   # painted later (Dec 23 evening), in combat-sprites-2026-12-23/gusther
+BODY_FROM = {}
+if os.environ.get("GUSTHER_FILM"):              # Dec 24 film look (PP-S99): same source folder as before (gusther/)
+    BOSSES = {"gusther": "../gusther-film-look-2026-12-24/raw/gusther-film-try2.png"}
+    BODY_FROM = {"gusther": "raw/gusther-try2.png"}
 
 
 def load_module(path, name):
@@ -173,6 +177,12 @@ def convert(src, name, snap):
     pal = np.array([p for p in pal if tuple(p) not in ((0x14, 0x10, 0x1A),)])
     hs = [f.getbbox()[3] - f.getbbox()[1] for f in frames[:4]]
     scale = HEIGHT[name] / float(np.median(hs))
+    if name in BODY_FROM:  # a redraw with a taller crest: keep the body the size of the sheet before (same width)
+        was = snap.frames(os.path.join(src, BODY_FROM[name]), 40)
+        w_was = np.median([f.getbbox()[2] - f.getbbox()[0] for f in was[:4]])
+        h_was = np.median([f.getbbox()[3] - f.getbbox()[1] for f in was[:4]])
+        w_now = np.median([f.getbbox()[2] - f.getbbox()[0] for f in frames[:4]])
+        scale = (HEIGHT[name] / h_was) * (w_was / w_now)
     px = 1.0 / scale
     colour = shadow_colour(frames)
     small = []
