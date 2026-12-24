@@ -9,7 +9,14 @@ signal beaten(foe: HD2DFoe)
 signal phase_changed(foe: HD2DFoe, phase: int)
 
 const PS := 1.0 / 16.0
-const GRAVITY := 20.0
+const GRAVITY := 24.0            ## was 20 (Dec 24, Jerome: foes stayed up too long): a launch lands sooner
+## Air time limits (PP-S118, proposals to feel out): every hold in one flight lifts less than the one before, a
+## launcher in the air only counts as a hold, and past MAX_AIR nothing holds it up and it falls faster.
+const HOLD_DECAY := 0.72          ## each air hit in one flight lifts this share of the one before
+const HOLDS := 5                  ## air hits that can lift it in one flight
+const MAX_AIR := 2.4              ## seconds; a boss gets BOSS_AIR and half the lift
+const BOSS_AIR := 1.6
+const LATE_FALL := 1.6            ## gravity past the limit
 const RING := 2.6
 
 var unit: CombatUnit
@@ -29,6 +36,8 @@ var has_token := false
 var lunge_dir := Vector3.ZERO
 var hits_taken := 0
 var juggles := 0                   ## hits taken while airborne (tests, film)
+var air_t := 0.0                   ## seconds in this flight
+var holds := 0                     ## air hits that lifted it in this flight
 var max_air := 0.0                 ## highest it was thrown (tests, film)
 var ring := RING                   ## how close it stalks
 var boss := {}                     ## data/combat/action_bosses.json entry, when a tower boss or master
@@ -193,7 +202,9 @@ func _physics_process(delta: float) -> void:
 			if _t > 0.32:
 				_go(&"stalk")
 		&"air":
-			vy -= GRAVITY * delta
+			air_t += delta
+			var over := air_t > (MAX_AIR if boss.is_empty() else BOSS_AIR)
+			vy -= GRAVITY * (LATE_FALL if over else 1.0) * delta
 			global_position.y += vy * delta
 			max_air = maxf(max_air, global_position.y - ground_y)
 			if global_position.y <= ground_y and vy < 0.0:
@@ -335,12 +346,20 @@ func react(result: Dictionary, from: Vector3, aerial := false) -> void:
 				if bool(result.get("ko", false)):
 					_beaten()
 				return
-	if launch > 0.0:
+	if launch > 0.0 and state != &"air":
 		vy = sqrt(2.0 * GRAVITY * launch)
+		air_t = 0.0
+		holds = 0
 		_go(&"air")
 	elif state == &"air":
 		juggles += 1
-		vy = maxf(vy, 3.4 if aerial else 1.5)   # each aerial hit holds it up
+		# a hold: each lifts less than the last, a few at most, none past the time limit (a launcher counts as one)
+		var limit := MAX_AIR if boss.is_empty() else BOSS_AIR
+		if holds < HOLDS and air_t < limit:
+			var lift := (3.4 if aerial or launch > 0.0 else 1.5) * pow(HOLD_DECAY, holds) * (1.0 if boss.is_empty() else 0.5)
+			if vy < lift:  # it only counts when it holds it up
+				vy = lift
+				holds += 1
 	else:
 		_go(&"hurt")
 	if knock > 0.0:

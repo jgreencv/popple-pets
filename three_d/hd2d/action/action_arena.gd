@@ -131,6 +131,9 @@ func _ready() -> void:
 		HD2DSave.battle = {}
 		_tower_battle.call_deferred(tb)
 		return
+	if _args.has("air"):
+		_air_checks.call_deferred()
+		return
 	if _args.has("test"):
 		_checks_action.call_deferred()
 	elif _args.has("film"):
@@ -1458,4 +1461,52 @@ func _spar_battle() -> void:
 ## The spar never knocks you out: when your health runs low, Zeke calls it.
 func chain_hp_low() -> bool:
 	return chain != null and float(chain.hp) <= float(chain.max_hp) * 0.15
+
+
+## -- --air: how long a launched foe stays up (Jerome, Dec 24: "they stay in the air a little bit too long, which can
+## be exploited"). Each case launches a fresh foe the way the hero's moves do and times it until it lands (cap 20 s).
+func _air_checks() -> void:
+	action.set_process(false)  # the timing alone: no one else hits it
+	for fl in followers:
+		fl.process_mode = Node.PROCESS_MODE_DISABLED
+		fl.visible = false
+	var cases := [
+		["one launcher", false, 0.0, 0.0],
+		["launcher, then air hits every 0.3 s", false, 0.3, 0.0],
+		["launcher again every 0.7 s", false, 0.0, 0.7],
+		["boss staggered, then air hits every 0.3 s", true, 0.3, 0.0],
+	]
+	for c in cases:
+		var at := hero.global_position + Vector3(2.5, 0, 0)
+		var f: HD2DFoe
+		if bool(c[1]):
+			f = spawn_boss("gusther", at)
+		else:
+			f = spawn_foe("mudlet", 30, at)
+		f.unit.extra["no_ko"] = true
+		await get_tree().create_timer(0.4).timeout
+		f.state = &"stalk"
+		if bool(c[1]):
+			f.poise = float(f.boss.get("poise", 80))  # its poise is broken: the next hit staggers it into the air
+		f.react({"amount": 1, "launch": 3.4 if not bool(c[1]) else 2.6, "knock": 0.0}, hero.global_position)
+		var t := 0.0
+		var next_hit := float(c[2])
+		var next_launch := float(c[3])
+		while f.state == &"air" and t < 20.0:
+			await get_tree().physics_frame
+			var dt := get_physics_process_delta_time()
+			t += dt
+			if float(c[2]) > 0.0 and t >= next_hit:
+				next_hit += float(c[2])
+				f.unit.hp = f.unit.max_hp()
+				f.react({"amount": 1, "launch": 0.0, "knock": 0.0}, hero.global_position, true)
+			if float(c[3]) > 0.0 and t >= next_launch:
+				next_launch += float(c[3])
+				f.react({"amount": 1, "launch": 3.4, "knock": 0.0}, hero.global_position)
+		print("AIR %-42s %5.2f s in the air%s  (lifts %d, top %.1f)" % [String(c[0]), t, " (still up at the cap)" if t >= 20.0 else "", f.holds, f.max_air])
+		f.queue_free()
+		foe_nodes.erase(f)
+		action.foes.erase(f)
+		await get_tree().create_timer(0.3).timeout
+	get_tree().quit()
 
