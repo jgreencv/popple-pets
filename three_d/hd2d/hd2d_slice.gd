@@ -37,6 +37,8 @@ var room: HD2DRoom               ## the home interior, far from town
 var inside := false
 var keep: HD2DKeep               ## the Pale Keep, a place you walk around and come back to (PP-S62), far from town
 var in_keep := false
+var in_city := false                 ## login night in Kaiolu Bay (HD2DCity), before the Pale Keep
+var city: HD2DCity
 var tower: HD2DTower              ## Thunderkiln, the first world tower, built when you first cross to it (PP-S77)
 var in_tower := false
 var tower_n := 0                  ## 0 = Thunderkiln Shore, 1..10 = the floors
@@ -161,6 +163,8 @@ func _ready() -> void:
 		_keep_checks.call_deferred()
 	elif String(_args.get("test", "")) == "story":
 		_story_checks.call_deferred()
+	elif String(_args.get("test", "")) == "login":
+		_film_login.call_deferred()
 	elif String(_args.get("test", "")) == "tower":
 		_tower_checks.call_deferred()
 	elif _args.has("test"):
@@ -191,6 +195,8 @@ func _ready() -> void:
 				_film_roads.call_deferred()
 			"tower_walk":
 				_film_tower_walk.call_deferred()
+			"login":
+				_film_login.call_deferred()
 			"part1_cutscenes":
 				_film_part1_cutscenes.call_deferred()
 			_:
@@ -554,6 +560,101 @@ func _keep_and_after() -> void:
 	await taiga_wake()
 
 
+## Frame 7, login night, in the game world (Jerome, Dec 24): you walk in from the bus stop through Kaiolu Bay at
+## nightfall, home, up to your desk, sign in on the handheld, the lamp goes down and you fall asleep over it. Then the
+## Pale Keep film. Walks itself in recordings and checks (talk.auto or -- --auto).
+func login_night() -> void:
+	if city == null:
+		city = HD2DCity.new()
+		vp.add_child(city)
+		city.build(pitch * world.prop_lean)
+	in_city = true
+	_scene_on = true
+	tod = 1.0  # night: a dark blue sky, the street lamps and windows carry the warm light
+	_apply_tod()
+	env.ambient_light_color = Color(0.34, 0.38, 0.62)
+	env.ambient_light_energy = 0.42
+	sun.light_energy = 0.25
+	sun.light_color = Color(0.55, 0.62, 1.0)
+	if sky_mat:
+		sky_mat.sky_top_color = Color(0.03, 0.04, 0.12)
+		sky_mat.sky_horizon_color = Color(0.1, 0.12, 0.26)
+		sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
+		sky_mat.ground_bottom_color = sky_mat.sky_top_color
+	env.fog_light_color = Color(0.1, 0.12, 0.24)
+	var near0 := cam_near
+	cam_near = 0.8
+	hero.velocity = Vector3.ZERO
+	hero.global_position = city.start
+	for i in trail.size():
+		trail[i] = hero.global_position
+	_snap_camera()
+	await _keep_fade(Color(0.03, 0.04, 0.08), false)
+	notice.card("Kaiolu Bay", "Walk home", "info")
+	await _walk_or_wait(city.door, 1.3, 45.0)
+	await _keep_fade(Color(0.03, 0.04, 0.08), true)
+	hero.velocity = Vector3.ZERO
+	hero.global_position = city.room_spawn
+	for i in trail.size():
+		trail[i] = hero.global_position
+	cam_near = 0.55  # in close in your room
+	_snap_camera()
+	await _keep_fade(Color(0.03, 0.04, 0.08), false)
+	notice.card("Your room", "Your handheld is on the desk", "info")
+	await _walk_or_wait(city.desk, 1.0, 30.0)
+	hero.input_enabled = false
+	hero.scripted_input = Vector2.ZERO
+	hero.facing = "n"
+	hero.sprite.play("idle", "n")
+	var tw := create_tween()
+	tw.tween_property(city.screen_light, "light_energy", 2.2, 0.6)
+	notice.card("Popple Pets", "Welcome back, %s" % look.name, "summon")
+	await get_tree().create_timer(1.8).timeout
+	var tw2 := create_tween().set_parallel(true)
+	tw2.tween_property(city.room_lamp, "light_energy", 0.15, 1.4)
+	await get_tree().create_timer(1.0).timeout
+	HD2DFx.emote(hero, "z z z", Color(0.8, 0.85, 1.0), 2.6, 2.0)
+	await get_tree().create_timer(2.0).timeout
+	await _keep_fade(Color(0.03, 0.04, 0.08), true)
+	in_city = false
+	_scene_on = false
+	city.visible = false
+	cam_near = near0
+
+
+## Film and check of login night: the walk home, the desk, asleep; then quits (-- --film=login or --test=login).
+func _film_login() -> void:
+	look.name = "Mika" if HD2DSave.hero == "mika" else "Sora"
+	look.hero = HD2DSave.hero
+	bond.restore([], [])  # no Popples yet on login night
+	if _args.has("clean"):
+		help.visible = false
+	var t0 := Time.get_ticks_msec()
+	await login_night()
+	var ok := hero.global_position.distance_to(city.desk) < 1.6
+	print("HD2D login night: %s (%.1f s, at the desk %s)" % ["all pass" if ok else "FAIL", (Time.get_ticks_msec() - t0) / 1000.0, ok])
+	await get_tree().create_timer(0.6).timeout
+	get_tree().quit(0 if ok else 1)
+
+
+## Walk to `to` yourself, or be walked there in recordings and checks.
+func _walk_or_wait(to: Vector3, near: float, cap: float) -> void:
+	var auto := talk.auto or _args.has("auto") or _args.has("film") or _args.has("test")
+	hero.input_enabled = not auto
+	var t := 0.0
+	while t < cap:
+		var d := Vector3(to.x - hero.global_position.x, 0, to.z - hero.global_position.z)
+		if d.length() < near:
+			break
+		if auto:
+			var n := d.normalized()
+			hero.scripted_input = Vector2(n.x, n.z)
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+	hero.scripted_input = Vector2.ZERO
+	hero.input_enabled = false
+
+
 ## Frame 5: the snowball fight, a turn-based game on your handheld against Suzu (Kaiolu Bay school, a first lesson).
 const TB_SCENE := "res://three_d/hd2d/turn/tb_battle.tscn"
 func _snowball_fight() -> void:
@@ -570,9 +671,13 @@ func _after_snowball(won: bool) -> void:
 	await get_tree().create_timer(1.6).timeout
 	await play_beat("after_school_2", "", true)
 	Game.hero_name_custom = look.name
-	HD2DSave.resume = "login_done"
-	autosave("login")
-	get_tree().change_scene_to_file("res://scenes/story/login_night.tscn")
+	if _args.has("login2d"):  # the older 2D bedroom (frame 7 before Dec 24)
+		HD2DSave.resume = "login_done"
+		autosave("login")
+		get_tree().change_scene_to_file("res://scenes/story/login_night.tscn")
+		return
+	await login_night()
+	await _keep_and_after()
 
 
 # --- Thunderkiln, the first world tower (PP-S77) --------------------------------------------------------------
@@ -1841,7 +1946,7 @@ func _process(delta: float) -> void:
 	var links: Array = []
 	for i in mini(chain.chain.size(), 3):
 		links.append(String(chain.moves[chain.chain[i]]["name"]))
-	hud.show_state(look.name, "Pale Keep" if in_keep else ("Thunderkiln" if in_tower else ("Home" if inside else "Suiren")), _clock(), tod, tod_playing, chain.hp, chain.max_hp, links, exp_bonus())
+	hud.show_state(look.name, "Pale Keep" if in_keep else ("Thunderkiln" if in_tower else ("Kaiolu Bay" if in_city else ("Home" if inside else "Suiren"))), _clock(), tod, tod_playing, chain.hp, chain.max_hp, links, exp_bonus())
 	help.modulate.a = move_toward(help.modulate.a, 0.0 if talk.busy else 1.0, delta * 8.0)
 
 
@@ -2236,7 +2341,7 @@ func notice_title() -> String:
 func _body_watch(fails: PackedStringArray, keep: Callable) -> void:
 	var seen := {}
 	while keep.call():
-		var bodies: Array = [] if (in_keep or in_tower or inside) else [hero] + npcs.values() + followers  # the Keep and the tower stand off the Suiren map
+		var bodies: Array = [] if (in_keep or in_tower or inside or in_city) else [hero] + npcs.values() + followers  # the Keep and the tower stand off the Suiren map
 		for b in bodies:
 			var n := b as Node3D
 			if n == null or not is_instance_valid(n) or not n.is_visible_in_tree():
