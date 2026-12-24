@@ -39,7 +39,7 @@
    "level": 0
   },
   "reed_lantern": {
-   "name": "Reed Lantern",
+   "name": "Reed Staff",
    "slot": "weapon",
    "for": [
     "light_bearer"
@@ -48,10 +48,11 @@
     "spr": 7
    },
    "owner_kind": "master",
-   "level": 0
+   "level": 0,
+   "_note": "Jerome, Dec 24: the Light Bearer carries a staff. A reed staff with a lantern at its head (the class's transponder is a lantern); id kept"
   },
   "dawn_lantern": {
-   "name": "Dawn Lantern",
+   "name": "Dawn Staff",
    "slot": "weapon",
    "for": [
     "light_bearer"
@@ -64,7 +65,7 @@
    "level": 0
   },
   "tamer_whistle": {
-   "name": "Tamer Whistle",
+   "name": "Vine Whip",
    "slot": "weapon",
    "for": [
     "beast_tamer"
@@ -74,10 +75,11 @@
     "spr": 4
    },
    "owner_kind": "master",
-   "level": 0
+   "level": 0,
+   "_note": "Jerome, Dec 24: the Beast Tamer carries a whip ('I kind of like that'); id kept"
   },
   "bond_horn": {
-   "name": "Bond Horn",
+   "name": "Bond Whip",
    "slot": "weapon",
    "for": [
     "beast_tamer"
@@ -97,7 +99,8 @@
     "grd": 5
    },
    "owner_kind": "master",
-   "level": 0
+   "level": 0,
+   "_note": "the Warrior's starting shield, with the Driftwood Blade (Jerome, Dec 24: sword and shield)"
   },
   "reed_band": {
    "name": "Reed Band",

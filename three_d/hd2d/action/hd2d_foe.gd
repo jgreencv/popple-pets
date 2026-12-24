@@ -10,7 +10,7 @@ signal phase_changed(foe: HD2DFoe, phase: int)
 
 const PS := 1.0 / 16.0
 const GRAVITY := 24.0            ## was 20 (Dec 24, Jerome: foes stayed up too long): a launch lands sooner
-## Air time limits (PP-S118, proposals to feel out): every hold in one flight lifts less than the one before, a
+## Air time limits (PP-S122, proposals to feel out): every hold in one flight lifts less than the one before, a
 ## launcher in the air only counts as a hold, and past MAX_AIR nothing holds it up and it falls faster.
 const HOLD_DECAY := 0.72          ## each air hit in one flight lifts this share of the one before
 const HOLDS := 5                  ## air hits that can lift it in one flight

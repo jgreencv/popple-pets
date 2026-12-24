@@ -111,7 +111,7 @@ func _world_sizes() -> void:
 	prop_sizes = {"tree": 2.0, "willow": 2.0, "bamboo": 2.0, "lanternpost": 1.5, "house": 1.25, "dojo": 1.25}
 
 
-## -- --sizes=6,20: print every drawn character's height against the hero's at those seconds, then quit (PP-S113).
+## -- --sizes=6,20: print every drawn character's height against the hero's at those seconds, then quit (PP-S120).
 func _size_audit() -> void:
 	var at := String(_args.get("sizes", "6")).split(",")
 	var last := 0.0
@@ -2337,7 +2337,7 @@ func notice_title() -> String:
 	return "story %s, trials %d" % [str(story.get("first_fights", false)), int(story.get("trials", 0))]
 
 
-## While a check runs: anyone standing on water, and anyone drawn bigger than the hero allows, is a fail (PP-S113).
+## While a check runs: anyone standing on water, and anyone drawn bigger than the hero allows, is a fail (PP-S120).
 func _body_watch(fails: PackedStringArray, keep: Callable) -> void:
 	var seen := {}
 	while keep.call():
