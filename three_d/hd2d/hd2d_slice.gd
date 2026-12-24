@@ -643,7 +643,7 @@ func login_night() -> void:
 			m.visible = false
 		hero.global_position = city.desk + Vector3(0, 0, -0.6)
 		hero.facing = "e"
-		hero.sprite.play("sit", "e")
+		hero.pose("sit", 30.0)
 	else:
 		hero.facing = "n"
 		hero.sprite.play("idle", "n")
@@ -651,11 +651,11 @@ func login_night() -> void:
 	tw.tween_property(city.screen_light, "light_energy", 2.2, 0.6)
 	await get_tree().create_timer(0.6).timeout
 	if at_desk:
-		hero.sprite.play("handheld", "e")
+		hero.pose("handheld", 30.0)
 	notice.card("Popple Pets", "Welcome back, %s" % look.name, "summon")
 	await get_tree().create_timer(1.8).timeout
 	if at_desk:
-		hero.sprite.play("sleep", "e")
+		hero.pose("sleep", 30.0)
 	var tw2 := create_tween().set_parallel(true)
 	tw2.tween_property(city.room_lamp, "light_energy", 0.15, 1.4)
 	await get_tree().create_timer(1.0).timeout
@@ -666,6 +666,7 @@ func login_night() -> void:
 	_scene_on = false
 	city.visible = false
 	cam_near = near0
+	hero.pose_lock = 0.0  # the desk pose ends with the night
 
 
 var _city_talked := {}
