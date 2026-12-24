@@ -47,6 +47,7 @@ var _ring_light: OmniLight3D
 var _pillar_mats: Array[StandardMaterial3D] = []
 var _cloud_mat: StandardMaterial3D
 var _icons: Array[Sprite3D] = []
+var _tps: Array[Sprite3D] = []     ## the transponders floating in each light (PP-S74)
 var _t := 0.0
 var _rng := RandomNumberGenerator.new()
 
@@ -82,6 +83,9 @@ func _process(delta: float) -> void:
 		_cloud_mat.uv1_offset = Vector3(_t * 0.004, _t * 0.0015, 0.0)
 	for i in _icons.size():
 		_icons[i].position.y = 2.9 + sin(_t * 1.6 + float(i) * 2.1) * 0.08
+	for i in _tps.size():
+		_tps[i].position.y = 1.5 + sin(_t * 2.3 + float(i)) * 0.06
+		_tps[i].visible = _icons[i].visible
 	for i in _pillar_mats.size():
 		_pillar_mats[i].albedo_color.a = 0.32 + sin(_t * 2.0 + float(i)) * 0.06
 	if _ring_mat:
@@ -612,6 +616,16 @@ func _lights(_lean: float) -> void:
 		ic.position = at + Vector3(0, 2.9, 0)
 		add_child(ic)
 		_icons.append(ic)
+		var tp := Sprite3D.new()
+		tp.texture = _tex(_transponder_img(col))
+		tp.pixel_size = 1.0 / 16.0
+		tp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		tp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		tp.shaded = false
+		tp.transparent = true
+		tp.position = at + Vector3(0, 1.5, 0)
+		add_child(tp)
+		_tps.append(tp)
 		var lab := Label3D.new()
 		lab.text = "%s\n%s" % [st["name"], st["line"]]
 		lab.font = HD2DUI.bold(true)
@@ -631,6 +645,24 @@ func _lights(_lean: float) -> void:
 
 
 ## 16 px signs drawn by hand in code: a sword on a shield, a star of light, a paw.
+## A transponder: a small gold frame round a glowing gem in the class's colour, 15 x 15 texels.
+func _transponder_img(col: Color) -> Image:
+	var img := Image.create(15, 15, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var gold := Color("e8b850")
+	var dark := Color("6b4a1e")
+	for y in 15:
+		for x in 15:
+			var d := absf(x - 7) + absf(y - 7)  # a diamond
+			if d <= 7 and d >= 6:
+				img.set_pixel(x, y, dark if d == 7 else gold)
+			elif d <= 3:
+				img.set_pixel(x, y, Color(1, 1, 1) if d <= 0 else col.lightened(0.35) if d <= 1 else col)
+			elif d == 5 and (x == 7 or y == 7):
+				img.set_pixel(x, y, gold)
+	return img
+
+
 func _icon_img(path: String, col: Color) -> Image:
 	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
 	var ink := Color("241c2b")

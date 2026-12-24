@@ -1,0 +1,39 @@
+{
+  "_note": "Pale Keep transponders (Jerome, Dec 23 8:25 PM, PP-S74): 'you pick the transponders, and the transponder helps you build your light contracts with your popples. And it also gives you information on that class. It shows you how that class moves, maybe its move set, maybe a little video plays as well.' Move names and keys are the action kit's (data/combat/skills.json class_skills, fusions; divinity.json). Descriptions are draft wording. Clips are cut from the action-fight films (Dec 23) and loop.",
+  "sword_master": {
+    "name": "Warrior", "col": "e8705e", "clip": "res://assets/video/class_warrior.ogv",
+    "style": "Up close. A blade and a shield, with your Popples right beside you.",
+    "moves": [
+      ["J", "Strike", "Fast cuts. Three in a row is Tide Flurry."],
+      ["K", "Leap", "Jump in and come down on them."],
+      ["L", "Tide Cleave", "A wide water arc that knocks foes back."],
+      ["U", "Call", "Your Popples rush in with you."]
+    ],
+    "divinity": ["Tide Ascension", "The tide rises over the whole field."],
+    "contract": "Your blade opens the way and your Popples finish the chain. Every chain you make together fills your Light."
+  },
+  "light_bearer": {
+    "name": "Light Bearer", "col": "ffd56a", "clip": "res://assets/video/class_light_bearer.ogv",
+    "style": "From range. Light that strikes, lifts and mends.",
+    "moves": [
+      ["J", "Strike", "A quick hit when they get close."],
+      ["K", "Lumen Bolt", "A bolt of light thrown from range."],
+      ["L", "Propulse", "A cone of light that sends you or a foe up."],
+      ["U", "Light Ward", "A ring of warm light heals you and your Popples."]
+    ],
+    "divinity": ["Dawn Veil", "Light over the whole field, and your side mends."],
+    "contract": "Your light keeps your Popples standing. Ward them, chain with them, and your Light fills."
+  },
+  "beast_tamer": {
+    "name": "Beast Tamer", "col": "7fe0a0", "clip": "res://assets/video/class_beast_tamer.ogv",
+    "style": "Your Popples are the weapon. You send them in and fight at their side.",
+    "moves": [
+      ["J", "Strike", "A knife cut while your Popples work."],
+      ["K", "Sic 'Em", "Send a Popple in and up."],
+      ["L", "Call", "Bring the whole pack in at once."],
+      ["U", "Bond Roar", "Powers up your Popples for a while."]
+    ],
+    "divinity": ["Wild Chorus", "Your whole side fights harder for three turns."],
+    "contract": "The closest bond of the three. Every Popple you make a Light Contract with fights harder at your call."
+  }
+}

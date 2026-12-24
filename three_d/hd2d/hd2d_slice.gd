@@ -71,6 +71,7 @@ var _args := {}
 var decor: HD2DDecor
 var npcs := {}                   ## id -> HD2DNpc
 var talk: HD2DTalk
+var transponder: HD2DTransponder  ## the class readout at the Pale Keep's lights (PP-S74)
 var cut: AnimeCut                ## the anime cutscene player (Dec 21: data/story/hunto/anime_cuts.json)
 var nation := false              ## joined Z Nation (Zeke's recruit scene at the camp across the north bridge)
 var met_taiga := false           ## Taiga, your friend from home, has shown you around (he stands by the north gate)
@@ -323,6 +324,13 @@ func _build_actors(cfg: Dictionary) -> void:
 	talk = HD2DTalk.new()
 	talk.name = "Talk"
 	add_child(talk)
+	transponder = HD2DTransponder.new()
+	transponder.name = "Transponder"
+	add_child(transponder)
+	if _args.has("test") or _args.has("film"):
+		transponder.auto_answer = "choose"
+		if _args.has("keepshot"):
+			transponder.auto_delay = 6.0
 	cut = AnimeCut.new()
 	cut.name = "AnimeCut"
 	add_child(cut)
@@ -573,6 +581,7 @@ func _keep_stone_seen(i: int) -> void:
 	_keep_busy = true
 	hero.input_enabled = false
 	hero.scripted_input = Vector2.ZERO
+	await transponder.open(String(HD2DKeep.STONES[i]["path"]), false)
 	await talk.say([LYRA_STONES[i]])
 	var n := 0
 	for v in _keep_seen:
@@ -591,8 +600,23 @@ func _keep_labels(i: int) -> void:
 	keep.show_label(keep.stone_under(hero.global_position, 2.0) if i < 0 else i)
 	for k in keep.stone_labels.size():
 		var st: Dictionary = HD2DKeep.STONES[k]
-		var tail := "\nPress E to choose" if k == i and keep_stage == "choose" else ""
+		var tail := "\nE: open its transponder" if k == i and keep_stage == "choose" else ""
 		keep.stone_labels[k].text = "%s\n%s%s" % [st["name"], st["line"], tail]
+
+
+## E in a light once all three are seen: its transponder opens, and you choose there or keep looking.
+func _keep_transponder(i: int) -> void:
+	if _keep_busy:
+		return
+	_keep_busy = true
+	hero.input_enabled = false
+	hero.scripted_input = Vector2.ZERO
+	var path := String(HD2DKeep.STONES[i]["path"])
+	var what := await transponder.open(path, true)
+	hero.input_enabled = true
+	_keep_busy = false
+	if what == "choose":
+		choose_path(path)
 
 
 ## Your path, chosen on its stone. Then you walk the railing with Lyra; at its end she presents the Make Believe
@@ -605,6 +629,11 @@ func choose_path(path: String) -> void:
 	look.path = path
 	keep.mark_chosen(path)
 	keep_stage = "railing"
+	var nm := ""
+	for st in HD2DKeep.STONES:
+		if String(st["path"]) == path:
+			nm = String(st["name"])
+	notice.card("Transponder: %s" % nm, "It's yours now. It forms your Light Contracts.", "info")
 	await talk.say([["Lyra", "Walk with me."]])
 	keep.show_stones(false)
 	notice.card("Walk the railing with Lyra", "Stay close to her", "info")
@@ -971,10 +1000,10 @@ func _build_hud() -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if in_keep and keep_stage == "choose" and e.is_action_pressed(&"hd2d_contract") and hero.input_enabled:
+	if in_keep and keep_stage == "choose" and e.is_action_pressed(&"hd2d_contract") and hero.input_enabled and not transponder.is_open:
 		var i := keep.stone_under(hero.global_position)
 		if i >= 0:
-			choose_path.call_deferred(String(HD2DKeep.STONES[i]["path"]))
+			_keep_transponder.call_deferred(i)
 		return
 	if e.is_action_pressed(&"hd2d_time"):
 		tod_playing = not tod_playing
@@ -1283,6 +1312,12 @@ func _keep_walkthrough(path: String) -> PackedStringArray:
 	for i in HD2DKeep.STONES.size():
 		await _keep_walk(keep.stone_points[i], 8.0)
 		t = 0.0
+		if shots != "" and i == 0:
+			while not transponder.is_open and t < 6.0:
+				await get_tree().create_timer(0.1).timeout
+				t += 0.1
+			await get_tree().create_timer(0.6).timeout
+			await _keep_snap(shots, "keep_3b_transponder")
 		while (_keep_busy or not bool(_keep_seen[i])) and t < 20.0:
 			await get_tree().create_timer(0.25).timeout
 			t += 0.25
