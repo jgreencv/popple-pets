@@ -691,12 +691,53 @@ func _keep_railing() -> void:
 	keep_stage = "crown"
 	await talk.say(LYRA_CROWN)
 	await play_cut("make_believe_crown")
+	await _crown_present(lyra)
 	_gift()
 	await talk.say(LYRA_SEND)
 	keep.gate_open = true   # for later visits: the gate is how you come and go
 	keep_stage = "gate"
 	_keep_busy = false
 	await leave_keep(true)
+
+
+## Lyra presents the Make Believe Crown in the game too (Jerome, Dec 23 8:25 PM: "the crown doesn't really fit well
+## with the pixels ... redesign how the crown does sit. And how it's being presented."; PP-S76): it lifts from her
+## hands in a glow, drifts over to you, and settles on your head, drawn in the same texels as your sprite.
+func _crown_present(lyra: HD2DNpc) -> void:
+	var cr := Sprite3D.new()
+	cr.texture = load("res://assets/sprites/keep/crown_given.png") as Texture2D
+	if cr.texture == null:
+		return
+	cr.pixel_size = hero.sprite.pixel_size
+	cr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	cr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	cr.shaded = false
+	cr.transparent = true
+	cr.modulate = Color(1, 1, 1, 0)
+	vp.add_child(cr)
+	var glow := OmniLight3D.new()
+	glow.light_color = Color("ffe9a8")
+	glow.light_energy = 0.0
+	glow.omni_range = 2.4
+	cr.add_child(glow)
+	var head := hero.global_position + Vector3(0, hero.tall * 1.02, 0)
+	cr.global_position = lyra.global_position + Vector3(0, hero.tall * 1.45, 0.3)  # held up above her head
+	var tw := create_tween()
+	tw.tween_property(cr, "modulate:a", 1.0, 0.35)
+	tw.parallel().tween_property(glow, "light_energy", 1.6, 0.35)
+	tw.tween_property(cr, "global_position", cr.global_position + Vector3(0, 0.5, 0), 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(cr, "global_position", head + Vector3(0, 0.6, 0), 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(cr, "global_position", head, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if _args.has("keepshot"):
+		get_tree().create_timer(1.3).timeout.connect(func() -> void:
+			get_viewport().get_texture().get_image().save_png(String(_args["keepshot"]).path_join("keep_4b_crown_given.png")))
+	await tw.finished
+	HD2DFx.puff(vp, head, Color(1.0, 0.92, 0.6, 0.9), 16, 0.08)
+	var tw2 := create_tween()
+	tw2.tween_property(cr, "modulate:a", 0.0, 0.15)
+	tw2.parallel().tween_property(glow, "light_energy", 0.0, 0.4)
+	tw2.tween_callback(cr.queue_free)
+	await get_tree().create_timer(0.3).timeout
 
 
 ## Through the light gate: down to Suiren's docks the first time, back where you stood after a return visit.

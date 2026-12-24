@@ -8,6 +8,7 @@ extends MeshInstance3D
 const SHADER := preload("res://three_d/hd2d/pixel_sprite.gdshader")
 
 var sheet: Dictionary = {}
+var sheet_path := ""   ## the .json it came from
 var tex: Texture2D
 var cell := Vector2(64, 64)
 var anchor := Vector2(32, 60)
@@ -35,6 +36,7 @@ static func from_sheet(json_path: String, p_pixel_size: float, p_lean: float) ->
 		push_error("HD2D: no sheet at %s" % json_path)
 		return s
 	s.sheet = d
+	s.sheet_path = json_path
 	var png := json_path.get_base_dir().path_join(String(d.get("image", json_path.get_file().get_basename() + ".png")))
 	s.tex = load(png)
 	if s.tex is AtlasTexture:

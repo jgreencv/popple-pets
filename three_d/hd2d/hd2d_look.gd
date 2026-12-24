@@ -94,8 +94,9 @@ static func apply_head(sprite: PixelSprite3D, look_id: String) -> void:
 	for g: Dictionary in meta().get("headgear", []):
 		if String(g["id"]) == look_id:
 			path = SHEET_DIR + String(g["texture"])
-	# the crown overlay is drawn for the older hero's head; the Dec 23 set needs its own
-	if path != "" and ResourceLoader.exists(path) and not HD2DSprites.in_set(sprite):
+	if look_id != "" and sprite.sheet.has("set"):  # the Dec 23 set: its own crown, seated on each frame (PP-S76)
+		path = sprite.sheet_path.get_basename() + "-head-" + look_id + ".png"
+	if path != "" and ResourceLoader.exists(path):
 		sprite.mat.set_shader_parameter(&"has_head", true)
 		sprite.mat.set_shader_parameter(&"head_tex", load(path))
 	else:
