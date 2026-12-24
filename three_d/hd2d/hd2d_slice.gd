@@ -577,6 +577,7 @@ func login_night() -> void:
 	in_city = true
 	_scene_on = true
 	hero.wear(HD2DLook.school_sheet(_hero_id()))  # still in school clothes until the crossing
+	AnimeCast.outfit = "school"  # and the talking portraits too (PP-S137)
 	tod = 0.9  # dusk going to night: a violet sky, the street lamps and windows carry the warm light
 	_apply_tod()
 	env.ambient_light_color = Color(0.46, 0.44, 0.66)
@@ -667,6 +668,7 @@ func login_night() -> void:
 	city.visible = false
 	cam_near = near0
 	hero.pose_lock = 0.0  # the desk pose ends with the night
+	AnimeCast.outfit = ""
 
 
 var _city_talked := {}

@@ -14,8 +14,11 @@ const DIR := "res://assets/anime/busts/"
 ## creator bust lands (docs: ALIGNMENT PP-S30).
 const WHO := {
 	"suzu": "suzu", "taiga": "taiga", "lyra": "lyra", "lantern keeper": "lk", "zeke": "zeke",
-	"ollo": "ollo", "bram": "bram", "sora": "sora", "mika": "girl",
+	"ollo": "ollo", "bram": "bram", "sora": "sora", "mika": "girl", "ren": "ren",
 }
+## An outfit the busts wear for a stretch of story, e.g. "school" in Kaiolu Bay before the crossing (PP-S137):
+## <key>_school_<frame>.webp is used where it exists, and the usual bust everywhere else.
+static var outfit := ""
 const MOODS := ["neutral", "smile", "laugh", "surprised", "serious", "worried", "determined", "sad"]
 
 static var _cache := {}
@@ -24,9 +27,10 @@ static var _cache := {}
 ## The bust set key for a speaker, or "" when the speaker has none (narration, side characters without art yet).
 static func key_for(speaker: String, hero_girl := false) -> String:
 	var s := speaker.strip_edges().to_lower()
-	if s == "you" or s == "{hero}":
-		return "girl" if hero_girl else "sora"
-	return String(WHO.get(s, ""))
+	var k := ("girl" if hero_girl else "sora") if (s == "you" or s == "{hero}") else String(WHO.get(s, ""))
+	if k != "" and outfit != "" and has_set(k + "_" + outfit):
+		return k + "_" + outfit
+	return k
 
 
 static func has_set(key: String) -> bool:
