@@ -9,7 +9,8 @@ extends Control
 ## then the kids' cutscenes.
 ## Laid out in 960 x 540 design pixels at half scale, like the creator, in its navy, gold and cream.
 
-const CREATOR_SCENE := "res://three_d/hd2d/hd2d_creator.tscn"
+const CREATOR_SCENE := "res://three_d/hd2d/hd2d_creator.tscn"  ## the look creator, now skipped
+const SLICE_SCENE := "res://three_d/hd2d/hd2d_slice.tscn"
 const START_SCENE := "res://three_d/hd2d/hd2d_start.tscn"
 const QUESTION := "What is your name, adventurer?"
 const NAMES := ["Sora", "Kai", "Leo", "Mika", "Yuna", "Lani"]
@@ -138,6 +139,22 @@ func _star() -> void:
 	ui.add_child(star)
 
 
+## The pick (Jerome, Dec 24: "the character creation screen is still buns ... better video game animation for when
+## they pick their name ... initially, let's just have them pick between Sora and Mika"): the two heroes rise from the
+## water on rings of light, under their painted faces. Left and right choose, and the one you lean to steps up in
+## gold while the other goes still in the dark. Enter signs it: the name writes itself in letters of light, the star
+## flies into your hero, and the kids' scenes begin. The look creator is skipped (it can come back as an option).
+const HEROES := [
+	{"id": "sora", "name": "Sora", "sheet": "res://assets/sprites/hd2d/set1/boy.json", "bust": "res://assets/anime/busts/sora_smile.webp", "line": "Laughs first, runs first. Never far from his handheld."},
+	{"id": "mika", "name": "Mika", "sheet": "res://assets/sprites/hd2d/set1/girl.json", "bust": "res://assets/anime/busts/girl_smile.webp", "line": "Quick, curious and kind. The best player at Kaiolu Bay."},
+]
+var pick := 0
+var _stands: Array[Dictionary] = []   ## per hero: root, sprite, ring, bust, plate, frames, sheet
+var _sign: Label
+var _sign_line: Label
+var _hint: Label
+
+
 func _form() -> void:
 	question = Label.new()
 	question.text = QUESTION
@@ -145,72 +162,193 @@ func _form() -> void:
 	question.add_theme_color_override(&"font_color", GOLD_HI)
 	question.scale = Vector2(2, 2)
 	question.size = Vector2(480, 30)
-	question.position = Vector2(0, 92)
+	question.position = Vector2(0, 40)
 	question.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	question.modulate.a = 0.0
 	ui.add_child(question)
 	form = Control.new()
-	form.position = Vector2(250, 384)
-	form.size = Vector2(460, 140)
+	form.size = Vector2(960, 540)
 	form.modulate.a = 0.0
 	form.visible = false
+	form.mouse_filter = Control.MOUSE_FILTER_PASS
 	ui.add_child(form)
-	name_edit = LineEdit.new()
-	name_edit.position = Vector2(80, 0)
-	name_edit.size = Vector2(300, 44)
-	name_edit.max_length = 12
-	name_edit.placeholder_text = DEFAULT_NAME
-	name_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_edit.add_theme_font_override(&"font", F_BOLD)
-	name_edit.add_theme_color_override(&"font_color", CREAM)
-	name_edit.add_theme_color_override(&"font_placeholder_color", Color(MUTED, 0.6))
-	name_edit.add_theme_color_override(&"caret_color", GOLD_HI)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(INK, 0.85)
-	sb.border_color = GOLD_HI
-	sb.border_width_bottom = 3
-	sb.corner_radius_top_left = 3
-	sb.corner_radius_top_right = 3
-	sb.content_margin_top = 8
-	name_edit.add_theme_stylebox_override(&"normal", sb)
-	name_edit.add_theme_stylebox_override(&"focus", sb)
-	name_edit.text_submitted.connect(func(_t: String) -> void: sign_name())
+	for i in HEROES.size():
+		_stands.append(_stand(i, HEROES[i]))
+	_sign = Label.new()
+	_sign.add_theme_font_override(&"font", F_BOLD)
+	_sign.add_theme_color_override(&"font_color", GOLD_HI)
+	_sign.add_theme_color_override(&"font_shadow_color", Color(0.4, 0.6, 1.0, 0.8))
+	_sign.add_theme_constant_override(&"shadow_offset_y", 2)
+	_sign.scale = Vector2(4, 4)
+	_sign.size = Vector2(240, 30)
+	_sign.position = Vector2(0, 200)
+	_sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_sign.modulate.a = 0.0
+	ui.add_child(_sign)
+	_sign_line = Label.new()
+	_sign_line.add_theme_font_override(&"font", F_UI)
+	_sign_line.add_theme_color_override(&"font_color", CREAM)
+	_sign_line.size = Vector2(960, 24)
+	_sign_line.position = Vector2(0, 470)
+	_sign_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	form.add_child(_sign_line)
+	_hint = Label.new()
+	_hint.text = "Left / Right to choose    Enter to begin"
+	_hint.add_theme_font_override(&"font", F_UI)
+	_hint.add_theme_color_override(&"font_color", MUTED)
+	_hint.size = Vector2(960, 24)
+	_hint.position = Vector2(0, 500)
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	form.add_child(_hint)
+	name_edit = LineEdit.new()  # kept for the tests and tools that read it; hidden
+	name_edit.visible = false
 	form.add_child(name_edit)
-	for i in NAMES.size():
-		var b := Button.new()
-		b.text = String(NAMES[i])
-		b.add_theme_font_override(&"font", F_UI)
-		b.add_theme_color_override(&"font_color", CREAM)
-		var bs := StyleBoxFlat.new()
-		bs.bg_color = NAVY_HI
-		bs.border_color = EDGE
-		bs.set_border_width_all(1)
-		bs.set_corner_radius_all(3)
-		b.add_theme_stylebox_override(&"normal", bs)
-		var bh := bs.duplicate() as StyleBoxFlat
-		bh.border_color = GOLD
-		b.add_theme_stylebox_override(&"hover", bh)
-		b.add_theme_stylebox_override(&"focus", bh)
-		b.position = Vector2(i * 76, 60)
-		b.size = Vector2(70, 28)
-		var nm := String(NAMES[i])
-		b.pressed.connect(func() -> void:
-			name_edit.text = nm
-			name_edit.grab_focus()
-			name_edit.caret_column = nm.length())
-		form.add_child(b)
-	var hint := Label.new()
-	hint.text = "Type a name, or pick one. Enter to sign it."
-	hint.add_theme_font_override(&"font", F_UI)
-	hint.add_theme_color_override(&"font_color", MUTED)
-	hint.size = Vector2(460, 24)
-	hint.position = Vector2(0, 104)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	form.add_child(hint)
+
+
+func _stand(i: int, h: Dictionary) -> Dictionary:
+	var x := 300.0 if i == 0 else 660.0
+	var root := Control.new()
+	root.position = Vector2(x, 0)
+	form.add_child(root)
+	var bust := TextureRect.new()
+	bust.texture = load(String(h["bust"]))
+	bust.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bust.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	bust.size = Vector2(260, 260)
+	bust.position = Vector2(-130, 70)
+	bust.modulate = Color(1, 1, 1, 0.0)
+	root.add_child(bust)
+	var ring := TextureRect.new()
+	var img := Image.create(64, 14, false, Image.FORMAT_RGBA8)
+	for y in 14:
+		for xx in 64:
+			var d := Vector2((xx - 31.5) / 31.5, (y - 6.5) / 6.5).length()
+			if absf(d - 0.82) < 0.14:
+				img.set_pixel(xx, y, Color(1, 1, 1, 0.9))
+			elif d < 0.7:
+				img.set_pixel(xx, y, Color(1, 1, 1, 0.18))
+	ring.texture = ImageTexture.create_from_image(img)
+	ring.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ring.stretch_mode = TextureRect.STRETCH_SCALE
+	ring.size = Vector2(192, 42)
+	ring.pivot_offset = Vector2(96, 21)
+	ring.position = Vector2(-96, 392)
+	ring.modulate = Color(0.6, 0.8, 1.0, 0.0)
+	root.add_child(ring)
+	var sheet: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(String(h["sheet"])))
+	var tex: Texture2D = load(String(h["sheet"]).get_base_dir().path_join(String(sheet["image"])))
+	var at := AtlasTexture.new()
+	at.atlas = tex
+	var spr := TextureRect.new()
+	spr.texture = at
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spr.stretch_mode = TextureRect.STRETCH_SCALE
+	var cell := Vector2(sheet["cell"][0], sheet["cell"][1])
+	var anchor := Vector2(sheet["anchor"][0], sheet["anchor"][1])
+	var k := 4.0
+	spr.size = cell * k
+	spr.pivot_offset = anchor * k
+	spr.position = Vector2(-anchor.x * k, 412 - anchor.y * k)
+	spr.modulate = Color(1, 1, 1, 0.0)
+	root.add_child(spr)
+	var plate := Label.new()
+	plate.text = String(h["name"])
+	plate.add_theme_font_override(&"font", F_BOLD)
+	plate.add_theme_color_override(&"font_color", CREAM)
+	plate.scale = Vector2(2, 2)
+	plate.size = Vector2(120, 24)
+	plate.position = Vector2(-120, 428)
+	plate.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	plate.modulate.a = 0.0
+	root.add_child(plate)
+	var hit := Button.new()  # click a hero to choose, click again to begin
+	hit.flat = true
+	hit.size = Vector2(220, 380)
+	hit.position = Vector2(-110, 80)
+	hit.focus_mode = Control.FOCUS_NONE
+	hit.pressed.connect(func() -> void:
+		if pick == i:
+			sign_name()
+		else:
+			_choose(i))
+	root.add_child(hit)
+	return {"root": root, "sprite": spr, "atlas": at, "ring": ring, "bust": bust, "plate": plate, "sheet": sheet,
+		"cell": cell, "anim": "idle_e", "frame": 0, "t": 0.0, "step": 0.0}
+
+
+## Play a sheet anim on a stand (the 2D stand uses the same sheet and frames as the game).
+func _anim(st: Dictionary, nm: String) -> void:
+	if st["anim"] != nm:
+		st["anim"] = nm
+		st["frame"] = 0
+		st["t"] = 0.0
+
+
+func _tick_stand(st: Dictionary, delta: float) -> void:
+	var anims: Dictionary = (st["sheet"] as Dictionary).get("anims", {})
+	var a: Dictionary = anims.get(st["anim"], anims.get("idle_e", {}))
+	var fr: Array = a.get("frames", [0])
+	st["t"] = float(st["t"]) + delta
+	var per := 1.0 / float(a.get("fps", 6))
+	while float(st["t"]) >= per:
+		st["t"] = float(st["t"]) - per
+		st["frame"] = int(st["frame"]) + 1
+		if int(st["frame"]) >= fr.size():
+			st["frame"] = 0 if bool(a.get("loop", true)) else fr.size() - 1
+	var f := int(fr[int(st["frame"]) % fr.size()])
+	var cols := int((st["sheet"] as Dictionary).get("columns", 4))
+	var c: Vector2 = st["cell"]
+	(st["atlas"] as AtlasTexture).region = Rect2(Vector2(f % cols, f / cols) * c, c)
+
+
+## Lean to hero `i`: it steps up in gold, its face shows behind it; the other goes still in the dark.
+func _choose(i: int) -> void:
+	if _leaving:
+		return
+	pick = clampi(i, 0, HEROES.size() - 1)
+	for j in _stands.size():
+		var st: Dictionary = _stands[j]
+		var on := j == pick
+		var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(st["sprite"], "modulate", Color(1, 1, 1, 1) if on else Color(0.28, 0.32, 0.55, 1), 0.3)
+		tw.tween_property(st["sprite"], "scale", Vector2.ONE * (1.12 if on else 0.94), 0.35)
+		tw.tween_property(st["ring"], "modulate", Color(GOLD_HI, 1.0) if on else Color(0.45, 0.6, 1.0, 0.35), 0.3)
+		tw.tween_property(st["bust"], "modulate", Color(1, 1, 1, 0.5 if on else 0.0), 0.4)
+		tw.tween_property(st["bust"], "position:y", 52.0 if on else 82.0, 0.45)
+		tw.tween_property(st["plate"], "modulate", Color(GOLD_HI, 1.0) if on else Color(MUTED, 0.6), 0.3)
+		_anim(st, "walk_e" if on and (st["sheet"] as Dictionary).get("anims", {}).has("walk_e") else "idle_e")
+		if on:
+			# a little hop on the ring and a burst of Essence at its feet
+			var hop := create_tween()
+			hop.tween_property(st["sprite"], "position:y", (st["sprite"] as Control).position.y - 18, 0.12).set_ease(Tween.EASE_OUT)
+			hop.tween_property(st["sprite"], "position:y", (st["sprite"] as Control).position.y, 0.18).set_ease(Tween.EASE_IN)
+			hop.tween_callback(func() -> void: _anim(st, "idle_e"))
+			_burst((st["root"] as Control).position + Vector2(0, 410), 10, Color(0.75, 0.88, 1.0))
+	_sign_line.text = String(HEROES[pick]["line"])
+
+
+func _burst(at: Vector2, n: int, col: Color) -> void:
+	for k in n:
+		var m := TextureRect.new()
+		m.texture = HD2DLight.star_texture()
+		m.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		m.position = at
+		m.modulate = col
+		ui.add_child(m)
+		var a := _rng.randf_range(0, TAU)
+		var tw := m.create_tween().set_parallel(true)
+		tw.tween_property(m, "position", at + Vector2(cos(a), sin(a) * 0.5) * _rng.randf_range(40, 110) + Vector2(0, -_rng.randf_range(10, 60)), 0.6).set_ease(Tween.EASE_OUT)
+		tw.tween_property(m, "modulate:a", 0.0, 0.6).set_delay(0.15)
+		tw.chain().tween_callback(m.queue_free)
 
 
 func _process(delta: float) -> void:
 	_t += delta
+	for st in _stands:
+		_tick_stand(st, delta)
+		if pick == _stands.find(st) and not _leaving:
+			(st["ring"] as Control).rotation = 0.0
+			(st["ring"] as Control).scale = Vector2.ONE * (1.0 + sin(_t * 3.0) * 0.04)
 	if star:
 		star.rotation = sin(_t * 0.8) * 0.05
 		star.scale = Vector2.ONE * (1.0 + sin(_t * 2.2) * 0.04)
@@ -238,38 +376,87 @@ func _play() -> void:
 	tw3.tween_property(question, "modulate:a", 1.0, 0.8)
 	await tw3.finished
 	form.visible = true
-	var tw4 := create_tween()
-	tw4.tween_property(form, "modulate:a", 1.0, 0.5)
+	form.modulate.a = 1.0
+	# the two heroes rise from the water onto their rings, one after the other
+	for j in _stands.size():
+		var st: Dictionary = _stands[j]
+		var spr: Control = st["sprite"]
+		var y0 := spr.position.y
+		spr.position.y = y0 + 60
+		var tw4 := create_tween().set_parallel(true)
+		tw4.tween_property(st["ring"], "modulate:a", 0.8, 0.5)
+		tw4.tween_property(spr, "modulate:a", 1.0, 0.6).set_delay(0.15)
+		tw4.tween_property(spr, "position:y", y0, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.15)
+		tw4.tween_property(st["plate"], "modulate:a", 1.0, 0.4).set_delay(0.5)
+		_burst((st["root"] as Control).position + Vector2(0, 410), 8, Color(0.6, 0.8, 1.0))
+		await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.5).timeout
 	asked = true
-	name_edit.grab_focus()
+	_choose(1 if String(_args.get("name", "")).to_lower() == "mika" and _args.has("test") else 0)
 	if String(_args.get("film", "")) == "awaken" or _args.has("test"):
-		await get_tree().create_timer(0.8).timeout
-		for ch in String(_args.get("name", "Sora")):
-			name_edit.text += ch
-			await get_tree().create_timer(0.14).timeout
-		await get_tree().create_timer(0.8).timeout
+		await get_tree().create_timer(1.4).timeout
+		_choose(1)
+		await get_tree().create_timer(1.4).timeout
+		_choose(1 if String(_args.get("name", "Sora")).to_lower() == "mika" else 0)
+		await get_tree().create_timer(1.2).timeout
 		sign_name()
 
 
-## Your name is signed: the star flares, white fills the screen, and the creator opens with your name on its card.
+## Your hero is signed: the name writes itself in letters of light over the water, your hero cheers, the star flies
+## into them, white fills the screen and the kids' scenes begin (the look creator is skipped).
 func sign_name() -> void:
 	if _leaving or not asked:
 		return
 	_leaving = true
-	var nm := name_edit.text.strip_edges()
-	HD2DSave.pending_name = nm if nm != "" else DEFAULT_NAME
-	name_edit.release_focus()
+	var h: Dictionary = HEROES[pick]
+	var nm := String(h["name"])
+	HD2DSave.pending_name = nm
+	HD2DSave.hero = String(h["id"])
+	var st: Dictionary = _stands[pick]
+	var other: Dictionary = _stands[1 - pick]
+	var fade := create_tween().set_parallel(true)
+	fade.tween_property(other["root"], "modulate:a", 0.0, 0.5)
+	fade.tween_property(_hint, "modulate:a", 0.0, 0.3)
+	fade.tween_property(question, "modulate:a", 0.0, 0.4)
+	fade.tween_property(st["root"], "position:x", 480.0, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	fade.tween_property(st["bust"], "modulate:a", 0.22, 0.5)
+	await fade.finished
+	_anim(st, "victory_e" if (st["sheet"] as Dictionary).get("anims", {}).has("victory_e") else "idle_e")
+	# the name, one letter at a time, each with a spark
+	_sign.text = ""
+	_sign.modulate.a = 1.0
+	_sign.position = Vector2(0, 40)
+	for ch in nm:
+		_sign.text += ch
+		_burst(Vector2(480 + (_sign.text.length() - nm.length() / 2.0 - 0.5) * 34, 90), 6, Color(GOLD_HI, 1.0))
+		await get_tree().create_timer(0.16).timeout
+	await get_tree().create_timer(0.5).timeout
 	var tw := create_tween().set_parallel(true)
-	tw.tween_property(star, "scale", Vector2(5, 5), 0.8).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
-	tw.tween_property(white, "color:a", 1.0, 0.7).set_delay(0.2)
+	tw.tween_property(star, "position", Vector2(480 - 27, 300), 0.6).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+	tw.tween_property(star, "scale", Vector2(3, 3), 0.6)
+	tw.tween_property(white, "color:a", 1.0, 0.6).set_delay(0.45)
 	tw.chain().tween_callback(func() -> void:
 		if _args.has("test"):
-			print("HD2D awaken: name signed as ", HD2DSave.pending_name)
-			get_tree().quit(0 if HD2DSave.pending_name == String(_args.get("name", "Sora")) else 1)
+			print("HD2D awaken: picked ", HD2DSave.hero, ", name ", HD2DSave.pending_name)
+			get_tree().quit(0 if HD2DSave.pending_name.to_lower() == String(_args.get("name", "Sora")).to_lower() else 1)
 		else:
-			get_tree().change_scene_to_file(CREATOR_SCENE))
+			var lk := HD2DLook.new()
+			lk.name = nm
+			lk.hero = String(h["id"])
+			HD2DSave.boot = {"mode": "new", "look": lk}
+			get_tree().change_scene_to_file(SLICE_SCENE))
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e.is_action_pressed(&"ui_cancel") and not _leaving:
-		get_tree().change_scene_to_file(START_SCENE)
+	if not asked or _leaving:
+		if e.is_action_pressed(&"ui_cancel") and not _leaving:
+			get_tree().change_scene_to_file(START_SCENE)
+		return
+	if e.is_action_pressed(&"ui_left"):
+		_choose(0)
+	elif e.is_action_pressed(&"ui_right"):
+		_choose(1)
+	elif e.is_action_pressed(&"ui_accept"):
+		sign_name()
+
+

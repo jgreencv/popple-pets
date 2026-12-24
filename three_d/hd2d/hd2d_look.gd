@@ -29,6 +29,7 @@ const EYE_COLORS := [Color("3a2a22"), Color("2f6fb5"), Color("3d8a4f"), Color("c
 const EYE_COLOR_NAMES := ["Brown", "Blue", "Green", "Amber", "Violet", "Red"]
 
 var name := "Sora"  ## the boy hero's default (Jerome, Dec 19); Zeke is an NPC
+var hero := "sora"  ## Sora or Mika, the two heroes you pick between at the start (Jerome, Dec 24)
 var race := "hunfolk"
 var path := "sword_master"
 var skin := HUNFOLK_SKIN
@@ -104,8 +105,15 @@ static func apply_head(sprite: PixelSprite3D, look_id: String) -> void:
 
 
 func to_dict() -> Dictionary:
-	return {"name": name, "race": race, "path": path, "skin": skin, "hair": hair, "hair_color": hair_color,
+	return {"name": name, "hero": hero, "race": race, "path": path, "skin": skin, "hair": hair, "hair_color": hair_color,
 		"eyes": eyes, "eye_color": eye_color}
+
+
+## The world sheet of the hero you picked.
+static func sheet_of(hero_id: String) -> String:
+	if not HD2DSprites.on:
+		return "res://assets/sprites/hd2d/hero-boy.json"
+	return HD2DSprites.sheet("girl" if hero_id == "mika" else "boy")
 
 
 static func from_dict(d: Dictionary) -> HD2DLook:
@@ -113,6 +121,9 @@ static func from_dict(d: Dictionary) -> HD2DLook:
 	l.name = String(d.get("name", l.name)).strip_edges().left(12)
 	if l.name == "":
 		l.name = "Sora"
+	l.hero = String(d.get("hero", "mika" if l.name.to_lower() == "mika" else "sora"))
+	if l.hero != "mika":
+		l.hero = "sora"
 	l.race = String(d.get("race", l.race)) if RACES.has(String(d.get("race", ""))) else l.race
 	l.path = String(d.get("path", l.path)) if PATHS.has(String(d.get("path", ""))) else l.path
 	l.skin = clampi(int(d.get("skin", l.skin)), 0, SKINS.size() - 1)

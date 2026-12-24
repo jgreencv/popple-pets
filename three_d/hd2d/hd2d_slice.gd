@@ -314,11 +314,29 @@ func _build_world(cfg: Dictionary) -> void:
 	decor.build(world, cfg.get("decor", []), pitch * world.prop_lean)
 
 
+## Sora or Mika, before the hero is built: the new game's pick, a --look or --hero for films, else the save.
+func _hero_id() -> String:
+	var id := ""
+	if _args.has("hero"):
+		id = String(_args["hero"])
+	elif _args.has("look"):
+		id = "mika" if String(_args["look"]).split(",")[0].to_lower() == "mika" else "sora"
+	elif HD2DSave.boot.get("look") is HD2DLook:
+		id = (HD2DSave.boot["look"] as HD2DLook).hero
+	elif not HD2DSave.battle.is_empty() or not HD2DSave.resume.is_empty():
+		id = HD2DSave.hero
+	else:
+		var d := HD2DSave.read()
+		id = String((d.get("look", {}) as Dictionary).get("hero", "mika" if String((d.get("look", {}) as Dictionary).get("name", "")).to_lower() == "mika" else "sora")) if not d.is_empty() else "sora"
+	HD2DSave.hero = "mika" if id == "mika" else "sora"
+	return HD2DSave.hero
+
+
 func _build_actors(cfg: Dictionary) -> void:
 	hero = HD2DHero.new()
 	hero.name = "Hero"
 	vp.add_child(hero)
-	hero.setup(pitch, world_sheet(String(cfg.get("hero_sheet", "res://assets/sprites/hd2d/hero-boy.json"))))
+	hero.setup(pitch, HD2DLook.sheet_of(_hero_id()) if HD2DSprites.on else world_sheet(String(cfg.get("hero_sheet", "res://assets/sprites/hd2d/hero-boy.json"))))
 	var sp: Dictionary = cfg.get("spawn", {})
 	var key := "%s:%s" % [sp.get("area", "suiren"), sp.get("point", "spawn")]
 	var at: Vector3 = world.points.get(key, Vector3(8, 0, 10.5))
@@ -1408,7 +1426,7 @@ func play_cut(id: String) -> void:
 	if not AnimeCut.has_cut(id):
 		return
 	cut.hero_name = look.name
-	cut.hero_girl = look.name.to_lower() == "mika"  # the girl default; the creator's layered bust replaces this
+	cut.hero_girl = look.hero == "mika"
 	cut.vars = {"path_name": HD2DLook.PATH_NAMES.get(look.path, "Warrior"), "path_gate": PATH_GATES.get(look.path, "West Gate")}
 	cut.auto = talk.auto
 	var hud_was := hud.visible
@@ -2498,7 +2516,7 @@ func _cut_lines() -> int:
 func _talk_portraits() -> void:
 	var tex := ImageTexture.create_from_image(HD2DPortrait.draw_look(look))
 	talk.portraits = {"You": tex}
-	talk.hero_girl = look.name.to_lower() == "mika"
+	talk.hero_girl = look.hero == "mika"
 
 
 func _clock() -> String:

@@ -159,6 +159,8 @@ func _dress(ud: Dictionary) -> void:
 	var id := String(ud.get("id", ""))
 	var was := String(ud.get("sheet", ""))
 	ud["sheet"] = HD2DSprites.fit(was, id)
+	if was.get_file().begins_with("hero-boy") and HD2DSave.hero == "mika" and (String(ud.get("name", "")) == "You" or id in ["you", "hero", "player"]):
+		ud["sheet"] = HD2DSprites.sheet("girl")  # you picked Mika
 	if (HD2DSprites.data().get("by_unit", {}) as Dictionary).has(id):
 		ud.erase("tint")
 

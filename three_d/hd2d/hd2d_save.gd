@@ -15,6 +15,7 @@ static var pending_name := ""  ## the name signed in the opening (HD2DAwaken), f
 static var battle: Dictionary = {}
 static var battle_result: Dictionary = {}
 static var newgame_started := false  ## recordings (-- --newgame): the new game starts once, not on every return
+static var hero := "sora"  ## who you play: "sora" or "mika" (Jerome, Dec 24: pick between Sora and Mika)
 static var resume := ""  ## a story step to pick up when the slice opens again (login night hands back "login_done")
 
 
