@@ -19,7 +19,7 @@ func setup(p_id: String, p_name: String, sheet: String, lean: float, face := "s"
 	id = p_id
 	display_name = p_name
 	name = "Npc_%s" % p_id
-	sprite = PixelSprite3D.from_sheet(sheet, PS, lean)
+	sprite = PixelSprite3D.from_sheet(sheet, HD2DSprites.texel(sheet), lean)  # one body scale with the hero
 	add_child(sprite)
 	facing = face
 	sprite.play("idle", facing)

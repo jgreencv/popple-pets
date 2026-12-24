@@ -130,7 +130,7 @@
       "species": "kindlit",
       "level": 9,
       "hp_mult": 3.6,
-      "size": 1.4,
+      "size": 1.0,
       "poise": 60,
       "speed": 2.3,
       "ring": 3.0,
@@ -142,7 +142,7 @@
       "slam_radius": 3.6,
       "phase2_at": 0.6,
       "adds": 0,
-      "_note": "Frame 28 (Dec 24, game lane): Ren on the rooftops beside Zeke; he leaves when his guard breaks; eased Dec 24 for a first-hour player (was level 12, 4.2x health, speed 2.6)"
+      "_note": "Frame 28 (Dec 24, game lane): Ren on the rooftops beside Zeke; he leaves when his guard breaks; eased Dec 24 for a first-hour player (was level 12, 4.2x health, speed 2.6); size 1.0 so they stand at the hero's height (Jerome's Dec 24 review, was 1.4)"
     },
     "zeke": {
       "name": "Zeke",
@@ -151,7 +151,7 @@
       "species": "kindlit",
       "level": 7,
       "hp_mult": 3.0,
-      "size": 1.4,
+      "size": 1.0,
       "poise": 45,
       "speed": 2.4,
       "ring": 2.8,
@@ -163,7 +163,7 @@
       "slam_radius": 3.0,
       "phase2_at": 0.9,
       "adds": 0,
-      "_note": "Frame 24 (Dec 24, game lane): a spar with Zeke at dusk; it ends when you have shown him enough (half his health)"
+      "_note": "Frame 24 (Dec 24, game lane): a spar with Zeke at dusk; it ends when you have shown him enough (half his health); size 1.0 so they stand at the hero's height (Jerome's Dec 24 review, was 1.4)"
     }
   },
   "_master_note": "Tower masters (master: true) close a tower. Orian, master of the Lantern Crown (tower 4), is a crowned lantern-moth (story: data/story/hunto/towers.json). Its fight is three_d/hd2d/action/orian_fight.gd: lanterns ring the floor, Orian dims them one by one (dim_every per phase, seconds) and strikes from the dark (dark_attacks); out of every lantern's light_radius it takes veil_damage x damage. Touching a dark lantern relights it; if Orian is within pin_radius it is pinned for pin_time seconds, takes pin_damage x damage and any launcher lifts it. Each relight adds crown_per_relight to the damage it takes (up to 8). All lanterns dark starts an Eclipse (eclipse_time seconds, eclipse_damage) that a relight breaks. A Divinity relights every lantern. The sheet is a stand-in until Orian has art; the wings and crown are drawn in code. Numbers are proposals."

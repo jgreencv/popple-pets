@@ -112,6 +112,8 @@ func _ready() -> void:
 	_put_hero("meadow_mid")
 	_near = float(_args.get("near", 0.88 if HD2DSprites.size < 1.0 else 1.0))
 	_snap_camera()
+	if _args.has("sizes"):
+		_size_audit.call_deferred()
 	if HD2DSave.battle.has("spar") or _args.has("spar"):
 		Music.play_for_battle.call_deferred("dojo_floor", 0.4)
 		HD2DSave.battle = {}

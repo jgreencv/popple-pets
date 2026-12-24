@@ -17,6 +17,24 @@ static var size := 1.0          ## how big the open scene draws the set: 1 = a t
 static var _data: Dictionary = {}
 
 
+## Size audit (-- --sizes): every drawn character in the scene with its height against the hero's, so proportions
+## can be checked part by part instead of by eye. Prints one line per sprite and returns the worst ratio.
+static func audit(root: Node, hero_sprite: PixelSprite3D, where: String) -> void:
+	var base := hero_sprite.tall() * hero_sprite.global_transform.basis.get_scale().y if hero_sprite != null else 0.0
+	var rows: Array = []
+	for n in root.find_children("*", "PixelSprite3D", true, false):
+		var s := n as PixelSprite3D
+		if not s.is_visible_in_tree() or s.tall() <= 0.0:
+			continue
+		var h := s.tall() * s.global_transform.basis.get_scale().y
+		var who := String(s.get_parent().name)
+		var file := s.sheet_path
+		rows.append("%-26s %-22s %5.2f u  x%4.2f of the hero" % [who.left(26), file.get_file().left(22), h, h / base if base > 0.0 else 0.0])
+	print("SIZES at %s (hero %.2f u, %d sprites)" % [where, base, rows.size()])
+	for r in rows:
+		print("  " + r)
+
+
 static func data() -> Dictionary:
 	if _data.is_empty():
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATA))
@@ -56,3 +74,4 @@ static func old_scale(path: String) -> float:
 ## World units per texel for a sheet of the set (`path`) or an older one, in the open scene.
 static func texel(path: String) -> float:
 	return PS * size if on and path.contains("/set1/") else PS
+

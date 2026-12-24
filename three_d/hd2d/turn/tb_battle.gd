@@ -123,6 +123,14 @@ func _ready() -> void:
 	_build_hud()
 	focus = view.centre()
 	_apply_camera()
+	if _args.has("sizes"):
+		(func() -> void:
+			await get_tree().create_timer(float(String(_args["sizes"]).split(",")[0]), true, false, true).timeout
+			var first: PixelSprite3D = null
+			for n in find_children("*", "PixelSprite3D", true, false):
+				first = n; break
+			HD2DSprites.audit(self, first, "turn-based board %s" % String(_args.get("dojo", "")))
+			get_tree().quit()).call_deferred()
 	if _args.has("shots"):
 		_shots.call_deferred(String(_args["shots"]))
 	elif _args.has("film"):

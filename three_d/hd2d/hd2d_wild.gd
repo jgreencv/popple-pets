@@ -55,7 +55,7 @@ func setup(p_species: String, sheet: String, p_temper: String, p_level: int, p_h
 	party = p_party
 	world = p_world
 	_rng.seed = hash(species + str(home))
-	sprite = PixelSprite3D.from_sheet(sheet, PS, lean)
+	sprite = PixelSprite3D.from_sheet(sheet, HD2DSprites.texel(sheet), lean)  # one body scale with the hero
 	sprite.set_rim(0.45)
 	add_child(sprite)
 	move_anim = HD2DFollower.move_anim_of(sprite.sheet, "hop")

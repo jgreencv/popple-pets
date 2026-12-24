@@ -109,6 +109,17 @@ func _world_sizes() -> void:
 	prop_sizes = {"tree": 2.0, "willow": 2.0, "bamboo": 2.0, "lanternpost": 1.5, "house": 1.25, "dojo": 1.25}
 
 
+## -- --sizes=6,20: print every drawn character's height against the hero's at those seconds, then quit (PP-S113).
+func _size_audit() -> void:
+	var at := String(_args.get("sizes", "6")).split(",")
+	var last := 0.0
+	for t in at:
+		await get_tree().create_timer(maxf(0.1, float(t) - last), true, false, true).timeout
+		last = float(t)
+		HD2DSprites.audit(self, hero.sprite if hero != null else null, "%s s in %s" % [t, get_tree().current_scene.scene_file_path.get_file()])
+	get_tree().quit()
+
+
 ## A sheet for the open world: the Dec 23 set's drawing of the same person or Popple, where it has one.
 func world_sheet(path: String, id := "") -> String:
 	return HD2DSprites.fit(path, id) if HD2DSprites.on else path
@@ -133,6 +144,8 @@ func _ready() -> void:
 	_build_actors(cfg)
 	_build_hud()
 	_boot()
+	if _args.has("sizes"):
+		_size_audit.call_deferred()
 	if _args.has("tod"):
 		tod = float(_args["tod"])
 	_apply_tod()
@@ -1176,8 +1189,8 @@ func taiga_wake() -> void:
 	HD2DFx.emote(hero, "...", Color(0.9, 0.92, 1.0), 2.4, 1.6)
 	await get_tree().create_timer(1.4).timeout
 	var d := HD2DLight.dir_vec("e")
-	tg.global_position = hero.global_position + Vector3(d.x, 0, d.y) * 4.5
-	tg.walk_to(hero.global_position + Vector3(d.x, 0, d.y) * 1.4, 2.8)
+	tg.global_position = dry_spot(hero.global_position + Vector3(d.x, 0, d.y) * 4.5)
+	tg.walk_to(dry_spot(hero.global_position + Vector3(d.x, 0, d.y) * 1.4, 2), 2.8)
 	await tg.arrived
 	tg.face_toward(hero.global_position)
 	hero.facing = HD2DNpc.dir_of(tg.global_position - hero.global_position)
@@ -1193,7 +1206,7 @@ func taiga_wake() -> void:
 	notice.card("Follow Taiga", "He's showing you Suiren", "info")
 	for stop in TAIGA_TOUR:
 		var at: Vector3 = world.points.get("hd2d:%s" % stop[0], world.points.get("suiren:%s" % stop[0], tg.global_position))
-		tg.walk_to(at + Vector3(0.8, 0, 1.2), 2.6)
+		tg.walk_to(dry_spot(at + Vector3(0.8, 0, 1.2)), 2.6)
 		await tg.arrived
 		var t := 0.0
 		while hero.global_position.distance_to(tg.global_position) > 2.8 and t < 40.0:
@@ -1217,23 +1230,52 @@ func taiga_wake() -> void:
 	else:
 		await _froggle_walks_up(tg)
 	await _first_popple()
-	tg.walk_to(home_at, 2.6)
 	notice.card("Your first fights", "A wild Mudlet is on the bank", "info")
 	hero.input_enabled = true
 	_scene_on = false
 	_taiga_touring = false
 	autosave("taiga")
 	await _first_fights()
+	tg.global_position = home_at  # he stays on the dock while you fight, then is back at his spot (a straight walk home crossed the harbour)
 
 
 ## The Froggle comes up and Taiga talks Light Contracts (the game's own version, when the film is off).
+## The nearest spot on dry, level ground to `at` (no one is placed on the water or up a ledge: Jerome's Dec 24
+## review, Taiga stood in the harbour at about 3:23 of cut 4).
+func dry_spot(at: Vector3, near := 4) -> Vector3:
+	var best := at
+	var best_d := INF
+	var c0 := Vector2i(floori(at.x), floori(at.z))
+	var level := world.height_at(Vector2i(floori(hero.global_position.x), floori(hero.global_position.z)))  # the ground you stand on
+	var dry := func(c: Vector2i) -> bool:
+		var h := world.height_at(c)
+		return h > HD2DWorld.WATER_Y and absf(h - level) < 0.3
+	for dz in range(-near, near + 1):
+		for dx in range(-near, near + 1):
+			var c := c0 + Vector2i(dx, dz)
+			if not dry.call(c):
+				continue
+			var ok := true
+			for n in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				if not dry.call(c + n):
+					ok = false
+			if not ok:
+				continue
+			var p := Vector3(c.x + 0.5, at.y, c.y + 0.5)
+			var d := p.distance_to(at)
+			if d < best_d:
+				best_d = d
+				best = p
+	return best
+
+
 func _froggle_walks_up(tg: HD2DNpc) -> void:
 	var fr := HD2DNpc.new()
 	vp.add_child(fr)
 	fr.setup("froggle_wild", "Froggle", world_sheet("res://assets/sprites/hd2d/froggle.json"), pitch, "w")
 	var side := HD2DLight.dir_vec("w")
-	fr.global_position = hero.global_position + Vector3(side.x, 0, side.y) * 4.0
-	fr.walk_to(hero.global_position + Vector3(side.x, 0, side.y) * 1.1, 1.6)
+	fr.global_position = dry_spot(hero.global_position + Vector3(side.x, 0, side.y) * 4.0)
+	fr.walk_to(dry_spot(hero.global_position + Vector3(side.x, 0, side.y) * 1.1, 2), 1.6)
 	await fr.arrived
 	fr.face_toward(hero.global_position)
 	HD2DFx.emote(fr, "!", Color(1, 0.6, 0.75), 1.6, 1.4)
@@ -2168,8 +2210,34 @@ func _suzu_arrives() -> void:
 
 ## First-hour story checks (Dec 23): godot --headless --path . res://three_d/hd2d/hd2d_slice.tscn -- --test=story
 ## Runs the new-game story beats in order and exits 0 when all hold.
+func notice_title() -> String:
+	return "story %s, trials %d" % [str(story.get("first_fights", false)), int(story.get("trials", 0))]
+
+
+## While a check runs: anyone standing on water, and anyone drawn bigger than the hero allows, is a fail (PP-S113).
+func _body_watch(fails: PackedStringArray, keep: Callable) -> void:
+	var seen := {}
+	while keep.call():
+		var bodies: Array = [] if (in_keep or in_tower or inside) else [hero] + npcs.values() + followers  # the Keep and the tower stand off the Suiren map
+		for b in bodies:
+			var n := b as Node3D
+			if n == null or not is_instance_valid(n) or not n.is_visible_in_tree():
+				continue
+			var c := Vector2i(floori(n.global_position.x), floori(n.global_position.z))
+			if world.height_at(c) <= HD2DWorld.WATER_Y and not seen.has("w" + n.name):
+				seen["w" + n.name] = true
+				fails.append("%s stands on water at %s (%s)" % [n.name, c, notice_title()])
+			var sp: PixelSprite3D = n.get("sprite")
+			if sp != null and hero.sprite != null and sp.tall() > hero.sprite.tall() * 1.08 and not seen.has("s" + n.name):
+				seen["s" + n.name] = true
+				fails.append("%s is drawn %.2f times the hero" % [n.name, sp.tall() / hero.sprite.tall()])
+		await get_tree().create_timer(0.25).timeout
+
+
 func _story_checks() -> void:
 	var fails := PackedStringArray()
+	var watching := [true]
+	_body_watch(fails, func() -> bool: return watching[0])
 	talk.auto = true
 	story_mode = true
 	story = {"froggle": false, "trials": 0, "foxkit": false}
@@ -2230,8 +2298,9 @@ func _story_checks() -> void:
 		await _read_road(String(_roads[0]["id"]))
 		if String(story.get("road", "")) != String(_roads[0]["id"]):
 			fails.append("roads: reading a signpost did not take its road")
+	watching[0] = false
 	if fails.is_empty():
-		print("HD2D story checks: all pass (no Popples at start, home cut, the Pale Keep walked: Lyra, three stones, choice, railing, crown, carried down; Taiga greets you and shows you round, a Froggle comes up, Taiga teaches the Froggle bond, Lantern Map, two first fights, Zeke, the spar, %d trials, Ren, Suzu gives the Fox Kit, three roads)" % TRIALS)
+		print("HD2D story checks: all pass (no one on the water or drawn bigger than the hero; no Popples at start, home cut, the Pale Keep walked: Lyra, three stones, choice, railing, crown, carried down; Taiga greets you and shows you round, a Froggle comes up, Taiga teaches the Froggle bond, Lantern Map, two first fights, Zeke, the spar, %d trials, Ren, Suzu gives the Fox Kit, three roads)" % TRIALS)
 	else:
 		for f in fails:
 			print("HD2D story FAIL: ", f)
