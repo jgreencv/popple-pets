@@ -24,6 +24,7 @@ var cfg: Dictionary
 var board: TBRules.Board
 var view: TBBoardView
 var k := 1.0                   ## the board's scale: with the Dec 23 sprites every tile grows as the people did (44 / 30)
+var body := 1.0                ## the units' scale on it: 30% under the board's (PP-S72), so people stand to tiles and trees
 var units: Array = []          ## CombatUnit
 var actors := {}               ## CombatUnit -> TBActor
 var ct: Array = []
@@ -80,7 +81,9 @@ func _ready() -> void:
 	_rng.seed = 1217
 	HD2DSprites.read_args(_args)
 	k = HD2DSprites.SCALE if HD2DSprites.on else 1.0
-	HD2DFx.grow = k
+	HD2DSprites.size = float(_args.get("size", HD2DSprites.ACTION_SIZE)) if HD2DSprites.on else 1.0
+	body = k * HD2DSprites.size
+	HD2DFx.grow = body
 	if _args.has("test"):
 		_checks.call_deferred()
 		return
@@ -149,11 +152,12 @@ func _dress(ud: Dictionary) -> void:
 
 func _exit_tree() -> void:
 	HD2DFx.grow = 1.0
+	HD2DSprites.size = 1.0
 
 
 func _build_view() -> void:
 	vp = SubViewport.new()
-	vp.size = FRAME
+	vp.size = FRAME * 2 if HD2DSprites.size < 1.0 else FRAME  # smaller units, same drawing: the frame has the pixels for it
 	vp.own_world_3d = true
 	vp.msaa_3d = Viewport.MSAA_DISABLED
 	vp.positional_shadow_atlas_size = 2048
@@ -170,6 +174,8 @@ func _build_view() -> void:
 	display.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var post := ShaderMaterial.new()
 	post.shader = preload("res://three_d/hd2d/tilt_shift.gdshader")
+	if HD2DSprites.size < 1.0:  # units stand on the far rows too: the blur stays off them
+		post.set_shader_parameter(&"focus_half", 0.34)
 	display.material = post
 	layer.add_child(display)
 	cam = Camera3D.new()
@@ -646,7 +652,7 @@ func _cast(u: CombatUnit, id: String, target: Vector2i) -> void:
 	a.idle()
 	var col := Color(String(sk.get("color", "#ffffff")))
 	hud.cast_caption(String(sk["name"]) + ("" if step == 0 else "  x%d" % (step + 1)), col)
-	HD2DFx.text(vp, a.global_position + Vector3(0, a.height + 0.4 * k, 0), String(sk["name"]), col, 1.1, 0.4, 0.9)
+	HD2DFx.text(vp, a.global_position + Vector3(0, a.height + 0.4 * body, 0), String(sk["name"]), col, 1.1, 0.4, 0.9)
 	var tp := view.cell_pos(target)
 	await _cam_to((a.position + tp) * 0.5 + Vector3(0, 0.6 * k, 0), 0.62, 0.22)
 	var landed := false
@@ -661,7 +667,7 @@ func _cast(u: CombatUnit, id: String, target: Vector2i) -> void:
 		landed = await _apply(u, sk, a.cell, target, step)
 	elif sk.get("bolt", false):
 		a.cast_pose()
-		await _bolt(a.position + Vector3(0, a.height * 0.6, 0), tp + Vector3(0, 0.6 * k, 0), col)
+		await _bolt(a.position + Vector3(0, a.height * 0.6, 0), tp + Vector3(0, 0.6 * body, 0), col)
 		landed = await _apply(u, sk, a.cell, target, step)
 	elif String(sk.get("kind", "")) == "support":
 		a.cast_pose()
@@ -670,7 +676,7 @@ func _cast(u: CombatUnit, id: String, target: Vector2i) -> void:
 	else:
 		a.lunge_at(tp)
 		await get_tree().create_timer(0.12).timeout
-		HD2DFx.arc(vp, a.global_position + Vector3(0, 0.7 * k, 0) + (tp - a.position).normalized() * 0.4 * k, (tp - a.position).normalized(), col, 0.55 * k)
+		HD2DFx.arc(vp, a.global_position + Vector3(0, 0.7 * body, 0) + (tp - a.position).normalized() * 0.4 * body, (tp - a.position).normalized(), col, 0.55 * body)
 		landed = await _apply(u, sk, a.cell, target, step)
 		await get_tree().create_timer(0.2).timeout
 	if landed and u.kind == "master":
@@ -679,7 +685,7 @@ func _cast(u: CombatUnit, id: String, target: Vector2i) -> void:
 	if landed and String(sk.get("kind", "")) != "support":
 		var gain := CombatSkills.momentum_mp()
 		mp += gain
-		HD2DFx.text(vp, a.global_position + Vector3(0, a.height + 0.1 * k, 0), "+%d MP" % gain, TBHud.MP_C, 1.0, 0.6, 0.8)
+		HD2DFx.text(vp, a.global_position + Vector3(0, a.height + 0.1 * body, 0), "+%d MP" % gain, TBHud.MP_C, 1.0, 0.6, 0.8)
 	log.append("%s used %s" % [u.name, sk["name"]])
 	if chain.size() == MAX_LINKS:
 		var f := CombatSkills.fuse(chain)
@@ -722,14 +728,14 @@ func _popple_chain(u: CombatUnit, sk: Dictionary, target: Vector2i, step: int, f
 ## Brighter and pinker with a matching set (Lillyflower).
 func _resonance_fx(a: TBActor, b: TBActor, res: float, gain: int, by_bond: bool, matching := false) -> void:
 	var setc := Color("ffc8e6") if matching else Color("fff3c0")
-	var from := a.global_position + Vector3(0, 0.8 * k, 0)
-	var to := b.global_position + Vector3(0, 0.5 * k, 0)
+	var from := a.global_position + Vector3(0, 0.8 * body, 0)
+	var to := b.global_position + Vector3(0, 0.5 * body, 0)
 	var beads: Array = []
 	var n := 10
 	for i in n:
 		var mi := MeshInstance3D.new()
 		var q := QuadMesh.new()
-		q.size = Vector2(0.14, 0.14) * (1.0 + (res - 1.0)) * k
+		q.size = Vector2(0.14, 0.14) * (1.0 + (res - 1.0)) * body
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
@@ -748,16 +754,16 @@ func _resonance_fx(a: TBActor, b: TBActor, res: float, gain: int, by_bond: bool,
 	vp.add_child(glow)
 	_ring(a.global_position, setc, 1.1)
 	_ring(b.global_position, setc, 0.9)
-	HD2DFx.text(vp, (from + to) * 0.5 + Vector3(0, 0.9 * k, 0), ("Resonance x%.2f  set match" % res) if matching else ("Resonance x%.2f" % res if res > 1.01 else "Resonance"), setc, 1.1, 0.5, 1.1)
-	HD2DFx.text(vp, a.global_position + Vector3(0, a.height + 0.6 * k, 0), "+%d Light" % gain, Color(1, 0.95, 0.7), 1.2, 0.7, 1.0)
+	HD2DFx.text(vp, (from + to) * 0.5 + Vector3(0, 0.9 * body, 0), ("Resonance x%.2f  set match" % res) if matching else ("Resonance x%.2f" % res if res > 1.01 else "Resonance"), setc, 1.1, 0.5, 1.1)
+	HD2DFx.text(vp, a.global_position + Vector3(0, a.height + 0.6 * body, 0), "+%d Light" % gain, Color(1, 0.95, 0.7), 1.2, 0.7, 1.0)
 	if by_bond:
-		HD2DFx.text(vp, b.global_position + Vector3(0, b.height + 0.5 * k, 0), "Bond full!", Color(1, 0.8, 0.5), 1.0, 0.6, 1.0)
+		HD2DFx.text(vp, b.global_position + Vector3(0, b.height + 0.5 * body, 0), "Bond full!", Color(1, 0.8, 0.5), 1.0, 0.6, 1.0)
 	var tw := create_tween()
 	tw.tween_method(func(g: float) -> void:
 		for i in n:
 			var f := fposmod(float(i) / n + g * 2.0, 1.0)
 			(beads[i] as Node3D).global_position = from.lerp(to, f) + Vector3(0, sin(f * PI) * 0.6, 0)
-		glow.global_position = from.lerp(to, 0.5) + Vector3(0, 0.6 * k, 0), 0.0, 1.0, 0.7)
+		glow.global_position = from.lerp(to, 0.5) + Vector3(0, 0.6 * body, 0), 0.0, 1.0, 0.7)
 	await tw.finished
 	for mi: Node in beads:
 		mi.queue_free()
@@ -783,8 +789,8 @@ func _land_cell(from: Vector2i, target: Vector2i) -> Vector2i:
 func _bolt(from: Vector3, to: Vector3, col: Color) -> void:
 	var mi := MeshInstance3D.new()
 	var sm := SphereMesh.new()
-	sm.radius = 0.14 * k
-	sm.height = 0.28 * k
+	sm.radius = 0.14 * body
+	sm.height = 0.28 * body
 	mi.mesh = sm
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -825,11 +831,11 @@ func _apply(u: CombatUnit, sk: Dictionary, from: Vector2i, target: Vector2i, ste
 				continue
 			if sk.has("heal"):
 				var n := t.heal(float(sk["heal"]))
-				HD2DFx.text(vp, ta.global_position + Vector3(0, ta.height + 0.2 * k, 0), "+%d" % n, Color(0.6, 1, 0.65), 1.2, 0.8, 0.9)
+				HD2DFx.text(vp, ta.global_position + Vector3(0, ta.height + 0.2 * body, 0), "+%d" % n, Color(0.6, 1, 0.65), 1.2, 0.8, 0.9)
 			if sk.has("buff"):
 				t.add_buff("pwr", float(sk["buff"].get("pwr", 1.2)), int(sk["buff"].get("turns", 2)))
-				HD2DFx.text(vp, ta.global_position + Vector3(0, ta.height + 0.2 * k, 0), "POW up", Color(1, 0.75, 0.45), 1.0, 0.8, 0.9)
-			HD2DFx.puff(vp, ta.global_position + Vector3(0, 0.6 * k, 0), Color(col, 0.9), 12, 0.1)
+				HD2DFx.text(vp, ta.global_position + Vector3(0, ta.height + 0.2 * body, 0), "POW up", Color(1, 0.75, 0.45), 1.0, 0.8, 0.9)
+			HD2DFx.puff(vp, ta.global_position + Vector3(0, 0.6 * body, 0), Color(col, 0.9), 12, 0.1)
 			ta.update_bar()
 			hit_any = true
 			continue
@@ -873,11 +879,11 @@ func _hit(u: CombatUnit, t: CombatUnit, sk: Dictionary, from: Vector2i, step: in
 func _damage(t: CombatUnit, n: int, col: Color, note := "", from := Vector3.INF) -> void:
 	var ta: TBActor = actors[t]
 	t.hp = maxi(0, t.hp - n)
-	HD2DFx.text(vp, ta.global_position + Vector3(0, ta.height + 0.15 * k, 0), str(n), col, 1.5, 0.8, 0.9)
+	HD2DFx.text(vp, ta.global_position + Vector3(0, ta.height + 0.15 * body, 0), str(n), col, 1.5, 0.8, 0.9)
 	if note != "":
-		HD2DFx.text(vp, ta.global_position + Vector3(0, ta.height + 0.55 * k, 0), note, Color(0.85, 0.95, 1.0), 0.9, 0.5, 0.9)
+		HD2DFx.text(vp, ta.global_position + Vector3(0, ta.height + 0.55 * body, 0), note, Color(0.85, 0.95, 1.0), 0.9, 0.5, 0.9)
 	ta.recoil(from if from != Vector3.INF else ta.position + Vector3(0, 0, -1))
-	HD2DFx.puff(vp, ta.global_position + Vector3(0, 0.6 * k, 0), Color(1, 0.95, 0.8, 0.9), 10, 0.09)
+	HD2DFx.puff(vp, ta.global_position + Vector3(0, 0.6 * body, 0), Color(1, 0.95, 0.8, 0.9), 10, 0.09)
 	if t.kind == "popple":
 		(chains[t.side] as PoppleChain).feed_bond(t, "hit_taken")
 	if not t.alive():
@@ -913,7 +919,7 @@ func _call(u: CombatUnit, target: Vector2i, sk: Dictionary, step: int) -> bool:
 		var pa: TBActor = actors[p]
 		if TBRules.manhattan(pa.cell, target) > 4:
 			continue
-		HD2DFx.emote(pa, "!", Color(1, 0.85, 0.5), pa.height + 0.3 * k, 0.6)
+		HD2DFx.emote(pa, "!", Color(1, 0.85, 0.5), pa.height + 0.3 * body, 0.6)
 		var land := _land_cell(pa.cell, target)
 		if land != pa.cell:
 			await pa.leap_to(land, 0.9, 0.3)

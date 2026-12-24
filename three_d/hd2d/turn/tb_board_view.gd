@@ -9,6 +9,10 @@ const ATLAS := "res://assets/tiles/hunto-town1-tiles-32.png"
 const ATLAS_META := "res://assets/tiles/hunto-town1-tiles-32.json"
 const PROP_PS := 1.0 / 20.0
 
+## Scenery beside the 30% smaller units: a tree stays over three people tall, a stone lantern one and a half, a crate
+## under the chest. The board draws the rest at its own scale.
+const PROP_FIT := {"stone_lantern": 0.7, "red_lantern": 0.75, "crate": 0.55, "reeds": 0.8}
+
 const MARK := {
 	"move": Color(0.42, 0.68, 1.0, 0.42), "path": Color(0.55, 0.85, 1.0, 0.75), "aim": Color(1.0, 0.55, 0.42, 0.35),
 	"area": Color(1.0, 0.82, 0.38, 0.6), "ally": Color(0.55, 1.0, 0.6, 0.4), "cursor": Color(1.0, 0.95, 0.7, 0.85),
@@ -217,7 +221,13 @@ func _build_props() -> void:
 		if not (r is Dictionary):
 			continue
 		var reg := Rect2(float(r["x"]), float(r["y"]), float(r["w"]), float(r["h"]))
-		var card := PixelSprite3D.card(_atlas, reg, PROP_PS, 0.0)
+		var fit := float(PROP_FIT.get(key, 1.0)) if HD2DSprites.size < 1.0 else 1.0
+		var tex: Texture2D = _atlas
+		var wide := reg.size.x
+		if HD2DSprites.size < 1.0:  # twice the pixels, so scenery edges are as fine as the units'
+			tex = HD2DWorld.fine(_atlas, reg)
+			reg = Rect2(Vector2.ZERO, tex.get_size())
+		var card := PixelSprite3D.card(tex, reg, PROP_PS * fit * wide / reg.size.x, 0.0)
 		var holder := Node3D.new()
 		add_child(holder)
 		holder.add_child(card)
