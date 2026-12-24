@@ -172,6 +172,8 @@ func _ready() -> void:
 				_film_part1.call_deferred()
 			"beat_keep":
 				_film_beat_keep.call_deferred()
+			"first_fights":
+				_film_first_fights.call_deferred()
 			"tower_walk":
 				_film_tower_walk.call_deferred()
 			"part1_cutscenes":
@@ -1288,6 +1290,44 @@ func play_cut(id: String) -> void:
 	await cut.play(id)
 	hud.visible = hud_was
 	help.visible = not (_args.has("film") or _args.has("clean"))
+
+
+## Film (Dec 24): frames 20 to 22, Froggle's "yes" film, then your two first fights with Mudlets on the bank.
+func _film_first_fights() -> void:
+	talk.auto = true
+	story_mode = true
+	met_taiga = true
+	story = {"froggle": true, "trials": 0, "foxkit": false}
+	bond._summon_one({"species": "froggle", "sheet": "res://assets/sprites/hd2d/froggle.json", "name": "Froggle"}, -1, false)
+	hero.global_position = world.points.get("hd2d:meadow_mid", hero.global_position) + Vector3(0, 0.2, 0)
+	_snap_camera()
+	await get_tree().create_timer(0.6).timeout
+	await play_beat("froggle_yes", "")
+	notice.card("Your first fights", "A wild Mudlet is on the bank", "info")
+	var done := [false]
+	(func() -> void:
+		await _first_fights()
+		done[0] = true).call()
+	var t := 0.0
+	var cd := 0.0
+	while not done[0] and t < 60.0:
+		await get_tree().process_frame
+		var dt := get_process_delta_time()
+		t += dt
+		cd -= dt
+		if _first_foe and is_instance_valid(_first_foe) and _first_foe.visible:
+			var v := Vector2(_first_foe.global_position.x - hero.global_position.x, _first_foe.global_position.z - hero.global_position.z)
+			if v.length() > 1.4:
+				hero.scripted_input = v.normalized()
+			else:
+				hero.scripted_input = Vector2.ZERO
+				if cd <= 0.0:
+					cd = 0.45
+					chain.press(["strike", "strike", "leap", "strike"][int(t * 3.0) % 4])
+		else:
+			hero.scripted_input = Vector2.ZERO
+	await get_tree().create_timer(4.0).timeout
+	get_tree().quit()
 
 
 ## Film (Dec 23 evening): the first film-in-game beat end to end. The Pale Keep film's first 30 seconds, then the
