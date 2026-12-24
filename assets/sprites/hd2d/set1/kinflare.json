@@ -1,0 +1,191 @@
+{
+ "image": "kinflare.png",
+ "cell": [
+  56,
+  56
+ ],
+ "anchor": [
+  28,
+  52
+ ],
+ "columns": 4,
+ "rows": 4,
+ "directions": [
+  "e"
+ ],
+ "mirror": {
+  "w": "e",
+  "sw": "e",
+  "nw": "e"
+ },
+ "faces": "side",
+ "native_resolution": [
+  480,
+  270
+ ],
+ "target_height": 28,
+ "body_width": 40,
+ "set": "first-hour-sprites-2026-12-24",
+ "made_by": "old-nami-boss (World Bible lane), free sheet with simple motion",
+ "anims": {
+  "idle_e": {
+   "frames": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "count": 4,
+   "fps": 5,
+   "loop": true
+  },
+  "idle_s": {
+   "frames": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "count": 4,
+   "fps": 5,
+   "loop": true
+  },
+  "idle_n": {
+   "frames": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "count": 4,
+   "fps": 5,
+   "loop": true
+  },
+  "hop_e": {
+   "frames": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "count": 4,
+   "fps": 8,
+   "loop": true
+  },
+  "hop_s": {
+   "frames": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "count": 4,
+   "fps": 8,
+   "loop": true
+  },
+  "hop_n": {
+   "frames": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "count": 4,
+   "fps": 8,
+   "loop": true
+  },
+  "attack_e": {
+   "frames": [
+    8,
+    9,
+    9,
+    10,
+    10,
+    11
+   ],
+   "count": 6,
+   "fps": 12,
+   "loop": false
+  },
+  "attack_s": {
+   "frames": [
+    8,
+    9,
+    9,
+    10,
+    10,
+    11
+   ],
+   "count": 6,
+   "fps": 12,
+   "loop": false
+  },
+  "attack_n": {
+   "frames": [
+    8,
+    9,
+    9,
+    10,
+    10,
+    11
+   ],
+   "count": 6,
+   "fps": 12,
+   "loop": false
+  },
+  "hurt_e": {
+   "frames": [
+    12,
+    13
+   ],
+   "count": 2,
+   "fps": 9,
+   "loop": false
+  },
+  "hurt_s": {
+   "frames": [
+    12,
+    13
+   ],
+   "count": 2,
+   "fps": 9,
+   "loop": false
+  },
+  "hurt_n": {
+   "frames": [
+    12,
+    13
+   ],
+   "count": 2,
+   "fps": 9,
+   "loop": false
+  },
+  "victory_e": {
+   "frames": [
+    14,
+    15
+   ],
+   "count": 2,
+   "fps": 3,
+   "loop": true
+  },
+  "victory_s": {
+   "frames": [
+    14,
+    15
+   ],
+   "count": 2,
+   "fps": 3,
+   "loop": true
+  },
+  "victory_n": {
+   "frames": [
+    14,
+    15
+   ],
+   "count": 2,
+   "fps": 3,
+   "loop": true
+  }
+ }
+}

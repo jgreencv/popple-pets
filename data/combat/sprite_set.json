@@ -1,5 +1,5 @@
 {
- "_note": "The Dec 23 sprite set (ALIGNMENT PP-S61) in fights: which old sheet each new one stands in for, and the packs the action arena draws from the set. Read by three_d/hd2d/hd2d_sprites.gd. Only the fights use it (action arena, turn-based battles); the world keeps its own sheets until the game lane swaps them. Run any fight with -- --sprites=old to see the sheets from before.",
+ "_note": "The Dec 23 sprite set (ALIGNMENT PP-S61) in fights: which old sheet each new one stands in for, and the packs the action arena draws from the set. Read by three_d/hd2d/hd2d_sprites.gd. Only the fights use it (action arena, turn-based battles); the world keeps its own sheets until the game lane swaps them. Run any fight with -- --sprites=old to see the sheets from before. Dec 24: the ten painted first-hour Popples are in (PP-S112); Kindlit draws Icelet (PP-S117), and the world uses the set too.",
  "dir": "res://assets/sprites/hd2d/set1/",
  "swap": {
   "hero-boy": "boy",
@@ -9,7 +9,15 @@
   "froggle": "froggle",
   "foxkit": "foxkit",
   "ripplet": "ripplet",
-  "mudlet": "mudlet"
+  "mudlet": "mudlet",
+  "koiloo": "koiloo",
+  "gillbub": "gillbub",
+  "nukko": "nukko",
+  "grubbo": "grubbo",
+  "shellspark": "shellspark",
+  "dabbit": "dabbit",
+  "saildrake": "saildrake",
+  "kindlit": "icelet"
  },
  "by_unit": {
   "suzu": "suzu",
@@ -18,5 +26,10 @@
   "lyra": "lyra",
   "keeper": "keeper"
  },
- "pack": ["mudlet", "ripplet", "mudlet", "froggle"]
+ "pack": [
+  "mudlet",
+  "ripplet",
+  "mudlet",
+  "froggle"
+ ]
 }

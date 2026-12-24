@@ -1298,7 +1298,7 @@ func _first_fights() -> void:
 	tod = 0.1  # midday, as in the films around it (12 PM on the clock)
 	_apply_tod()
 	_fight_camera(true)
-	# the meadow's own wilds (a feisty Kindlit roams here) step back, so these fights stay one on one
+	# the meadow's own wilds (a feisty Icelet roams here) step back, so these fights stay one on one
 	var aside: Array = []
 	for w: HD2DWild in wilds:
 		if w.visible and w.global_position.distance_to(hero.global_position) < 16.0:
@@ -3142,7 +3142,7 @@ func _film_meet() -> void:
 	hero.scripted_input = Vector2.ZERO
 	await _w(5.0)
 	results.append(_verdict("Curious circles", _wild("koiloo").greeted > 0, "%d greeting" % _wild("koiloo").greeted))
-	await _scene("meadow_mid", 0.55, "Meet 4, a feisty Kindlit puffs up and comes for you")
+	await _scene("meadow_mid", 0.55, "Meet 4, a feisty Icelet puffs up and comes for you")
 	await _w(0.3)
 	hero.scripted_input = Vector2(1, 0)
 	await _w(0.6)
@@ -3364,7 +3364,7 @@ func _film_fight() -> void:
 	var k := _wild("kindlit")
 	k.max_hp = 120.0  # long enough to show all four fusions
 	k.hp = k.max_hp
-	await _scene("meadow_mid", 0.5, "Fight, a feisty Kindlit chases you until it is beaten")
+	await _scene("meadow_mid", 0.5, "Fight, a feisty Icelet chases you until it is beaten")
 	hero.scripted_input = Vector2(1, 0)
 	await _w(0.9)
 	hero.scripted_input = Vector2.ZERO
@@ -3391,7 +3391,7 @@ func _film_fight() -> void:
 		await _w(1.2)
 	await _w(1.6)
 	results.append(_verdict("Fusions fired", chain.fusions_fired.size() >= 4, ", ".join(chain.fusions_fired)))
-	results.append(_verdict("Kindlit beaten", k.state == &"gone", "+%d Kindlit knowledge" % int(knowledge.get("kindlit", 0))))
+	results.append(_verdict("Icelet beaten", k.state == &"gone", "+%d Icelet knowledge" % int(knowledge.get("kindlit", 0))))
 	results.append(_verdict("Popples joined in", chain.hits_landed > 12, "%d hits landed" % chain.hits_landed))
 	await _results_card(results, "Chain fight")
 
@@ -3433,9 +3433,9 @@ func _film_light() -> void:
 	await _w(4.0)
 	results.append(_verdict("Contract breaks", bond.contracts_failed == 1 and is_instance_valid(ri), "Ripplet broke free"))
 	await _w(0.8)
-	# a feisty Kindlit: weaken it first; with 3 out, it waits at home
+	# a feisty Icelet: weaken it first; with 3 out, it waits at home
 	var ki := _wild("kindlit")
-	await _scene_at(ki.global_position + Vector3(-1.5, 0, 0.3), 0.93, "Light 5, a feisty Kindlit at full strength: too wild")
+	await _scene_at(ki.global_position + Vector3(-1.5, 0, 0.3), 0.93, "Light 5, a feisty Icelet at full strength: too wild")
 	bond.force_chance = -1.0
 	await _w(0.5)
 	bond.offer(ki)

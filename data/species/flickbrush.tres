@@ -38,7 +38,7 @@ description = "A low tail sweep that leaves embers on the tile for a turn."
 [sub_resource type="Resource" id="Resource_q1xtn"]
 script = ExtResource("3_w3bfo")
 species_id = &"kindlit"
-display_name = "Kindlit"
+display_name = "Icelet"
 required_flags = PackedStringArray()
 note = "Fluffy kit; a faint warm glow at its tail tip"
 
@@ -46,7 +46,7 @@ note = "Fluffy kit; a faint warm glow at its tail tip"
 script = ExtResource("3_w3bfo")
 stage = 2
 species_id = &"flickbrush"
-display_name = "Flickbrush"
+display_name = "Wintertail"
 min_level = 8
 min_bond_tier = 3
 required_flags = PackedStringArray("practised")
@@ -56,7 +56,7 @@ note = "Bigger body, smaller head; a tiny ember flame at the tail tip"
 script = ExtResource("3_w3bfo")
 stage = 3
 species_id = &"kitsubi"
-display_name = "Kitsubi"
+display_name = "Kitsuyuki"
 min_level = 18
 min_bond_tier = 5
 required_flags = PackedStringArray("walked_hanyao")
@@ -84,7 +84,7 @@ world_effect = "lights lanterns, campfires, kilns and cooking fires"
 [resource]
 script = ExtResource("5_lpa46")
 id = &"flickbrush"
-display_name = "Flickbrush"
+display_name = "Wintertail"
 elements = PackedInt32Array(2)
 role = 1
 base_stats = SubResource("Resource_bq2wu")

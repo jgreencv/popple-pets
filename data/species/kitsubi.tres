@@ -38,7 +38,7 @@ description = "A ring of small flames around the fox that burns everything next 
 [sub_resource type="Resource" id="Resource_q1xtn"]
 script = ExtResource("3_hpfj4")
 species_id = &"kindlit"
-display_name = "Kindlit"
+display_name = "Icelet"
 required_flags = PackedStringArray()
 note = "Fluffy kit; a faint warm glow at its tail tip"
 
@@ -46,7 +46,7 @@ note = "Fluffy kit; a faint warm glow at its tail tip"
 script = ExtResource("3_hpfj4")
 stage = 2
 species_id = &"flickbrush"
-display_name = "Flickbrush"
+display_name = "Wintertail"
 min_level = 8
 min_bond_tier = 3
 required_flags = PackedStringArray("practised")
@@ -56,7 +56,7 @@ note = "Bigger body, smaller head; a tiny ember flame at the tail tip"
 script = ExtResource("3_hpfj4")
 stage = 3
 species_id = &"kitsubi"
-display_name = "Kitsubi"
+display_name = "Kitsuyuki"
 min_level = 18
 min_bond_tier = 5
 required_flags = PackedStringArray("walked_hanyao")
@@ -97,7 +97,7 @@ world_effect = "lights lanterns, campfires, kilns and cooking fires"
 [resource]
 script = ExtResource("5_3gaqj")
 id = &"kitsubi"
-display_name = "Kitsubi"
+display_name = "Kitsuyuki"
 elements = PackedInt32Array(2)
 role = 1
 base_stats = SubResource("Resource_cdhnn")

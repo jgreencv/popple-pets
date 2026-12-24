@@ -1,0 +1,23 @@
+{
+ "cell": [
+  72,
+  56
+ ],
+ "anchor": [
+  36,
+  52
+ ],
+ "columns": 8,
+ "rows": 6,
+ "frames": 48,
+ "frame_ms": 80,
+ "loop": true,
+ "back": "kitsuyuki-ice-back.png",
+ "front": "kitsuyuki-ice-front.png",
+ "order": [
+  "back",
+  "sprite",
+  "front"
+ ],
+ "only_for": "kitsuyuki"
+}

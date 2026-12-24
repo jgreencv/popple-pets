@@ -845,12 +845,12 @@
       9,
       10
      ],
-     "label": "Kindlit in the ash garden"
+     "label": "Icelet in the ash garden"
     }
    ],
    "look": "Warm gold. A big Guild lantern, benches, an ash garden, and a window over Suiren.",
    "layout": "One open room with a raised gallery at the window.",
-   "meet": "Taiga, who got here first. A Kindlit asleep in the ash.",
+   "meet": "Taiga, who got here first. A Icelet asleep in the ash.",
    "do": "Rest, save, cook, change gear and swap Popples.",
    "toward_gusther": "The first rumble: “Something powerful is stirring above you.” Taiga stops joking."
   },

@@ -208,7 +208,7 @@
     },
     {
       "number": 6,
-      "name": "Kindlit",
+      "name": "Icelet",
       "base_animal": "Red fox",
       "element": "Fire",
       "trait": "An ember at the white tail tip",
@@ -216,19 +216,19 @@
         {
           "stage": 1,
           "label": "baby",
-          "name": "Kindlit",
+          "name": "Icelet",
           "change": "Fluffy kit; a faint warm glow at its tail tip"
         },
         {
           "stage": 2,
           "label": "juvenile",
-          "name": "Flickbrush",
+          "name": "Wintertail",
           "change": "Bigger body, smaller head; a tiny ember flame at the tail tip"
         },
         {
           "stage": 3,
           "label": "adult",
-          "name": "Kitsubi",
+          "name": "Kitsuyuki",
           "change": "Adult fox; a small steady flame at the tail tip with drifting sparks"
         }
       ],

@@ -1,0 +1,322 @@
+{
+ "image": "grubbo.png",
+ "cell": [
+  48,
+  32
+ ],
+ "anchor": [
+  24,
+  30
+ ],
+ "columns": 4,
+ "rows": 4,
+ "directions": [
+  "e"
+ ],
+ "mirror": {
+  "w": "e",
+  "sw": "e",
+  "nw": "e"
+ },
+ "faces": "side",
+ "native_resolution": [
+  480,
+  270
+ ],
+ "target_height": 27,
+ "body_width": 28,
+ "set": "first-hour-sprites-2026-12-24",
+ "made_by": "cut10.py",
+ "frames": [
+  {
+   "i": 0,
+   "x": 0,
+   "y": 0,
+   "w": 48,
+   "h": 32,
+   "lift": 0
+  },
+  {
+   "i": 1,
+   "x": 48,
+   "y": 0,
+   "w": 48,
+   "h": 32,
+   "lift": 0
+  },
+  {
+   "i": 2,
+   "x": 96,
+   "y": 0,
+   "w": 48,
+   "h": 32,
+   "lift": 0
+  },
+  {
+   "i": 3,
+   "x": 144,
+   "y": 0,
+   "w": 48,
+   "h": 32,
+   "lift": 0
+  },
+  {
+   "i": 4,
+   "x": 0,
+   "y": 32,
+   "w": 48,
+   "h": 32,
+   "lift": 0
+  },
+  {
+   "i": 5,
+   "x": 48,
+   "y": 32,
+   "w": 48,
+   "h": 32,
+   "lift": 0
+  },
+  {
+   "i": 6,
+   "x": 96,
+   "y": 32,
+   "w": 48,
+   "h": 32,
+   "lift": 0
+  },
+  {
+   "i": 7,
+   "x": 144,
+   "y": 32,
+   "w": 48,
+   "h": 32,
+   "lift": 0
+  },
+  {
+   "i": 8,
+   "x": 0,
+   "y": 64,
+   "w": 48,
+   "h": 32,
+   "lift": 0
+  },
+  {
+   "i": 9,
+   "x": 48,
+   "y": 64,
+   "w": 48,
+   "h": 32,
+   "lift": 2
+  },
+  {
+   "i": 10,
+   "x": 96,
+   "y": 64,
+   "w": 48,
+   "h": 32,
+   "lift": 0
+  },
+  {
+   "i": 11,
+   "x": 144,
+   "y": 64,
+   "w": 48,
+   "h": 32,
+   "lift": 0
+  },
+  {
+   "i": 12,
+   "x": 0,
+   "y": 96,
+   "w": 48,
+   "h": 32,
+   "lift": 0
+  },
+  {
+   "i": 13,
+   "x": 48,
+   "y": 96,
+   "w": 48,
+   "h": 32,
+   "lift": 0
+  },
+  {
+   "i": 14,
+   "x": 96,
+   "y": 96,
+   "w": 48,
+   "h": 32,
+   "lift": 4
+  },
+  {
+   "i": 15,
+   "x": 144,
+   "y": 96,
+   "w": 48,
+   "h": 32,
+   "lift": 0
+  }
+ ],
+ "anims": {
+  "idle_e": {
+   "frames": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "count": 4,
+   "fps": 5,
+   "loop": true
+  },
+  "hurt_e": {
+   "frames": [
+    12,
+    13
+   ],
+   "count": 2,
+   "fps": 9,
+   "loop": false
+  },
+  "victory_e": {
+   "frames": [
+    14,
+    15
+   ],
+   "count": 2,
+   "fps": 3,
+   "loop": true
+  },
+  "hop_e": {
+   "frames": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "count": 4,
+   "fps": 8,
+   "loop": true
+  },
+  "attack_e": {
+   "frames": [
+    8,
+    9,
+    9,
+    10,
+    10,
+    11
+   ],
+   "count": 6,
+   "fps": 12,
+   "loop": false
+  },
+  "idle_s": {
+   "frames": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "count": 4,
+   "fps": 5,
+   "loop": true
+  },
+  "hurt_s": {
+   "frames": [
+    12,
+    13
+   ],
+   "count": 2,
+   "fps": 9,
+   "loop": false
+  },
+  "victory_s": {
+   "frames": [
+    14,
+    15
+   ],
+   "count": 2,
+   "fps": 3,
+   "loop": true
+  },
+  "hop_s": {
+   "frames": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "count": 4,
+   "fps": 8,
+   "loop": true
+  },
+  "attack_s": {
+   "frames": [
+    8,
+    9,
+    9,
+    10,
+    10,
+    11
+   ],
+   "count": 6,
+   "fps": 12,
+   "loop": false
+  },
+  "idle_n": {
+   "frames": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "count": 4,
+   "fps": 5,
+   "loop": true
+  },
+  "hurt_n": {
+   "frames": [
+    12,
+    13
+   ],
+   "count": 2,
+   "fps": 9,
+   "loop": false
+  },
+  "victory_n": {
+   "frames": [
+    14,
+    15
+   ],
+   "count": 2,
+   "fps": 3,
+   "loop": true
+  },
+  "hop_n": {
+   "frames": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "count": 4,
+   "fps": 8,
+   "loop": true
+  },
+  "attack_n": {
+   "frames": [
+    8,
+    9,
+    9,
+    10,
+    10,
+    11
+   ],
+   "count": 6,
+   "fps": 12,
+   "loop": false
+  }
+ },
+ "imported_by": "tools/hd2d/import_first_hour_popples.py"
+}
