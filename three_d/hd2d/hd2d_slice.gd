@@ -596,12 +596,15 @@ func login_night() -> void:
 	for i in trail.size():
 		trail[i] = hero.global_position
 	_snap_camera()
-	for id in city.friends:  # Suzu and Ren by the school gate (school clothes are new art: their own sheets for now)
+	for id in city.friends:  # Suzu, Ren and Taiga by the school gate, in their school clothes (PP-S132)
 		var key := "kb_" + String(id)
 		if not npcs.has(key):
 			var n := HD2DNpc.new()
 			vp.add_child(n)
-			n.setup(key, String(id).capitalize(), HD2DSprites.sheet(String(id)), pitch, "s")
+			var sp := HD2DSprites.sheet(String(id) + "-school")
+			if sp == "" or not FileAccess.file_exists(sp):
+				sp = HD2DSprites.sheet(String(id))
+			n.setup(key, String(id).capitalize(), sp, pitch, "s")
 			npcs[key] = n
 		npcs[key].global_position = city.friends[id]
 		npcs[key].visible = true
@@ -611,12 +614,14 @@ func login_night() -> void:
 	hero.facing = "s"
 	hero.sprite.play("idle", "s")
 	await _keep_fade(Color(0.03, 0.04, 0.08), false)
-	notice.card("Kaiolu Bay", "Walk home. Suzu and Ren are by the gate: E to talk", "info")
+	notice.card("Kaiolu Bay", "Walk home. Suzu, Ren and Taiga are by the gate: E to talk", "info")
 	if talk.auto or _args.has("auto") or _args.has("film") or _args.has("test"):
 		await _walk_or_wait(city.friends["suzu"] + Vector3(0.9, 0, 0.5), 0.5, 8.0)
 		await _city_talk("suzu")
 		await _walk_or_wait(city.friends["ren"] + Vector3(-0.9, 0, 0.5), 0.5, 10.0)
 		await _city_talk("ren")
+		await _walk_or_wait(city.friends["taiga"] + Vector3(-0.9, 0, 0.5), 0.5, 8.0)
+		await _city_talk("taiga")
 	await _walk_or_wait(city.door, 1.3, 70.0)
 	for id in city.friends:
 		npcs["kb_" + String(id)].visible = false
@@ -632,12 +637,25 @@ func login_night() -> void:
 	await _walk_or_wait(city.desk, 1.0, 30.0)
 	hero.input_enabled = false
 	hero.scripted_input = Vector2.ZERO
-	hero.facing = "n"
-	hero.sprite.play("idle", "n")
+	var at_desk: bool = hero.sprite.has_method("has_anim") and hero.sprite.has_anim("sit")
+	if at_desk:  # the school sheet draws you at your own desk: sit, the handheld, then asleep over it
+		for m in city.desk_meshes:
+			m.visible = false
+		hero.global_position = city.desk + Vector3(0, 0, -0.6)
+		hero.facing = "e"
+		hero.sprite.play("sit", "e")
+	else:
+		hero.facing = "n"
+		hero.sprite.play("idle", "n")
 	var tw := create_tween()
 	tw.tween_property(city.screen_light, "light_energy", 2.2, 0.6)
+	await get_tree().create_timer(0.6).timeout
+	if at_desk:
+		hero.sprite.play("handheld", "e")
 	notice.card("Popple Pets", "Welcome back, %s" % look.name, "summon")
 	await get_tree().create_timer(1.8).timeout
+	if at_desk:
+		hero.sprite.play("sleep", "e")
 	var tw2 := create_tween().set_parallel(true)
 	tw2.tween_property(city.room_lamp, "light_energy", 0.15, 1.4)
 	await get_tree().create_timer(1.0).timeout
@@ -655,6 +673,7 @@ var _city_talked := {}
 const CITY_LINES := {
 	"suzu": [["Suzu", "Rematch tomorrow. I'm not losing a snowball fight to you twice."], ["You", "We'll see. I've got Popple tonight."]],
 	"ren": [["Ren", "You're still on that game? Don't fall asleep in class again."], ["You", "No promises."]],
+	"taiga": [["Taiga", "Heading home already? Say hi to the bus driver for me."], ["You", "See you tomorrow, Taiga."]],
 }
 
 
@@ -684,7 +703,7 @@ func _film_login() -> void:
 		help.visible = false
 	var t0 := Time.get_ticks_msec()
 	await login_night()
-	var ok := hero.global_position.distance_to(city.desk) < 1.6 and _city_talked.size() == 2
+	var ok := hero.global_position.distance_to(city.desk) < 1.6 and _city_talked.size() == city.friends.size()
 	print("HD2D login night: %s (%.1f s, at the desk %s)" % ["all pass" if ok else "FAIL", (Time.get_ticks_msec() - t0) / 1000.0, ok])
 	await get_tree().create_timer(0.6).timeout
 	get_tree().quit(0 if ok else 1)

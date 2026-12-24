@@ -22,6 +22,7 @@ var door := Vector3.ZERO           ## your front door
 var room_spawn := Vector3.ZERO
 var desk := Vector3.ZERO           ## where you sit with the handheld
 var screen_light: OmniLight3D      ## the handheld's glow on the desk
+var desk_meshes: Array = []        ## the room's desk and handheld: hidden while the school sheet draws its own desk
 var room_lamp: OmniLight3D
 
 
@@ -41,7 +42,7 @@ func build(p_lean: float) -> void:
 	add_child(door_l)
 	_room()
 	start = ORIGIN + Vector3(8.25, 0.05, 1.3)  # out of the school gate
-	friends = {"suzu": ORIGIN + Vector3(5.6, 0.05, 1.5), "ren": ORIGIN + Vector3(10.9, 0.05, 1.5)}
+	friends = {"suzu": ORIGIN + Vector3(5.6, 0.05, 1.5), "ren": ORIGIN + Vector3(10.9, 0.05, 1.5), "taiga": ORIGIN + Vector3(12.6, 0.05, 1.1)}
 	door = ORIGIN + Vector3(LONG - 2.5, 0.05, 2.2)
 	room_spawn = ROOM + Vector3(0.0, 0.05, 2.2)
 	desk = ROOM + Vector3(1.9, 0.05, -1.2)
@@ -384,12 +385,12 @@ func _room() -> void:
 	_block(ROOM + Vector3(-3.25, 0.55, -0.1), ROOM + Vector3(-1.45, 0.75, 2.35), quilt)
 	_block(ROOM + Vector3(-3.15, 0.55, -0.55), ROOM + Vector3(-1.55, 0.85, -0.1), pillow)
 	_box(body, ROOM + Vector3(-3.3, 0, -0.6), ROOM + Vector3(-1.4, 0.9, 2.4))
-	_block(ROOM + Vector3(1.0, 0, -2.9), ROOM + Vector3(3.2, 0.9, -1.9), wood)       # the desk
+	desk_meshes.append(_block(ROOM + Vector3(1.0, 0, -2.9), ROOM + Vector3(3.2, 0.9, -1.9), wood))       # the desk
 	_box(body, ROOM + Vector3(1.0, 0, -2.9), ROOM + Vector3(3.2, 0.9, -1.9))
 	var screen := StandardMaterial3D.new()
 	screen.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	screen.albedo_color = Color("9ff2b0")
-	_block(ROOM + Vector3(1.8, 0.9, -2.5), ROOM + Vector3(2.3, 1.0, -2.2), screen)    # the handheld, lit
+	desk_meshes.append(_block(ROOM + Vector3(1.8, 0.9, -2.5), ROOM + Vector3(2.3, 1.0, -2.2), screen))    # the handheld, lit
 	screen_light = OmniLight3D.new()
 	screen_light.light_color = Color("a8ffc0")
 	screen_light.light_energy = 0.0
@@ -417,7 +418,7 @@ func _prop(id: String, at: Vector3) -> void:
 	add_child(c)
 
 
-func _block(lo: Vector3, hi: Vector3, m: Material) -> void:
+func _block(lo: Vector3, hi: Vector3, m: Material) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var b := BoxMesh.new()
 	b.size = hi - lo
@@ -425,6 +426,7 @@ func _block(lo: Vector3, hi: Vector3, m: Material) -> void:
 	mi.material_override = m
 	mi.position = (lo + hi) / 2.0
 	add_child(mi)
+	return mi
 
 
 func _box(body: StaticBody3D, lo: Vector3, hi: Vector3) -> void:

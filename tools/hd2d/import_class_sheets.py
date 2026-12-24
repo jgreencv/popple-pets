@@ -111,6 +111,12 @@ def convert(frames, hero):
         if s["ground"] is None or s["cx"] is None:
             p = small[k - 1] if k else small[1]
             s["ground"], s["cx"] = p["ground"], p["cx"]
+    # still none (no shadow found near the start): the feet are the ground, the body's middle the centre
+    for s in small:
+        if s["ground"] is None or s["cx"] is None:
+            xs = np.nonzero(s["on"].any(0))[0]
+            s["ground"] = float(s["foot"])
+            s["cx"] = (xs.min() + xs.max() + 1) / 2.0 if len(xs) else s["on"].shape[1] / 2.0
     d0 = float(np.median([s["ground"] - s["foot"] for s in small[:4]]))
     lifts = []
     for s in small:
