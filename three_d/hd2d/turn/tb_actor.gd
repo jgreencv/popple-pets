@@ -24,15 +24,17 @@ var attack_anim := "slash1"
 var cam_yaw := 0.0
 var height := 1.9
 var busy := false
+var k := 1.0                     ## the board's scale (TBBoardView.k): rings, bars and hops keep their size against it
 
 
 func setup(u: CombatUnit, v: TBBoardView, lean: float) -> void:
 	unit = u
 	view = v
+	k = v.k
 	name = "Unit_%s" % u.id
 	turner = Node3D.new()
 	add_child(turner)
-	sprite = PixelSprite3D.from_sheet(u.sheet, PS, lean)
+	sprite = PixelSprite3D.from_sheet(u.sheet, PS * HD2DSprites.old_scale(u.sheet), lean)
 	sprite.set_tint(u.tint)
 	sprite.mat.set_shader_parameter(&"self_light", 0.08)
 	turner.add_child(sprite)
@@ -41,16 +43,18 @@ func setup(u: CombatUnit, v: TBBoardView, lean: float) -> void:
 	for k in anims:
 		bases[String(k).rsplit("_", true, 1)[0]] = true
 	if u.kind == "popple":
-		for b in ["hop", "trot", "crawl", "lope", "swim"]:
+		for b in ["hop", "trot", "crawl", "lope", "swim", "walk"]:
 			if bases.has(b):
 				move_anim = b
 				break
 		attack_anim = "attack"
 		height = 1.2
+	if HD2DSprites.on:
+		height = sprite.tall() + 0.1 if HD2DSprites.in_set(sprite) else height * k
 	ring = MeshInstance3D.new()
 	var tm := TorusMesh.new()
-	tm.inner_radius = 0.3
-	tm.outer_radius = 0.38
+	tm.inner_radius = 0.3 * k
+	tm.outer_radius = 0.38 * k
 	tm.rings = 24
 	ring.mesh = tm
 	ring.scale = Vector3(1, 0.05, 1)
@@ -78,7 +82,7 @@ func setup(u: CombatUnit, v: TBBoardView, lean: float) -> void:
 func _bar(c: Color, sz: Vector2) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var q := QuadMesh.new()
-	q.size = sz
+	q.size = sz * k
 	mi.mesh = q
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -90,7 +94,7 @@ func _bar(c: Color, sz: Vector2) -> MeshInstance3D:
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
-	mi.position = Vector3(0, height + 0.25, 0)
+	mi.position = Vector3(0, height + 0.25 * k, 0)
 	return mi
 
 
@@ -105,13 +109,13 @@ func update_bar() -> void:
 	bar_fg.scale.x = maxf(0.001, f)
 	# keep the bar's left edge fixed (billboarded quads scale about their centre; shift in camera space)
 	var right := Vector3(cos(cam_yaw), 0, -sin(cam_yaw))
-	bar_fg.position = Vector3(0, height + 0.25, 0) - right * 0.29 * (1.0 - f)
+	bar_fg.position = Vector3(0, height + 0.25 * k, 0) - right * 0.29 * k * (1.0 - f)
 	bar_fg.visible = unit.alive()
 	bar_bg.visible = unit.alive()
 	if bond_fg != null:
-		bond_bg.position = Vector3(0, height + 0.17, 0)
+		bond_bg.position = Vector3(0, height + 0.17 * k, 0)
 		bond_fg.scale.x = maxf(0.001, bond)
-		bond_fg.position = Vector3(0, height + 0.17, 0) - right * 0.29 * (1.0 - bond)
+		bond_fg.position = Vector3(0, height + 0.17 * k, 0) - right * 0.29 * k * (1.0 - bond)
 		bond_fg.visible = unit.alive() and bond > 0.0
 		bond_bg.visible = unit.alive()
 
@@ -132,6 +136,19 @@ func dir_name(g: Vector2i) -> String:
 func face_dir(g: Vector2i) -> void:
 	if g != Vector2i.ZERO:
 		facing = g
+
+
+## The getting-hit frames, when the sheet has them (the older sheets only flash).
+func _hurt() -> void:
+	if sprite.has_anim("hurt"):
+		sprite.play("hurt", dir_name(facing), true)
+
+
+## The winning side cheers, when the sheet has the pose.
+func cheer() -> void:
+	if unit.alive() and sprite.has_anim("victory"):
+		busy = true
+		sprite.play("victory", dir_name(facing), true)
 
 
 func idle() -> void:
@@ -163,7 +180,7 @@ func walk(steps: Array, speed := 5.5) -> void:
 		var tw := create_tween()
 		if hop:
 			dt *= 1.3
-			var mid := (a + b) * 0.5 + Vector3(0, maxf(a.y, b.y) - (a.y + b.y) * 0.5 + 0.45, 0)
+			var mid := (a + b) * 0.5 + Vector3(0, maxf(a.y, b.y) - (a.y + b.y) * 0.5 + 0.45 * k, 0)
 			if unit.kind == "master" and b.y > a.y:
 				sprite.play("jump", dir_name(facing), true)
 			tw.tween_property(self, "position", mid, dt * 0.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
@@ -184,8 +201,8 @@ func leap_to(c: Vector2i, rise := 1.4, t := 0.42) -> void:
 	var a := position
 	var b := view.cell_pos(c)
 	var tw := create_tween()
-	tw.tween_method(func(k: float) -> void:
-		position = a.lerp(b, k) + Vector3(0, sin(k * PI) * rise, 0), 0.0, 1.0, t)
+	tw.tween_method(func(f: float) -> void:
+		position = a.lerp(b, f) + Vector3(0, sin(f * PI) * rise * k, 0), 0.0, 1.0, t)
 	await tw.finished
 	cell = c
 	busy = false
@@ -197,7 +214,7 @@ func lunge_at(target: Vector3, dist := 0.32, t := 0.16) -> void:
 	var home := position
 	var to := (Vector3(target.x, home.y, target.z) - home)
 	if to.length() > 0.01:
-		to = to.normalized() * dist
+		to = to.normalized() * dist * k
 	var tw := create_tween()
 	tw.tween_property(self, "position", home + to, t).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 	tw.tween_interval(0.08)
@@ -213,26 +230,33 @@ func cast_pose() -> void:
 
 func recoil(from: Vector3) -> void:
 	var away := position - Vector3(from.x, position.y, from.z)
-	away = away.normalized() * 0.18 if away.length() > 0.01 else Vector3.ZERO
+	away = away.normalized() * 0.18 * k if away.length() > 0.01 else Vector3.ZERO
 	sprite.set_tint(Color(1.6, 0.7, 0.7) * unit.tint)
 	var home := position
 	var tw := create_tween()
 	tw.tween_property(self, "position", home + away, 0.06)
 	tw.tween_property(self, "position", home, 0.14)
+	if not busy:
+		_hurt()
 	tw.tween_callback(func(): sprite.set_tint(unit.tint))
+	tw.tween_interval(0.12)
+	tw.tween_callback(func():
+		if not busy and unit.alive():
+			idle())
 	update_bar()
 
 
 ## Knocked back along a path, dropping to the last cell's height. Awaitable.
 func knocked(steps: Array, fell: int) -> void:
 	busy = true
+	_hurt()
 	for c: Vector2i in steps:
 		var b := view.cell_pos(c)
 		var tw := create_tween()
 		if b.y < position.y - 0.05:
 			var a := position
-			tw.tween_method(func(k: float) -> void:
-				position = Vector3(lerpf(a.x, b.x, k), lerpf(a.y, b.y, k * k) + sin(k * PI) * 0.25, lerpf(a.z, b.z, k)), 0.0, 1.0, 0.22 + 0.05 * fell)
+			tw.tween_method(func(f: float) -> void:
+				position = Vector3(lerpf(a.x, b.x, f), lerpf(a.y, b.y, f * f) + sin(f * PI) * 0.25 * k, lerpf(a.z, b.z, f)), 0.0, 1.0, 0.22 + 0.05 * fell)
 		else:
 			tw.tween_property(self, "position", b, 0.09)
 		await tw.finished
@@ -246,17 +270,21 @@ func knocked(steps: Array, fell: int) -> void:
 ## Lifted into the air and dropped (Rising Arc). Awaitable.
 func launched(rise := 1.6) -> void:
 	busy = true
+	_hurt()
 	var home := position
 	var tw := create_tween()
-	tw.tween_property(self, "position", home + Vector3(0, rise, 0), 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(self, "position", home + Vector3(0, rise * k, 0), 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	tw.tween_interval(0.12)
 	tw.tween_property(self, "position", home, 0.18).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	await tw.finished
 	HD2DFx.puff(get_parent(), global_position + Vector3(0, 0.1, 0), Color(0.85, 0.8, 0.7, 0.9), 14, 0.1)
 	busy = false
+	idle()
 
 
 func faint() -> void:
+	busy = true
+	_hurt()
 	ring.visible = false
 	update_bar()
 	var tw := create_tween()

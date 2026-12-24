@@ -23,6 +23,7 @@ var _t := 0.0
 var _frames: Array = []
 var _fps := 6.0
 var _loop := true
+var _side_left := false  ## a sheet with one drawn side ("faces": "side") keeps the side last shown for up and down
 
 
 ## A character sheet (assets/sprites/.../name.json with name.png beside it).
@@ -79,6 +80,7 @@ func _make(normal_path: String, p_lean: float) -> void:
 	if normal_path != "":
 		mat.set_shader_parameter(&"normal_tex", load(normal_path))
 		mat.set_shader_parameter(&"has_normal", true)
+	mat.set_shader_parameter(&"soften", HD2DSprites.size < 1.0)
 	material_override = mat
 	rotation.x = -p_lean
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -90,6 +92,20 @@ func set_tint(c: Color) -> void:
 
 func set_rim(v: float) -> void:
 	mat.set_shader_parameter(&"rim_light", v)
+
+
+## The drawn height in world units (0 when the sheet does not say).
+func tall() -> float:
+	return float(sheet.get("target_height", 0)) * pixel_size
+
+
+## How much wider than the 15 px bodies the fights were tuned for this one is, each side (0 for the older sheets).
+func girth() -> float:
+	return maxf(0.0, float(sheet.get("body_width", 0)) * pixel_size * 0.5 - HD2DSprites.OLD_HALF) if sheet.has("body_width") else 0.0
+
+
+func has_anim(base: String) -> bool:
+	return (sheet.get("anims", {}) as Dictionary).has(base + "_e") or (sheet.get("anims", {}) as Dictionary).has(base + "_s")
 
 
 ## Plays `base` facing `dir` (s, se, e, ne, n, sw, w, nw). Falls back to the sheet's mirrored or nearest direction.
@@ -122,6 +138,12 @@ func hold(f: int) -> void:
 
 
 func _resolve(dir: String) -> Array:
+	if String(sheet.get("faces", "")) == "side":
+		if dir.contains("e"):
+			_side_left = false
+		elif dir.contains("w"):
+			_side_left = true
+		return ["e", _side_left]
 	if directions.has(dir):
 		return [dir, false]
 	if mirror.has(dir):

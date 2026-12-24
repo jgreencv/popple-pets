@@ -9,6 +9,8 @@ uniform sampler2D albedo_tex : source_color, filter_nearest, repeat_disable;
 uniform sampler2D normal_tex : filter_nearest, repeat_disable;
 uniform vec4 region = vec4(0.0, 0.0, 1.0, 1.0); // uv x, y, w, h of the frame in the sheet
 uniform bool flip_h = false;
+uniform bool soften = false;         // drawn smaller than its pixels: average four taps per screen pixel, so no texel drops out
+uniform float thin : hint_range(0.0, 1.0) = 0.0;  // drops pixels in a checker so what stands behind shows through
 uniform bool has_normal = false;
 uniform float normal_strength = 1.0;
 uniform vec4 tint : source_color = vec4(1.0);
@@ -36,6 +38,18 @@ void fragment() {
 	}
 	vec2 suv = region.xy + uv * region.zw;
 	vec4 c = texture(albedo_tex, suv);
+	if (soften) {
+		vec2 dx = dFdx(suv);
+		vec2 dy = dFdy(suv);
+		vec4 acc = vec4(0.0);
+		for (int i = 0; i < 4; i++) {
+			vec2 o = i == 0 ? vec2(-0.125, -0.375) : (i == 1 ? vec2(0.375, -0.125) : (i == 2 ? vec2(0.125, 0.375) : vec2(-0.375, 0.125)));
+			vec2 q = clamp(suv + dx * o.x + dy * o.y, region.xy, region.xy + region.zw);
+			vec4 s = texture(albedo_tex, q);
+			acc += vec4(s.rgb * s.a, s.a);
+		}
+		c = acc.a > 0.0 ? vec4(acc.rgb / acc.a, acc.a * 0.25) : c;
+	}
 	bool flat_n = false;
 	if (has_look) {
 		vec4 mk = texture(look_tex, suv);
@@ -62,6 +76,13 @@ void fragment() {
 	}
 	ALBEDO = c.rgb * tint.rgb;
 	ALPHA = c.a * tint.a;
+	if (thin > 0.0 && !IN_SHADOW_PASS) {
+		ivec2 g = ivec2(suv * vec2(textureSize(albedo_tex, 0))) % 2;
+		float order = g.x == g.y ? (g.x == 0 ? 0.2 : 0.4) : (g.x == 0 ? 0.6 : 0.8);
+		if (order < thin) {
+			ALPHA = 0.0;
+		}
+	}
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	ROUGHNESS = 1.0;
 	if (has_normal && !flat_n) {

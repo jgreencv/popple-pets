@@ -16,6 +16,7 @@ const MARK := {
 }
 
 var board: TBRules.Board
+var k := 1.0                   ## the board's scale: the Dec 23 sprites are 44 px where the board was drawn for 30
 var props: Array = []          ## PixelSprite3D cards (turned to the camera each frame)
 var _meta: Dictionary = {}
 var _atlas: Texture2D
@@ -27,6 +28,7 @@ var _t := 0.0
 
 func build(b: TBRules.Board) -> void:
 	board = b
+	scale = Vector3.ONE * k
 	_atlas = load(ATLAS)
 	var m: Variant = JSON.parse_string(FileAccess.get_file_as_string(ATLAS_META))
 	_meta = m if m is Dictionary else {}
@@ -45,11 +47,15 @@ func top(c: Vector2i) -> float:
 
 
 func cell_pos(c: Vector2i) -> Vector3:
+	return _local(c) * k
+
+
+func _local(c: Vector2i) -> Vector3:
 	return Vector3(c.x + 0.5, top(c), c.y + 0.5)
 
 
 func centre() -> Vector3:
-	return Vector3(board.size.x / 2.0, 0.6, board.size.y / 2.0)
+	return Vector3(board.size.x / 2.0, 0.6, board.size.y / 2.0) * k
 
 
 func _uv(key: String) -> Rect2:
@@ -224,7 +230,7 @@ func _build_props() -> void:
 ## Faces every card and unit holder toward the camera's yaw, with the camera's pitch as the lean.
 func face(yaw: float, lean: float) -> void:
 	var toward := Vector3(sin(yaw), 0, cos(yaw))  # from the board toward the camera
-	var mid := centre()
+	var mid := centre() / k
 	for h: Node3D in props:
 		h.rotation.y = yaw
 		(h.get_child(0) as Node3D).rotation.x = -lean
@@ -276,14 +282,14 @@ func mark(kind: String, cells: Array) -> void:
 		mi.material_override = _mark_mats[kind]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
-		mi.position = cell_pos(c) + Vector3(0, lift, 0)
+		mi.position = _local(c) + Vector3(0, lift, 0)
 		d[c] = mi
 	_marks[kind] = d
 
 
 ## The board cell under a screen point (ray against each cell's top; the nearest hit wins).
 func pick(cam: Camera3D, screen: Vector2) -> Vector2i:
-	var o := cam.project_ray_origin(screen)
+	var o := cam.project_ray_origin(screen) / k
 	var dir := cam.project_ray_normal(screen)
 	var best := Vector2i(-1, -1)
 	var bd := INF

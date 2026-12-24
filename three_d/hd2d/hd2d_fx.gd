@@ -8,6 +8,7 @@ const PS := 1.0 / 16.0
 const DETAIL := 18  ## the fonts' native glyph size; drawn at half the pixel size, so the world size is unchanged
 
 static var _number_re: RegEx
+static var grow := 1.0  ## the battle board's scale while a turn-based fight is open, so effects keep their size on it
 
 
 ## The fine outlined UI font (the bold cut for numbers).
@@ -28,7 +29,7 @@ static func text(parent: Node, at: Vector3, s: String, color: Color, scale := 1.
 	l.text = s
 	l.font = font(is_number(s))
 	l.font_size = DETAIL
-	l.pixel_size = PS * 0.5 * scale  # 18 px glyphs at half size = the old 9 px footprint, with full detail
+	l.pixel_size = PS * 0.5 * scale * grow  # 18 px glyphs at half size = the old 9 px footprint, with full detail
 	l.modulate = color
 	l.outline_modulate = HD2DUI.INK  # the HUD's ink, a touch wider than the font's own ring so it reads over the world
 	l.outline_size = 2
@@ -41,7 +42,7 @@ static func text(parent: Node, at: Vector3, s: String, color: Color, scale := 1.
 	l.global_position = at
 	var tw := l.create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(l, "global_position", at + Vector3(0, rise, 0), life).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(l, "global_position", at + Vector3(0, rise * grow, 0), life).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	tw.tween_property(l, "modulate:a", 0.0, life * 0.4).set_delay(life * 0.6)
 	tw.chain().tween_callback(l.queue_free)
 	return l
@@ -57,7 +58,7 @@ static func emote(who: Node3D, s: String, color := Color(1, 1, 1), height := 1.4
 	holder.name = "Emote"
 	var sp := Sprite3D.new()
 	sp.texture = HD2DUI.bubble(s, color)
-	sp.pixel_size = PS * 0.5
+	sp.pixel_size = PS * 0.5 * grow
 	sp.offset = Vector2(0, sp.texture.get_height() / 2.0)  # grow from the tail, which points at the head
 	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
@@ -86,7 +87,7 @@ static func emote(who: Node3D, s: String, color := Color(1, 1, 1), height := 1.4
 static func puff(parent: Node, at: Vector3, color := Color(1, 1, 1, 0.9), amount := 14, size := 0.12) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	var q := QuadMesh.new()
-	q.size = Vector2(size, size)
+	q.size = Vector2(size, size) * grow
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
@@ -100,8 +101,8 @@ static func puff(parent: Node, at: Vector3, color := Color(1, 1, 1, 0.9), amount
 	p.lifetime = 0.5
 	p.direction = Vector3.UP
 	p.spread = 80.0
-	p.initial_velocity_min = 1.5
-	p.initial_velocity_max = 3.2
+	p.initial_velocity_min = 1.5 * grow
+	p.initial_velocity_max = 3.2 * grow
 	p.gravity = Vector3(0, -5, 0)
 	p.color = color
 	var g := Gradient.new()
@@ -125,7 +126,7 @@ static func arc(parent: Node, at: Vector3, dir: Vector3, color: Color, radius :=
 		var a := yaw + deg_to_rad(-60.0 + i * 20.0)
 		var q := MeshInstance3D.new()
 		var qm := QuadMesh.new()
-		qm.size = Vector2(0.22, 0.22)
+		qm.size = Vector2(0.22, 0.22) * grow
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED

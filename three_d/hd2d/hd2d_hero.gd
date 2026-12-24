@@ -20,6 +20,10 @@ var body_h := 2.0      ## collision capsule height
 var reach := 2.7       ## how high above the feet the hands can grab a ledge
 var hang_drop := 2.35  ## feet below the ledge top while hanging
 
+var tall := 1.875      ## the drawn height, for effects, numbers and bars
+var girth := 0.0       ## extra half width of the body over the 30 px hero
+var pose_lock := 0.0   ## seconds a getting-hit or victory pose holds (moving or a move ends it)
+
 var sprite: PixelSprite3D
 var facing := "s"
 var state: StringName = &"ground"  ## ground, air, hang, climb, mantle
@@ -44,8 +48,8 @@ func _ready() -> void:
 
 
 func setup(lean: float, sheet := "res://assets/sprites/hd2d/hero-boy.json") -> void:
-	sprite = PixelSprite3D.from_sheet(sheet, HERO_PS, lean)
-	var tall := float(sprite.sheet.get("target_height", 44)) * HERO_PS
+	sprite = PixelSprite3D.from_sheet(sheet, HD2DSprites.texel(sheet), lean)
+	tall = float(sprite.sheet.get("target_height", 44)) * sprite.pixel_size
 	body_h = tall * 0.8
 	reach = tall * 0.83 + 0.45
 	hang_drop = tall * 0.92
@@ -56,6 +60,7 @@ func setup(lean: float, sheet := "res://assets/sprites/hd2d/hero-boy.json") -> v
 	cs.shape = cap
 	cs.position.y = body_h / 2.0
 	add_child(cs)
+	girth = sprite.girth()
 	sprite.set_rim(0.6)
 	add_child(sprite)
 	sprite.play("idle", facing)
@@ -270,9 +275,23 @@ func _drop_off() -> void:
 	_set_state(&"air")
 
 
+## Holds a pose from the sheet (getting hit, victory) when it has one, without touching how the hero moves.
+func pose(base: String, t: float) -> void:
+	if sprite and attack_lock <= 0.0 and sprite.has_anim(base):
+		pose_lock = t
+		sprite.playing = true
+		sprite.play(base, facing, true)
+
+
 func _animate(mv: Vector2) -> void:
 	if sprite == null or attack_lock > 0.0:
+		pose_lock = 0.0
 		return
+	if pose_lock > 0.0:
+		pose_lock -= get_physics_process_delta_time()
+		if mv.length() < 0.2 or sprite.anim.begins_with("hurt"):
+			return
+		pose_lock = 0.0
 	var anims: Dictionary = sprite.sheet.get("anims", {})
 	var has_air := anims.has("jump_s")
 	match state:

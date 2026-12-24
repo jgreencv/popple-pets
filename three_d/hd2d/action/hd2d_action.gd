@@ -89,10 +89,12 @@ var _party_units := {}
 var _party_cd := {}
 var _ward := {}                               ## CombatUnit -> shield share
 var _safe := Vector3.ZERO
+var up := 1.0                                 ## the hero's height against the 30 px hero: effects sit on the body
 
 
 func setup(p_hero: HD2DHero, p_party: Array, p_fx_root: Node, p_kit := "warrior") -> void:
 	hero = p_hero
+	up = hero.tall / HD2DSprites.OLD_TALL if HD2DSprites.in_set(hero.sprite) else 1.0
 	party = p_party.slice(0, MAX_POPPLES)
 	fx_root = p_fx_root
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(MOVES))
@@ -321,7 +323,7 @@ func _play_link(slot: int) -> void:
 	var lunge := float(m.get("lunge", 0.4))
 	if _target and not bool(m.get("bolt", false)) and String(m.get("popple", "")) == "":
 		var dist := _flat(_target.global_position - hero.global_position).length()
-		lunge = clampf(dist - 1.0, 0.0, maxf(lunge, float(m.get("lunge_max", 1.6))))
+		lunge = clampf(dist - 1.0 - _contact(_target), 0.0, maxf(lunge, float(m.get("lunge_max", 1.6))))
 	var v := _dir * lunge / maxf(0.12, _move_left * 0.55)
 	hero.velocity.x = v.x
 	hero.velocity.z = v.z
@@ -334,15 +336,15 @@ func _play_link(slot: int) -> void:
 		_slam_wait = true
 	var c := Color(String(m.get("color", "#ffffff")))
 	if bool(m.get("bolt", false)):
-		_beam(hero.global_position + Vector3(0, 0.9, 0), _dir, float(shape.get("size", 6.0)), c)
+		_beam(hero.global_position + Vector3(0, 0.9 * up, 0), _dir, float(shape.get("size", 6.0)), c)
 	else:
-		HD2DFx.arc(fx_root, hero.global_position + Vector3(0, 0.8, 0) + _dir * 0.6, _dir, c, 0.9 if air else 0.7)
+		HD2DFx.arc(fx_root, hero.global_position + Vector3(0, 0.8 * up, 0) + _dir * (0.6 + hero.girth), _dir, c, (0.9 if air else 0.7) * up)
 
 
 func _pick_target(range_: float) -> HD2DFoe:
 	if lock and lock.state != &"gone" and lock.global_position.distance_to(hero.global_position) < range_ + 2.0:
 		return lock
-	var found := ActShapes.pick({"type": "circle", "size": range_}, hero.global_position, _facing_dir(), live_foes(), 3.0)
+	var found := ActShapes.pick({"type": "circle", "size": range_}, hero.global_position, _facing_dir(), live_foes(), 3.0, null, hero.girth)
 	return found[0] if not found.is_empty() else null
 
 
@@ -360,7 +362,7 @@ func _land_move() -> void:
 	else:
 		var aim: Variant = _target.global_position if _target else null
 		var reached := ActShapes.pick(m.get("shape", {"type": "single", "size": 1.6}), hero.global_position, _dir, live_foes(),
-			2.2 if air else 1.6, aim)
+			2.2 * up if air else 1.6, aim, hero.girth)
 		for f: HD2DFoe in reached:
 			_apply(m, f, int(m.get("step", 0)), false)
 		if m.has("slam"):
@@ -396,7 +398,7 @@ func _apply(m: Dictionary, f: HD2DFoe, step: int, fusion: bool, strength := 0.35
 	best_combo = maxi(best_combo, combo)
 	_combo_t = 2.0
 	var col := Color(1, 0.95, 0.6) if not (crit or r.crit) else Color(1, 0.6, 0.3)
-	HD2DFx.text(fx_root, f.global_position + Vector3(0, 1.2, 0), ("%d!" if crit or r.crit else "%d") % amount, col, 1.25 if crit else 1.0)
+	HD2DFx.text(fx_root, f.global_position + Vector3(0, f.tall + 0.26 + f.hover, 0), ("%d!" if crit or r.crit else "%d") % amount, col, 1.25 if crit else 1.0)
 	_hitstop(0.09 if fusion else 0.05)
 	impact.emit(0.8 if fusion else strength)
 	return amount
@@ -411,7 +413,7 @@ func _support(m: Dictionary) -> void:
 			var got := u.heal(heal)
 			var n := _node_of(u)
 			if n and got > 0:
-				HD2DFx.text(fx_root, n.global_position + Vector3(0, 1.6, 0), "+%d" % got, Color(0.6, 1, 0.7))
+				HD2DFx.text(fx_root, n.global_position + Vector3(0, 1.6 * up, 0), "+%d" % got, Color(0.6, 1, 0.7))
 		if m.has("ward"):
 			_ward[u] = float(m["ward"])
 		var b: Dictionary = m.get("buff", {})
@@ -426,7 +428,7 @@ func _support(m: Dictionary) -> void:
 		var pulse := m.duplicate()
 		pulse["power"] = int(m["pulse_power"])
 		pulse["kind"] = "spirit"
-		for f: HD2DFoe in ActShapes.pick(m.get("shape", {"type": "circle", "size": 2.5}), hero.global_position, _dir, live_foes()):
+		for f: HD2DFoe in ActShapes.pick(m.get("shape", {"type": "circle", "size": 2.5}), hero.global_position, _dir, live_foes(), 1.6, null, hero.girth):
 			_apply(pulse, f, int(m.get("step", 0)), false)
 
 
@@ -447,7 +449,7 @@ func _popple_move(m: Dictionary, mode: String) -> void:
 	for f: HD2DFollower in pick:
 		f.busy = true
 		var to := _flat(t.global_position - f.global_position)
-		var end := t.global_position - to.normalized() * 0.7
+		var end := t.global_position - to.normalized() * (0.7 + t.girth + f.sprite.girth())
 		end.y = t.ground_y
 		f.facing = HD2DHero.dir8(Vector2(to.x, to.z))
 		f.sprite.play("attack", f.facing, true)
@@ -470,7 +472,7 @@ func _fuse(f: Dictionary) -> void:
 	_gain("finisher")
 	var over: Dictionary = (moves.get("fusions", {}) as Dictionary).get(String(f.get("id", "")), {})
 	var c := Color(String(f.get("color", "#ffd27a")))
-	HD2DFx.text(fx_root, hero.global_position + Vector3(0, 2.2, 0), String(f.get("name", "")), c, 1.6, 0.7, 1.4)
+	HD2DFx.text(fx_root, hero.global_position + Vector3(0, hero.tall + 0.33, 0), String(f.get("name", "")), c, 1.6, 0.7, 1.4)
 	var m := f.duplicate()
 	var k2 := String(CombatSkills.get_skill(String(skills[1] if skills.size() > 1 else "strike")).get("kind", "physical"))
 	m["kind"] = "spirit" if k2 == "spirit" else "physical"
@@ -481,13 +483,13 @@ func _fuse(f: Dictionary) -> void:
 	match String(f.get("kind", "single")):
 		"burst":
 			var r := float(over.get("radius", float(f.get("radius", 2)) * 1.4))
-			reached = ActShapes.pick({"type": "circle", "size": r}, hero.global_position, _dir, live_foes(), 3.0)
+			reached = ActShapes.pick({"type": "circle", "size": r}, hero.global_position, _dir, live_foes(), 3.0, null, hero.girth)
 			HD2DFx.puff(fx_root, hero.global_position + Vector3(0, 0.3, 0), c, 40, 0.18)
 			_ring_wave(hero.global_position, r, c)
 		"line":
 			var length := float(over.get("length", float(f.get("length", 6))))
-			reached = ActShapes.pick({"type": "line", "size": length, "width": 1.6}, hero.global_position, _dir, live_foes(), 3.0)
-			_beam(hero.global_position + Vector3(0, 0.9, 0), _dir, length, c, 0.25)
+			reached = ActShapes.pick({"type": "line", "size": length, "width": 1.6}, hero.global_position, _dir, live_foes(), 3.0, null, hero.girth)
+			_beam(hero.global_position + Vector3(0, 0.9 * up, 0), _dir, length, c, 0.25)
 		"pack":
 			if t:
 				_target = t
@@ -502,7 +504,7 @@ func _fuse(f: Dictionary) -> void:
 		_apply(m, foe, 2, true, 0.8)
 	if f.has("heal_allies"):
 		var got := me.heal(float(f["heal_allies"]))
-		HD2DFx.text(fx_root, hero.global_position + Vector3(0, 1.8, 0), "+%d" % got, Color(0.6, 1, 0.7))
+		HD2DFx.text(fx_root, hero.global_position + Vector3(0, hero.tall - 0.07, 0), "+%d" % got, Color(0.6, 1, 0.7))
 		hero_hp_changed.emit(me.hp, me.max_hp())
 
 
@@ -553,7 +555,7 @@ func hero_hurt(from: HD2DFoe, dmg: float) -> void:
 		_ward[me] = maxf(0.0, w - 0.12)
 	me.hp = maxi(0, me.hp - taken)
 	hero_hp_changed.emit(me.hp, me.max_hp())
-	HD2DFx.text(fx_root, hero.global_position + Vector3(0, 2.0, 0), str(taken), Color(1, 0.45, 0.4))
+	HD2DFx.text(fx_root, hero.global_position + Vector3(0, hero.tall + 0.12, 0), str(taken), Color(1, 0.45, 0.4))
 	hero.sprite.mat.set_shader_parameter(&"tint", Color(1.0, 0.55, 0.55))
 	var tw := hero.create_tween()
 	tw.tween_interval(0.12)
@@ -563,9 +565,11 @@ func hero_hurt(from: HD2DFoe, dmg: float) -> void:
 		hero.velocity += away * 4.0
 	impact.emit(0.5)
 	combo = 0
+	if _move.is_empty():
+		hero.pose("hurt", 0.24)
 	if me.hp <= 0:
 		me.hp = me.max_hp()  # first pass: no faint yet
-		HD2DFx.text(fx_root, hero.global_position + Vector3(0, 2.2, 0), "Back up!", Color(1, 1, 1))
+		HD2DFx.text(fx_root, hero.global_position + Vector3(0, hero.tall + 0.33, 0), "Back up!", Color(1, 1, 1))
 		hero_hp_changed.emit(me.hp, me.max_hp())
 
 
@@ -573,7 +577,7 @@ func _perfect() -> void:
 	perfect_dodges += 1
 	perfect_dodge.emit()
 	_crit_buff = 1.5
-	HD2DFx.text(fx_root, hero.global_position + Vector3(0, 2.1, 0), "Perfect", Color(0.6, 1, 1), 1.3, 0.6, 1.0)
+	HD2DFx.text(fx_root, hero.global_position + Vector3(0, hero.tall + 0.23, 0), "Perfect", Color(0.6, 1, 1), 1.3, 0.6, 1.0)
 	HD2DFx.puff(fx_root, hero.global_position + Vector3(0, 0.8, 0), Color(0.6, 1, 1, 0.9), 30, 0.14)
 	_slowmo(0.3, 0.45)
 
@@ -596,7 +600,7 @@ func cast_divinity() -> bool:
 	if casting:
 		return false
 	if not divinity_ready():
-		HD2DFx.text(fx_root, hero.global_position + Vector3(0, 2.0, 0),
+		HD2DFx.text(fx_root, hero.global_position + Vector3(0, hero.tall + 0.12, 0),
 			"Light %d%%" % int(100.0 * light.ratio()) if divinity_open() else "Clear its tower first", Color(0.85, 0.85, 1.0), 0.9)
 		return false
 	_cast.call_deferred()
@@ -624,7 +628,7 @@ func _cast() -> void:
 	for f: HD2DFoe in live_foes():
 		f.set_physics_process(false)
 	hero.velocity = Vector3(0, 7.0, 0)
-	HD2DFx.text(fx_root, hero.global_position + Vector3(0, 2.6, 0), String(def.get("name", "Divinity")), c, 2.0, 1.2, 2.4)
+	HD2DFx.text(fx_root, hero.global_position + Vector3(0, hero.tall + 0.73, 0), String(def.get("name", "Divinity")), c, 2.0, 1.2, 2.4)
 	HD2DFx.puff(fx_root, hero.global_position + Vector3(0, 1.0, 0), c, 60, 0.2)
 	await get_tree().create_timer(0.7, false).timeout
 	var i := 0
@@ -648,18 +652,18 @@ func _cast() -> void:
 					var r := CombatResolve.hit(m, me, u, {"mode": "action", "power_scale": float(dv.get("power_scale", 2.6))})
 					u.hp = maxi(0, u.hp - r.amount)
 					f.react({"amount": r.amount, "launch": float(dv.get("launch", 3.0)), "knock": 0.6, "ko": not u.alive()}, hero.global_position)
-					HD2DFx.text(fx_root, f.global_position + Vector3(0, 1.4, 0), str(r.amount), Color(1, 0.95, 0.7), 1.2)
+					HD2DFx.text(fx_root, f.global_position + Vector3(0, f.tall + 0.46, 0), str(r.amount), Color(1, 0.95, 0.7), 1.2)
 					hits += 1
 			"heal":
 				var got := u.heal(float(def.get("heal", 0.3)))
 				healed += got
-				HD2DFx.text(fx_root, positions[u] + Vector3(0, 1.6, 0), "+%d" % got, Color(0.6, 1, 0.7))
+				HD2DFx.text(fx_root, positions[u] + Vector3(0, 1.6 * up, 0), "+%d" % got, Color(0.6, 1, 0.7))
 			"buff":
 				var b: Dictionary = def.get("buff", {})
 				for st in b:
 					if st != "turns":
 						u.add_buff(String(st), float(b[st]), int(b.get("turns", 3)))
-				HD2DFx.text(fx_root, positions[u] + Vector3(0, 1.6, 0), "Power up", Color(0.75, 1, 0.6))
+				HD2DFx.text(fx_root, positions[u] + Vector3(0, 1.6 * up, 0), "Power up", Color(0.75, 1, 0.6))
 	divinity_hits = targets.size()
 	divinity_healed = healed
 	light.spend()
@@ -691,8 +695,9 @@ func _party_fight(delta: float) -> void:
 		var cd: float = _party_cd.get(f, 0.4 + f.slot * 0.3)
 		cd -= delta
 		var to := _flat(t.global_position - f.global_position)
-		if to.length() > 1.1:
-			var step := to.normalized() * minf(to.length() - 1.0, 6.5 * delta)
+		var near := 1.0 + t.girth + f.sprite.girth()
+		if to.length() > near + 0.1:
+			var step := to.normalized() * minf(to.length() - near, 6.5 * delta)
 			f.global_position = Vector3(f.global_position.x + step.x, lerpf(f.global_position.y, t.ground_y, 0.3), f.global_position.z + step.z)
 			f.facing = HD2DHero.dir8(Vector2(to.x, to.z))
 			f.sprite.play(f.move_anim, f.facing)
@@ -705,6 +710,29 @@ func _party_fight(delta: float) -> void:
 			popple_hits += 1
 			cd = 1.25
 		_party_cd[f] = cd
+		_make_room(f, delta)
+
+
+## The set's Popples are nearly twice as wide as before: they spread out so they do not stand on each other or in
+## front of the hero (nothing changes for the older sheets).
+func _make_room(f: HD2DFollower, delta: float) -> void:
+	if not HD2DSprites.in_set(f.sprite):
+		return
+	var push := Vector3.ZERO
+	for o: Node3D in party + [hero]:
+		if o == f:
+			continue
+		var v := _flat(f.global_position - o.global_position)
+		var room := 0.95 + f.sprite.girth() if o == hero else 1.25
+		if v.length() < room:
+			var way := v.normalized() if v.length() > 0.05 else Vector3(-1.0 if f.slot % 2 == 0 else 1.0, 0, 0.2)
+			if o == hero and way.z > 0.4:  # in front of the hero: out to the side it leans to
+				way = Vector3(signf(way.x) if absf(way.x) > 0.1 else (-1.0 if f.slot % 2 == 0 else 1.0), 0, 0.25).normalized()
+			push += way * (room - v.length())
+	if push.length() > 0.02:
+		var next := f.global_position + push.limit_length(1.0) * 6.0 * delta
+		if HD2DFoe.land_ok(world, next):
+			f.global_position = next
 
 
 func _nearest_foe(p: Vector3, r: float) -> HD2DFoe:
@@ -836,6 +864,11 @@ func _facing_dir() -> Vector3:
 	var names := {"e": Vector3(1, 0, 0), "se": Vector3(1, 0, 1), "s": Vector3(0, 0, 1), "sw": Vector3(-1, 0, 1),
 		"w": Vector3(-1, 0, 0), "nw": Vector3(-1, 0, -1), "n": Vector3(0, 0, -1), "ne": Vector3(1, 0, -1)}
 	return (names.get(hero.facing, Vector3(0, 0, 1)) as Vector3).normalized()
+
+
+## Extra room between the hero and a foe because their drawings are wider than the ones the fight was tuned for.
+func _contact(f: HD2DFoe) -> float:
+	return hero.girth + f.girth
 
 
 static func _flat(v: Vector3) -> Vector3:

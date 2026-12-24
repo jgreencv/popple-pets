@@ -5,6 +5,7 @@
    "name": "Gusther",
    "tower": 1,
    "sheet": "res://assets/sprites/hd2d/koiloo.json",
+   "set_sheet": "gusther",
    "tint": "#b8e6ff",
    "species": "koiloo",
    "level": 14,
