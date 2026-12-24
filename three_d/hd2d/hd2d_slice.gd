@@ -90,6 +90,26 @@ const DOJO_HALLS := 4
 var _dojo_prompt: Label3D
 
 
+## The open world at the fights' sizes (Jerome, Dec 23 8:25 PM: "the new sprites look great, but they're not
+## proportional to the world"; PP-S75): the Dec 23 set drawn 30% smaller, trees about three heroes tall, posts and
+## houses a little taller, and a tall prop thins out when it would hide you. -- --sprites=old keeps the old world.
+func _world_sizes() -> void:
+	HD2DSprites.read_args(_args)
+	if not HD2DSprites.on:
+		return
+	HD2DSprites.size = HD2DSprites.ACTION_SIZE
+	prop_sizes = {"tree": 2.0, "willow": 2.0, "bamboo": 2.0, "lanternpost": 1.5, "house": 1.25, "dojo": 1.25}
+
+
+## A sheet for the open world: the Dec 23 set's drawing of the same person or Popple, where it has one.
+func world_sheet(path: String, id := "") -> String:
+	return HD2DSprites.fit(path, id) if HD2DSprites.on else path
+
+
+func _exit_tree() -> void:
+	HD2DSprites.size = 1.0
+
+
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		var kv := String(a).trim_prefix("--").split("=", true, 1)
@@ -99,6 +119,7 @@ func _ready() -> void:
 	if not (cfg is Dictionary):
 		push_error("HD2D: cannot read %s" % SLICE)
 		return
+	_world_sizes()
 	_build_view()
 	_build_world(cfg)
 	_build_actors(cfg)
@@ -263,7 +284,7 @@ func _build_actors(cfg: Dictionary) -> void:
 	hero = HD2DHero.new()
 	hero.name = "Hero"
 	vp.add_child(hero)
-	hero.setup(pitch, String(cfg.get("hero_sheet", "res://assets/sprites/hd2d/hero-boy.json")))
+	hero.setup(pitch, world_sheet(String(cfg.get("hero_sheet", "res://assets/sprites/hd2d/hero-boy.json"))))
 	var sp: Dictionary = cfg.get("spawn", {})
 	var key := "%s:%s" % [sp.get("area", "suiren"), sp.get("point", "spawn")]
 	var at: Vector3 = world.points.get(key, Vector3(8, 0, 10.5))
@@ -279,7 +300,7 @@ func _build_actors(cfg: Dictionary) -> void:
 		f.sheet_path = String(pd["sheet"])
 		f.label = String(pd.get("label", f.name))
 		vp.add_child(f)
-		f.setup(hero, trail, String(pd["sheet"]), String(pd.get("move", "hop")), 6 + i * 6, pitch)
+		f.setup(hero, trail, world_sheet(String(pd["sheet"])), String(pd.get("move", "hop")), 6 + i * 6, pitch)
 		f.global_position = at + Vector3(-1.2 - i, 0, 0.8)
 		f.world = world
 		f.slot = i
@@ -294,7 +315,7 @@ func _build_actors(cfg: Dictionary) -> void:
 		var wat: Array = wd["at"]
 		var home := Vector3(float(wat[0]), 0.0, float(wat[1]))
 		w.name = "Wild_%s" % wd["species"]
-		w.setup(String(wd["species"]), String(wd["sheet"]), String(wd.get("temperament", "curious")),
+		w.setup(String(wd["species"]), world_sheet(String(wd["sheet"])), String(wd.get("temperament", "curious")),
 			int(wd.get("level", 3)), home, pitch, hero, followers, world)
 		vp.add_child(w)
 		w.defeated.connect(_on_wild_beaten)
@@ -318,7 +339,7 @@ func _build_actors(cfg: Dictionary) -> void:
 	for nd: Dictionary in cfg.get("npcs", []):
 		var n := HD2DNpc.new()
 		vp.add_child(n)
-		n.setup(String(nd["id"]), String(nd.get("name", nd["id"])), String(nd["sheet"]), pitch, String(nd.get("face", "s")))
+		n.setup(String(nd["id"]), String(nd.get("name", nd["id"])), world_sheet(String(nd["sheet"]), String(nd["id"])), pitch, String(nd.get("face", "s")))
 		var nat: Array = nd["at"]
 		var cell := Vector2i(int(floor(float(nat[0]))), int(floor(float(nat[1]))))
 		n.global_position = Vector3(float(nat[0]), maxf(0.0, world.height_at(cell)), float(nat[1]))
@@ -483,7 +504,7 @@ func enter_keep(first: bool) -> void:
 	if not npcs.has("lyra"):
 		var l := HD2DNpc.new()
 		vp.add_child(l)
-		l.setup("lyra", "Lyra", "res://assets/sprites/set_v1/lyra.json", pitch, "s")
+		l.setup("lyra", "Lyra", HD2DSprites.sheet("lyra") if HD2DSprites.on else "res://assets/sprites/set_v1/lyra.json", pitch, "s")
 		npcs["lyra"] = l
 	npcs["lyra"].global_position = keep.lyra_at
 	npcs["lyra"].visible = true
@@ -768,7 +789,7 @@ func taiga_wake() -> void:
 	hero.scripted_input = Vector2.ZERO
 	var fr := HD2DNpc.new()
 	vp.add_child(fr)
-	fr.setup("froggle_wild", "Froggle", "res://assets/sprites/hd2d/froggle.json", pitch, "w")
+	fr.setup("froggle_wild", "Froggle", world_sheet("res://assets/sprites/hd2d/froggle.json"), pitch, "w")
 	var side := HD2DLight.dir_vec("w")
 	fr.global_position = hero.global_position + Vector3(side.x, 0, side.y) * 4.0
 	fr.walk_to(hero.global_position + Vector3(side.x, 0, side.y) * 1.1, 1.6)
@@ -1030,6 +1051,8 @@ func _process(delta: float) -> void:
 		if _autosave_t > AUTOSAVE_EVERY and not bond.busy and hero.state == &"ground":
 			autosave("timer")
 	_doors(delta)
+	if world and not world.tall_props.is_empty():
+		world.see_through([hero.global_position], delta)  # a tall tree between you and the camera thins out
 	_keep_tick()
 	_dojo_check()
 	_taiga_check()
@@ -1200,7 +1223,7 @@ func _suzu_arrives() -> void:
 	hero.scripted_input = Vector2.ZERO
 	var s := HD2DNpc.new()
 	vp.add_child(s)
-	s.setup("suzu", "Suzu", "res://assets/sprites/hd2d/suzu-young.json", pitch, "n")
+	s.setup("suzu", "Suzu", world_sheet("res://assets/sprites/hd2d/suzu-young.json", "suzu"), pitch, "n")
 	var d := HD2DLight.dir_vec(hero.facing)
 	s.global_position = hero.global_position + Vector3(d.x, 0, d.y) * 2.2
 	s.face_toward(hero.global_position)
@@ -1767,7 +1790,7 @@ func _checks() -> void:
 		if w.sprite == null or w.sprite.tex == null:
 			fails.append("wild %s: no sprite" % w.species)
 	var tg: HD2DNpc = npcs.get("taiga")
-	if tg == null or tg.sprite == null or not String(tg.sprite.tex.resource_path).ends_with("taiga-young.png"):
+	if tg == null or tg.sprite == null or not String(tg.sprite.tex.resource_path).get_file() in ["taiga-young.png", "taiga.png"]:
 		fails.append("taiga: missing or wrong sheet")
 	else:
 		talk.auto = true
@@ -1793,7 +1816,7 @@ func _checks() -> void:
 		talk.spoken.clear()
 	met_taiga = true
 	var z: HD2DNpc = npcs.get("zeke")
-	if z == null or z.sprite == null or not String(z.sprite.tex.resource_path).ends_with("zeke-young.png"):
+	if z == null or z.sprite == null or not String(z.sprite.tex.resource_path).get_file() in ["zeke-young.png", "zeke.png"]:
 		fails.append("zeke: missing or wrong sheet")
 	else:
 		talk.auto = true
