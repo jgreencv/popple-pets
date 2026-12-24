@@ -1195,6 +1195,10 @@ func _film_boss() -> void:
 			await _w(0.5)
 			t += 0.5
 			continue
+		if not b.unit.alive():  # beaten in the air: let it come down, so the film ends
+			await _w(0.1)
+			t += 0.1
+			continue
 		if b.state == &"air":
 			_caption.text = "Staggered: launch it and juggle it"
 			await _chain(["leap", "strike", "call"])
