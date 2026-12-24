@@ -575,6 +575,8 @@ func leave_tower() -> void:
 
 ## Each frame: the ferry prompt at the pier, stairs, the shore's way home, a fall down the shaft, Gusther's hall.
 func _tower_tick() -> void:
+	if tower and tower.dressing and hero:
+		tower.dressing.follow(tower_n if in_tower and not in_keep else -1, hero.global_position, env)
 	if hero == null or _tower_busy or in_keep:
 		return
 	if not in_tower:

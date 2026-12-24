@@ -20,7 +20,8 @@ const BANDS := {
 	"shore": {"s": "8d8f8a", "w": "5f9aa6", "~": "2f5f75", "T": "3a3f4e", "g": "6f9a4c", "d": "8a6e4e", "b": "9a6b3e", "r": "6b6a6a", "^": "b0a890"},
 	"cold": {"s": "5d7f86", "w": "2f4a55", "#": "24343b", "d": "6b4a2a", "^": "8aa0a3", "v": "8aa0a3", "p": "c08a3c", "r": "e08a3c", "k": "4a3a33", "x": "000000", "n": "6b6355", "c": "3e555b", "g": "4f646b", "a": "48666d", "u": "2f4a55"},
 	"kiln": {"s": "8a4b33", "w": "6b3a2a", "#": "3a221a", "d": "5b3a22", "^": "c49a6a", "v": "c49a6a", "p": "d9973f", "r": "e0b050", "k": "5a3326", "x": "000000", "n": "7a6a5a", "c": "6b3d2c", "g": "6b5486", "a": "7a4a33", "u": "6b5486"},
-	"storm": {"s": "3a4363", "w": "2a3350", "#": "232a44", "d": "3a3340", "^": "8a93b3", "v": "8a93b3", "p": "b0784a", "r": "e7c25a", "k": "2c2c3a", "x": "000000", "n": "5a5a6a", "c": "6a7393", "g": "55607a", "a": "2e3654", "u": "2a3350"},
+	# storm: the film's wet dark stone, grey with a cold blue in it, and gold where the kiln-folk left their mark
+	"storm": {"s": "3d414b", "w": "2c3342", "#": "262931", "d": "3a3640", "^": "7d828f", "v": "7d828f", "p": "c9a24e", "r": "e7c25a", "k": "2b2c33", "x": "000000", "n": "55565e", "c": "4a4e57", "g": "4c525e", "a": "30343d", "u": "2c3342"},
 }
 
 var data := {}
@@ -30,6 +31,7 @@ var _door_body: StaticBody3D
 var _door_mesh: MeshInstance3D
 var _labels: Array[Label3D] = []
 var _rng := RandomNumberGenerator.new()
+var dressing: HD2DTowerDress           ## rain, props, pillars, trim, lightning (hd2d_tower_dress.gd)
 
 
 func build() -> void:
@@ -46,6 +48,9 @@ func build() -> void:
 		var n := int(fl["n"])
 		var band := "cold" if n <= 3 else ("kiln" if n <= 6 else "storm")
 		_add_level(n, String(fl["name"]), fl["tiles"], fl.get("height", []), band, fl)
+	dressing = HD2DTowerDress.new()
+	add_child(dressing)
+	dressing.dress(self, deg_to_rad(36.0) * 0.5)
 
 
 ## World position of a grid cell's centre on level `n`.
@@ -89,12 +94,13 @@ func show_labels_near(p: Vector3, reach := 3.0) -> void:
 func apply_sky(n: int, sun: DirectionalLight3D, env: Environment, sky_mat: ProceduralSkyMaterial) -> void:
 	if n >= 7:
 		sun.rotation_degrees = Vector3(-62.0, 30.0, 0.0)
-		sun.light_color = Color(0.72, 0.8, 1.0)
-		sun.light_energy = 0.75
-		env.ambient_light_color = Color(0.42, 0.48, 0.7)
-		env.ambient_light_energy = 0.7
-		sky_mat.sky_top_color = Color(0.1, 0.12, 0.22)
-		sky_mat.sky_horizon_color = Color(0.36, 0.42, 0.6)
+		# storm light as in the film: grey, a little cold, never deep blue
+		sun.light_color = Color(0.82, 0.85, 0.92)
+		sun.light_energy = 0.7
+		env.ambient_light_color = Color(0.52, 0.54, 0.6)
+		env.ambient_light_energy = 0.72
+		sky_mat.sky_top_color = Color(0.16, 0.17, 0.2)
+		sky_mat.sky_horizon_color = Color(0.42, 0.44, 0.5)
 	elif n >= 4:
 		sun.rotation_degrees = Vector3(-40.0, 60.0, 0.0)
 		sun.light_color = Color(1.0, 0.72, 0.5)
@@ -105,12 +111,12 @@ func apply_sky(n: int, sun: DirectionalLight3D, env: Environment, sky_mat: Proce
 		sky_mat.sky_horizon_color = Color(0.7, 0.42, 0.36)
 	else:
 		sun.rotation_degrees = Vector3(-48.0, 40.0, 0.0)
-		sun.light_color = Color(0.86, 0.92, 1.0)
-		sun.light_energy = 0.85
-		env.ambient_light_color = Color(0.55, 0.66, 0.72)
+		sun.light_color = Color(0.86, 0.9, 0.95)
+		sun.light_energy = 0.75 if n == 0 else 0.85  # the shore under rain cloud
+		env.ambient_light_color = Color(0.6, 0.64, 0.68) if n == 0 else Color(0.55, 0.66, 0.72)
 		env.ambient_light_energy = 0.7
-		sky_mat.sky_top_color = Color(0.36, 0.46, 0.56)
-		sky_mat.sky_horizon_color = Color(0.7, 0.78, 0.82)
+		sky_mat.sky_top_color = Color(0.36, 0.4, 0.46) if n == 0 else Color(0.36, 0.46, 0.56)
+		sky_mat.sky_horizon_color = Color(0.68, 0.7, 0.72) if n == 0 else Color(0.7, 0.78, 0.82)
 	sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
 	sky_mat.ground_bottom_color = sky_mat.sky_top_color
 	env.fog_light_color = sky_mat.sky_horizon_color
@@ -137,6 +143,10 @@ func _add_level(n: int, nm: String, tiles: Array, height: Array, band: String, s
 	m.roughness = 1.0
 	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	if band == "storm" or band == "shore":  # rain-wet stone shines under the lanterns and the lightning
+		m.roughness = 0.38 if band == "storm" else 0.6
+		m.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
+		m.metallic_specular = 0.7
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var body := StaticBody3D.new()
@@ -278,11 +288,62 @@ func _atlas(L: Dictionary) -> Image:
 	for y in size.y:
 		for x in size.x:
 			var c := _code(L, x, y)
-			var key := "%s%d" % [c, (x * 7 + y * 13) % 3]
+			var v := (x * 7 + y * 13 + (x * y) % 5) % 5
+			var key := "%s%d" % [c, v]
 			if not cache.has(key):
-				cache[key] = _tile(String(L["band"]), c, (x * 7 + y * 13) % 3)
+				cache[key] = _tile(String(L["band"]), c, v)
 			img.blit_rect(cache[key], Rect2i(0, 0, TPC, TPC), Vector2i(x * TPC, y * TPC))
+	_edges(L, img)
 	return img
+
+
+## Soft edges where ground meets water, so the shore has a wet sandy lip and foam, not a cut line.
+func _edges(L: Dictionary, img: Image) -> void:
+	var size: Vector2i = L["size"]
+	var land := ["g", "s", "d", "b"]
+	var water := ["w", "~"]
+	var sand := Color("b8a88a") if L["band"] == "shore" else Color(String((BANDS[L["band"]] as Dictionary).get("s", "808080"))).darkened(0.25)
+	var foam := Color(0.85, 0.92, 0.95)
+	var r := RandomNumberGenerator.new()
+	r.seed = 5 + int(L["n"])
+	for y in size.y:
+		for x in size.x:
+			var c := _code(L, x, y)
+			var is_land := c in land
+			var is_water := c in water
+			if not (is_land or is_water):
+				continue
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var nc := _code(L, x + d.x, y + d.y)
+				var meets := (is_land and nc in water) or (is_water and nc in land) or (c == "g" and nc in ["s", "d"])
+				if not meets:
+					continue
+				var tint := sand if is_land else foam
+				var depth := 5 if is_land else 3
+				if c == "g" and nc in ["s", "d"]:
+					tint = Color(String((BANDS[L["band"]] as Dictionary).get(nc, "808080")))
+					depth = 4
+				for k in TPC:
+					var reach := depth - int(r.randf() * 2.5)
+					for t in reach:
+						var px: int
+						var py: int
+						match d:
+							Vector2i(1, 0):
+								px = TPC - 1 - t
+								py = k
+							Vector2i(-1, 0):
+								px = t
+								py = k
+							Vector2i(0, 1):
+								px = k
+								py = TPC - 1 - t
+							_:
+								px = k
+								py = t
+						var at := Vector2i(x * TPC + px, y * TPC + py)
+						var a := (1.0 - float(t) / depth) * (0.7 if is_land else 0.55)
+						img.set_pixelv(at, img.get_pixelv(at).lerp(tint, a))
 
 
 func _tile(band: String, c: String, variant: int) -> Image:
@@ -299,6 +360,14 @@ func _tile(band: String, c: String, variant: int) -> Image:
 				"s", "^", "v", "a":
 					if i == 0 or j == 0 or (j == 8 and i != (variant * 5) % 16) or (i == (8 + variant * 3) % 16 and j > 8):
 						k = base.darkened(0.22)
+					elif variant == 4 and absi(i - j) <= 0 and i > 3 and i < 12:
+						k = base.darkened(0.35)  # a crack
+					elif variant % 2 == 1 and i > 1 and j > 1 and j < 8:
+						k = base.lightened(0.04)
+					if band == "kiln" and variant == 2 and (i - 8) * (i - 8) + (j - 11) * (j - 11) < 9:
+						k = k.darkened(0.3)  # scorch
+					if band == "shore" and c == "s" and rng.randf() < 0.05:
+						k = Color("6f8a52")  # weeds between the stones
 				"b":
 					if j % 4 == 0:
 						k = base.darkened(0.3)
@@ -312,13 +381,25 @@ func _tile(band: String, c: String, variant: int) -> Image:
 						k = base.lightened(0.2)
 				"g":
 					if band == "shore":
-						if rng.randf() < 0.12:
+						var r0 := rng.randf()
+						if r0 < 0.12:
 							k = base.lightened(0.15)
+						elif r0 < 0.2:
+							k = base.darkened(0.14)
+						elif r0 < 0.215:
+							k = Color("d9c46a") if variant % 2 == 0 else Color("c9d8e8")  # little flowers
 					elif i % 4 == 0 or j % 4 == 0:
 						k = base.darkened(0.35)
 				"#", "T", "k", "c":
-					if j % 5 == 0 or (i + (j / 5) * 8) % 16 == 0:
+					var row := j / 5
+					if j % 5 == 0 or (i + row * 8 + variant * 3) % 16 == 0:
 						k = base.darkened(0.3)
+					elif (row + variant) % 3 == 0:
+						k = base.lightened(0.07)  # stones of a slightly different cut
+					if band == "cold" and j > 10 and rng.randf() < 0.18:
+						k = k.lerp(Color("4f6b4a"), 0.5)  # damp moss at the foot
+					if band == "storm" and (i == 3 + variant * 2) and j % 5 > 1:
+						k = k.lightened(0.12)  # rain streaks down the wall
 				"r":
 					if i > 5 and i < 10 and j > 5 and j < 10:
 						k = base.lightened(0.3)
