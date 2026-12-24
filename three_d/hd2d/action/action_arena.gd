@@ -1341,7 +1341,12 @@ func _ren_battle(party: Array = ["froggle"]) -> void:
 	moon.position = Vector3(0, 3.2, 1.2)
 	for w: HD2DWild in wilds:
 		w.visible = false
-	_put_hero("crates")
+	# on the rooftops over Suiren, as in the Ren film (Jerome, Dec 24: "Yes, please ... So it's aligned")
+	var roofs := HD2DRooftops.new()
+	vp.add_child(roofs)
+	roofs.build(pitch * world.prop_lean)
+	hero.velocity = Vector3.ZERO
+	hero.global_position = roofs.spawn + Vector3(0, 0.1, 0)
 	for i in trail.size():
 		trail[i] = hero.global_position
 	for f in followers:
@@ -1414,8 +1419,12 @@ func _spar_battle() -> void:
 	_apply_tod()
 	for w: HD2DWild in wilds:
 		w.visible = false
-	_put_hero("meadow_east")  # open ground, nothing overhead (the bridge's roofs hid the spar)
-	hero.global_position += Vector3(-2.0, 0, -1.0)
+	# at Zeke's camp at dusk, by his fire, as in the camp film (Jerome, Dec 24: "Yes, please ... So it's aligned")
+	hero.velocity = Vector3.ZERO
+	hero.global_position = dry_spot(Vector3(51.5, 0.0, -25.2), 5) + Vector3(0, 0.1, 0)
+	var camp_zeke: HD2DNpc = npcs.get("zeke")
+	if camp_zeke != null:
+		camp_zeke.visible = false  # he is the one you spar with
 	for i in trail.size():
 		trail[i] = hero.global_position
 	for f in followers:
@@ -1492,7 +1501,7 @@ func _air_checks() -> void:
 		var t := 0.0
 		var next_hit := float(c[2])
 		var next_launch := float(c[3])
-		while f.state == &"air" and t < 20.0:
+		while f.state == &"air" and t < float(_args.get("aircap", 20)):
 			await get_tree().physics_frame
 			var dt := get_physics_process_delta_time()
 			t += dt
@@ -1503,7 +1512,7 @@ func _air_checks() -> void:
 			if float(c[3]) > 0.0 and t >= next_launch:
 				next_launch += float(c[3])
 				f.react({"amount": 1, "launch": 3.4, "knock": 0.0}, hero.global_position)
-		print("AIR %-42s %5.2f s in the air%s  (lifts %d, top %.1f)" % [String(c[0]), t, " (still up at the cap)" if t >= 20.0 else "", f.holds, f.max_air])
+		print("AIR %-42s %5.2f s in the air%s  (lifts %d, top %.1f)" % [String(c[0]), t, " (still up at the cap)" if t >= float(_args.get("aircap", 20)) else "", f.holds, f.max_air])
 		f.queue_free()
 		foe_nodes.erase(f)
 		action.foes.erase(f)
