@@ -59,7 +59,7 @@ func setup(p_unit: CombatUnit, sheet: String, lean: float, p_director: Node, siz
 	director = p_director
 	_rng.seed = hash(unit.id)
 	_orbit = 1.0 if _rng.randf() < 0.5 else -1.0
-	sprite = PixelSprite3D.from_sheet(sheet, PS * size, lean)
+	sprite = PixelSprite3D.from_sheet(sheet, HD2DSprites.texel(sheet) * size, lean)
 	sprite.set_rim(0.5)
 	add_child(sprite)
 	tall = sprite.tall() if sprite.tall() > 0.0 else tall

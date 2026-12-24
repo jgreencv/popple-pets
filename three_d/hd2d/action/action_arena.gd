@@ -28,6 +28,7 @@ var _hud_combo: Label
 var _hud_foes: Label
 var _zoom := 1.0
 var _zoom_want := 1.0
+var _near := 1.0            ## the camera stands a little closer when the bodies are smaller
 var _pitch_add := 0.0
 var _pitch_want := 0.0
 var _shake := 0.0
@@ -49,6 +50,7 @@ func _ready() -> void:
 		var kv := String(a).trim_prefix("--").split("=", true, 1)
 		_args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	HD2DSprites.read_args(_args)
+	HD2DSprites.size = float(_args.get("size", HD2DSprites.ACTION_SIZE)) if HD2DSprites.on else 1.0
 	_inputs()
 	_action_inputs()
 	var cfg: Variant = JSON.parse_string(FileAccess.get_file_as_string(SLICE))
@@ -56,6 +58,10 @@ func _ready() -> void:
 		push_error("action arena: cannot read %s" % SLICE)
 		return
 	_build_view()
+	if HD2DSprites.size < 1.0:  # smaller on the ground, same drawing: the frame gets the pixels to show all of it
+		vp.size = FRAME * 2
+		post.set_shader_parameter(&"blur_top", 4.4)
+		post.set_shader_parameter(&"blur_bottom", 2.6)
 	_build_world(cfg)
 	_build_actors(cfg)
 	_build_hud()
@@ -91,6 +97,7 @@ func _ready() -> void:
 	tod = float(_args.get("tod", 0.3))
 	_apply_tod()
 	_put_hero("meadow_mid")
+	_near = float(_args.get("near", 0.88 if HD2DSprites.size < 1.0 else 1.0))
 	_snap_camera()
 	if _args.has("test"):
 		_checks_action.call_deferred()
@@ -121,6 +128,10 @@ func _build_actors(cfg: Dictionary) -> void:
 		for p: Dictionary in cfg.get("party", []):
 			p["sheet"] = HD2DSprites.fit(String(p["sheet"]))
 	super(cfg)
+
+
+func _exit_tree() -> void:
+	HD2DSprites.size = 1.0  # the world and the turn-based board keep their own sizes
 
 
 func _pack() -> Array:
@@ -197,9 +208,14 @@ func spawn_boss(id: String, at: Vector3) -> HD2DFoe:
 	var def: Dictionary = defs.get(id, {})
 	if def.is_empty():
 		return null
-	# the bosses still wear the older drawings: they grow with the hero, so a boss towers over the new sprites as before
+	if HD2DSprites.on and def.has("set_sheet"):  # redrawn for the set: its own size and colours
+		def = def.duplicate(true)
+		def["sheet"] = HD2DSprites.sheet(String(def["set_sheet"]))
+		def["size"] = 1.0
+		def.erase("tint")
+	# the other bosses still wear the older drawings: they grow with the hero, so a boss towers over the new sprites as before
 	var k := HD2DSprites.old_scale(String(def.get("sheet", ""))) if HD2DSprites.in_set(hero.sprite) else 1.0
-	if k > 1.0:
+	if k != 1.0:
 		def = def.duplicate(true)
 		var was := float(def.get("size", 2.5))
 		def["size"] = was * k
@@ -312,7 +328,7 @@ func _combat_camera(delta: float) -> void:
 		want.y = lerpf(ground + 1.2, hero.global_position.y + 1.2, 0.55)
 	_cam_target = _cam_target.lerp(want, clampf(real * 5.5, 0.0, 1.0))
 	var p := pitch + deg_to_rad(_pitch_add)
-	var dist := FOCUS_HEIGHT / (2.0 * tan(deg_to_rad(FOV) / 2.0)) * _zoom
+	var dist := FOCUS_HEIGHT / (2.0 * tan(deg_to_rad(FOV) / 2.0)) * _zoom * _near
 	var shake := Vector3.ZERO
 	if _shake > 0.01:
 		shake = Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), 0) * _shake * 0.18

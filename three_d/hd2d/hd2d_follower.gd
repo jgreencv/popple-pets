@@ -41,7 +41,7 @@ func setup(p_hero: HD2DHero, _unused: Array, sheet: String, p_move_anim: String,
 	spacing = 1.2 + float(p_lag) / 6.0 * 0.9
 	if sheet_path == "":
 		sheet_path = sheet
-	sprite = PixelSprite3D.from_sheet(sheet, POPPLE_PS, lean)
+	sprite = PixelSprite3D.from_sheet(sheet, HD2DSprites.texel(sheet), lean)
 	sprite.set_rim(0.5)
 	add_child(sprite)
 	spacing += sprite.girth()

@@ -10,7 +10,10 @@ const OLD_TALL := 30.0 * PS     ## the hero the fights were tuned for
 const OLD_HALF := 0.48          ## half its width, and about half a Popple's (15 px)
 const SCALE := 44.0 / 30.0      ## people in the set against people before: the board and old drawings follow this
 
+const ACTION_SIZE := 0.7        ## action fights draw the set 30% smaller against the world (Jerome, Dec 23, PP-S70)
+
 static var on := true
+static var size := 1.0          ## how big the open scene draws the set: 1 = a texel is 1/16 unit; action fights set ACTION_SIZE
 static var _data: Dictionary = {}
 
 
@@ -47,4 +50,9 @@ static func in_set(sprite: PixelSprite3D) -> bool:
 
 ## How much an old drawing grows beside the set (whole fights keep one scale of body).
 static func old_scale(path: String) -> float:
-	return SCALE if on and not path.contains("/set1/") else 1.0
+	return SCALE * size if on and not path.contains("/set1/") else 1.0
+
+
+## World units per texel for a sheet of the set (`path`) or an older one, in the open scene.
+static func texel(path: String) -> float:
+	return PS * size if on and path.contains("/set1/") else PS

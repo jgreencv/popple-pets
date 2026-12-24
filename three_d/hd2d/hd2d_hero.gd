@@ -48,8 +48,8 @@ func _ready() -> void:
 
 
 func setup(lean: float, sheet := "res://assets/sprites/hd2d/hero-boy.json") -> void:
-	sprite = PixelSprite3D.from_sheet(sheet, HERO_PS, lean)
-	tall = float(sprite.sheet.get("target_height", 44)) * HERO_PS
+	sprite = PixelSprite3D.from_sheet(sheet, HD2DSprites.texel(sheet), lean)
+	tall = float(sprite.sheet.get("target_height", 44)) * sprite.pixel_size
 	body_h = tall * 0.8
 	reach = tall * 0.83 + 0.45
 	hang_drop = tall * 0.92

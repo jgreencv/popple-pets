@@ -80,6 +80,7 @@ func _make(normal_path: String, p_lean: float) -> void:
 	if normal_path != "":
 		mat.set_shader_parameter(&"normal_tex", load(normal_path))
 		mat.set_shader_parameter(&"has_normal", true)
+	mat.set_shader_parameter(&"soften", HD2DSprites.size < 1.0)
 	material_override = mat
 	rotation.x = -p_lean
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
