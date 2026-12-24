@@ -14,6 +14,7 @@ Anims made from the 16 frames: idle 0-3, walk 4-7, attack 8-11, hurt 12-13, vict
 of their own (second slash, rising slash, jump, fall, climb, hang) borrow frames and are listed under "borrowed".
 
 Run: python3 tools/hd2d/import_fight_sheets.py /path/to/sprite-set-2026-12-23
+     python3 tools/hd2d/import_fight_sheets.py /path/to/combat-sprites-2026-12-23/gusther gusther
 """
 import importlib.util
 import json
@@ -30,7 +31,8 @@ OUTLINE = (0x24, 0x1C, 0x2B)
 PEOPLE = ["boy", "girl", "suzu", "taiga", "ren", "zeke", "lyra", "keeper"]
 POPPLES = ["froggle", "foxkit", "ripplet", "mudlet", "akarima"]
 NAMES = PEOPLE + POPPLES                       # raw/<index * 2>.png is the picked first try
-HEIGHT = {**{n: 44 for n in PEOPLE}, **{n: 28 for n in POPPLES}, "akarima": 52}
+HEIGHT = {**{n: 44 for n in PEOPLE}, **{n: 28 for n in POPPLES}, "akarima": 52, "gusther": 74}
+BOSSES = {"gusther": "raw/gusther-try2.png"}   # painted later (Dec 23 evening), in combat-sprites-2026-12-23/gusther
 
 
 def load_module(path, name):
@@ -137,11 +139,37 @@ def loose(on, least):
     return out
 
 
+def scraps(on, q, foot, dust):
+    """What the big painted shadow leaves under a boss: slivers one or two pixels high in the lowest rows, and crumbs."""
+    out = np.zeros_like(on)
+    lum = q @ np.array([0.299, 0.587, 0.114])
+    for _ in range(3):
+        left = on & ~out
+        for x in range(on.shape[1]):
+            ys = np.nonzero(left[foot - 16:, x])[0] + foot - 16
+            if not len(ys):
+                continue
+            for part in np.split(ys, np.nonzero(np.diff(ys) > 1)[0] + 1):
+                thin = len(part) <= 2 and part[0] > foot - 16
+                if thin and (lum[part, x].max() < 62 or len(part) == 1):
+                    out[part, x] = True
+    crumbs = loose(on & ~out, 30)
+    crumbs[: foot - 16] = False
+    pale = (lum > 150) & dust             # the dust of the slam stays
+    return (out & ~(pale & loose(on, 400))) | (crumbs & ~pale)
+
+
 def convert(src, name, snap):
-    i = NAMES.index(name) * 2
-    frames = snap.frames(os.path.join(src, "raw", "%d.png" % i), 40)
-    approved = np.asarray(Image.open(os.path.join(src, "sheets", name + "-a.png")).convert("RGBA"))
-    pal = np.unique(approved[approved[:, :, 3] > 0][:, :3], axis=0)
+    if name in BOSSES:
+        frames = snap.frames(os.path.join(src, BOSSES[name]), 40)
+        px = np.concatenate([np.asarray(f)[np.asarray(f)[:, :, 3] > 0][:, :3][::97] for f in frames])
+        q = Image.fromarray(px[None], "RGB").quantize(18, Image.MEDIANCUT, dither=Image.NONE)
+        pal = np.array(q.getpalette()[:54]).reshape(-1, 3)
+        pal = np.vstack([pal, [[0xF7, 0xEE, 0xA8], [0xB2, 0x4A, 0x44]]])   # the eyes and the open mouth: too few pixels to win a colour
+    else:
+        frames = snap.frames(os.path.join(src, "raw", "%d.png" % (NAMES.index(name) * 2)), 40)
+        approved = np.asarray(Image.open(os.path.join(src, "sheets", name + "-a.png")).convert("RGBA"))
+        pal = np.unique(approved[approved[:, :, 3] > 0][:, :3], axis=0)
     pal = np.array([p for p in pal if tuple(p) not in ((0x14, 0x10, 0x1A),)])
     hs = [f.getbbox()[3] - f.getbbox()[1] for f in frames[:4]]
     scale = HEIGHT[name] / float(np.median(hs))
@@ -168,6 +196,8 @@ def convert(src, name, snap):
             low = loose(mask, 9)
             low[: int(sy.min() * scale) - 1] = False
             mask &= ~low
+        if name in BOSSES:
+            mask &= ~scraps(mask, q, int(np.nonzero(mask.any(1))[0].max()), len(small) == 11)
         ground = (sy.max() + 1) * scale if len(sy) else None
         cx = (sx.min() + sx.max() + 1) / 2.0 * scale if len(sx) else None
         small.append({"q": q, "on": mask, "ground": ground, "cx": cx, "foot": int(np.nonzero(mask.any(1))[0].max()) + 1})
@@ -203,7 +233,7 @@ def convert(src, name, snap):
         sheet.alpha_composite(Image.fromarray(out, "RGBA").crop((s["ox"] - ax, s["oy"] - ay, s["ox"] - ax + cw, s["oy"] - ay + ch)), (c * cw, r * ch))
     tall = int(np.median([s["foot"] - np.nonzero(s["on"].any(1))[0].min() for s in small[:4]]))
     wide = int(np.median([np.ptp(np.nonzero(s["on"].any(0))[0]) + 1 for s in small[:4]]))
-    return sheet, (cw, ch), (ax, ay), tall, wide, lifts
+    return sheet, (int(cw), int(ch)), (int(ax), int(ay)), tall, wide, lifts
 
 
 def anims_for(name):
@@ -228,15 +258,20 @@ def anims_for(name):
         a["attack"] = a["slash1"]              # a person as a foe in the action fights
         borrowed = ["run", "slash2", "rising", "jump", "fall", "climb", "hang"]
     else:
-        move = {"froggle": "hop", "foxkit": "trot", "ripplet": "lope", "mudlet": "trot", "akarima": "trot"}[name]
+        move = {"froggle": "hop", "foxkit": "trot", "ripplet": "lope", "mudlet": "trot", "akarima": "trot", "gusther": "walk"}[name]
         a[move] = ([4, 5, 6, 7], 8, True)
         a["attack"] = ([8, 9, 9, 10, 10, 11], 12, False)
+        if name == "gusther":                  # his second and third idle frames have paint smudges
+            a["idle"] = ([0, 0, 3, 3], 5, True)
+            a["walk"] = ([4, 5, 6, 7], 6, True)
+            a["attack"] = ([8, 9, 9, 10, 11, 11], 12, False)
     return a, borrowed
 
 
 def main():
     src = sys.argv[1]
-    snap = load_module(os.path.join(src, "snap.py"), "snap_set")
+    own = os.path.join(src, "snap.py")
+    snap = load_module(own if os.path.exists(own) else os.path.join(src, "..", "..", "sprite-set-2026-12-23", "snap.py"), "snap_set")
     nrm = load_module(os.path.join(ROOT, "tools", "gen_normal_maps.py"), "gen_normal_maps")
     os.makedirs(OUT, exist_ok=True)
     os.makedirs(NRM, exist_ok=True)
@@ -248,7 +283,7 @@ def main():
         d = {"image": name + ".png", "cell": [cw, ch], "anchor": [ax, ay], "columns": 4, "rows": 4,
              "directions": ["e"], "mirror": {"w": "e", "sw": "e", "nw": "e"}, "faces": "side",
              "native_resolution": [480, 270], "target_height": tall, "body_width": wide,
-             "set": "sprite-set-2026-12-23", "made_by": "tools/hd2d/import_fight_sheets.py", "borrowed": borrowed,
+             "set": "combat-sprites-2026-12-23" if name in BOSSES else "sprite-set-2026-12-23", "made_by": "tools/hd2d/import_fight_sheets.py", "borrowed": borrowed,
              "frames": [{"i": i, "x": i % 4 * cw, "y": i // 4 * ch, "w": cw, "h": ch, "lift": lifts[i]} for i in range(16)],
              "anims": {}}
         for base, (fr, fps, loop) in anims.items():

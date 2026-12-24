@@ -18,6 +18,9 @@ const PAD := 1
 
 var cam_pitch := deg_to_rad(36.0)
 var prop_lean := 0.5  ## share of the camera pitch a prop card leans back (characters lean fully)
+var prop_sizes := {}  ## name part -> scale: the action fights stand trees, bamboo, posts and houses well over the bodies
+var tall_props: Array[PixelSprite3D] = []
+var _fine_tex := {}
 
 ## cell -> {code, h, top: [tex, region] or null, side: [tex, region], climb: bool, area}
 var cells: Dictionary = {}
@@ -441,6 +444,66 @@ func _add_run(solid: StaticBody3D, climb: StaticBody3D, key: String, x0: int, x1
 		(climb if parts[0] == "climb" else solid).add_child(cs)
 
 
+## How much bigger a prop stands for its name (1 unless the open scene set `prop_sizes`).
+func _prop_size(nm: String) -> float:
+	nm = nm.to_lower()
+	for k: String in prop_sizes:
+		if nm.contains(k):
+			return float(prop_sizes[k])
+	return 1.0
+
+
+## The same drawing with four pixels for each one, corners rounded by the Scale2x rule (no new colours).
+func _fine(tex: Texture2D, region: Rect2) -> Texture2D:
+	while tex is AtlasTexture and (tex as AtlasTexture).atlas:
+		region.position += (tex as AtlasTexture).region.position
+		tex = (tex as AtlasTexture).atlas
+	var key := "%s %s" % [tex.get_rid(), region]
+	if _fine_tex.has(key):
+		return _fine_tex[key]
+	var all := tex.get_image()
+	if all.is_compressed():
+		all.decompress()
+	var im := all.get_region(Rect2i(region))
+	im.convert(Image.FORMAT_RGBA8)
+	var w := im.get_width()
+	var h := im.get_height()
+	var out := Image.create(w * 2, h * 2, false, Image.FORMAT_RGBA8)
+	for y in h:
+		for x in w:
+			var e := im.get_pixel(x, y)
+			var up := im.get_pixel(x, maxi(0, y - 1))
+			var dn := im.get_pixel(x, mini(h - 1, y + 1))
+			var lf := im.get_pixel(maxi(0, x - 1), y)
+			var rt := im.get_pixel(mini(w - 1, x + 1), y)
+			var cut := up != dn and lf != rt
+			out.set_pixel(x * 2, y * 2, lf if cut and lf == up else e)
+			out.set_pixel(x * 2 + 1, y * 2, rt if cut and up == rt else e)
+			out.set_pixel(x * 2, y * 2 + 1, lf if cut and lf == dn else e)
+			out.set_pixel(x * 2 + 1, y * 2 + 1, rt if cut and dn == rt else e)
+	_fine_tex[key] = ImageTexture.create_from_image(out)
+	return _fine_tex[key]
+
+
+## Tall props standing between the camera and `at` thin out, so a tree never hides the fight.
+func see_through(points: Array, delta: float) -> void:
+	for c: PixelSprite3D in tall_props:
+		var w := c.cell.x * c.pixel_size * c.scale.x * 0.5
+		var h := c.cell.y * c.pixel_size * c.scale.y
+		var hide := false
+		for at: Vector3 in points:
+			var dz := c.global_position.z - at.z
+			# the camera looks down at `cam_pitch`: a prop dz in front covers what is up to h / tan(pitch) behind it
+			if dz > 0.0 and dz < h / tan(cam_pitch) and absf(c.global_position.x - at.x) < w:
+				hide = true
+				break
+		var f := float(c.get_meta("fade", 0.0))
+		var to := move_toward(f, 0.75 if hide else 0.0, delta * 3.0)
+		if to != f:
+			c.set_meta("fade", to)
+			c.mat.set_shader_parameter(&"thin", to)
+
+
 # --- props and lights --------------------------------------------------------------------------------------------
 
 func _build_props(p: Dictionary) -> void:
@@ -458,11 +521,18 @@ func _build_props(p: Dictionary) -> void:
 			continue
 		var tex: Texture2D = pr["tex"]
 		var region: Rect2 = pr["region"]
+		var grow := _prop_size(String(pr["name"]) + String(pr["kit"]))
+		if grow >= 1.9:  # twice the size: twice the pixels too, so its edges stay as fine as the sprites'
+			tex = _fine(tex, region)
+			region = Rect2(Vector2.ZERO, tex.get_size())
 		var c := PixelSprite3D.card(tex, region, PROP_PS * (r.size.x / maxf(1.0, region.size.x)), cam_pitch * prop_lean, bool(pr["flip"]))
 		var cell := Vector2i(int(floor(foot.x / 32.0)), int(floor((foot.y - 1.0) / 32.0))) + off
 		var base := maxf(0.0, height_at(cell))
 		c.position = Vector3(foot.x / 32.0 + off.x, base, foot.y / 32.0 + off.y - 0.02)
 		c.name = String(pr["name"])
+		if grow > 1.0:
+			c.scale = Vector3.ONE * grow
+			tall_props.append(c)
 		holder.add_child(c)
 		var nm := (String(pr["name"]) + String(pr["kit"])).to_lower()
 		if (nm.contains("house") or nm.contains("shop") or nm.contains("teahouse") or nm.contains("dojo")) and not a.lights.any(func(l): return l.get("kind") == &"window" and (l["at"] as Vector2).distance_to(foot) < 60.0):

@@ -60,6 +60,8 @@ func _ready() -> void:
 	_build_view()
 	if HD2DSprites.size < 1.0:  # smaller on the ground, same drawing: the frame gets the pixels to show all of it
 		vp.size = FRAME * 2
+		# the scenery stands to the bodies as it should: a tree about three heroes tall, a lamp post well over one
+		prop_sizes = {"tree": 2.0, "willow": 2.0, "bamboo": 2.0, "lanternpost": 1.5, "house": 1.25, "dojo": 1.25}
 		post.set_shader_parameter(&"blur_top", 4.4)
 		post.set_shader_parameter(&"blur_bottom", 2.6)
 	_build_world(cfg)
@@ -302,6 +304,12 @@ func _process(delta: float) -> void:
 			if trail.size() > 60:
 				trail.pop_front()
 	_combat_camera(delta)
+	if not world.tall_props.is_empty():
+		var seen: Array = [hero.global_position]
+		for f: HD2DFoe in action.live_foes():
+			if f.global_position.distance_to(hero.global_position) < 6.0:
+				seen.append(f.global_position)
+		world.see_through(seen, delta)
 	_update_hud()
 
 

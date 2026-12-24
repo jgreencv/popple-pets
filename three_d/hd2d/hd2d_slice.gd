@@ -20,6 +20,7 @@ const FOCUS_HEIGHT := 17.0  ## world units visible top to bottom at the hero (ab
 const FOV := 20.0
 
 var vp: SubViewport
+var prop_sizes := {}  ## see HD2DWorld.prop_sizes (set before the world is built)
 var world: HD2DWorld
 var hero: HD2DHero
 var chain: HD2DChain
@@ -229,6 +230,7 @@ func _build_world(cfg: Dictionary) -> void:
 	world = HD2DWorld.new()
 	world.name = "World"
 	world.cam_pitch = pitch
+	world.prop_sizes = prop_sizes
 	vp.add_child(world)
 	var places: Array = []
 	for p in cfg.get("places", []):
