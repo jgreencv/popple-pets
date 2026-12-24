@@ -101,6 +101,11 @@ func _ready() -> void:
 	_put_hero("meadow_mid")
 	_near = float(_args.get("near", 0.88 if HD2DSprites.size < 1.0 else 1.0))
 	_snap_camera()
+	if HD2DSave.battle.has("ren") or _args.has("ren"):
+		Music.play_for_battle.call_deferred("hollows", 0.4)
+		HD2DSave.battle = {}
+		_ren_battle.call_deferred()
+		return
 	if HD2DSave.battle.has("tower_boss") or String(_args.get("tower", "")) != "":
 		Music.play_for_battle.call_deferred("boss", 0.4)
 		var tb: Dictionary = HD2DSave.battle.duplicate()
@@ -1284,3 +1289,76 @@ func _tower_battle(tb: Dictionary) -> void:
 		return
 	get_tree().change_scene_to_file("res://three_d/hd2d/hd2d_slice.tscn")
 
+
+## Frame 28 (Dec 24): the fight with Ren beside Zeke, on the Suiren docks after dark. Zeke fights at your side;
+## Ren leaves when his guard breaks (the film's "his lantern cracks" picks up from there). -- --ren for the fight alone.
+const REN_LEAVES := 0.35
+func _ren_battle() -> void:
+	tod = 1.0
+	_apply_tod()
+	env.ambient_light_energy = 0.45
+	sun.light_energy = 0.35
+	sun.light_color = Color(0.62, 0.68, 1.0)
+	for w: HD2DWild in wilds:
+		w.visible = false
+	_put_hero("crates")
+	for i in trail.size():
+		trail[i] = hero.global_position
+	for f in followers:
+		f.global_position = hero.global_position + Vector3(-1.0, 0, 0.8)
+	_snap_camera()
+	if _args.has("clean") or _args.has("film"):
+		help.visible = false
+	var z := HD2DNpc.new()
+	vp.add_child(z)
+	z.setup("zeke_ally", "Zeke", HD2DSprites.sheet("zeke") if HD2DSprites.on else "res://assets/sprites/hd2d/zeke-young.json", pitch, "e")
+	z.global_position = hero.global_position + Vector3(-1.2, 0, -0.6)
+	notice.card("Ren", "Break his guard, with Zeke beside you", "info")
+	var b := spawn_boss("ren", hero.global_position + Vector3(4.5, 0, -1.0))
+	var left := false
+	var t := 0.0
+	var zt := 0.0
+	while t < 600.0:
+		await get_tree().create_timer(0.2).timeout
+		t += 0.2
+		zt += 0.2
+		if boss_node == null or not is_instance_valid(b):
+			break
+		# Zeke keeps close to Ren and cuts in every so often
+		var to := b.global_position - z.global_position
+		to.y = 0.0
+		if to.length() > 1.6:
+			z.walk_to(b.global_position - to.normalized() * 1.3, 3.2)
+		elif zt > 1.4:
+			zt = 0.0
+			z.face_toward(b.global_position)
+			z.sprite.play("slash1" if randf() < 0.5 else "slash2", z.facing, true)
+			var dmg := maxi(1, int(b.unit.max_hp() * 0.035))
+			b.unit.hp = maxi(1, int(b.unit.hp) - dmg)
+			b.react({"amount": dmg, "knock": 0.2}, z.global_position)
+			HD2DFx.text(vp, b.global_position + Vector3(0, 1.8, 0), str(dmg), Color(1, 0.8, 0.6), 1.0, 0.6, 1.0)
+		if float(b.unit.hp) <= float(b.unit.max_hp()) * REN_LEAVES:
+			left = true
+			HD2DFx.text(vp, b.global_position + Vector3(0, 2.2, 0), "Ren's guard breaks!", Color(0.85, 0.75, 1.0), 1.8, 1.4, 2.4)
+			HD2DFx.puff(vp, b.global_position + Vector3(0, 0.8, 0), Color(0.7, 0.5, 1.0, 0.9), 50, 0.2)
+			var tw := b.create_tween()
+			tw.tween_property(b, "scale", Vector3(0.05, 1.0, 0.05), 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			await tw.finished
+			b.visible = false
+			z.face_toward(hero.global_position)
+			break
+		if _args.has("test") and t > 1.0:
+			b.unit.hp = int(b.unit.max_hp() * 0.4)  # tests: skip to near the end; Zeke lands the last cut
+		if _args.has("film") and t > 0.4:
+			if t < 14.0:
+				await _fight_with(["strike", "strike", "leap"], 1, 1.2)
+				await _fight_with(["cleave", "strike", "call"], 1, 1.2)
+			else:
+				b.unit.hp = int(b.unit.max_hp() * 0.3)
+	await get_tree().create_timer(0.8).timeout
+	HD2DSave.battle_result = {"ren": "fled" if left else "lost"}
+	if _args.has("test") or _args.has("film"):
+		print("HD2D ren fight: %s" % HD2DSave.battle_result["ren"])
+		get_tree().quit(0 if left else 1)
+		return
+	get_tree().change_scene_to_file("res://three_d/hd2d/hd2d_slice.tscn")

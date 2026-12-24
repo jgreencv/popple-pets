@@ -9,13 +9,24 @@ extends CanvasLayer
 signal finished
 
 const FILMS := {
-	## beat id: [file, what it is, where its source is cut]
-	"pale_keep_arrive": ["res://assets/films/pale_keep_arrive.ogv", "The Pale Keep, 0:00 to 0:30", "you fall asleep at the desk; then you walk to Lyra"],
+	## beat id: [file, what it is, where its source is cut, the colour it hands over through]
+	## Cut points: first-hour-2026-12-23/film-hand-overs.md (story lane, Dec 23; not yet confirmed by Jerome).
+	"after_school": ["res://assets/films/after_school.ogv", "After School, whole", "0 to 19.13 (the snowball fight and login night are not built yet)", Color(1.0, 0.99, 0.95)],
+	"pale_keep_arrive": ["res://assets/films/pale_keep_arrive.ogv", "The Pale Keep, 0:00 to 0:30", "you fall asleep at the desk; then you walk to Lyra", Color(1.0, 0.99, 0.95)],
+	"wake_suiren": ["res://assets/films/wake_suiren.ogv", "You Finally Made It, 0 to 15.46", "Taiga wakes you; then walk Suiren with him", Color(1.0, 0.97, 0.9)],
+	"dock_froggle": ["res://assets/films/dock_froggle.ogv", "You Finally Made It, 15.46 to 34.58", "on the dock a Froggle comes up; then you ask it", Color(1.0, 0.97, 0.9)],
+	"froggle_yes": ["res://assets/films/froggle_yes.ogv", "You Finally Made It, 34.58 to end", "Froggle says yes; then the Lantern Map and your first fights", Color(1.0, 0.97, 0.9)],
+	"zeke_camp": ["res://assets/films/zeke_camp.ogv", "At Zeke's Camp, 0 to 26.38", "the camp at dusk; then you train", Color(0.08, 0.07, 0.1)],
+	"camp_trained": ["res://assets/films/camp_trained.ogv", "At Zeke's Camp, 26.38 to 29.38", "training done; then the trials", Color(1.0, 0.97, 0.9)],
+	"ren_comes": ["res://assets/films/ren_comes.ogv", "At Zeke's Camp 29.38 to end, then Ren 0 to 35.29", "the violet light; the Binder; Ren; then you fight him", Color(0.04, 0.05, 0.1)],
+	"ren_gone": ["res://assets/films/ren_gone.ogv", "Ren, 35.29 to end", "Ren's lantern cracks and he goes; back to the camp", Color(0.04, 0.05, 0.1)],
+	"want_in": ["res://assets/films/want_in.ogv", "Want In, and the Fox Kit, whole", "Zeke's offer, then Suzu brings the Fox Kit in the morning", Color(1.0, 0.97, 0.9)],
 }
 
 var playing := false
 var skippable := true
 var auto := false              ## tests: end after a moment instead of the whole film
+var hand_over := Color(1.0, 0.99, 0.95)  ## the colour this film fades out through
 var _video: VideoStreamPlayer
 var _black: ColorRect
 var _hint: Label
@@ -34,6 +45,7 @@ func play(id: String) -> void:
 	if not has_film(id):
 		return
 	var stream := load(String(FILMS[id][0])) as VideoStream
+	hand_over = FILMS[id][3] if (FILMS[id] as Array).size() > 3 else Color(1.0, 0.99, 0.95)
 	if stream == null:
 		return
 	for c in get_children():
@@ -75,7 +87,7 @@ func _end() -> void:
 	if _video:
 		_video.stop()
 	# the film fades to a soft white, the colour the Keep fades in from, so no other place shows in between
-	_black.color = Color(1.0, 0.99, 0.95, 1.0)
+	_black.color = hand_over
 	var tw := create_tween()
 	tw.tween_property(_video, "modulate:a", 0.0, 0.35)
 	tw.tween_callback(func() -> void: finished.emit())

@@ -449,6 +449,10 @@ func _boot() -> void:
 		for f in followers:
 			f.reset_to_hero()
 	_snap_camera()
+	if not HD2DSave.battle_result.is_empty() and HD2DSave.battle_result.has("ren"):
+		_ren_return.call_deferred(HD2DSave.battle_result.duplicate())
+		HD2DSave.battle_result = {}
+		return
 	if not HD2DSave.battle_result.is_empty() and HD2DSave.battle_result.has("tower"):
 		_tower_return.call_deferred(HD2DSave.battle_result.duplicate())
 		HD2DSave.battle_result = {}
@@ -478,8 +482,8 @@ func _new_game() -> void:
 	gear = {}             # and with nothing worn: the crown is Lyra's to give, at the end of the railing
 	inventory = []
 	_wear()
-	await play_cut("home_friends")  # Kaiolu Bay after school: Suzu, Ollo and the Essence on her screen
-	await play_beat("pale_keep_arrive", "pale_keep")
+	await play_beat("after_school", "home_friends", true)  # Kaiolu Bay after school (film; the panels without one)
+	await play_beat("pale_keep_arrive", "pale_keep", true)
 	await enter_keep(true)
 	await keep_left
 	autosave("new")
@@ -815,6 +819,8 @@ func enter_keep(first: bool) -> void:
 		l.setup("lyra", "Lyra", HD2DSprites.sheet("lyra") if HD2DSprites.on else "res://assets/sprites/set_v1/lyra.json", pitch, "s")
 		npcs["lyra"] = l
 	npcs["lyra"].global_position = keep.lyra_at
+	if first and films_on() and HD2DFilm.has_film("pale_keep_arrive"):
+		npcs["lyra"].global_position = keep.spawn + Vector3(0, 0, -2.3)  # where the film leaves her, close in front of you
 	npcs["lyra"].visible = true
 	if first:  # the film ends with Lyra turned to you, so the first frame you play has her facing you too
 		npcs["lyra"].face_toward(keep.spawn)
@@ -1105,6 +1111,9 @@ func taiga_wake() -> void:
 	hero.input_enabled = false
 	hero.scripted_input = Vector2.ZERO
 	var home_at := tg.global_position
+	var filmed := story_mode and films_on() and HD2DFilm.has_film("wake_suiren")
+	if filmed:
+		await play_beat("wake_suiren", "")  # film 6: Taiga wakes you; his greeting is in the film
 	HD2DFx.emote(hero, "...", Color(0.9, 0.92, 1.0), 2.4, 1.6)
 	await get_tree().create_timer(1.4).timeout
 	var d := HD2DLight.dir_vec("e")
@@ -1116,7 +1125,10 @@ func taiga_wake() -> void:
 	hero.sprite.play("idle", hero.facing)
 	HD2DFx.emote(tg, "!", Color(1, 0.85, 0.45), 2.95, 1.4)
 	_talk_portraits()
-	await talk.say([["Taiga", "Hey, you finally made it."], ["Taiga", "Welcome to Hunto. Come on, I'll show you around."]])
+	if filmed:
+		await talk.say([["Taiga", "Come on, I'll show you around."]])
+	else:
+		await talk.say([["Taiga", "Hey, you finally made it."], ["Taiga", "Welcome to Hunto. Come on, I'll show you around."]])
 	hero.input_enabled = true
 	_scene_on = false
 	notice.card("Follow Taiga", "He's showing you Suiren", "info")
@@ -1140,6 +1152,23 @@ func taiga_wake() -> void:
 	_scene_on = true
 	hero.input_enabled = false
 	hero.scripted_input = Vector2.ZERO
+	if filmed and HD2DFilm.has_film("dock_froggle"):
+		await play_beat("dock_froggle", "")  # film 7: on the dock, the Froggle, "Light Contracts are real"
+		met_taiga = true
+	else:
+		await _froggle_walks_up(tg)
+	await _first_popple()
+	tg.walk_to(home_at, 2.6)
+	notice.card("Your first fights", "A wild Mudlet is on the bank", "info")
+	hero.input_enabled = true
+	_scene_on = false
+	_taiga_touring = false
+	autosave("taiga")
+	await _first_fights()
+
+
+## The Froggle comes up and Taiga talks Light Contracts (the game's own version, when the film is off).
+func _froggle_walks_up(tg: HD2DNpc) -> void:
 	var fr := HD2DNpc.new()
 	vp.add_child(fr)
 	fr.setup("froggle_wild", "Froggle", world_sheet("res://assets/sprites/hd2d/froggle.json"), pitch, "w")
@@ -1158,13 +1187,50 @@ func taiga_wake() -> void:
 		["Taiga", "No. Light Contracts are real."]])
 	met_taiga = true
 	fr.queue_free()
-	await _first_popple()
-	tg.walk_to(home_at, 2.6)
+
+
+## Frames 20 to 22: your first fights. A Mudlet charges you on the bank, then a second; Froggle fights with you.
+var _first_foe: HD2DWild
+func _first_fights() -> void:
+	if not story_mode or bool(story.get("first_fights", false)):
+		return
+	for i in 2:
+		var w := _spawn_charger("mudlet", 2 + i)
+		_first_foe = w
+		await w.defeated
+		_first_foe = null
+		wilds.erase(w)
+		chain.wilds = wilds
+		w.queue_free()
+		if i == 0:
+			notice.card("First fight won", "Here comes another", "contract")
+			await get_tree().create_timer(1.6).timeout
+	story["first_fights"] = true
 	notice.card("Meet Zeke", "Taiga says he's across the north bridge", "info")
-	hero.input_enabled = true
-	_scene_on = false
-	_taiga_touring = false
-	autosave("taiga")
+	autosave("first_fights")
+
+
+## A wild Popple that runs straight at you: a scripted fight in the open world (it doesn't come back once beaten).
+func _spawn_charger(species: String, level: int) -> HD2DWild:
+	var at := hero.global_position
+	for d in ["e", "w", "s", "n", "se", "sw", "ne", "nw"]:
+		var v := HD2DLight.dir_vec(d)
+		var p := hero.global_position + Vector3(v.x, 0, v.y) * 4.5
+		if world.height_at(Vector2i(int(floor(p.x)), int(floor(p.z)))) >= 0.0 and absf(world.height_at(Vector2i(int(floor(p.x)), int(floor(p.z)))) - hero.global_position.y) < 0.6:
+			at = Vector3(p.x, hero.global_position.y, p.z)
+			break
+	var w := HD2DWild.new()
+	w.name = "Charger_%s" % species
+	w.setup(species, world_sheet("res://assets/sprites/hd2d/%s.json" % species), "feisty", level, at, pitch, hero, followers, world)
+	vp.add_child(w)
+	w.global_position = at
+	w.defeated.connect(_on_wild_beaten)
+	wilds.append(w)
+	chain.wilds = wilds
+	w.target = hero
+	HD2DFx.emote(w, "!", Color(1, 0.45, 0.35), 1.25)
+	w._go(&"puff")
+	return w
 
 
 ## The fade layer, opaque at once (a film hands over to play under it).
@@ -1229,7 +1295,7 @@ func play_cut(id: String) -> void:
 func _film_beat_keep() -> void:
 	talk.auto = true
 	help.visible = false
-	await play_beat("pale_keep_arrive", "pale_keep")
+	await play_beat("pale_keep_arrive", "pale_keep", true)
 	enter_keep(true)
 	await get_tree().create_timer(3.0).timeout
 	var lyra: HD2DNpc = npcs["lyra"]
@@ -1295,20 +1361,34 @@ func place_music(fade := 1.2) -> void:
 		Music.play_for_area("suiren", "water", fade)
 
 
-func play_beat(film_id: String, cut_id: String) -> void:
-	if HD2DFilm.has_film(film_id) and not _args.has("panels"):
+## A story beat: its finished anime film where there is one (HD2DFilm.FILMS), else its panel cut. The film hands over
+## through its own last colour; `keep_cover` leaves that cover up for the caller (the Keep fades in from it itself).
+## Returns true when a film played.
+func play_beat(film_id: String, cut_id: String, keep_cover := false) -> bool:
+	if films_on() and HD2DFilm.has_film(film_id):
 		film.auto = talk.auto and not _args.has("clean")
 		var hud_was := hud.visible
 		hud.visible = false
 		help.visible = false
 		Music.stop(0.4)
 		await film.play(film_id)
-		_cover(Color(1.0, 0.99, 0.95))  # the next place fades in from the same white
+		var col: Color = film.hand_over
+		_cover(col)  # the next place fades in from the film's last colour
 		film.close()
 		hud.visible = hud_was
 		help.visible = not (_args.has("film") or _args.has("clean"))
-	else:
+		if not keep_cover:
+			place_music(1.5)
+			_keep_fade(col, false)
+		return true
+	if cut_id != "":
 		await play_cut(cut_id)
+	return false
+
+
+## Films play in the story run unless --panels asks for the old panel cuts.
+func films_on() -> bool:
+	return not _args.has("panels")
 
 
 ## A new tamer arrives from the creator's white-out: the screen fades from light into Suiren.
@@ -1458,7 +1538,7 @@ func _on_wild_beaten(w: HD2DWild) -> void:
 		if int(story["trials"]) < TRIALS:
 			notice.card("Trial %d of %d" % [story["trials"], TRIALS], "Froggle is getting stronger", "info")
 		else:
-			_suzu_arrives.call_deferred()
+			_after_trials.call_deferred()
 	HD2DFx.text(vp, w.global_position + Vector3(0, 1.0, 0), "+1 %s knowledge" % w.species.capitalize(), Color(0.75, 1, 0.8), 1.0, 1.0, 1.6)
 
 
@@ -1529,7 +1609,7 @@ func _process(delta: float) -> void:
 	var links: Array = []
 	for i in mini(chain.chain.size(), 3):
 		links.append(String(chain.moves[chain.chain[i]]["name"]))
-	hud.show_state(look.name, "Pale Keep" if in_keep else ("Home" if inside else "Suiren"), _clock(), tod, tod_playing, chain.hp, chain.max_hp, links, exp_bonus())
+	hud.show_state(look.name, "Pale Keep" if in_keep else ("Thunderkiln" if in_tower else ("Home" if inside else "Suiren")), _clock(), tod, tod_playing, chain.hp, chain.max_hp, links, exp_bonus())
 	help.modulate.a = move_toward(help.modulate.a, 0.0 if talk.busy else 1.0, delta * 8.0)
 
 
@@ -1622,9 +1702,16 @@ func zeke_recruit() -> void:
 	_talk_portraits()
 	talk.say(ZEKE_LINES.slice(0, 1))  # in the world, with Zeke's talking bust
 	await talk.done
-	await play_cut("zeke_nation")      # then the full anime beat (Dec 21)
-	nation = true
-	notice.card("Joined Z Nation", "Zeke will find you on the road", "contract")
+	var filmed := false
+	if story_mode:
+		filmed = await play_beat("zeke_camp", "")  # film 9: his camp at dusk
+	if filmed:
+		await play_beat("camp_trained", "")  # film 10a: training done
+	else:
+		await play_cut("zeke_nation")      # then the full anime beat (Dec 21)
+	nation = true  # the trials open; with the films you join Z Nation after Ren (film 13)
+	if not filmed:
+		notice.card("Joined Z Nation", "Zeke will find you on the road", "contract")
 	if story_mode and not bool(story.get("foxkit", false)):
 		await get_tree().create_timer(2.0).timeout
 		notice.card("Your first trials", "Win %d fights in the wild with Froggle" % TRIALS, "info")
@@ -1668,8 +1755,78 @@ func _first_popple() -> void:
 		contracted.append("froggle")
 	notice.card("First Light Contract", "Froggle trusts you", "contract")
 	await get_tree().create_timer(1.2).timeout
+	if story_mode:
+		await play_beat("froggle_yes", "")  # film 8: Froggle says yes
 	await play_cut("lantern_map")
 	autosave("froggle")
+
+
+## After the trials: with the films, night falls, Ren comes and you fight him beside Zeke (frame 28), then Zeke's
+## offer and Suzu's Fox Kit in the morning; without them, Suzu runs up with the Fox Kit as before.
+func _after_trials() -> void:
+	if story_mode and films_on() and HD2DFilm.has_film("ren_comes") and not bool(story.get("ren", false)):
+		await _ren_night()
+	else:
+		await _suzu_arrives()
+
+
+const REN_ARENA := "res://three_d/hd2d/action/action_arena.tscn"
+func _ren_night() -> void:
+	if _scene_on:
+		return
+	_scene_on = true
+	hero.input_enabled = false
+	hero.scripted_input = Vector2.ZERO
+	await play_beat("ren_comes", "", true)  # films 10b and 11: the violet light, the Binder, Ren's offer
+	if String(_args.get("test", "")) == "story":
+		_scene_on = false
+		await _ren_return({"ren": "fled"})  # the fight itself has its own check (action arena -- --ren --test)
+		return
+	autosave("ren")
+	HD2DSave.battle = {"ren": true}
+	get_tree().change_scene_to_file(REN_ARENA)
+
+
+## Back from the Ren fight: film 12 (his lantern cracks, he goes), then film 13 (Want in, the Fox Kit).
+func _ren_return(r: Dictionary) -> void:
+	_scene_on = true
+	hero.input_enabled = false
+	if String(r.get("ren", "")) != "fled":
+		tod = 1.0
+		_apply_tod()
+		notice.card("Ren drove you back", "Rest, then find him on the docks again", "info")
+		story["trials"] = TRIALS - 1  # one more wild fight brings him back
+		hero.input_enabled = true
+		_scene_on = false
+		return
+	story["ren"] = true
+	_cover(Color(0.04, 0.05, 0.1))
+	await play_beat("ren_gone", "", true)
+	await play_beat("want_in", "", true)  # Zeke's offer by the fire, then Suzu brings the Fox Kit in the morning
+	tod = 0.15
+	_apply_tod()
+	_snap_camera()
+	nation = true
+	var s := HD2DNpc.new()
+	vp.add_child(s)
+	s.setup("suzu", "Suzu", world_sheet("res://assets/sprites/hd2d/suzu-young.json", "suzu"), pitch, "n")
+	var d := HD2DLight.dir_vec(hero.facing)
+	s.global_position = hero.global_position + Vector3(d.x, 0, d.y) * 2.2
+	s.face_toward(hero.global_position)
+	npcs["suzu"] = s
+	var fox := bond._summon_one({"species": "foxkit", "sheet": "res://assets/sprites/hd2d/foxkit.json", "name": "Fox Kit", "gifted": true}, -1, false)
+	fox.set_meta("gifted", true)
+	story["foxkit"] = true
+	place_music(1.5)
+	await _keep_fade(Color(1.0, 0.97, 0.9), false)
+	notice.card("Joined Z Nation", "Zeke will find you on the road", "contract")
+	await get_tree().create_timer(2.2).timeout
+	notice.card("Fox Kit joined you", "A gift from Suzu", "contract")
+	await get_tree().create_timer(2.5).timeout
+	notice.card("The Ironcrest Dojo is open", "Its hall board stands in the town square", "info")
+	hero.input_enabled = true
+	_scene_on = false
+	autosave("foxkit")
 
 
 ## After your first trials, Suzu, your friend from home, runs up with the Fox Kit (Jerome, Dec 22: "Foxkit is not
@@ -1713,8 +1870,8 @@ func _story_checks() -> void:
 	bond.restore([], [])
 	if not followers.is_empty():
 		fails.append("start: %d Popples, want none" % followers.size())
-	await play_cut("home_friends")
-	await play_beat("pale_keep_arrive", "pale_keep")
+	await play_beat("after_school", "home_friends", true)
+	await play_beat("pale_keep_arrive", "pale_keep", true)
 	fails.append_array(await _keep_walkthrough("light_bearer"))
 
 	var wake_done := [false]
@@ -1724,7 +1881,11 @@ func _story_checks() -> void:
 	var tw_t := 0.0
 	while not wake_done[0] and tw_t < 150.0:  # follow Taiga round the town as a player would
 		var tg: HD2DNpc = npcs.get("taiga")
-		if hero.input_enabled and tg and hero.global_position.distance_to(tg.global_position) > 1.8:
+		if _first_foe and is_instance_valid(_first_foe) and _first_foe.visible:
+			if hero.global_position.distance_to(_first_foe.global_position) < 3.0:
+				_first_foe.take_hit(3.0, hero.global_position, 0.0)  # tests: you win your first fights
+			hero.scripted_input = Vector2.ZERO
+		elif hero.input_enabled and tg and hero.global_position.distance_to(tg.global_position) > 1.8:
 			var v := Vector2(tg.global_position.x - hero.global_position.x, tg.global_position.z - hero.global_position.z)
 			hero.scripted_input = v.normalized()
 		else:
@@ -1952,6 +2113,12 @@ func _talk_portraits() -> void:
 
 
 func _clock() -> String:
+	if in_keep:
+		return "Sunrise"
+	if in_tower and tower_n >= 7:
+		return "Storm"
+	if in_tower and tower_n >= 1:
+		return "Inside"
 	var mins := int(lerpf(12.0 * 60.0, 19.5 * 60.0, tod))
 	return "%d:%02d %s" % [((mins / 60) - 1) % 12 + 1, mins % 60, "PM"]
 
