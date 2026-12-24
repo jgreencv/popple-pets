@@ -857,7 +857,7 @@
    "when": "chapter 1, after cs_taiga_welcome: at Zeke's camp across Suiren's north bridge",
    "sets": "v07_zeke_nation",
    "music": "suiren_dusk",
-   "_doc": "Jerome, Dec 19: Zeke is Captain Z as a boy (13 here). He walked out of the Hollow Accord to found Z Nation, and asks you in. Played in the HD-2D slice by HD2DSlice.zeke_recruit.",
+   "_doc": "Jerome, Dec 19: Zeke is Captain Z as a boy (13 here). He walked out of the Hollows to found Z Nation, and asks you in. Played in the HD-2D slice by HD2DSlice.zeke_recruit.",
    "shots": [
     {
      "shot": 1,
@@ -897,7 +897,7 @@
     ],
     [
      "Zeke",
-     "The Hollow Accord takes Popples and calls it keeping order."
+     "The Hollows take Popples and call it keeping order."
     ],
     [
      "Zeke",

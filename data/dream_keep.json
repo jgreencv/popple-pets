@@ -58,12 +58,12 @@
       "requires_flag": "act1_hollows_met",
       "lines": [
         ["Lyra", "You met them. I felt it from here: a violet thread, and yours snapping it."],
-        ["Lyra", "They are the Hollow Accord. The ones on the road are Hollows. Binders. They forge Dark Contracts, a bond with no heart in it."],
+        ["Lyra", "They are the Hollows. The masked ones on the road are their Binders. They forge Dark Contracts, a bond with no heart in it."],
         ["Lyra", "And you heard a name. Ren."],
         ["", "Lyra's hands go still on the white stone."],
         ["Lyra", "He leads them. He was not always what he is. That is all I can tell you tonight, {hero}."]
       ],
-      "lore": ["The Hollow Accord", "A faction that forges Dark Contracts: bonds a Popple cannot refuse. Its Binders wear blank masks. Its leader is called Ren."]
+      "lore": ["The Hollows", "A faction that forges Dark Contracts: bonds a Popple cannot refuse. Its Binders wear blank masks. Its leader is called Ren."]
     },
     {
       "id": "tide_cleared",
@@ -73,7 +73,7 @@
       "lines": [
         ["Lyra", "The Ember Tide seal. Old Nami doesn't hand that to just anyone."],
         ["Lyra", "Listen. All over Hunto, Light Contracts are thinning. Guild lanterns that burned for years are going dark."],
-        ["Lyra", "The Hollow Accord is not doing that alone. Something is helping them. I don't know what yet."],
+        ["Lyra", "The Hollows are not doing that alone. Something is helping them. I don't know what yet."],
         ["", "For a moment the seams on your coat flare white, and Lyra looks at them a little too long."]
       ],
       "lore": ["Dark Contracts", "A forced bond. The Popple obeys but cannot choose. Hollows, grown in vats with no Essence, take them most easily."]

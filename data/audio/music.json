@@ -16,7 +16,7 @@
     "battle_field": { "file": "battle_field.ogg", "name": "Wild Popple!", "made": "generated" },
     "dojo_floor": { "file": "dojo_floor.ogg", "name": "A Hundred Steps", "made": "composed" },
     "dojo_master": { "file": "dojo_master.ogg", "name": "The Master Bows", "made": "generated" },
-    "hollows": { "file": "hollows.ogg", "name": "The Hollow Accord", "made": "generated" }
+    "hollows": { "file": "hollows.ogg", "name": "The Hollows", "made": "generated" }
   },
   "jingles": {
     "contract": { "file": "jingle_contract.ogg", "name": "Light Contract", "duck_db": -16.0 },

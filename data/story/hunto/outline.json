@@ -5,7 +5,7 @@
   1,
   22
  ],
- "premise": "You fall asleep playing the online game Popple and wake inside it, in Hunto, carrying the line of Dora, who made the first Light Contract. Light Contracts are thinning, and the Hollow Accord is binding Popples with Dark Contracts. You learn your path in Suiren, prove it in your class dojo, and your trial raises four ancient towers that Dora sank long ago. Each tower holds a Warden and its Divinity. The Hollow Accord, and your rival, race you to the top.",
+ "premise": "You fall asleep playing the online game Popple and wake inside it, in Hunto, carrying the line of Dora, who made the first Light Contract. Light Contracts are thinning, and the Hollows is binding Popples with Dark Contracts. You learn your path in Suiren, prove it in your class dojo, and your trial raises four ancient towers that Dora sank long ago. Each tower holds a Warden and its Divinity. The Hollows, and your rival, race you to the top.",
  "why_summon": {
   "_doc": "Jerome: introduce why Popples are summoned and how the player gets into the world. Most of this already plays in act1 (light, night, keep_crossing, wake); these are the ideas each beat lands.",
   "points": [
@@ -375,7 +375,7 @@
   }
  ],
  "faction_beats": {
-  "_doc": "How the Hollow Accord's race for the towers shows up, on top of act1's Binder run-ins and Ren beats. Jerome, Dec 17: the faction is introduced across the player's travels regardless of path or tower order; every beat here is tied to a place you pass, not to a pick.",
+  "_doc": "How the Hollows' race for the towers shows up, on top of act1's Binder run-ins and Ren beats. Jerome, Dec 17: the faction is introduced across the player's travels regardless of path or tower order; every beat here is tied to a place you pass, not to a pick.",
   "goal": "Raise the four towers (they need someone of Dora's line to do it), then bind each Warden's Divinity with a Dark Contract. With all four, one contract could bind every Popple in Hunto. Ren calls it 'no one left behind'.",
   "beats": [
    {
@@ -547,7 +547,7 @@
     "when": "after cs_taiga_welcome (chapter 1)",
     "id": "cutscene:cs_zeke_nation",
     "age": 13,
-    "what": "Zeke, who walked out of the Hollow Accord, meets you at his camp across the north bridge and asks you into Z Nation (sets v07_zeke_nation)"
+    "what": "Zeke, who walked out of the Hollows, meets you at his camp across the north bridge and asks you into Z Nation (sets v07_zeke_nation)"
    },
    {
     "when": "act1:hollows_first",

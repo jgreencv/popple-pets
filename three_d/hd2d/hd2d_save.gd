@@ -10,6 +10,7 @@ const VERSION := 1
 
 ## Set by the start menu or the creator before the slice opens: {mode: "new" | "continue" | "open", look: HD2DLook}.
 static var boot: Dictionary = {}
+static var pending_name := ""  ## the name signed in the opening (HD2DAwaken), for the creator's card
 ## First-hour demo (Dec 23): a dojo fight started from the world, {dojo, fight, level}, and how it ended, {fight, won}.
 static var battle: Dictionary = {}
 static var battle_result: Dictionary = {}

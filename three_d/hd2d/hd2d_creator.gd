@@ -49,6 +49,10 @@ const LEAN_DEG := 36.0
 const TEXEL := 6.0  ## stage pixels per hero texel (the 30 px hero shows 180 px tall)
 
 var look := HD2DLook.new()
+## Dec 23 (PP-S73): you sign your name in the opening and choose your path in the Pale Keep, so a new game uses the
+## creator for your look alone; Begin is on the Look step. Without a signed name (the start menu's old path, films,
+## tests) all three steps stay.
+var look_only := false
 var row := 0
 var portrait: HD2DPortrait
 var name_edit: LineEdit
@@ -90,6 +94,9 @@ func _ready() -> void:
 		_args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	look.name = DEFAULT_NAME
+	if HD2DSave.pending_name != "":
+		look.name = HD2DSave.pending_name
+		look_only = true
 	look.race = Roster.start_race()
 	_build_backdrop()
 	ui = Control.new()
@@ -345,6 +352,7 @@ func _style_tabs() -> void:
 			sb = _style(NAVY, EDGE, 1)
 			col = MUTED
 		tabs[i].add_theme_stylebox_override(&"panel", sb)
+		tabs[i].visible = not (look_only and i > 0)  # your name is signed and your path waits in the Pale Keep
 		tab_labels[i].add_theme_font_override(&"font", F_BOLD_INK if i == cur else F_BOLD)
 		tab_labels[i].add_theme_color_override(&"font_color", col)
 		tab_labels[i].add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.0 if i == cur else 0.55))
@@ -875,7 +883,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func _set_row(i: int, focus_name := true) -> void:
-	row = clampi(i, 0, ROWS.size() - 1)
+	row = clampi(i, 0, ROWS.find("eye_color") if look_only else ROWS.size() - 1)
 	if ROWS[row] == "name" and focus_name and not name_edit.has_focus():
 		name_edit.grab_focus()
 		name_edit.caret_column = name_edit.text.length()
@@ -890,7 +898,9 @@ func _go_step(step: int) -> void:
 
 func _primary() -> void:
 	var step := int(STEP_OF[ROWS[row]])
-	if step < 2:
+	if look_only:
+		_begin()
+	elif step < 2:
 		_go_step(step + 1)
 	else:
 		_begin()
@@ -988,7 +998,7 @@ func _refresh() -> void:
 	cap_title.text = String(HD2DLook.PATH_NAMES[look.path])
 	cap_line.text = String(PATH_BLURBS[look.path])
 	summary.text = "%s, a %s %s, sets out from Suiren." % [nm, HD2DLook.race_name(look.race), String(HD2DLook.PATH_NAMES[look.path])]
-	var final := step == 2
+	var final := step == 2 or look_only
 	primary.text = "Begin" if final else "Next"
 	_skin_button(primary, "gold" if final else "next")
 	portrait.show_look(look)
@@ -1037,7 +1047,8 @@ func _begin() -> void:
 	_leaving = true
 	if name_edit.has_focus():
 		name_edit.release_focus()
-	look.name = name_edit.text.strip_edges() if name_edit.text.strip_edges() != "" else DEFAULT_NAME
+	if not look_only:
+		look.name = name_edit.text.strip_edges() if name_edit.text.strip_edges() != "" else DEFAULT_NAME
 	look.race = Roster.start_race()
 	HD2DSave.boot = {"mode": "new", "look": look}
 	hero.facing = "s"

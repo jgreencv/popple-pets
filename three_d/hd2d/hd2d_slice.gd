@@ -1022,7 +1022,7 @@ func _process(delta: float) -> void:
 ## In the story this comes after your first Hollows fight (data/story/hunto/outline.json, Zeke beats).
 const ZEKE_LINES := [
 	["Zeke", "You're the new spark Taiga keeps talking about. Your Popples actually like you. Most people here just look away."],
-	["Zeke", "The Hollow Accord takes Popples and calls it keeping order."],
+	["Zeke", "The Hollows take Popples and call it keeping order."],
 	["Zeke", "I watched what the Accord does to Popples for a long time. Somebody had to make a stand."],
 	["Zeke", "So I'm building my own thing. No masters, no cages. Just us and our Popples."],
 	["Zeke", "Z Nation. It's small right now. Want in?"],

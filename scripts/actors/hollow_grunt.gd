@@ -1,6 +1,6 @@
 class_name HollowGrunt
 extends CharacterBody2D
-## v0.6 live combat: a Hollow foot soldier (Hollow Accord), the first human field enemy. Group "enemies" (not
+## v0.6 live combat: a Hollow foot soldier (the Hollows), the first human field enemy. Group "enemies" (not
 ## "wilds": no Light Contract). Same receive_attack signature as WildPopple, plus push / root / slow / mark.
 ## Attacks are always telegraphed on the ground: Cleave (fan, 0.45 s wind-up) up close, Bind Shot (line, 0.7 s
 ## wind-up, a slow bolt along the line) at range. Poise: staggers on every 2nd hit or on any heavy hit.

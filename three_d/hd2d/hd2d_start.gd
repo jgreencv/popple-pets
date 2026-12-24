@@ -5,6 +5,7 @@ extends Control
 
 const SLICE_SCENE := "res://three_d/hd2d/hd2d_slice.tscn"
 const CREATOR_SCENE := "res://three_d/hd2d/hd2d_creator.tscn"
+const AWAKEN_SCENE := "res://three_d/hd2d/hd2d_awaken.tscn"  ## the Essence scene and your name, before the creator (PP-S73)
 
 var buttons: Array[Button] = []
 var _confirm_new := false
@@ -82,7 +83,8 @@ func _new() -> void:
 			if b.text == "New game":
 				b.text = "New game: replaces your save. Again?"
 		return
-	get_tree().change_scene_to_file(CREATOR_SCENE)
+	HD2DSave.pending_name = ""
+	get_tree().change_scene_to_file(AWAKEN_SCENE)
 
 
 func _film() -> void:

@@ -8,7 +8,7 @@ extends RefCounted
 ## yourself (hero, name, race, path, weapon) > the home town (two friends show you the game "Popple") > log in
 ## > that night > the Pale Keep with Lyra > you wake on the Suiren docks > the Froggle Light Contract tutorial
 ## > talk to the Lantern Keeper, ride a mount, look around Suiren > the Hollows > "The road north is open".
-## Names (Jerome): the hero is Zeke or Mika by default; Ren leads the Hollow Accord; its foot soldiers are Hollows.
+## Names (Jerome): the hero is Zeke or Mika by default; Ren leads the Hollows (Dec 23: the faction's name in every world); its masked foot soldiers are Hollows too.
 
 const CROSSED_FLAG := "act1_crossed"  ## came through the Pale Keep into Hunto
 const WOKE_FLAG := "act1_woke"  ## saw the wake-up on the docks

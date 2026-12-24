@@ -26,14 +26,14 @@
     "class": "monk",
     "sheet": "trainer",
     "lines": {
-      "intro": ["One student of mine would not wait for a yes. He leads the Hollow Accord now.", "Show me you are not Ren."],
+      "intro": ["One student of mine would not wait for a yes. He leads the Hollows now.", "Show me you are not Ren."],
       "win": ["Roots hold because the stone lets them.", "Go on, past Hunto. He will be waiting, and so will we."],
       "lose": ["The garden grows back. So will you."],
       "rematch": ["The lanterns are lit for you again."]
     }
   },
   "story": {
-    "pre": "One student of mine would not wait for a yes. He leads the Hollow Accord now. Show me you are not Ren.",
+    "pre": "One student of mine would not wait for a yes. He leads the Hollows now. Show me you are not Ren.",
     "post": "Roots hold because the stone lets them. Go on, past Hunto; he will be waiting, and so will we."
   },
   "reward": {"badge": "lantern_river", "petals": 30, "xp_bonus": 60, "items": {"tea": 2}},

@@ -25,7 +25,7 @@
         "Suki"
       ]
     },
-    "faction": "Hollow Accord",
+    "faction": "Hollows",
     "soldiers": "Hollows",
     "soldier_rank": "Binder",
     "leader": "Ren",
@@ -313,7 +313,7 @@
       ["HOLLOW BINDER", "Nothing inside them, so nothing lost. You cannot say the same for yours."],
       ["", "Out on the canal, a long black boat drifts in the mist. Someone stands at the prow, perfectly still."],
       ["", "You cannot see a face. Only a tall shape, and one violet flame where a lantern should be."],
-      ["HOLLOW BINDER", "Ren has seen you now. The Hollow Accord does not forget a light."],
+      ["HOLLOW BINDER", "Ren has seen you now. The Hollows do not forget a light."],
       ["", "The boat turns into the mist. When you look back, the Binders are gone too."],
       ["", "Ren. You have never heard the name before. You will not forget it."]
     ],
@@ -579,7 +579,7 @@
       "seen_as": "a silhouette at the prow of a black boat, one violet lantern",
       "speaks": false,
       "lines": [
-        ["HOLLOW BINDER", "Ren has seen you now. The Hollow Accord does not forget a light."],
+        ["HOLLOW BINDER", "Ren has seen you now. The Hollows do not forget a light."],
         ["", "The boat turns into the mist and is gone."]
       ]
     },
@@ -674,12 +674,12 @@
       "wired": true,
       "lines": [
         ["Lyra", "You met them. I felt it from here: a violet thread, and yours snapping it."],
-        ["Lyra", "They are the Hollow Accord. The ones on the road are Hollows. Binders. They forge Dark Contracts, a bond with no heart in it."],
+        ["Lyra", "They are the Hollows. The masked ones on the road are their Binders. They forge Dark Contracts, a bond with no heart in it."],
         ["Lyra", "And you heard a name. Ren."],
         ["", "Lyra's hands go still on the white stone."],
         ["Lyra", "He leads them. He was not always what he is. That is all I can tell you tonight, {hero}."]
       ],
-      "lore": ["The Hollow Accord", "A faction that forges Dark Contracts: bonds a Popple cannot refuse. Its Binders wear blank masks. Its leader is called Ren."]
+      "lore": ["The Hollows", "A faction that forges Dark Contracts: bonds a Popple cannot refuse. Its Binders wear blank masks. Its leader is called Ren."]
     },
     {
       "id": "tide_cleared",
