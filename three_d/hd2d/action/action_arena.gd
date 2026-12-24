@@ -1248,6 +1248,8 @@ func _tower_battle(tb: Dictionary) -> void:
 		f.global_position = hero.global_position + Vector3(-1.0, 0, 0.8)
 	_apply_tod()
 	_snap_camera()
+	if _args.has("clean") or _args.has("film"):
+		help.visible = false
 	notice.card("Floor 10: The Storm Hall", "Break his plates and drive him off", "info")
 	var b := spawn_boss(id, tower.cell_pos(10, Vector2(16, 11)))
 	var fled := false
@@ -1267,9 +1269,15 @@ func _tower_battle(tb: Dictionary) -> void:
 			break
 		if _args.has("test") and t > 1.0:
 			b.unit.hp = int(b.unit.max_hp() * 0.05)  # tests: skip to the end of the fight
+		if _args.has("film") and t > 0.4:  # films: fight him for a while, then the plates crack and he runs
+			if t < 16.0:
+				await _fight_with(["strike", "strike", "leap"], 1, 1.2)
+				await _fight_with(["cleave", "strike", "call"], 1, 1.2)
+			else:
+				b.unit.hp = int(b.unit.max_hp() * 0.08)
 	await get_tree().create_timer(0.8).timeout
 	HD2DSave.battle_result = {"tower": id, "result": "fled" if fled else "lost", "floor": 10}
-	if _args.has("test"):
+	if _args.has("test") or _args.has("film"):
 		print("HD2D tower fight: %s %s" % [id, HD2DSave.battle_result["result"]])
 		get_tree().quit(0 if fled else 1)
 		return

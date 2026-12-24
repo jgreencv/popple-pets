@@ -136,6 +136,8 @@ func _ready() -> void:
 		tod = float(_args["tod"])
 	_apply_tod()
 	_snap_camera()
+	if _args.has("clean"):  # recordings: no key help on screen
+		help.visible = false
 	if _args.has("shots"):
 		_tour.call_deferred(String(_args["shots"]))
 	elif _args.has("uishots"):
@@ -1182,7 +1184,7 @@ func play_cut(id: String) -> void:
 	help.visible = false
 	await cut.play(id)
 	hud.visible = hud_was
-	help.visible = not _args.has("film")
+	help.visible = not (_args.has("film") or _args.has("clean"))
 
 
 ## A new tamer arrives from the creator's white-out: the screen fades from light into Suiren.
