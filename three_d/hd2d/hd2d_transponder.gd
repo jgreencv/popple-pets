@@ -133,7 +133,7 @@ func _build(d: Dictionary) -> void:
 	dim.color = Color(INK, 0.55)
 	dim.size = Vector2(960, 540)
 	_ui.add_child(dim)
-	var box := _panel(_ui, Vector2(60, 46), Vector2(840, 448), Color(NAVY, 0.96), Color(col, 0.9), 2)
+	var box := _panel(_ui, Vector2(60, 30), Vector2(840, 480), Color(NAVY, 0.96), Color(col, 0.9), 2)
 	var band := ColorRect.new()
 	band.color = Color(col, 0.85)
 	band.position = Vector2(2, 2)
@@ -176,7 +176,7 @@ func _build(d: Dictionary) -> void:
 		_label(key, String(m[0]), Vector2(6, 1), GOLD_HI, true)
 		_label(box, String(m[1]), Vector2(x + 30, y), CREAM, true)
 		_label(box, String(m[2]), Vector2(x + 30, y + 18), MUTED, false, 290)
-		y += 52.0
+		y += 48.0
 	var dv: Array = d.get("divinity", ["", ""])
 	_label(box, "DIVINITY", Vector2(x, y + 4), Color(col, 1.0), true)
 	_label(box, "%s: %s" % [dv[0], dv[1]], Vector2(x, y + 22), CREAM, false, 320)
@@ -185,4 +185,4 @@ func _build(d: Dictionary) -> void:
 	_label(box, String(d.get("contract", "")), Vector2(x, y + 22), CREAM, false, 320)
 	# what to press
 	var hint := "E  Choose this path      Esc  Keep looking" if _can_choose else "E  Close"
-	_label(box, hint, Vector2(504, 410), GOLD if _can_choose else MUTED, true)
+	_label(box, hint, Vector2(504, 446), GOLD if _can_choose else MUTED, true)
