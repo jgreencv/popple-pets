@@ -128,6 +128,13 @@ static func class_sheet(hero_id: String, path: String) -> String:
 	return p if FileAccess.file_exists(p) else base
 
 
+## The hero in school clothes, for everything before the crossing (Jerome, Dec 24 review), or the plain sheet while
+## that art is not painted (classes/CLASS-SETS.md has the price).
+static func school_sheet(hero_id: String) -> String:
+	var p := HD2DSprites.sheet(("girl" if hero_id == "mika" else "boy") + "-school") if HD2DSprites.on else ""
+	return p if p != "" and FileAccess.file_exists(p) else sheet_of(hero_id)
+
+
 static func from_dict(d: Dictionary) -> HD2DLook:
 	var l := HD2DLook.new()
 	l.name = String(d.get("name", l.name)).strip_edges().left(12)

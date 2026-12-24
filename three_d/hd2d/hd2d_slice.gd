@@ -554,6 +554,7 @@ func _new_game() -> void:
 ## The Pale Keep film, the Keep, then Suiren. The tail of a new game, after login night.
 func _keep_and_after() -> void:
 	await play_beat("pale_keep_arrive", "pale_keep", true)
+	hero.wear(HD2DLook.sheet_of(_hero_id()))  # the light becomes you: Hunto clothes from the Keep on
 	await enter_keep(true)
 	await keep_left
 	autosave("new")
@@ -570,15 +571,16 @@ func login_night() -> void:
 		city.build(pitch * world.prop_lean)
 	in_city = true
 	_scene_on = true
-	tod = 1.0  # night: a dark blue sky, the street lamps and windows carry the warm light
+	hero.wear(HD2DLook.school_sheet(_hero_id()))  # still in school clothes until the crossing
+	tod = 0.9  # dusk going to night: a violet sky, the street lamps and windows carry the warm light
 	_apply_tod()
-	env.ambient_light_color = Color(0.34, 0.38, 0.62)
-	env.ambient_light_energy = 0.42
-	sun.light_energy = 0.25
-	sun.light_color = Color(0.55, 0.62, 1.0)
+	env.ambient_light_color = Color(0.46, 0.44, 0.66)
+	env.ambient_light_energy = 0.55
+	sun.light_energy = 0.4
+	sun.light_color = Color(1.0, 0.62, 0.5)
 	if sky_mat:
-		sky_mat.sky_top_color = Color(0.03, 0.04, 0.12)
-		sky_mat.sky_horizon_color = Color(0.1, 0.12, 0.26)
+		sky_mat.sky_top_color = Color(0.08, 0.06, 0.2)
+		sky_mat.sky_horizon_color = Color(0.62, 0.32, 0.36)
 		sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
 		sky_mat.ground_bottom_color = sky_mat.sky_top_color
 	env.fog_light_color = Color(0.1, 0.12, 0.24)
@@ -589,9 +591,30 @@ func login_night() -> void:
 	for i in trail.size():
 		trail[i] = hero.global_position
 	_snap_camera()
+	for id in city.friends:  # Suzu and Ren by the school gate (school clothes are new art: their own sheets for now)
+		var key := "kb_" + String(id)
+		if not npcs.has(key):
+			var n := HD2DNpc.new()
+			vp.add_child(n)
+			n.setup(key, String(id).capitalize(), HD2DSprites.sheet(String(id)), pitch, "s")
+			npcs[key] = n
+		npcs[key].global_position = city.friends[id]
+		npcs[key].visible = true
+	_city_talked = {}
+	if _args.has("audit"):
+		HD2DSprites.audit(vp, hero.sprite, "Kaiolu Bay, the school gate")
+	hero.facing = "s"
+	hero.sprite.play("idle", "s")
 	await _keep_fade(Color(0.03, 0.04, 0.08), false)
-	notice.card("Kaiolu Bay", "Walk home", "info")
-	await _walk_or_wait(city.door, 1.3, 45.0)
+	notice.card("Kaiolu Bay", "Walk home. Suzu and Ren are by the gate: E to talk", "info")
+	if talk.auto or _args.has("auto") or _args.has("film") or _args.has("test"):
+		await _walk_or_wait(city.friends["suzu"] + Vector3(0.9, 0, 0.5), 0.5, 8.0)
+		await _city_talk("suzu")
+		await _walk_or_wait(city.friends["ren"] + Vector3(-0.9, 0, 0.5), 0.5, 10.0)
+		await _city_talk("ren")
+	await _walk_or_wait(city.door, 1.3, 70.0)
+	for id in city.friends:
+		npcs["kb_" + String(id)].visible = false
 	await _keep_fade(Color(0.03, 0.04, 0.08), true)
 	hero.velocity = Vector3.ZERO
 	hero.global_position = city.room_spawn
@@ -622,16 +645,41 @@ func login_night() -> void:
 	cam_near = near0
 
 
+var _city_talked := {}
+## Draft lines by the school gate (story development is paused, Dec 24: these stand in until the story lane writes them).
+const CITY_LINES := {
+	"suzu": [["Suzu", "Rematch tomorrow. I'm not losing a snowball fight to you twice."], ["You", "We'll see. I've got Popple tonight."]],
+	"ren": [["Ren", "You're still on that game? Don't fall asleep in class again."], ["You", "No promises."]],
+}
+
+
+func _city_talk(id: String) -> void:
+	var n: HD2DNpc = npcs.get("kb_" + id)
+	if n == null or talk.busy:
+		return
+	var was := hero.input_enabled
+	hero.input_enabled = false
+	hero.scripted_input = Vector2.ZERO
+	n.face_toward(hero.global_position)
+	hero.facing = HD2DNpc.dir_of(n.global_position - hero.global_position)
+	hero.sprite.play("idle", hero.facing)
+	talk.say(CITY_LINES[id])
+	await talk.done
+	_city_talked[id] = true
+	hero.input_enabled = was
+
+
 ## Film and check of login night: the walk home, the desk, asleep; then quits (-- --film=login or --test=login).
 func _film_login() -> void:
 	look.name = "Mika" if HD2DSave.hero == "mika" else "Sora"
 	look.hero = HD2DSave.hero
 	bond.restore([], [])  # no Popples yet on login night
+	talk.auto = true
 	if _args.has("clean"):
 		help.visible = false
 	var t0 := Time.get_ticks_msec()
 	await login_night()
-	var ok := hero.global_position.distance_to(city.desk) < 1.6
+	var ok := hero.global_position.distance_to(city.desk) < 1.6 and _city_talked.size() == 2
 	print("HD2D login night: %s (%.1f s, at the desk %s)" % ["all pass" if ok else "FAIL", (Time.get_ticks_msec() - t0) / 1000.0, ok])
 	await get_tree().create_timer(0.6).timeout
 	get_tree().quit(0 if ok else 1)
@@ -1581,7 +1629,7 @@ func _film_first_fights() -> void:
 	story = {"froggle": true, "trials": 0, "foxkit": false}
 	crowned()
 	bond.restore([], [])  # no Fox Kit yet: Suzu gives it after Ren
-	bond._summon_one({"species": "froggle", "sheet": "res://assets/sprites/hd2d/froggle.json", "name": "Froggle"}, -1, false)
+	bond._summon_one({"species": "froggle", "sheet": world_sheet("res://assets/sprites/hd2d/froggle.json", "froggle"), "name": "Froggle"}, -1, false)  # one body scale with the wild Froggle (PP-S120)
 	hero.global_position = world.points.get("hd2d:meadow_mid", hero.global_position) + Vector3(2.0, 0.2, -1.5)
 	_snap_camera()
 	await get_tree().create_timer(0.6).timeout
@@ -1899,6 +1947,12 @@ func _build_hud() -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if in_city and city and e.is_action_pressed(&"hd2d_contract") and hero and hero.input_enabled and not talk.busy:
+		for id in city.friends:
+			if hero.global_position.distance_to(npcs["kb_" + String(id)].global_position) < 1.8:
+				_city_talk.call_deferred(String(id))
+				get_viewport().set_input_as_handled()
+				return
 	if e.is_action_pressed(&"hd2d_contract") and hero and hero.input_enabled and _tower_use():
 		get_viewport().set_input_as_handled()
 		return
@@ -2222,7 +2276,7 @@ func _dojo_check() -> void:
 ## to be Froggle. And Taiga shows you how to build that relationship."). Then the Lantern Map, and on to Zeke.
 func _first_popple() -> void:
 	await play_cut("first_popple")
-	bond._summon_one({"species": "froggle", "sheet": "res://assets/sprites/hd2d/froggle.json", "name": "Froggle"}, -1, false)
+	bond._summon_one({"species": "froggle", "sheet": world_sheet("res://assets/sprites/hd2d/froggle.json", "froggle"), "name": "Froggle"}, -1, false)  # one body scale with the wild Froggle (PP-S120)
 	story["froggle"] = true
 	if not contracted.has("froggle"):
 		contracted.append("froggle")
@@ -2287,7 +2341,7 @@ func _ren_return(r: Dictionary) -> void:
 	s.global_position = hero.global_position + Vector3(d.x, 0, d.y) * 2.2
 	s.face_toward(hero.global_position)
 	npcs["suzu"] = s
-	var fox := bond._summon_one({"species": "foxkit", "sheet": "res://assets/sprites/hd2d/foxkit.json", "name": "Fox Kit", "gifted": true}, -1, false)
+	var fox := bond._summon_one({"species": "foxkit", "sheet": world_sheet("res://assets/sprites/hd2d/foxkit.json", "foxkit"), "name": "Fox Kit", "gifted": true}, -1, false)
 	fox.set_meta("gifted", true)
 	story["foxkit"] = true
 	place_music(1.5)
@@ -2323,7 +2377,7 @@ func _suzu_arrives() -> void:
 	HD2DFx.emote(s, "!", Color(1, 0.85, 0.45), 2.95, 1.4)
 	await get_tree().create_timer(0.8).timeout
 	await play_cut("fox_kit")
-	var fox := bond._summon_one({"species": "foxkit", "sheet": "res://assets/sprites/hd2d/foxkit.json", "name": "Fox Kit", "gifted": true}, -1, false)
+	var fox := bond._summon_one({"species": "foxkit", "sheet": world_sheet("res://assets/sprites/hd2d/foxkit.json", "foxkit"), "name": "Fox Kit", "gifted": true}, -1, false)
 	fox.set_meta("gifted", true)  # the gifted Fox Kit grows stronger than a wild one (stat boost: next stretch)
 	story["foxkit"] = true
 	notice.card("Fox Kit joined you", "A gift from Suzu", "contract")
@@ -2374,6 +2428,9 @@ func _story_checks() -> void:
 	await play_beat("after_school_2", "", true)
 	await play_beat("pale_keep_arrive", "pale_keep", true)
 	fails.append_array(await _keep_walkthrough("light_bearer"))
+	print("MARK keep_done %d" % Engine.get_frames_drawn())
+	if _args.has("audit"):
+		HD2DSprites.audit(vp, hero.sprite, "the Pale Keep")
 
 	var wake_done := [false]
 	(func() -> void:
@@ -2396,21 +2453,29 @@ func _story_checks() -> void:
 	hero.scripted_input = Vector2.ZERO
 	if not met_taiga:
 		fails.append("taiga: the wake greeting and tour did not finish")
+	print("MARK taiga_done %d" % Engine.get_frames_drawn())
+	if _args.has("audit"):
+		HD2DSprites.audit(vp, hero.sprite, "Suiren, after Taiga's tour")
 
 	if followers.size() != 1 or String(followers[0].species) != "froggle" or not bool(story["froggle"]):
 		fails.append("Froggle first: %d out" % followers.size())
 	await zeke_recruit()
 	if not nation:
 		fails.append("Zeke: not in Z Nation")
+	print("MARK zeke_done %d" % Engine.get_frames_drawn())
+	if _args.has("audit"):
+		HD2DSprites.audit(vp, hero.sprite, "Zeke's camp")
 	for i in TRIALS:
 		_on_wild_beaten(wilds[i % wilds.size()])
 		await get_tree().create_timer(0.3).timeout
+	print("MARK trials_done %d" % Engine.get_frames_drawn())
 	var t := 0.0
 	while not bool(story["foxkit"]) and t < 90.0:
 		await get_tree().create_timer(0.5).timeout
 		t += 0.5
 	if not bool(story["foxkit"]) or followers.size() != 2 or String(followers[1].label) != "Fox Kit" or not npcs.has("suzu"):
 		fails.append("Fox Kit from Suzu after %d trials: %d out" % [TRIALS, followers.size()])
+	print("MARK foxkit_done %d" % Engine.get_frames_drawn())
 	var rt := 0.0
 	while _roads.is_empty() and rt < 15.0:
 		await get_tree().create_timer(0.5).timeout
@@ -2418,6 +2483,8 @@ func _story_checks() -> void:
 	while _scene_on and rt < 25.0:
 		await get_tree().create_timer(0.5).timeout
 		rt += 0.5
+	if _args.has("audit"):
+		HD2DSprites.audit(vp, hero.sprite, "Suiren, Suzu gives the Fox Kit")
 	if _roads.size() != 3:
 		fails.append("roads: %d signposts, want 3" % _roads.size())
 	else:
