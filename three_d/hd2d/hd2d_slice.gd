@@ -1256,6 +1256,13 @@ func _first_fights() -> void:
 	tod = 0.1  # midday, as in the films around it (12 PM on the clock)
 	_apply_tod()
 	_fight_camera(true)
+	# the meadow's own wilds (a feisty Kindlit roams here) step back, so these fights stay one on one
+	var aside: Array = []
+	for w: HD2DWild in wilds:
+		if w.visible and w.global_position.distance_to(hero.global_position) < 16.0:
+			w.visible = false
+			w.process_mode = Node.PROCESS_MODE_DISABLED
+			aside.append(w)
 	for i in 2:
 		var w := _spawn_charger("mudlet", 2 + i)
 		_first_foe = w
@@ -1269,6 +1276,10 @@ func _first_fights() -> void:
 			await get_tree().create_timer(1.6).timeout
 	story["first_fights"] = true
 	_fight_camera(false)
+	for w: HD2DWild in aside:
+		if is_instance_valid(w):
+			w.visible = true
+			w.process_mode = Node.PROCESS_MODE_INHERIT
 	notice.card("Meet Zeke", "Taiga says he's across the north bridge", "info")
 	autosave("first_fights")
 
@@ -1376,6 +1387,11 @@ func _film_roads() -> void:
 	_show_roads()
 	var lily: Dictionary = _roads[2]
 	hero.global_position = (lily["pos"] as Vector3) + Vector3(5.0, 0.2, -3.0)
+	for w: HD2DWild in wilds:
+		w.visible = false
+		w.process_mode = Node.PROCESS_MODE_DISABLED
+	cam_near = 0.75
+	cam_shift = Vector3(0, 0, -1.5)
 	_snap_camera()
 	notice.card("Choose your road", "Three roads leave Suiren: walk up to a signpost", "info")
 	await get_tree().create_timer(2.0).timeout
