@@ -1159,6 +1159,7 @@ func choose_path(path: String) -> void:
 	_keep_busy = true
 	hero.input_enabled = false
 	look.path = path
+	hero.wear(HD2DLook.class_sheet(_hero_id(), path))
 	keep.mark_chosen(path)
 	keep_stage = "railing"
 	var nm := ""
@@ -1774,6 +1775,8 @@ func crowned() -> void:
 
 ## Worn gear on the sprite: the head shows its crown (or a fashion item over it).
 func _wear() -> void:
+	if not gear.is_empty():  # past the Keep: the hero carries the chosen class's weapon (PP-S123)
+		hero.wear(HD2DLook.class_sheet(_hero_id(), look.path))
 	HD2DLook.apply_head(hero.sprite, ResonanceGear.shown_look(gear, "head"))
 
 

@@ -91,6 +91,7 @@ func apply(sprite: PixelSprite3D) -> void:
 
 ## Head gear on the sprite (an item's `look`, such as the Make Believe crown), or none with "".
 static func apply_head(sprite: PixelSprite3D, look_id: String) -> void:
+	sprite.set_meta("head_look", look_id)  # a class sheet swapped in later seats the same crown (PP-S123)
 	var path := ""
 	for g: Dictionary in meta().get("headgear", []):
 		if String(g["id"]) == look_id:
@@ -114,6 +115,17 @@ static func sheet_of(hero_id: String) -> String:
 	if not HD2DSprites.on:
 		return "res://assets/sprites/hd2d/hero-boy.json"
 	return HD2DSprites.sheet("girl" if hero_id == "mika" else "boy")
+
+
+## The world and fight sheet of the hero with a class's weapon (the Dec 24 class sets, PP-S123), or the plain hero
+## sheet where that class has none. `path` is a look path (sword_master, light_bearer, beast_tamer) or a fight kit.
+static func class_sheet(hero_id: String, path: String) -> String:
+	var base := sheet_of(hero_id)
+	if not HD2DSprites.on or path == "":
+		return base
+	var kit := "warrior" if path == "sword_master" else path
+	var p := HD2DSprites.sheet(("girl" if hero_id == "mika" else "boy") + "-" + kit)
+	return p if FileAccess.file_exists(p) else base
 
 
 static func from_dict(d: Dictionary) -> HD2DLook:

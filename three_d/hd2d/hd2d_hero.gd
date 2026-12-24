@@ -47,7 +47,11 @@ func _ready() -> void:
 	floor_max_angle = deg_to_rad(50.0)
 
 
+var _lean := 0.0
+
+
 func setup(lean: float, sheet := "res://assets/sprites/hd2d/hero-boy.json") -> void:
+	_lean = lean
 	sprite = PixelSprite3D.from_sheet(sheet, HD2DSprites.texel(sheet), lean)
 	tall = float(sprite.sheet.get("target_height", 44)) * sprite.pixel_size
 	body_h = tall * 0.8
@@ -64,6 +68,24 @@ func setup(lean: float, sheet := "res://assets/sprites/hd2d/hero-boy.json") -> v
 	sprite.set_rim(0.6)
 	add_child(sprite)
 	sprite.play("idle", facing)
+
+
+## Swap to another sheet of the same hero (a class's weapon set, PP-S123): same place, facing, crown and rim.
+func wear(sheet: String) -> void:
+	if sprite == null or sprite.sheet_path == sheet or not FileAccess.file_exists(sheet):
+		return
+	var old := sprite
+	var head := String(old.get_meta("head_look", ""))
+	sprite = PixelSprite3D.from_sheet(sheet, HD2DSprites.texel(sheet), _lean)
+	sprite.position = old.position
+	sprite.set_rim(0.6)
+	add_child(sprite)
+	remove_child(old)
+	old.queue_free()
+	girth = sprite.girth()
+	if head != "":
+		HD2DLook.apply_head(sprite, head)
+	sprite.play("idle", facing, true)
 
 
 func _move_input() -> Vector2:

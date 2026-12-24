@@ -131,6 +131,8 @@ func set_kit(k: String) -> void:
 	me.extra["node"] = hero
 	refresh_resonance()
 	skills = CombatSkills.class_kit(k)
+	if hero and hero.sprite and hero.sprite.sheet.has("set"):  # the hero holds this class's weapon (PP-S123)
+		hero.wear(HD2DLook.class_sheet("mika" if hero.sprite.sheet_path.get_file().begins_with("girl") else "sora", k))
 	divinity_id = String(((moves.get("divinity", {}) as Dictionary).get("kit_default", {}) as Dictionary).get(k, "tide_ascension"))
 	links.clear()
 	_queue.clear()
@@ -318,7 +320,8 @@ func _play_link(slot: int) -> void:
 		if to.length() > 0.05:
 			_dir = to.normalized()
 	hero.facing = HD2DHero.dir8(Vector2(_dir.x, _dir.z))
-	hero.sprite.play(String(m.get("anim", "slash1")), hero.facing, true)
+	var drawn := "sk_" + id
+	hero.sprite.play(drawn if not airborne() and hero.sprite.has_anim(drawn) else String(m.get("anim", "slash1")), hero.facing, true)
 	hero.attack_lock = _move_left
 	var lunge := float(m.get("lunge", 0.4))
 	if _target and not bool(m.get("bolt", false)) and String(m.get("popple", "")) == "":
