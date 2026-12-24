@@ -91,6 +91,8 @@ func _build_ground() -> void:
 	side.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var wet := SurfaceTool.new()
 	wet.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var snow := SurfaceTool.new()
+	snow.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for c in board.cells():
 		var h := top(c)
 		var code := board.code(c)
@@ -107,9 +109,11 @@ func _build_ground() -> void:
 			var col := Color(tone, tone, tone)
 			if code == "#":
 				col = Color(0.72, 0.7, 0.76)
-			if bool(board.snow):  # the snowball fight: a white yard (Dec 24)
-				col = col.lerp(Color(1.6, 1.65, 1.8), 0.62)
 			_quad(st, Vector3(x0, h, z0), Vector3(x0 + 1, h, z0), Vector3(x0 + 1, h, z0 + 1), Vector3(x0, h, z0 + 1), _uv(_top_key(c) if code != "#" else "stone_path"), Vector3.UP, col, col)
+			if bool(board.snow):  # the snowball fight: a layer of snow over every top (Dec 24)
+				var sh := h + 0.012
+				var sc := Color(1, 1, 1) * (0.97 + 0.03 * ((c.x * 3 + c.y) % 2))
+				_quad(snow, Vector3(x0, sh, z0), Vector3(x0 + 1, sh, z0), Vector3(x0 + 1, sh, z0 + 1), Vector3(x0, sh, z0 + 1), Rect2(0, 0, 1, 1), Vector3.UP, sc, sc)
 			_sides(side, c, h, Color(1, 1, 1))
 	var top_m := StandardMaterial3D.new()
 	top_m.albedo_texture = _atlas
@@ -121,6 +125,14 @@ func _build_ground() -> void:
 	var side_m := top_m.duplicate() as StandardMaterial3D
 	side_m.albedo_texture = _stone_texture()
 	_add_mesh("Steps", side, side_m)
+	if bool(board.snow):
+		var sm := StandardMaterial3D.new()
+		sm.albedo_color = Color(0.94, 0.96, 1.0, 0.86)
+		sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		sm.vertex_color_use_as_albedo = true
+		sm.roughness = 0.85
+		var smi := _add_mesh("Snow", snow, sm)
+		smi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var wm := StandardMaterial3D.new()
 	wm.albedo_texture = _atlas
 	wm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
@@ -188,8 +200,8 @@ func _build_apron() -> void:
 			var tone := 0.62 - 0.03 * (posmod(x + z, 2))
 			var col := Color(tone, tone, tone)
 			if bool(board.snow):
-				col = col.lerp(Color(1.3, 1.35, 1.5), 0.6)
-			var key := "stone_path" if paved > grown else "grass_%d" % posmod(x * 7 + z * 13, 3)
+				col = Color(0.82, 0.85, 0.9)
+			var key := "stone_path" if paved > grown or bool(board.snow) else "grass_%d" % posmod(x * 7 + z * 13, 3)
 			_quad(st, Vector3(x, APRON_Y, z), Vector3(x + 1, APRON_Y, z), Vector3(x + 1, APRON_Y, z + 1), Vector3(x, APRON_Y, z + 1), _uv(key), Vector3.UP, col, col)
 			for d: Vector2i in TBRules.DIRS:
 				var n := c + d

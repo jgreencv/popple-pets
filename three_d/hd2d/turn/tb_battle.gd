@@ -285,6 +285,8 @@ func _run() -> void:
 	await _enter()
 	hud.say("Formation: press I to set gear, any other key to begin")
 	in_formation = not auto  # a fight that plays itself starts at once
+	if auto:
+		hud.say("")
 	await _formation_wait()
 	await _loop()
 
