@@ -801,7 +801,7 @@ func _gusther_fight() -> void:
 	hero.input_enabled = false
 	await talk.say([["", "The storm leans in. Something huge drops from the dark."]])
 	autosave("tower")
-	HD2DSave.battle = {"tower_boss": "gusther", "floor": 10, "back": [hero.global_position.x, hero.global_position.y, hero.global_position.z]}
+	HD2DSave.battle = {"tower_boss": "gusther", "floor": 10, "back": [hero.global_position.x, hero.global_position.y, hero.global_position.z], "gear": gear.duplicate(true)}
 	if _args.has("test") or _args.has("film"):
 		_tower_busy = false
 		return
@@ -1382,6 +1382,7 @@ func _film_roads() -> void:
 	talk.auto = true
 	story_mode = true
 	story = {"froggle": true, "trials": 3, "foxkit": true, "ren": true}
+	crowned()
 	tod = 0.0
 	_apply_tod()
 	_show_roads()
@@ -1412,6 +1413,7 @@ func _film_first_fights() -> void:
 	story_mode = true
 	met_taiga = true
 	story = {"froggle": true, "trials": 0, "foxkit": false}
+	crowned()
 	bond.restore([], [])  # no Fox Kit yet: Suzu gives it after Ren
 	bond._summon_one({"species": "froggle", "sheet": "res://assets/sprites/hd2d/froggle.json", "name": "Froggle"}, -1, false)
 	hero.global_position = world.points.get("hd2d:meadow_mid", hero.global_position) + Vector3(2.0, 0.2, -1.5)
@@ -1468,6 +1470,7 @@ func _film_beat_keep() -> void:
 ## Film (Dec 23 evening): Thunderkiln for the review film. The shore and the walk to the Kiln Gate, floor 1's bright
 ## plate and its door, the climb, and the walk into Gusther's Storm Hall.
 func _film_tower_walk() -> void:
+	crowned()
 	talk.auto = true
 	help.visible = false
 	await enter_tower(0, Vector2(36, 46))
@@ -1588,6 +1591,19 @@ func _gift() -> void:
 		if bool(s["equip"]):
 			gear[String(it["slot"])] = it
 		notice.card("A gift from the Pale Keep", "%s: +%d%% EXP" % [it["name"], int(it["stats"].get("exp", 0))], "summon")
+	_wear()
+
+
+## Films and checks of parts after the Keep: Lyra's crown already on, quietly (the story gives it in the Keep).
+func crowned() -> void:
+	if not gear.is_empty():
+		return
+	for s in ResonanceGear.starting_inventory():
+		var it: Dictionary = s["item"]
+		if not inventory.has(it):
+			inventory.append(it)
+		if bool(s["equip"]):
+			gear[String(it["slot"])] = it
 	_wear()
 
 
@@ -1983,7 +1999,7 @@ func _spar() -> void:
 		await _spar_return({"spar": "done"})
 		return
 	autosave("spar")
-	HD2DSave.battle = {"spar": true, "party": followers.map(func(f: HD2DFollower) -> String: return f.species)}
+	HD2DSave.battle = {"spar": true, "party": followers.map(func(f: HD2DFollower) -> String: return f.species), "gear": gear.duplicate(true)}
 	get_tree().change_scene_to_file(REN_ARENA)
 
 
@@ -2072,7 +2088,7 @@ func _ren_night() -> void:
 		await _ren_return({"ren": "fled"})  # the fight itself has its own check (action arena -- --ren --test)
 		return
 	autosave("ren")
-	HD2DSave.battle = {"ren": true, "party": followers.map(func(f: HD2DFollower) -> String: return f.species)}
+	HD2DSave.battle = {"ren": true, "party": followers.map(func(f: HD2DFollower) -> String: return f.species), "gear": gear.duplicate(true)}
 	get_tree().change_scene_to_file(REN_ARENA)
 
 

@@ -72,6 +72,12 @@ func _ready() -> void:
 	_build_world(cfg)
 	_build_actors(cfg)
 	_build_hud()
+	# the crown: what you wear in the world comes with you; films and checks of the tower, the spar and Ren have it on
+	if HD2DSave.battle.get("gear") is Dictionary and not (HD2DSave.battle["gear"] as Dictionary).is_empty():
+		gear = (HD2DSave.battle["gear"] as Dictionary).duplicate(true)
+		_wear()
+	elif ren or HD2DSave.battle.has("tower_boss") or String(_args.get("tower", "")) != "":
+		crowned()
 	# one master and up to three Popples on the field (Jerome, Dec 17): a third joins for the arena
 	if followers.size() < HD2DAction.MAX_POPPLES and not ren:
 		var f := HD2DFollower.new()
