@@ -128,11 +128,11 @@
       "set_sheet": "ren",
       "tint": "#d9c2ff",
       "species": "kindlit",
-      "level": 12,
-      "hp_mult": 4.2,
+      "level": 9,
+      "hp_mult": 3.6,
       "size": 1.4,
       "poise": 60,
-      "speed": 2.6,
+      "speed": 2.3,
       "ring": 3.0,
       "attacks": [
         "swipe",
@@ -142,7 +142,7 @@
       "slam_radius": 3.6,
       "phase2_at": 0.6,
       "adds": 0,
-      "_note": "Frame 28 (Dec 24, game lane): Ren on the rooftops beside Zeke; he leaves when his guard breaks"
+      "_note": "Frame 28 (Dec 24, game lane): Ren on the rooftops beside Zeke; he leaves when his guard breaks; eased Dec 24 for a first-hour player (was level 12, 4.2x health, speed 2.6)"
     },
     "zeke": {
       "name": "Zeke",

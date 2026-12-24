@@ -1930,7 +1930,7 @@ func _show_roads() -> void:
 		lab.shaded = false
 		lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		lab.no_depth_test = true
-		lab.position = pos + Vector3(0, 2.1, 0)
+		lab.position = pos + Vector3(0, 3.1, 0)  # above the heads of anyone reading it
 		vp.add_child(lab)
 		_roads.append({"id": id, "name": String(r.get("name", id)), "path": String(r.get("path", "")), "look": String(r.get("look", "")), "pos": pos, "label": lab})
 

@@ -1320,6 +1320,14 @@ func _ren_battle(party: Array = ["froggle"]) -> void:
 		sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
 		sky_mat.ground_bottom_color = sky_mat.sky_top_color
 	env.fog_light_color = Color(0.1, 0.12, 0.22)
+	# moonlight on the fighters: a soft cool light that keeps with you, so the night stays dark but you can read the fight
+	var moon := OmniLight3D.new()
+	moon.light_color = Color(0.72, 0.8, 1.0)
+	moon.light_energy = 1.3
+	moon.omni_range = 7.5
+	moon.shadow_enabled = false
+	hero.add_child(moon)
+	moon.position = Vector3(0, 3.2, 1.2)
 	for w: HD2DWild in wilds:
 		w.visible = false
 	_put_hero("crates")
@@ -1356,7 +1364,7 @@ func _ren_battle(party: Array = ["froggle"]) -> void:
 			zt = 0.0
 			z.face_toward(b.global_position)
 			z.sprite.play("slash1" if randf() < 0.5 else "slash2", z.facing, true)
-			var dmg := maxi(1, int(b.unit.max_hp() * 0.035))
+			var dmg := maxi(1, int(b.unit.max_hp() * 0.045))
 			b.unit.hp = maxi(1, int(b.unit.hp) - dmg)
 			b.react({"amount": dmg, "knock": 0.2}, z.global_position)
 			HD2DFx.text(vp, b.global_position + Vector3(0, 1.8, 0), str(dmg), Color(1, 0.8, 0.6), 1.0, 0.6, 1.0)
@@ -1395,8 +1403,8 @@ func _spar_battle() -> void:
 	_apply_tod()
 	for w: HD2DWild in wilds:
 		w.visible = false
-	_put_hero("bridge")
-	hero.global_position += Vector3(0, 0, 4.0)
+	_put_hero("meadow_east")  # open ground, nothing overhead (the bridge's roofs hid the spar)
+	hero.global_position += Vector3(-2.0, 0, -1.0)
 	for i in trail.size():
 		trail[i] = hero.global_position
 	for f in followers:
