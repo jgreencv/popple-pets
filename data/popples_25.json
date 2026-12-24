@@ -210,8 +210,8 @@
       "number": 6,
       "name": "Icelet",
       "base_animal": "Red fox",
-      "element": "Fire",
-      "trait": "An ember at the white tail tip",
+      "element": "Frost",
+      "trait": "Ears tipped with clear ice",
       "stages": [
         {
           "stage": 1,
@@ -232,8 +232,8 @@
           "change": "Adult fox; a small steady flame at the tail tip with drifting sparks"
         }
       ],
-      "field_skill": "Lighting: lights lanterns, campfires, kilns and cooking fires",
-      "combat_skill": "Ember Flick: a tail swipe that leaves a burn for 2 turns",
+      "field_skill": "Freezing: turns puddles and small streams into ice you can walk on",
+      "combat_skill": "Ice Snap: a tail swipe that slows the target for 2 turns",
       "habitat": "Shrine woods and lantern streets at the forest edge",
       "worker_job": "Cook and kiln-lighter",
       "mount_at_stage_3": false,
@@ -491,7 +491,7 @@
           "change": "Adult with a gold crest and long tail; the tail tips glow with tiny embers"
         }
       ],
-      "field_skill": "Lighting and smoking: dries and smokes fish and tea leaves over its warm tail",
+      "field_skill": "Lighting: lights lanterns, campfires, kilns and cooking fires. Also dries and smokes fish and tea leaves over its warm tail",
       "combat_skill": "Flare Fan: fans the tail to burn every adjacent enemy",
       "habitat": "Bamboo slopes and terraced hill farms",
       "worker_job": "Smokehouse worker",

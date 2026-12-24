@@ -77,7 +77,7 @@
    "name": "Icelet",
    "kind": "popple",
    "types": [
-    "fire"
+    "frost"
    ],
    "base": [
     40,
@@ -88,7 +88,7 @@
    ],
    "skills": [
     "nip",
-    "ember_pop"
+    "ice_snap"
    ],
    "sheet": "res://assets/sprites/hd2d/kindlit.json"
   },
@@ -272,7 +272,7 @@
   },
   {
    "id": "challenge_1",
-   "name": "Challenge: Ember drills",
+   "name": "Challenge: Frost drills",
    "required": false,
    "foes": [
     {

@@ -165,7 +165,7 @@
           "say": "Kinflare leaps from the dais!",
           "events": [
             {"type": "buff", "target": "boss", "ap": 2, "leash": false},
-            {"type": "move_effect", "move": "ember_flick", "glyph": "ember"}
+            {"type": "move_effect", "move": "flare_fan", "glyph": "ember"}
           ]
         }
       ]

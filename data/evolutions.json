@@ -374,16 +374,16 @@
   },
   "kindlit": {
    "number": 6,
-   "element": "Fire",
-   "trait_note": "An ember at the white tail tip",
+   "element": "Frost",
+   "trait_note": "Ears tipped with clear ice (PP-S117: no flame on the tail)",
    "forms": [
     "kindlit",
     "flickbrush",
     "kitsubi"
    ],
    "trait": {
-    "kind": "flame",
-    "color": "#ffb070",
+    "kind": "frost",
+    "color": "#dff4ff",
     "anchor": "tail"
    },
    "stages": [
@@ -395,8 +395,8 @@
       "practised"
      ],
      "skill": {
-      "name": "Cinder Sweep",
-      "description": "A low tail sweep that leaves embers on the tile for a turn."
+      "name": "Frost Sweep",
+      "description": "A low tail sweep that leaves ice on the tile for a turn."
      }
     },
     {
@@ -406,8 +406,8 @@
       "walked_hanyao"
      ],
      "skill": {
-      "name": "Foxfire Ring",
-      "description": "A ring of small flames around the fox that burns everything next to it."
+      "name": "Ice Ring",
+      "description": "A ring of ice crystals around the fox that chills everything next to it."
      }
     }
    ]

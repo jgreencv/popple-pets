@@ -60,6 +60,8 @@ def join_front_back(src_dir, name):
     side["mirror"] = {"w": "e", "sw": "e", "nw": "e"}
     for k, a in fb["anims"].items():
         side["anims"][k] = dict(a, frames=[16 + f for f in a["frames"]])
+    lifts = {int(f["i"]): int(f.get("lift", 0)) for f in side.get("frames", [])}
+    side["frames"] = [{"i": i, "x": i % 4 * W, "y": i // 4 * H, "w": W, "h": H, "lift": lifts.get(i, 0)} for i in range(32)]
     side["front_back"] = "first-hour-sprites-2026-12-24"
     json.dump(side, open(side_j, "w"), indent=1)
     print("joined", name, side["cell"], sorted(k for k in side["anims"] if k.endswith("_s") or k.endswith("_n")))

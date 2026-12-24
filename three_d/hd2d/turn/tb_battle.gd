@@ -867,6 +867,9 @@ func _apply(u: CombatUnit, sk: Dictionary, from: Vector2i, target: Vector2i, ste
 		await _hit(u, t, sk, from, step, fusion)
 		if not t.alive():
 			continue
+		if sk.has("slow"):  # frost: the target's turns come round slower for a while (PP-S124)
+			t.add_buff("spd", float(sk["slow"].get("spd", 0.6)), int(sk["slow"].get("turns", 2)))
+			HD2DFx.puff(vp, ta.global_position + Vector3(0, 0.6, 0), Color(0.85, 0.95, 1.0, 0.9), 10, 0.1)
 		var push := int(sk.get("push", 0))
 		if push > 0:
 			await _knock(t, TBRules.facing_from(from, ta.cell), push)

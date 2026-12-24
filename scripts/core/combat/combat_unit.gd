@@ -62,6 +62,7 @@ func stats() -> Stats:
 			"pwr": out.pwr = int(out.pwr * float(b["mult"]))
 			"grd": out.grd = int(out.grd * float(b["mult"]))
 			"spr": out.spr = int(out.spr * float(b["mult"]))
+			"spd": out.spd = maxi(1, int(out.spd * float(b["mult"])))  # Ice Snap and the frost skills slow (PP-S124)
 	return out
 
 

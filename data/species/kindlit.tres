@@ -24,22 +24,22 @@ tags = PackedStringArray()
 
 [sub_resource type="Resource" id="Resource_52phq"]
 script = ExtResource("2_11fs5")
-id = &"ember_flick"
-display_name = "Ember Flick"
-element = 2
+id = &"ice_snap"
+display_name = "Ice Snap"
+element = 7
 kind = 1
 range_cells = 2
 cooldown = 2
 field_range_px = 88.0
 tags = PackedStringArray()
-description = "a tail swipe that leaves a burn for 2 turns"
+description = "a tail swipe that slows the target for 2 turns"
 
 [sub_resource type="Resource" id="Resource_q1xtn"]
 script = ExtResource("3_8ygfu")
 species_id = &"kindlit"
 display_name = "Icelet"
 required_flags = PackedStringArray()
-note = "Fluffy kit; a faint warm glow at its tail tip"
+note = "Fluffy kit; a faint frost at its ear tips"
 
 [sub_resource type="Resource" id="Resource_n72uc"]
 script = ExtResource("3_8ygfu")
@@ -49,7 +49,7 @@ display_name = "Wintertail"
 min_level = 8
 min_bond_tier = 3
 required_flags = PackedStringArray("practised")
-note = "Bigger body, smaller head; a tiny ember flame at the tail tip"
+note = "Bigger body, smaller head; clear ice on its ears and tail tip"
 
 [sub_resource type="Resource" id="Resource_2julh"]
 script = ExtResource("3_8ygfu")
@@ -59,7 +59,7 @@ display_name = "Kitsuyuki"
 min_level = 18
 min_bond_tier = 5
 required_flags = PackedStringArray("walked_hanyao")
-note = "Adult fox; a small steady flame at the tail tip with drifting sparks"
+note = "Adult fox; a crown of ice crystals drifting round it"
 
 [sub_resource type="Resource" id="Resource_yjao8"]
 script = ExtResource("4_14pql")
@@ -72,7 +72,7 @@ world_effect = "lights lanterns, campfires, kilns and cooking fires"
 script = ExtResource("5_itf8t")
 id = &"kindlit"
 display_name = "Icelet"
-elements = PackedInt32Array(2)
+elements = PackedInt32Array(7)
 role = 1
 base_stats = SubResource("Resource_ynr3c")
 basic_move = SubResource("Resource_23fdi")
@@ -82,4 +82,4 @@ evolution = Array[ExtResource("3_8ygfu")]([SubResource("Resource_q1xtn"), SubRes
 sprite_sheet = "res://assets/sprites/v6/p06-kindlit.png"
 height_px = 18
 habitat = "Shrine woods and lantern streets at the forest edge"
-description = "Red fox · Fire. Trait: An ember at the white tail tip. Fluffy kit; a faint warm glow at its tail tip Habitat: Shrine woods and lantern streets at the forest edge"
+description = "Red fox · Frost. Trait: Ears tipped with clear ice. Fluffy kit; a faint frost at its ear tips Habitat: Shrine woods and lantern streets at the forest edge"

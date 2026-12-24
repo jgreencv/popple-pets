@@ -24,23 +24,23 @@ tags = PackedStringArray()
 
 [sub_resource type="Resource" id="Resource_b6x8l"]
 script = ExtResource("2_n43e0")
-id = &"foxfire_ring"
-display_name = "Foxfire Ring"
-element = 2
+id = &"ice_ring"
+display_name = "Ice Ring"
+element = 7
 kind = 1
 power = 76
 range_cells = 3
 cooldown = 3
 field_range_px = 112.0
 tags = PackedStringArray()
-description = "A ring of small flames around the fox that burns everything next to it."
+description = "A ring of ice crystals around the fox that chills everything next to it."
 
 [sub_resource type="Resource" id="Resource_q1xtn"]
 script = ExtResource("3_hpfj4")
 species_id = &"kindlit"
 display_name = "Icelet"
 required_flags = PackedStringArray()
-note = "Fluffy kit; a faint warm glow at its tail tip"
+note = "Fluffy kit; a faint frost at its ear tips"
 
 [sub_resource type="Resource" id="Resource_n72uc"]
 script = ExtResource("3_hpfj4")
@@ -50,7 +50,7 @@ display_name = "Wintertail"
 min_level = 8
 min_bond_tier = 3
 required_flags = PackedStringArray("practised")
-note = "Bigger body, smaller head; a tiny ember flame at the tail tip"
+note = "Bigger body, smaller head; clear ice on its ears and tail tip"
 
 [sub_resource type="Resource" id="Resource_2julh"]
 script = ExtResource("3_hpfj4")
@@ -60,32 +60,32 @@ display_name = "Kitsuyuki"
 min_level = 18
 min_bond_tier = 5
 required_flags = PackedStringArray("walked_hanyao")
-note = "Adult fox; a small steady flame at the tail tip with drifting sparks"
+note = "Adult fox; a crown of ice crystals drifting round it"
 
 [sub_resource type="Resource" id="Resource_yk2ha"]
 script = ExtResource("2_n43e0")
-id = &"ember_flick"
-display_name = "Ember Flick"
-element = 2
+id = &"ice_snap"
+display_name = "Ice Snap"
+element = 7
 kind = 1
 range_cells = 2
 cooldown = 2
 field_range_px = 88.0
 tags = PackedStringArray()
-description = "a tail swipe that leaves a burn for 2 turns"
+description = "a tail swipe that slows the target for 2 turns"
 
 [sub_resource type="Resource" id="Resource_2wjr7"]
 script = ExtResource("2_n43e0")
-id = &"cinder_sweep"
-display_name = "Cinder Sweep"
-element = 2
+id = &"frost_sweep"
+display_name = "Frost Sweep"
+element = 7
 kind = 1
 power = 58
 range_cells = 2
 cooldown = 2
 field_range_px = 88.0
 tags = PackedStringArray()
-description = "A low tail sweep that leaves embers on the tile for a turn."
+description = "A low tail sweep that leaves ice on the tile for a turn."
 
 [sub_resource type="Resource" id="Resource_15313"]
 script = ExtResource("4_ycnis")
@@ -98,7 +98,7 @@ world_effect = "lights lanterns, campfires, kilns and cooking fires"
 script = ExtResource("5_3gaqj")
 id = &"kitsubi"
 display_name = "Kitsuyuki"
-elements = PackedInt32Array(2)
+elements = PackedInt32Array(7)
 role = 1
 base_stats = SubResource("Resource_cdhnn")
 basic_move = SubResource("Resource_0igqe")
@@ -108,4 +108,4 @@ field_skill = SubResource("Resource_15313")
 evolution = Array[ExtResource("3_hpfj4")]([SubResource("Resource_q1xtn"), SubResource("Resource_n72uc"), SubResource("Resource_2julh")])
 height_px = 36
 habitat = "Shrine woods and lantern streets at the forest edge"
-description = "Red fox · Fire. Trait: An ember at the white tail tip. Adult fox; a small steady flame at the tail tip with drifting sparks Habitat: Shrine woods and lantern streets at the forest edge"
+description = "Red fox · Frost. Trait: Ears tipped with clear ice. Adult fox; a crown of ice crystals drifting round it Habitat: Shrine woods and lantern streets at the forest edge"
