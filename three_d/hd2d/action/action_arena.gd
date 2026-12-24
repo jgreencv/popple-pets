@@ -102,6 +102,7 @@ func _ready() -> void:
 	_near = float(_args.get("near", 0.88 if HD2DSprites.size < 1.0 else 1.0))
 	_snap_camera()
 	if HD2DSave.battle.has("tower_boss") or String(_args.get("tower", "")) != "":
+		Music.play_for_battle.call_deferred("boss", 0.4)
 		var tb: Dictionary = HD2DSave.battle.duplicate()
 		HD2DSave.battle = {}
 		_tower_battle.call_deferred(tb)

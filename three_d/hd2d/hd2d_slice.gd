@@ -79,6 +79,7 @@ var _args := {}
 var decor: HD2DDecor
 var npcs := {}                   ## id -> HD2DNpc
 var talk: HD2DTalk
+var film: HD2DFilm               ## the finished anime scenes, played at their beats (Dec 23 9:48 PM)
 var transponder: HD2DTransponder  ## the class readout at the Pale Keep's lights (PP-S74)
 var cut: AnimeCut                ## the anime cutscene player (Dec 21: data/story/hunto/anime_cuts.json)
 var nation := false              ## joined Z Nation (Zeke's recruit scene at the camp across the north bridge)
@@ -138,6 +139,7 @@ func _ready() -> void:
 	_snap_camera()
 	if _args.has("clean"):  # recordings: no key help on screen
 		help.visible = false
+	place_music.call_deferred(0.5)
 	if _args.has("shots"):
 		_tour.call_deferred(String(_args["shots"]))
 	elif _args.has("uishots"):
@@ -168,6 +170,10 @@ func _ready() -> void:
 				_film_zeke.call_deferred()
 			"part1":
 				_film_part1.call_deferred()
+			"beat_keep":
+				_film_beat_keep.call_deferred()
+			"tower_walk":
+				_film_tower_walk.call_deferred()
 			"part1_cutscenes":
 				_film_part1_cutscenes.call_deferred()
 			_:
@@ -358,6 +364,9 @@ func _build_actors(cfg: Dictionary) -> void:
 	talk = HD2DTalk.new()
 	talk.name = "Talk"
 	add_child(talk)
+	film = HD2DFilm.new()
+	film.name = "Film"
+	add_child(film)
 	transponder = HD2DTransponder.new()
 	transponder.name = "Transponder"
 	add_child(transponder)
@@ -470,7 +479,7 @@ func _new_game() -> void:
 	inventory = []
 	_wear()
 	await play_cut("home_friends")  # Kaiolu Bay after school: Suzu, Ollo and the Essence on her screen
-	await play_cut("pale_keep")
+	await play_beat("pale_keep_arrive", "pale_keep")
 	await enter_keep(true)
 	await keep_left
 	autosave("new")
@@ -499,8 +508,11 @@ func enter_tower(n: int, at := Vector2(-1, -1)) -> void:
 	if not in_tower:
 		for f in followers:
 			f.visible = false
+	var was_n := tower_n if in_tower else -1
 	in_tower = true
 	tower_n = n
+	if was_n != n and (was_n < 0 or n >= 10 or was_n >= 10):
+		place_music(1.0)
 	var L: Dictionary = tower.levels[n]
 	var cell := at
 	if cell.x < 0:
@@ -541,6 +553,7 @@ func leave_tower() -> void:
 	hero.input_enabled = false
 	await _keep_fade(Color(0.05, 0.06, 0.1), true)
 	in_tower = false
+	place_music(1.2)
 	if npcs.has("gusther"):
 		npcs["gusther"].visible = false
 	var to: Vector3 = world.points.get(TOWER_PIER, Vector3(50.5, 0, 17.5))
@@ -729,7 +742,7 @@ func _gusther_fight() -> void:
 	await talk.say([["", "The storm leans in. Something huge drops from the dark."]])
 	autosave("tower")
 	HD2DSave.battle = {"tower_boss": "gusther", "floor": 10, "back": [hero.global_position.x, hero.global_position.y, hero.global_position.z]}
-	if _args.has("test"):
+	if _args.has("test") or _args.has("film"):
 		_tower_busy = false
 		return
 	get_tree().change_scene_to_file("res://three_d/hd2d/action/action_arena.tscn")
@@ -780,6 +793,7 @@ func enter_keep(first: bool) -> void:
 	await _keep_fade(Color(1.0, 0.99, 0.95), true)
 	in_keep = true
 	keep_visits += 1
+	place_music(1.2)
 	keep_stage = "explain" if first else "return"
 	keep.gate_open = not first
 	keep.show_stones(false)
@@ -800,6 +814,9 @@ func enter_keep(first: bool) -> void:
 		npcs["lyra"] = l
 	npcs["lyra"].global_position = keep.lyra_at
 	npcs["lyra"].visible = true
+	if first:  # the film ends with Lyra turned to you, so the first frame you play has her facing you too
+		npcs["lyra"].face_toward(keep.spawn)
+		hero.facing = "n"
 	_apply_tod()
 	_snap_camera()
 	await _keep_fade(Color(1.0, 0.99, 0.95), false)
@@ -1058,6 +1075,7 @@ func leave_keep(carried := false) -> void:
 		f.reset_to_hero()
 	_apply_tod()
 	_snap_camera()
+	place_music(1.5)
 	await _keep_fade(Color(1.0, 0.99, 0.95), false)
 	hero.input_enabled = true
 	_keep_busy = false
@@ -1147,6 +1165,23 @@ func taiga_wake() -> void:
 	autosave("taiga")
 
 
+## The fade layer, opaque at once (a film hands over to play under it).
+func _cover(col: Color) -> void:
+	var layer: CanvasLayer = get_node_or_null("KeepFade")
+	if layer == null:
+		layer = CanvasLayer.new()
+		layer.name = "KeepFade"
+		layer.layer = 20
+		add_child(layer)
+		var w := ColorRect.new()
+		w.name = "W"
+		w.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		w.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer.add_child(w)
+	var r: ColorRect = layer.get_node("W")
+	r.color = Color(col, 1.0)
+
+
 func _keep_fade(col: Color, out: bool) -> void:
 	var layer: CanvasLayer = get_node_or_null("KeepFade")
 	if layer == null:
@@ -1185,6 +1220,93 @@ func play_cut(id: String) -> void:
 	await cut.play(id)
 	hud.visible = hud_was
 	help.visible = not (_args.has("film") or _args.has("clean"))
+
+
+## Film (Dec 23 evening): the first film-in-game beat end to end. The Pale Keep film's first 30 seconds, then the
+## Keep as you play it: you walk the terrace to Lyra, and she starts to talk.
+func _film_beat_keep() -> void:
+	talk.auto = true
+	help.visible = false
+	await play_beat("pale_keep_arrive", "pale_keep")
+	enter_keep(true)
+	await get_tree().create_timer(3.0).timeout
+	var lyra: HD2DNpc = npcs["lyra"]
+	var t := 0.0
+	while keep_stage == "explain" and t < 8.0:
+		var v := lyra.global_position - hero.global_position
+		hero.scripted_input = Vector2(v.x, v.z).normalized() * (0.0 if v.length() < 1.6 else 1.0)
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	hero.scripted_input = Vector2.ZERO
+	await get_tree().create_timer(6.0).timeout
+	get_tree().quit()
+
+
+## Film (Dec 23 evening): Thunderkiln for the review film. The shore and the walk to the Kiln Gate, floor 1's bright
+## plate and its door, the climb, and the walk into Gusther's Storm Hall.
+func _film_tower_walk() -> void:
+	talk.auto = true
+	help.visible = false
+	await enter_tower(0, Vector2(36, 46))
+	hero.scripted_input = Vector2(0, -1)
+	var t := 0.0
+	while tower_n == 0 and t < 30.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	hero.scripted_input = Vector2.ZERO
+	await get_tree().create_timer(2.4).timeout
+	var plate := tower.cell_pos(1, Vector2(16, 14))
+	t = 0.0
+	while hero.global_position.distance_to(plate) > 1.0 and t < 8.0:
+		var v := plate - hero.global_position
+		hero.scripted_input = Vector2(v.x, v.z).normalized()
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	hero.scripted_input = Vector2.ZERO
+	_tower_use()
+	await get_tree().create_timer(2.5).timeout
+	hero.scripted_input = Vector2(0, -1)
+	await get_tree().create_timer(3.0).timeout
+	hero.scripted_input = Vector2.ZERO
+	await enter_tower(10)
+	hero.scripted_input = Vector2(-0.15, -1)
+	t = 0.0
+	while not HD2DSave.battle.has("tower_boss") and t < 10.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	hero.scripted_input = Vector2.ZERO
+	await get_tree().create_timer(2.0).timeout
+	get_tree().quit()
+
+
+## A story beat: its finished anime film where there is one, else the older panel cutscene (kept, switched off).
+## The open world's music: the Keep, the tower (its top hall has its own), or Suiren.
+func place_music(fade := 1.2) -> void:
+	if in_keep:
+		Music.play_for_area("pale_keep", "", fade)
+	elif in_tower:
+		if tower_n >= 10:
+			Music.play_for_battle("boss", fade)
+		else:
+			Music.play_for_area("thunderkiln", "kiln", fade)
+	else:
+		Music.play_for_area("suiren", "water", fade)
+
+
+func play_beat(film_id: String, cut_id: String) -> void:
+	if HD2DFilm.has_film(film_id) and not _args.has("panels"):
+		film.auto = talk.auto and not _args.has("clean")
+		var hud_was := hud.visible
+		hud.visible = false
+		help.visible = false
+		Music.stop(0.4)
+		await film.play(film_id)
+		_cover(Color(1.0, 0.99, 0.95))  # the next place fades in from the same white
+		film.close()
+		hud.visible = hud_was
+		help.visible = not (_args.has("film") or _args.has("clean"))
+	else:
+		await play_cut(cut_id)
 
 
 ## A new tamer arrives from the creator's white-out: the screen fades from light into Suiren.
@@ -1589,8 +1711,8 @@ func _story_checks() -> void:
 	bond.restore([], [])
 	if not followers.is_empty():
 		fails.append("start: %d Popples, want none" % followers.size())
-	for id in ["home_friends", "pale_keep"]:
-		await play_cut(id)
+	await play_cut("home_friends")
+	await play_beat("pale_keep_arrive", "pale_keep")
 	fails.append_array(await _keep_walkthrough("light_bearer"))
 
 	var wake_done := [false]

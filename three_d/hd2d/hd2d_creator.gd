@@ -353,6 +353,7 @@ func _style_tabs() -> void:
 			col = MUTED
 		tabs[i].add_theme_stylebox_override(&"panel", sb)
 		tabs[i].visible = not (look_only and i > 0)  # your name is signed and your path waits in the Pale Keep
+		tab_labels[i].visible = tabs[i].visible
 		tab_labels[i].add_theme_font_override(&"font", F_BOLD_INK if i == cur else F_BOLD)
 		tab_labels[i].add_theme_color_override(&"font_color", col)
 		tab_labels[i].add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.0 if i == cur else 0.55))

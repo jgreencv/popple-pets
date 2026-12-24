@@ -37,7 +37,12 @@
     "dojo_entrance": { "battle": "dojo_floor" },
     "dojo_floor": { "battle": "dojo_floor" },
     "tower_dojo": { "battle": "dojo_floor" },
-    "tactics_battle": { "battle": "dojo_master" }
+    "tactics_battle": { "battle": "dojo_master" },
+    "hd2d_start": "title",
+    "hd2d_awaken": "title",
+    "hd2d_creator": "title",
+    "action_arena": { "battle": "field" },
+    "tb_battle": { "battle": "field" }
   },
   "area_props": ["area_id", "current_area", "area", "town_id", "current_town"],
   "areas": {
