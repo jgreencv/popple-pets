@@ -101,6 +101,11 @@ func _ready() -> void:
 	_put_hero("meadow_mid")
 	_near = float(_args.get("near", 0.88 if HD2DSprites.size < 1.0 else 1.0))
 	_snap_camera()
+	if HD2DSave.battle.has("tower_boss") or String(_args.get("tower", "")) != "":
+		var tb: Dictionary = HD2DSave.battle.duplicate()
+		HD2DSave.battle = {}
+		_tower_battle.call_deferred(tb)
+		return
 	if _args.has("test"):
 		_checks_action.call_deferred()
 	elif _args.has("film"):
@@ -1224,3 +1229,49 @@ func _film_boss() -> void:
 	results.append(_verdict("Boss beaten", not is_instance_valid(b) or b.state == &"gone", "%s" % id.capitalize()))
 	results.append(_verdict("Drop", not drops.is_empty(), ", ".join(PackedStringArray(drops))))
 	await _results_card(results, "Tower boss")
+
+
+## Gusther in Thunderkiln's Storm Hall (floor 10, PP-S77): the fight plays in the hall itself. He tests you, the
+## plates open at half, and at 10% he climbs the wall into the dark ("until he runs away"). Then back to the walk.
+func _tower_battle(tb: Dictionary) -> void:
+	var id := String(tb.get("tower_boss", _args.get("tower", "gusther")))
+	_ensure_tower()
+	in_tower = true
+	tower_n = 10
+	for w: HD2DWild in wilds:
+		w.visible = false
+	hero.velocity = Vector3.ZERO
+	hero.global_position = tower.cell_pos(10, Vector2(18, 22)) + Vector3(0, 0.2, 0)
+	for i in trail.size():
+		trail[i] = hero.global_position
+	for f in followers:
+		f.global_position = hero.global_position + Vector3(-1.0, 0, 0.8)
+	_apply_tod()
+	_snap_camera()
+	notice.card("Floor 10: The Storm Hall", "Break his plates and drive him off", "info")
+	var b := spawn_boss(id, tower.cell_pos(10, Vector2(16, 11)))
+	var fled := false
+	var t := 0.0
+	while t < 600.0:
+		await get_tree().create_timer(0.2).timeout
+		t += 0.2
+		if boss_node == null or not is_instance_valid(b):
+			fled = true
+			break
+		if float(b.unit.hp) <= float(b.unit.max_hp()) * GUSTHER_FLEE:
+			fled = true
+			HD2DFx.text(vp, b.global_position + Vector3(0, 2.4, 0), "Gusther runs!", Color(1, 0.9, 0.6), 1.8, 1.4, 2.4)
+			var tw := b.create_tween()
+			tw.tween_property(b, "global_position", b.global_position + Vector3(0, 9.0, -3.0), 1.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			await tw.finished
+			break
+		if _args.has("test") and t > 1.0:
+			b.unit.hp = int(b.unit.max_hp() * 0.05)  # tests: skip to the end of the fight
+	await get_tree().create_timer(0.8).timeout
+	HD2DSave.battle_result = {"tower": id, "result": "fled" if fled else "lost", "floor": 10}
+	if _args.has("test"):
+		print("HD2D tower fight: %s %s" % [id, HD2DSave.battle_result["result"]])
+		get_tree().quit(0 if fled else 1)
+		return
+	get_tree().change_scene_to_file("res://three_d/hd2d/hd2d_slice.tscn")
+

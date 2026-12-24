@@ -37,6 +37,13 @@ var room: HD2DRoom               ## the home interior, far from town
 var inside := false
 var keep: HD2DKeep               ## the Pale Keep, a place you walk around and come back to (PP-S62), far from town
 var in_keep := false
+var tower: HD2DTower              ## Thunderkiln, the first world tower, built when you first cross to it (PP-S77)
+var in_tower := false
+var tower_n := 0                  ## 0 = Thunderkiln Shore, 1..10 = the floors
+var _tower_busy := false
+var _tower_arrived := Vector3.ZERO
+var _tower_safe := Vector3.ZERO   ## the last ground you stood on, for a fall down the shaft
+var _tower_hint := ""
 var keep_stage := ""             ## "explain", "choose", "crown", "gate" on the first visit; "return" after
 var keep_visits := 0
 var _keep_back := Vector3.INF    ## where you stood in Suiren before a return visit
@@ -137,6 +144,8 @@ func _ready() -> void:
 		_keep_checks.call_deferred()
 	elif String(_args.get("test", "")) == "story":
 		_story_checks.call_deferred()
+	elif String(_args.get("test", "")) == "tower":
+		_tower_checks.call_deferred()
 	elif _args.has("test"):
 		_checks.call_deferred()
 	elif _args.has("film"):
@@ -394,6 +403,12 @@ func _boot() -> void:
 		hero.state = &"air"
 		for i in trail.size():
 			trail[i] = hero.global_position
+		if hero.global_position.x > HD2DTower.ORIGIN.x - 10.0:  # saved in Thunderkiln
+			_ensure_tower()
+			in_tower = true
+			tower_n = maxi(0, tower.level_at(hero.global_position))
+			_tower_arrived = hero.global_position
+			_tower_safe = hero.global_position
 	tod = float(d.get("tod", tod))
 	for k in (d.get("knowledge", {}) as Dictionary):
 		knowledge[k] = int(d["knowledge"][k])
@@ -423,6 +438,10 @@ func _boot() -> void:
 		for f in followers:
 			f.reset_to_hero()
 	_snap_camera()
+	if not HD2DSave.battle_result.is_empty() and HD2DSave.battle_result.has("tower"):
+		_tower_return.call_deferred(HD2DSave.battle_result.duplicate())
+		HD2DSave.battle_result = {}
+		return
 	if not HD2DSave.battle_result.is_empty():
 		var r := HD2DSave.battle_result
 		HD2DSave.battle_result = {}
@@ -454,6 +473,277 @@ func _new_game() -> void:
 	await keep_left
 	autosave("new")
 	await taiga_wake()
+
+
+# --- Thunderkiln, the first world tower (PP-S77) --------------------------------------------------------------
+
+const TOWER_PIER := "suiren:pier_end"  ## where the ferry crosses from Suiren (the tower stands in the lake; a proposal)
+const GUSTHER_FLEE := 0.1               ## at 10% he climbs the wall into the dark (BUILD-SPEC, his "until he runs away")
+
+
+func _ensure_tower() -> void:
+	if tower == null:
+		tower = HD2DTower.new()
+		vp.add_child(tower)
+		tower.build()
+
+
+## Cross to the tower's shore, or go to a floor: `n` 0 is the shore, 1..10 the floors; `at` is a grid cell.
+func enter_tower(n: int, at := Vector2(-1, -1)) -> void:
+	_tower_busy = true
+	hero.input_enabled = false
+	await _keep_fade(Color(0.05, 0.06, 0.1), true)
+	_ensure_tower()
+	if not in_tower:
+		for f in followers:
+			f.visible = false
+	in_tower = true
+	tower_n = n
+	var L: Dictionary = tower.levels[n]
+	var cell := at
+	if cell.x < 0:
+		var src: Dictionary = L["src"]
+		var sp: Array = src.get("spawn", src.get("enter", [16, 16]))
+		cell = Vector2(float(sp[0]), float(sp[1]))
+	if n == 0 and cell.y >= float((L["size"] as Vector2i).y) - 1:
+		cell.y -= 1.5
+	hero.velocity = Vector3.ZERO
+	hero.global_position = tower.cell_pos(n, cell) + Vector3(0, 0.2, 0)
+	hero.state = &"air"
+	_tower_arrived = hero.global_position
+	_tower_safe = hero.global_position
+	for i in trail.size():
+		trail[i] = hero.global_position
+	if n == 10 and not npcs.has("gusther") and not bool(story.get("gusther_fled", false)):
+		var g := HD2DNpc.new()
+		vp.add_child(g)
+		g.setup("gusther", "Gusther", HD2DSprites.sheet("gusther"), pitch, "s")
+		npcs["gusther"] = g
+	if npcs.has("gusther"):
+		npcs["gusther"].visible = n == 10
+		if n == 10:
+			npcs["gusther"].global_position = tower.cell_pos(10, Vector2(16, 8))
+	_apply_tod()
+	_snap_camera()
+	await _keep_fade(Color(0.05, 0.06, 0.1), false)
+	var title := String(L["name"]) if n == 0 else "Floor %d: %s" % [n, L["name"]]
+	var line := "The Kiln Gate is up the steps" if n == 0 else ("Find the way up" if n < 10 else "Gusther waits in the storm")
+	notice.card(title, line, "info")
+	hero.input_enabled = true
+	_tower_busy = false
+	autosave("tower")
+
+
+func leave_tower() -> void:
+	_tower_busy = true
+	hero.input_enabled = false
+	await _keep_fade(Color(0.05, 0.06, 0.1), true)
+	in_tower = false
+	if npcs.has("gusther"):
+		npcs["gusther"].visible = false
+	var to: Vector3 = world.points.get(TOWER_PIER, Vector3(50.5, 0, 17.5))
+	hero.velocity = Vector3.ZERO
+	hero.global_position = to + Vector3(-1.5, 0.2, 0)
+	hero.state = &"air"
+	for i in trail.size():
+		trail[i] = hero.global_position
+	for f in followers:
+		f.visible = true
+		f.reset_to_hero()
+	_apply_tod()
+	_snap_camera()
+	await _keep_fade(Color(0.05, 0.06, 0.1), false)
+	notice.card("Suiren", "Thunderkiln stands in the lake behind you", "info")
+	hero.input_enabled = true
+	_tower_busy = false
+
+
+## Each frame: the ferry prompt at the pier, stairs, the shore's way home, a fall down the shaft, Gusther's hall.
+func _tower_tick() -> void:
+	if hero == null or _tower_busy or in_keep:
+		return
+	if not in_tower:
+		var pier: Variant = world.points.get(TOWER_PIER)
+		var hint := ""
+		if pier is Vector3 and hero.global_position.distance_to(pier) < 1.6:
+			hint = "Thunderkiln"
+		if hint != _tower_hint:
+			_tower_hint = hint
+			if hint != "":
+				notice.card("The ferry to Thunderkiln", "Press E to cross to the tower", "info")
+		return
+	var p := hero.global_position
+	var L: Dictionary = tower.levels[tower_n]
+	tower.show_labels_near(p)
+	if hero.state == &"ground":
+		_tower_safe = p
+	if p.y < -3.0:  # down the shaft: back on the last ledge, no harm
+		hero.velocity = Vector3.ZERO
+		hero.global_position = _tower_safe + Vector3(0, 0.3, 0)
+		notice.card("Caught by the updraft", "Back on the ledge", "info")
+		return
+	if p.distance_to(_tower_arrived) < 2.2:
+		return  # just arrived: don't take the stairs straight back
+	var c: String = tower.code_at(tower_n, p)
+	var o: Vector3 = L["origin"]
+	if tower_n == 0:
+		var gate: Array = (L["src"] as Dictionary)["gate"]
+		if c == "^" or Vector2(p.x - o.x, p.z - o.z).distance_to(Vector2(float(gate[0]) + 0.5, float(gate[1]) + 0.5)) < 1.6:
+			enter_tower.call_deferred(1)
+		elif p.z - o.z > float((L["size"] as Vector2i).y) - 1.2:
+			leave_tower.call_deferred()
+		return
+	var src: Dictionary = L["src"]
+	var ex: Array = src["exit"]
+	var en: Array = src["enter"]
+	var cell := Vector2(p.x - o.x, p.z - o.z)
+	if c == "^" and cell.distance_to(Vector2(float(ex[0]) + 0.5, float(ex[1]) + 0.5)) < 3.5:
+		if tower_n < 10:
+			enter_tower.call_deferred(tower_n + 1)
+		else:
+			notice.card("The way to floor 11", "Shut by the storm", "info")
+			_tower_arrived = p
+	elif c == "v" and cell.distance_to(Vector2(float(en[0]) + 0.5, float(en[1]) + 0.5)) < 3.5:
+		if tower_n == 1:
+			var g: Array = (tower.levels[0]["src"] as Dictionary)["gate"]
+			enter_tower.call_deferred(0, Vector2(float(g[0]), float(g[1]) + 4.0))
+		else:
+			var below: Dictionary = tower.levels[tower_n - 1]["src"]
+			var bx: Array = below["exit"]
+			enter_tower.call_deferred(tower_n - 1, Vector2(float(bx[0]), float(bx[1]) + 2.0))
+	if tower_n == 10 and npcs.has("gusther") and npcs["gusther"].visible and p.distance_to(npcs["gusther"].global_position) < 6.0:
+		_gusther_fight.call_deferred()
+
+
+## E in the tower: strike the bright plate on floor 1. E at Suiren's pier: take the ferry.
+func _tower_use() -> bool:
+	if _tower_busy:
+		return false
+	if not in_tower:
+		if _tower_hint != "" and not in_keep:
+			enter_tower.call_deferred(0)
+			return true
+		return false
+	if tower_n == 1 and not tower.door_open and hero.global_position.distance_to(tower.cell_pos(1, Vector2(16, 13))) < 2.2:
+		tower.open_door()
+		HD2DFx.puff(vp, tower.cell_pos(1, Vector2(16, 13)) + Vector3(0, 0.4, 0), Color(1.0, 0.85, 0.5, 0.9), 18, 0.1)
+		notice.card("A true strike", "The kiln door grinds open. Claw marks on the inside.", "info")
+		return true
+	return false
+
+
+## --test=tower: the ferry, the shore, the Kiln Gate, the plate and its door, every stair to floor 10, Gusther's hall.
+func _tower_checks() -> void:
+	talk.auto = true
+	cut.auto = true
+	var fails: Array[String] = []
+	var wait := func(sec: float) -> void: await get_tree().create_timer(sec).timeout
+	var shots := String(_args.get("towershot", ""))
+	var snap := func(nm: String) -> void:
+		if shots != "":
+			DirAccess.make_dir_recursive_absolute(shots)
+			for i in 8:
+				await get_tree().process_frame
+			get_viewport().get_texture().get_image().save_png(shots.path_join(nm + ".png"))
+	var t0 := Time.get_ticks_msec()
+	hero.global_position = world.points.get(TOWER_PIER, Vector3(50.5, 0, 17.5)) + Vector3(-0.5, 0.2, 0)
+	await wait.call(0.6)
+	if _tower_hint == "":
+		fails.append("pier: no ferry prompt")
+	var ev := InputEventAction.new()
+	ev.action = &"hd2d_contract"
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	await wait.call(2.5)
+	if not in_tower or tower_n != 0:
+		fails.append("ferry: not on the shore (in %s, n %d)" % [in_tower, tower_n])
+	print("HD2D tower: built in %d ms" % (Time.get_ticks_msec() - t0))
+	await wait.call(0.8)
+	if hero.state != &"ground" or hero.global_position.y < -0.5:
+		fails.append("shore: not standing (%s, y %.2f)" % [hero.state, hero.global_position.y])
+	await snap.call("tower_1_shore")
+	# walk north up the causeway to the Kiln Gate
+	hero.scripted_input = Vector2(0, -1)
+	var t := 0.0
+	while tower_n == 0 and t < 40.0:
+		await wait.call(0.25)
+		t += 0.25
+	hero.scripted_input = Vector2.ZERO
+	if tower_n != 1:
+		fails.append("gate: walking north did not reach floor 1 (at %s, n %d)" % [hero.global_position, tower_n])
+		enter_tower(1)
+	await wait.call(2.5)
+	await snap.call("tower_2_floor1")
+	# the bright plate opens the kiln door
+	hero.global_position = tower.cell_pos(1, Vector2(16, 14)) + Vector3(0, 0.3, 0)
+	await wait.call(0.6)
+	Input.parse_input_event(ev)
+	await wait.call(1.6)
+	if not tower.door_open:
+		fails.append("floor 1: the plate did not open the door")
+	# up every floor by its stair
+	for n in range(1, 10):
+		if tower_n != n:
+			fails.append("floor %d: on %d" % [n, tower_n])
+			break
+		var ex: Array = (tower.levels[n]["src"] as Dictionary)["exit"]
+		hero.global_position = tower.cell_pos(n, Vector2(float(ex[0]), float(ex[1]) + 1.0)) + Vector3(0, 0.3, 0)
+		hero.scripted_input = Vector2(0, -1)
+		t = 0.0
+		while tower_n == n and t < 6.0:
+			await wait.call(0.2)
+			t += 0.2
+		hero.scripted_input = Vector2.ZERO
+		if tower_n != n + 1:
+			fails.append("floor %d: its stair did not lead up (code %s)" % [n, tower.code_at(n, hero.global_position)])
+			enter_tower(n + 1)
+		await wait.call(2.2)
+	if not npcs.has("gusther") or not npcs["gusther"].visible:
+		fails.append("floor 10: no Gusther")
+	await snap.call("tower_3_storm_hall")
+	hero.global_position = npcs["gusther"].global_position + Vector3(0, 0.3, 4.0) if npcs.has("gusther") else hero.global_position
+	t = 0.0
+	while not HD2DSave.battle.has("tower_boss") and t < 12.0:
+		await wait.call(0.25)
+		t += 0.25
+		if _args.has("verbose") and npcs.has("gusther"):
+			print("tower gusther: d %.2f busy %s n %d in %s hero %s" % [hero.global_position.distance_to(npcs["gusther"].global_position), _tower_busy, tower_n, in_tower, hero.global_position])
+	if not HD2DSave.battle.has("tower_boss"):
+		fails.append("floor 10: walking up to Gusther did not start his fight")
+	HD2DSave.battle = {}
+	if fails.is_empty():
+		print("HD2D tower checks: all pass (ferry, shore, Kiln Gate, plate and door, stairs 1 to 10, Gusther's fight starts)")
+	for f in fails:
+		print("HD2D tower FAIL: ", f)
+	get_tree().quit(0 if fails.is_empty() else 1)
+
+
+## Gusther, floor 10: the fight plays in the action arena, in this hall, and comes back here.
+func _gusther_fight() -> void:
+	if _tower_busy:
+		return
+	_tower_busy = true
+	hero.input_enabled = false
+	await talk.say([["", "The storm leans in. Something huge drops from the dark."]])
+	autosave("tower")
+	HD2DSave.battle = {"tower_boss": "gusther", "floor": 10, "back": [hero.global_position.x, hero.global_position.y, hero.global_position.z]}
+	if _args.has("test"):
+		_tower_busy = false
+		return
+	get_tree().change_scene_to_file("res://three_d/hd2d/action/action_arena.tscn")
+
+
+func _tower_return(r: Dictionary) -> void:
+	await enter_tower(10, Vector2(18, 24))
+	if String(r.get("result", "")) == "fled":
+		story["gusther_fled"] = true
+		if npcs.has("gusther"):
+			npcs["gusther"].visible = false
+		await talk.say([["", "A plate cracks. Gusther climbs the wall into the dark, far above."], ["", "Gusther's Lillyflower Weapon Box"]])
+		notice.card("Gusther ran", "The way to floor 11 is shut by the storm", "contract")
+	else:
+		notice.card("Gusther drove you back", "Rest at a lantern, then try again", "info")
+	autosave("tower")
 
 
 # --- the Pale Keep: walk around, Lyra, your path, the crown, the light gate --------------------------------------
@@ -1064,6 +1354,9 @@ func _build_hud() -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if e.is_action_pressed(&"hd2d_contract") and hero and hero.input_enabled and _tower_use():
+		get_viewport().set_input_as_handled()
+		return
 	if in_keep and keep_stage == "choose" and e.is_action_pressed(&"hd2d_contract") and hero.input_enabled and not transponder.is_open:
 		var i := keep.stone_under(hero.global_position)
 		if i >= 0:
@@ -1092,6 +1385,7 @@ func _process(delta: float) -> void:
 		if _autosave_t > AUTOSAVE_EVERY and not bond.busy and hero.state == &"ground":
 			autosave("timer")
 	_doors(delta)
+	_tower_tick()
 	if world and not world.tall_props.is_empty():
 		world.see_through([hero.global_position], delta)  # a tall tree between you and the camera thins out
 	_keep_tick()
@@ -1593,6 +1887,10 @@ func _apply_tod() -> void:
 		hero.sprite.set_rim(lerpf(0.2, 0.9, lamp))
 	if in_keep:
 		keep.apply_sky(sun, env, sky_mat)
+		for l in world.lights:
+			l.visible = false
+	elif in_tower and tower:
+		tower.apply_sky(tower_n, sun, env, sky_mat)
 		for l in world.lights:
 			l.visible = false
 

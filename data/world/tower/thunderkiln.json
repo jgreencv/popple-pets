@@ -1,0 +1,1530 @@
+{
+ "_doc": "Thunderkiln, first world tower. PROPOSAL from the World Bible lane, Dec 23 2026. 1 cell = 1 world unit (16 texels). tiles[y][x]; height = steps of 1 unit. Text source: written = Dec 17 tower data, storyboard or Jerome's words; mine = proposal.",
+ "id": "thunderkiln",
+ "legend": {
+  "#": "wall",
+  "s": "stone floor",
+  "w": "shallow water, walkable",
+  "p": "conductive plate",
+  "r": "storm rod, solid (floors); rock (area)",
+  "k": "kiln, solid",
+  "c": "wind break: broken kiln wall or pillar, solid, 2 high",
+  "x": "open shaft: falling puts you back on the last ledge, no damage",
+  "u": "updraft over the shaft: lifts up to 3",
+  "g": "iron grating (floors); grass (area)",
+  "d": "sealed door (floor 1); dirt (area)",
+  "a": "alcove, safe from the charge",
+  "n": "nest or ash garden",
+  "v": "stair down",
+  "^": "stair up",
+  "~": "deep water",
+  "b": "boardwalk",
+  "T": "tower wall"
+ },
+ "area": {
+  "id": "thunderkiln_shore",
+  "name": "Thunderkiln Shore",
+  "size": [
+   72,
+   52
+  ],
+  "tiles": [
+   "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~w~~~~w~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+   "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~wwwwwwwwwwww~~~w~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+   "~~~~~~~~~~~~~~~~~~~~~~~~~~~~wwwwwsssssssswwww~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+   "~~~~~~~~~~~~~~~~~~~~~~~~wwwwsssssTTTsTTTsssswwwww~~~~~~~~~~~~~~~~~~~~~~~",
+   "~~~~~~~~~~~~~~~~~~~~~~~wwwwssssTTTTTTTTTTTTsswwwww~~~~~~~~~~~~~~~~~~~~~~",
+   "~~~~~~~~~~~~~~~~~~~~~~wwwwwssTTTTTTTTTTTTTTTsssswwww~~~~~~~~~~~~~~~~~~~~",
+   "~~~~~~~~~~~~~~~~~~~~~wwwwssTTTTTTTTTTTTTTTTTTssswwww~~~~~~~~~rrrrrrr~~~~",
+   "~~~~~~~~~~~~~~~~~~~~~wwwwsTTTTTTTTTTTTTTTTTTTTTsswww~~~~~~~~rrrrrrrrr~~~",
+   "~~~~~~~r~~~~~~~~~~~wwwwwssTTTTTTTTTTTTTTTTTTTTTssssww~~~~~~~rrrrrrrrr~~~",
+   "~~~~~rrrrrrr~~~~~~~wwwsssTTTTTTTTTTTTTTTTTTTTTTsssswwww~~~~rrrrrrrrrrr~~",
+   "~~~~rrrrrrrrr~~~~~~wwwwssTTTTTTTTTTTTTTTTTTTTTTsssswwww~~~~rrrrrrrrrr~~~",
+   "~~~~rrrrrrrrr~~~~~wwwwsssTTTTTTTTTTTTTTTTTTTTTTTssswwww~~~~~rrrrrrrrr~~~",
+   "~~~rrrrrrrrrr~~~~~wwwssssTTTTTTTTTTTTTTTTTTTTTTTsssswww~~~~~~rrrrrrr~~~~",
+   "~~~~rrrrrrrrrr~~~~wwwwsssTTTTTTTTTTTTTTTTTTTTTTTssswwww~~~~~~~~~~~~~~~~~",
+   "~~~~rrrrrrrrr~~~~wwwwwssssTTTTTTTTTTTTTTTTTTTTTTssssww~~~~~~~~~~~~~~~~~~",
+   "~~~~~rrrrrrr~~~~~wwwwsssssTTTTTTTTTTTTTTTTTTTTTssssswwwww~~~~~~~~~~~~~~~",
+   "~~~~~~~rr~~~~~~~wwwwwsssssTTTTTTTTTTTTTTTTTTTTTssssswwwwww~~~~~~~~~~~~~~",
+   "~~~~~~~~~~~~wwwwwwwwwsssssTTTTTTTTTTTTTTTTTTTTTsssswwwwwwwwww~~~~~~~~~~~",
+   "~~~~~~~~~~~~~~wwwwwwwsssssssTTTTTTTTTTTTTTTTTTssssswwwwwwwwww~~~~~~~~~~~",
+   "~~~~~~~~~~wwwwwwwwwwwwsssssssTTTTTTTTTTTTTTTssssssswwwwwwwwww~~~~~~~~~~~",
+   "~~~~~~~~~wwwwwwwwwwwwwwssssssTTTTT^^^^^TTTTssssssswwwwwwwwwwwwww~~~~~~~~",
+   "~~~~~~~~~wwwwwwwwwwwwwwwsssssssssT^^^^^Tsssssssssswwwwwwwwdwwwwww~~~~~~~",
+   "~~~~~~~wwwwwwwwwwwwwwwwwssssssssss^^^^^ssssssssswwwwdddddddddddw~~~~~~~~",
+   "~~~~~~~wwwwwwwwwwwwwwwwwwwssssssss^^^^^ssssssssswwwdddddddddrrddww~~~~~~",
+   "~~~~~~~wwwwwwwwwwwwwwwwwwwwsssssss^^^^^sssssssswwddddddddrrrrrrrddw~~~~~",
+   "~~~~~~wwwwwwwwwwwwwwwwwwwwwwwwssss^^^^^sssswwwwwwddddddddrrrrrrrrrd~~~~~",
+   "~~~~~~wwwwggggggggwwwwwwwwwwwwwwsssssssssswwwwwwddddddddddddddrrrrd~~~~~",
+   "~~~~~wwwwggggggggggggwwwwwwwwwwwsssssssswwwwwwwdddddddddddddddddrrd~~~~~",
+   "~~~~wwggggggggggggggggwwwwwwwwwwsssssssswwwwwwwddddddddddddddddddrddd~~~",
+   "~~~~wggggggggggggggggggwwwwwwwwwwwssssssswwwwwwddddddddddddddddddrddd~~~",
+   "~~~~wgggggggggggggggggggwwwwwwwwwwssssbbbbbbbbbbbddddddddddddddddrdd~~~~",
+   "~~~wggggggggggggggggggggwwwwwwwwwwssssbbbbbbbbbbbdddddddddddddddddddw~~~",
+   "~~~~ggggggggggggggggggbbbbbbbbbbbbbwwwwwwwwwwwwddddddddddddddddddddd~~~~",
+   "~~~~~gggggggggggggggggbbbbbbbbbbbbbssswwwwwwwwwdddddddddddddddddddd~~~~~",
+   "~~~~~gggggggggggggggggggwwwwwwwwsssssswwwwwwwwwdddddddddddddddddddd~~~~~",
+   "~~~~~gggggggggggggggggggwwwwwwwwsssssswwwwwwwwwwwdddddddddddddddddd~~~~~",
+   "~~~~~gggggggggggggggggggwwwwwwwwwwwwwwwwwwwwwwwwwddddddddddddddddw~~~~~~",
+   "~~~~~~gggggggggggggggggwwwwwwwwwwssssssswwwwwwwwwwdddddddddddddddw~~~~~~",
+   "~~~~~~ggggggggggggggggwwwwwwwwwwwssssssswwwwwwwwwwwwdddddddddwdww~~~~~~~",
+   "~~~~~~~~gggggggggggggwwwwwwwwwwwwssssssswwwwwwwwwwwwwwwwdddwwwww~~~~~~~~",
+   "~~~~~~~~~ggggggggggwwwwwwwwwwwwwwgbbbbbwwwwwwwwwwwwwwwwwwwwwwwww~~~~~~~~",
+   "~~~~~~~~~~~~wggwwwwwwwwwwwwgggggggbbbbbggggggwwwwwwwwwwwwwwwwww~~~~~~~~~",
+   "~~~~~~~~~~~~wwwwwwwwwwwgggggggggggbbbbbgggggggggwwwwwwwwwwwwww~~~~~~~~~~",
+   "~~~~~~~~~~~~wwwwwwwwwwggggggggggggbbbbbggggggggggggwwwwwwwwww~~~~~~~~~~~",
+   "~~~~~~~~~~~~~~~wwwwwggggggggggggggbbbbbgggggggggggggwwwww~~~~~~~~~~~~~~~",
+   "~~~~~~~~~~~~~~~~wwwwggggggggggggggbbbbbgggggggggggggggww~~~~~~~~~~~~~~~~",
+   "~~~~~~~~~~~~~~~~~~~~ggggggggggggggbbbbbgggggggggggggggw~~~~~~~~~~~~~~~~~",
+   "~~~~~~~~~~~~~~~~~~~gggggggggggggggbbbbbgggggggggggggg~~~~~~~~~~~~~~~~~~~",
+   "~~~~~~~~~~~~~~~~~~~~ggggggggggggggbbbbbgggggggggggggg~~~~~~~~~~~~~~~~~~~",
+   "~~~~~~~~~~~~~~~~~~~~~~ggggggggggggbbbbbggggggggggg~~~~~~~~~~~~~~~~~~~~~~",
+   "~~~~~~~~~~~~~~~~~~~~~~~~ggggggggggbbbbbgggggggggg~~~~~~~~~~~~~~~~~~~~~~~",
+   "~~~~~~~~~~~~~~~~~~~~~~~~~~~gggggggbbbbbggggg~gg~~~~~~~~~~~~~~~~~~~~~~~~~"
+  ],
+  "spawn": [
+   36,
+   50
+  ],
+  "gate": [
+   36,
+   20
+  ],
+  "places": [
+   {
+    "at": [
+     36,
+     49
+    ],
+    "n": "1",
+    "name": "To Suiren",
+    "note": "The boardwalk from the north gate. You see the whole tower from here."
+   },
+   {
+    "at": [
+     14,
+     33
+    ],
+    "n": "2",
+    "name": "Guild camp",
+    "note": "A Guild lantern, a fire, and Taiga: “First one up?” Rest, save and swap Popples."
+   },
+   {
+    "at": [
+     36,
+     34
+    ],
+    "n": "3",
+    "name": "The broken causeway",
+    "note": "Four slabs with water pouring off them. Three easy jumps. The gusts start here."
+   },
+   {
+    "at": [
+     57,
+     31
+    ],
+    "n": "4",
+    "name": "The drowned kiln yard",
+    "note": "Old kilns that came up with the tower. Your last practice fights: Ripplet, Mudlet and Gillbub packs."
+   },
+   {
+    "at": [
+     8,
+     12
+    ],
+    "n": "5",
+    "name": "The black barge",
+    "note": "One violet lantern. The Hollows are already climbing the far side."
+   },
+   {
+    "at": [
+     36,
+     22
+    ],
+    "n": "6",
+    "name": "The Kiln Gate",
+    "note": "Wide steps, and a carved line: “Only those who strike true may climb.”"
+   },
+   {
+    "at": [
+     64,
+     9
+    ],
+    "n": "7",
+    "name": "Still rings on the lake",
+    "note": "Three circles where the water won’t settle. The other three towers are under them."
+   },
+   {
+    "at": [
+     48,
+     42
+    ],
+    "n": "8",
+    "name": "Mount shore",
+    "note": "Leave Akarima here. Later, Whalesy swims round to the barge."
+   }
+  ]
+ },
+ "floors": [
+  {
+   "n": 1,
+   "name": "The Kiln Gate",
+   "kind": "story",
+   "source": "written",
+   "minutes": 1,
+   "size": [
+    33,
+    33
+   ],
+   "enter": [
+    16,
+    27
+   ],
+   "exit": [
+    19,
+    3
+   ],
+   "tiles": [
+    "#################################",
+    "#################################",
+    "##############ssss^##############",
+    "###########sssssss^^^^###########",
+    "#########sssssssss^^^^ss#########",
+    "#######sssssssssssssssssss#######",
+    "######ssswssssssssssssswsss######",
+    "#####ssswwssssssssssssswwsss#####",
+    "###############ddd###############",
+    "###############ddd###############",
+    "####sswwwwwwwwwwwwwwwwwwwwwss####",
+    "###sswwwwwwwwwwwswwwwwwwwwwwss###",
+    "###sswwwwwwwwssssssswwwwwwwwss###",
+    "###swwwwwwwwssssssssswwwwwwwws###",
+    "##sswwwwwwwwssssssssswwwwwwwwss##",
+    "##sswwwwwwwwssssssssswwwwwwwwss##",
+    "##sswwwwwwwssssssssssswwwwwwwss##",
+    "##sswwwwwwwwssssssssswwwwwwwwss##",
+    "##sswwwwwwwwssssssssswwwwwwwwss##",
+    "###swwwwwwwwssssssssswwwwwwwws###",
+    "###sswwwwwwwwssssssswwwwwwwwss###",
+    "###sswwwwwwwwwssssswwwwwwwwwss###",
+    "####sswwwwwwwwssssswwwwwwwwss####",
+    "####sswwwwwwwwssssswwwwwwwwss####",
+    "#####sswwwwwwwssssswwwwwwwss#####",
+    "#####ssswwwwwwssssswwwwwwsss#####",
+    "######ssswwwwwssssswwwwwsss######",
+    "#######sssswwwssssswwwssss#######",
+    "#########sssswsvvvswssss#########",
+    "###########sssvvvvvsss###########",
+    "##############vvvvv##############",
+    "#################################",
+    "#################################"
+   ],
+   "height": [
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000010000000000000000",
+    "000000000000011111110000000000000",
+    "000000000000111111111000000000000",
+    "000000000000111121111000000000000",
+    "000000000000111222111000000000000",
+    "000000000001112222211100000000000",
+    "000000000000111222111000000000000",
+    "000000000000111121111000000000000",
+    "000000000000111111111000000000000",
+    "000000000000011111110000000000000",
+    "000000000000000010000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000"
+   ],
+   "points": [
+    {
+     "kind": "lantern",
+     "at": [
+      12,
+      21
+     ],
+     "label": "Guild lantern"
+    },
+    {
+     "kind": "use",
+     "at": [
+      16,
+      13
+     ],
+     "label": "The bright plate"
+    },
+    {
+     "kind": "look",
+     "at": [
+      19,
+      11
+     ],
+     "label": "Claw marks on the inside"
+    },
+    {
+     "kind": "calm",
+     "at": [
+      7,
+      19
+     ],
+     "label": "Ripplet in the pools"
+    },
+    {
+     "kind": "calm",
+     "at": [
+      25,
+      18
+     ],
+     "label": "Gillbub in the pools"
+    }
+   ],
+   "look": "Lake water still draining off old brick. Cold blue light, one gold lantern.",
+   "layout": "A round pool hall. A raised stone in the middle faces a sealed kiln door.",
+   "meet": "Nothing to fight. Ripplet and Gillbub sit in the pools and watch you.",
+   "do": "Hit the bright plate once, at the right moment. The door opens.",
+   "toward_gusther": "The door has claw marks on the inside. The perfect hit you learn here cracks Gusther’s plates later."
+  },
+  {
+   "n": 2,
+   "name": "Charge Yard",
+   "kind": "field",
+   "source": "written",
+   "minutes": 2,
+   "size": [
+    33,
+    33
+   ],
+   "enter": [
+    19,
+    5
+   ],
+   "exit": [
+    10,
+    27
+   ],
+   "tiles": [
+    "#################################",
+    "#################################",
+    "##############ssssv##############",
+    "###########sssssssvvvv###########",
+    "#########sssssssssvvvvss#########",
+    "#######sssssssssssssssssss#######",
+    "######sssssssssssssssssssss######",
+    "#####sssssssssssssssssssssss#####",
+    "#####ssspppppsssrsspppppssss#####",
+    "####sssspppppsssssspppppsssss####",
+    "####sssspppppsssssspppppsssss####",
+    "###ssssspppppsssssspppppssssss###",
+    "###ssssspppppsssssspppppssssss###",
+    "###ssssssssssssspsssssssssssss###",
+    "##sssssssssssspppppssssssssssss##",
+    "##ssssssccsssspppppssssssssssss##",
+    "##ssssssrsssspppppppssssrssssss##",
+    "##sssssssssssspppppssssccssssss##",
+    "##sssssssssssspppppssssssssssss##",
+    "###ssssspppppssspsspppppssssss###",
+    "###ssssspppppsssssspppppssssss###",
+    "###ssssspppppsssssspppppssssss###",
+    "####sssspppppsssssspppppsssss####",
+    "####sssspppppsssssspppppsssss####",
+    "#####ssssssssssccsssssssssss#####",
+    "#####sssssssssssssssssssssss#####",
+    "######ss^^sssssssssssssssss######",
+    "#######s^^^^ssssssssssssss#######",
+    "#########^^^ssssssssssss#########",
+    "###########^ssssssssss###########",
+    "##############sssss##############",
+    "#################################",
+    "#################################"
+   ],
+   "height": [
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000"
+   ],
+   "points": [
+    {
+     "kind": "lantern",
+     "at": [
+      15,
+      6
+     ],
+     "label": "Guild lantern"
+    },
+    {
+     "kind": "foe",
+     "at": [
+      11,
+      11
+     ],
+     "label": "Nukko pack, 4"
+    },
+    {
+     "kind": "foe",
+     "at": [
+      24,
+      19
+     ],
+     "label": "Grubbo and Shellspark, 4"
+    },
+    {
+     "kind": "rare",
+     "at": [
+      5,
+      18
+     ],
+     "label": "Rare: Volthorn"
+    },
+    {
+     "kind": "use",
+     "at": [
+      16,
+      16
+     ],
+     "label": "Plates light on every 4th beat"
+    }
+   ],
+   "look": "Slate floor, copper plates, storm rods humming. Blue sparks run along the joints.",
+   "layout": "Four plate fields around a fifth in the middle, with a rod at each side.",
+   "meet": "Two lightning packs of four: Nukko, then Grubbo with Shellspark. Volthorn, rarely.",
+   "do": "Plates light on every fourth beat. Stay off them, and lead the pack onto them.",
+   "toward_gusther": "Lightning goes to the rods. On floor 10 you use the same trick on Gusther."
+  },
+  {
+   "n": 3,
+   "name": "The Kiln Stack",
+   "kind": "puzzle",
+   "source": "written",
+   "minutes": 2,
+   "size": [
+    33,
+    33
+   ],
+   "enter": [
+    11,
+    26
+   ],
+   "exit": [
+    26,
+    8
+   ],
+   "tiles": [
+    "#################################",
+    "#################################",
+    "##############sssss##############",
+    "###########sssssssssss###########",
+    "#########sssssssssssssss#########",
+    "#######sssssssssssssssssss#######",
+    "######sssssssssssssssssss^^######",
+    "#####sssssskkkssssssssss^^^^#####",
+    "#####sssssskkksssssssssss^^^#####",
+    "####ssssssskkkssssssssssss^^s####",
+    "####sssssssssssssssssssssssss####",
+    "###ssssssssssssssssrssssssssss###",
+    "###sssssssssssssssssssssssssss###",
+    "###ssssssssssssxxxssssssssssss###",
+    "##ssssssssrsssxxxxxssssssssssss##",
+    "##sssssssssssxxxxxxxsssssssssss##",
+    "##sssssssssssxxxxxxxsssskkkssss##",
+    "##sssssssssssxxxxxxxsssskkkssss##",
+    "##ssssssssssssxxxxxssssskkkssss##",
+    "###sssskkksssssxxxssssssssssss###",
+    "###sssskkkssssssssssssssssssss###",
+    "###sssskkkssssssssssssssssssss###",
+    "####ssssssssssrssssssssssssss####",
+    "####sssssssssssssssssssssssss####",
+    "#####sssssssssssssssssssssss#####",
+    "#####sssssssssssssssssssssss#####",
+    "######ssvvsssssssssssssssss######",
+    "#######svvvvssssssssssssss#######",
+    "#########vvvssssssssssss#########",
+    "###########vssssssssss###########",
+    "##############sssss##############",
+    "#################################",
+    "#################################"
+   ],
+   "height": [
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000001111100000000000000",
+    "000000000001111111111100000000000",
+    "000000000111111111111112000000000",
+    "000000011111111111111112220000000",
+    "000000111111111111111122222000000",
+    "000001111111111111111122222200000",
+    "000001111111111111111222222200000",
+    "000011111111111111111222222220000",
+    "000011111111111111112222222220000",
+    "000111111111111111122222222222000",
+    "000000111111111111122222222222000",
+    "000000001111111000222222222222000",
+    "000000000001110000022222222211100",
+    "000000000000000000002211111111100",
+    "000000000000000000001111111111100",
+    "000000000000000000001111111111100",
+    "000000000000000000000011111111100",
+    "000000000000000000000000011111000",
+    "000000000000000000000000000111000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000"
+   ],
+   "points": [
+    {
+     "kind": "lantern",
+     "at": [
+      15,
+      27
+     ],
+     "label": "Guild lantern"
+    },
+    {
+     "kind": "use",
+     "at": [
+      10,
+      19
+     ],
+     "label": "Kiln 1"
+    },
+    {
+     "kind": "use",
+     "at": [
+      13,
+      10
+     ],
+     "label": "Kiln 2"
+    },
+    {
+     "kind": "use",
+     "at": [
+      22,
+      17
+     ],
+     "label": "Kiln 3"
+    },
+    {
+     "kind": "calm",
+     "at": [
+      5,
+      17
+     ],
+     "label": "Uribun asleep by the warm bricks"
+    },
+    {
+     "kind": "look",
+     "at": [
+      16,
+      4
+     ],
+     "label": "Binders on the far stair"
+    }
+   ],
+   "look": "Three brick kilns on three steps. Black and cold at first, orange once they burn.",
+   "layout": "A stair of terraces around an open shaft. One rod to turn at each kiln.",
+   "meet": "No fight. A Uribun sleeps on the warm bricks. Masked Binders climb the far stair.",
+   "do": "Turn the rods so one bolt runs down and fires all three kilns before the first cools.",
+   "toward_gusther": "Something above breathes in, and all three fires lean up the shaft."
+  },
+  {
+   "n": 4,
+   "name": "The Breathing Floor",
+   "kind": "field",
+   "source": "mine",
+   "minutes": 2,
+   "size": [
+    33,
+    33
+   ],
+   "enter": [
+    24,
+    9
+   ],
+   "exit": [
+    4,
+    20
+   ],
+   "tiles": [
+    "#################################",
+    "#################################",
+    "##############sssss##############",
+    "###########sssssssssss###########",
+    "#########sssssssssssssss#########",
+    "#######sssssssssssssssssss#######",
+    "######sssssssssssssssssssvv######",
+    "#####sssssssscssssssssssvvvv#####",
+    "#####sssssssscsssssssssssvvv#####",
+    "####ssssscssscssssscssssssvvs####",
+    "####ssssscssssssssscsssssssss####",
+    "###sssssscssssssssscssssssssss###",
+    "###sssssssssscssssssssscssssss###",
+    "###sssssssssscssssssssscssssss###",
+    "##ssssssscssscsxxxssssscsssssss##",
+    "##ssssssscssssxxxxxcsssssssssss##",
+    "##ssssssscssssxxxxxcsssssssssss##",
+    "##ssssssssssssxxxxxcsssssssssss##",
+    "##sssssssssssssxxxssssscsssssss##",
+    "###^^sssssssssssssssssscssssss###",
+    "###^^sssscssssssssssssscssssss###",
+    "###^^^ssscssssssssscssssssssss###",
+    "####^^ssscssscssssscsssssssss####",
+    "####ssssssssscssssscsssssssss####",
+    "#####sssssssscssssssssssssss#####",
+    "#####sssssssssssssssssssssss#####",
+    "######sssssssssscssssssssss######",
+    "#######ssssssssscsssssssss#######",
+    "#########ssssssscsssssss#########",
+    "###########sssssssssss###########",
+    "##############sssss##############",
+    "#################################",
+    "#################################"
+   ],
+   "height": [
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000"
+   ],
+   "points": [
+    {
+     "kind": "lantern",
+     "at": [
+      26,
+      10
+     ],
+     "label": "Guild lantern"
+    },
+    {
+     "kind": "wind",
+     "at": [
+      4,
+      14
+     ],
+     "label": "Gusts from the west, every 6 seconds"
+    },
+    {
+     "kind": "foe",
+     "at": [
+      14,
+      18
+     ],
+     "label": "Dabbit flock, 5"
+    },
+    {
+     "kind": "foe",
+     "at": [
+      22,
+      22
+     ],
+     "label": "Saildrake, 2"
+    },
+    {
+     "kind": "look",
+     "at": [
+      20,
+      23
+     ],
+     "label": "Embers bend first"
+    }
+   ],
+   "look": "Rust-red dust and floating embers. The embers show you the wind before it hits.",
+   "layout": "Twelve broken kiln walls in staggered rows. Wind crosses from the west.",
+   "meet": "A flock of five Dabbit, then two Saildrake that ride the gusts.",
+   "do": "Embers bend, then the gust comes. Get behind a wall, then move.",
+   "toward_gusther": "Gusther’s wind always arrives a moment before he does. This is where you learn to read it."
+  },
+  {
+   "n": 5,
+   "name": "The Lantern Rest",
+   "kind": "story",
+   "source": "mine",
+   "minutes": 1.5,
+   "size": [
+    33,
+    33
+   ],
+   "enter": [
+    6,
+    20
+   ],
+   "exit": [
+    29,
+    16
+   ],
+   "tiles": [
+    "#################################",
+    "#################################",
+    "##############sssss##############",
+    "###########sssssssssss###########",
+    "#########sssssssssssssss#########",
+    "#######sssssssssssssssssss#######",
+    "######sssssssssssssssssssss######",
+    "#####sssssssssssssssssssssss#####",
+    "#####sssnnnsssssssssssssssss#####",
+    "####sssnnnnnsssssssssssssssss####",
+    "####sssnnnnnssssssssssccsssss####",
+    "###ssssnnnnnssssssssssssssssss###",
+    "###sssssnnnsssssssssssssssssss###",
+    "###sssssssssssssssssssssssssss###",
+    "##sssssssssssssxxxsssssssssss^^##",
+    "##ssssssssssssxxxxxsssssssss^^^##",
+    "##ssssssssssssxxxxxsssssssss^^^##",
+    "##ssssssssssssxxxxxsssssssss^^^##",
+    "##sssssssssssssxxxsssssssssss^^##",
+    "###vvsssssssssssssssssssssssss###",
+    "###vvsssssssssssssssssssssssss###",
+    "###vvvssssssssssssssssssssssss###",
+    "####vvsssssssccsssssccsssssss####",
+    "####sssssssssssssssssssssssss####",
+    "#####sssssssssssssssssssssss#####",
+    "#####sssssssssssssssssssssss#####",
+    "######sssssssssssssssssssss######",
+    "#######sssssssssssssssssss#######",
+    "#########sssssssssssssss#########",
+    "###########sssssssssss###########",
+    "##############sssss##############",
+    "#################################",
+    "#################################"
+   ],
+   "height": [
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000001111100000000000000",
+    "000000000001111111111100000000000",
+    "000000000111111111111111000000000",
+    "000000011111111111111111110000000",
+    "000000111111111111111111111000000",
+    "000001111111100000001111111100000",
+    "000001111110000000000011111100000",
+    "000000011100000000000001111110000",
+    "000000001000000000000000111000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000"
+   ],
+   "points": [
+    {
+     "kind": "lantern",
+     "at": [
+      16,
+      21
+     ],
+     "label": "The big Guild lantern"
+    },
+    {
+     "kind": "person",
+     "at": [
+      19,
+      24
+     ],
+     "label": "Taiga"
+    },
+    {
+     "kind": "look",
+     "at": [
+      16,
+      4
+     ],
+     "label": "Window over Suiren"
+    },
+    {
+     "kind": "use",
+     "at": [
+      10,
+      22
+     ],
+     "label": "Cook, gear, swap Popples"
+    },
+    {
+     "kind": "calm",
+     "at": [
+      9,
+      10
+     ],
+     "label": "Kindlit in the ash garden"
+    }
+   ],
+   "look": "Warm gold. A big Guild lantern, benches, an ash garden, and a window over Suiren.",
+   "layout": "One open room with a raised gallery at the window.",
+   "meet": "Taiga, who got here first. A Kindlit asleep in the ash.",
+   "do": "Rest, save, cook, change gear and swap Popples.",
+   "toward_gusther": "The first rumble: “Something powerful is stirring above you.” Taiga stops joking."
+  },
+  {
+   "n": 6,
+   "name": "The Updraft",
+   "kind": "climb",
+   "source": "mine",
+   "minutes": 2,
+   "size": [
+    33,
+    33
+   ],
+   "enter": [
+    27,
+    16
+   ],
+   "exit": [
+    4,
+    12
+   ],
+   "tiles": [
+    "#################################",
+    "#################################",
+    "##############sssss##############",
+    "###########sssssssssss###########",
+    "#########sssssssssssssss#########",
+    "#######sssssssxxxxxsssssss#######",
+    "######sssssxxxxxxxxxxxsssss######",
+    "#####sssssxxxxxxxxxxxxxsssss#####",
+    "#####ssssxxxxxxxxxxxxxxxssss#####",
+    "####ssssxxxxxxxxxxxxxxxxxssss####",
+    "####^^sxxxxxxxxxxxxxxxxxxxsss####",
+    "###^^^xxxxxxxxxxxxxxxxxxxxxsss###",
+    "###^^sxxxxxxxxxxxxxxxxxxxxxsss###",
+    "###^^sxxxxxxxxxsssxxxxxxxxxsss###",
+    "##sssxxxxxxxxxsssssxxxxxxxxxsvv##",
+    "##sssggggggggsssssssxxxxxxxxvvv##",
+    "##sssggggggggsssssssxxxxxxxxvvv##",
+    "##sssxxxxxxxxsssssssxxxxxxxxvvv##",
+    "##sssxxxxxxxxxsssssxxxxxxxxxsvv##",
+    "###sssxxxxxxxxxgggxxxxxxxxxsss###",
+    "###sssxxxxxxxxxgggxxxxxxxxxsss###",
+    "###sssxxxxxxxxxgggxxxxxxxxxsss###",
+    "####sssxxxxxxxxgggxxxxxxxxsss####",
+    "####ssssxxxxxxxgggxxxxxxxuuus####",
+    "#####ssuuxxxsssssssssxxxuuuu#####",
+    "#####suuuuxxsssssssssxxuuuuu#####",
+    "######uuuuuxsssssssssxuuuuu######",
+    "#######uuuuussxxxxxsssuuuu#######",
+    "#########uuusssssssssssu#########",
+    "###########sssssssssss###########",
+    "##############sssss##############",
+    "#################################",
+    "#################################"
+   ],
+   "height": [
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000004444400000000000000",
+    "000000000004444444444400000000000",
+    "000000000444444444444445000000000",
+    "000000044444440000044445550000000",
+    "000000444440000000000055555000000",
+    "000004444400000000000005555500000",
+    "000004444000000000000000555500000",
+    "000044440000000000000000050000000",
+    "000044400000000000000000000000000",
+    "000444000000000000000000000000000",
+    "000444000000000000000000000000000",
+    "000444000000000333000000000000000",
+    "004440000000003333300000000000000",
+    "004443333333333333330000000000000",
+    "004443333333333333330000000000000",
+    "004440000000033333330000000000000",
+    "004440000000003333300000000000000",
+    "000444000000000222000000000000000",
+    "000444000000000222000000000000000",
+    "000444000000000222000000000000000",
+    "000044400000000222000000000000000",
+    "000044440000000222000000000000000",
+    "000004400000222222222000000000000",
+    "000004000000222222222000000000000",
+    "000000000000222222222000000000000",
+    "000000000000220000022200000000000",
+    "000000000000222222222220000000000",
+    "000000000000222222222200000000000",
+    "000000000000002222200000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000"
+   ],
+   "points": [
+    {
+     "kind": "lantern",
+     "at": [
+      28,
+      17
+     ],
+     "label": "Guild lantern"
+    },
+    {
+     "kind": "wind",
+     "at": [
+      25,
+      25
+     ],
+     "label": "Updraft 1"
+    },
+    {
+     "kind": "wind",
+     "at": [
+      9,
+      26
+     ],
+     "label": "Updraft 2"
+    },
+    {
+     "kind": "foe",
+     "at": [
+      16,
+      16
+     ],
+     "label": "Breezedrake and 3 Dabbit"
+    },
+    {
+     "kind": "look",
+     "at": [
+      16,
+      29
+     ],
+     "label": "A gold scale as wide as you"
+    },
+    {
+     "kind": "rare",
+     "at": [
+      23,
+      6
+     ],
+     "label": "Rare: Boltanu"
+    }
+   ],
+   "look": "Dusk violet air. Most of the floor is gone, and the shaft roars below.",
+   "layout": "A broken ring that climbs, with two updrafts that throw you up to the next ledge.",
+   "meet": "A Breezedrake with three Dabbit on the island in the middle. Boltanu, rarely.",
+   "do": "Jump into the updraft as it swells. Climb, or cross the iron bridge for a chest.",
+   "toward_gusther": "A gold scale is stuck in the wall. It’s as wide as you are."
+  },
+  {
+   "n": 7,
+   "name": "Where the Climbs Meet",
+   "kind": "grid",
+   "source": "written",
+   "minutes": 3,
+   "size": [
+    33,
+    33
+   ],
+   "enter": [
+    6,
+    12
+   ],
+   "exit": [
+    26,
+    24
+   ],
+   "tiles": [
+    "#################################",
+    "#################################",
+    "##############sssss##############",
+    "###########sssssssssss###########",
+    "#########sssssssssssssss#########",
+    "#######sssssssssssssssssss#######",
+    "######sssssssssssssssssssss######",
+    "#####sssssssssssssssssssssss#####",
+    "#####sssssssssssssssssssssss#####",
+    "####sssssssssssssssssssssssss####",
+    "####vvsssssssssssssssssssssss####",
+    "###vvvssssssssssssssssssssssss###",
+    "###vvssssssrssssssssrsssssssss###",
+    "###vvsssssssppssssppssssssssss###",
+    "##ssssssssssppssssppsssssssssss##",
+    "##sssssssssssssppssssssssssssss##",
+    "##sssssssssssssppssssssssssssss##",
+    "##ssssssssssppssssppsssssssssss##",
+    "##ssssssssssppssssppsssssssssss##",
+    "###ssssssssrssssssssrsssssssss###",
+    "###sssssssssssssssssssssssssss###",
+    "###sssssssssssssssssssssssssss###",
+    "####sssssssssssssssssssssssss####",
+    "####ssssssssssssssssssssss^^s####",
+    "#####ssssssssssssssssssss^^^#####",
+    "#####sssssssssssssssssss^^^^#####",
+    "######sssssssssssssssssss^^######",
+    "#######sssssssssssssssssss#######",
+    "#########sssssssssssssss#########",
+    "###########sssssssssss###########",
+    "##############sssss##############",
+    "#################################",
+    "#################################"
+   ],
+   "height": [
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000011111111111100000000000",
+    "000000000011111111111100000000000",
+    "000000000011111111111100000000000",
+    "000000000011111111111100000000000",
+    "000000000011111111111100000000000",
+    "000000000011111111111100000000000",
+    "000000000011111111111100000000000",
+    "000000000011111111111100000000000",
+    "000000000011111111111100000000000",
+    "000000000011111111111100000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000"
+   ],
+   "points": [
+    {
+     "kind": "lantern",
+     "at": [
+      7,
+      10
+     ],
+     "label": "Guild lantern"
+    },
+    {
+     "kind": "boss",
+     "at": [
+      16,
+      13
+     ],
+     "label": "Captain Raijo and two Binders"
+    },
+    {
+     "kind": "look",
+     "at": [
+      16,
+      4
+     ],
+     "label": "The Hollows’ own stair"
+    },
+    {
+     "kind": "use",
+     "at": [
+      16,
+      20
+     ],
+     "label": "12 by 10 board"
+    }
+   ],
+   "look": "Dark iron and wet slate. Gold lanterns on your side, violet on theirs.",
+   "layout": "A raised 12 by 10 board of plates, with a storm rod at each corner.",
+   "meet": "Captain Raijo and two Binders. A turn-based fight, and losing costs nothing.",
+   "do": "Push him onto the plates before they light.",
+   "toward_gusther": "Raijo carries a violet thread as thick as rope. It isn’t for you."
+  },
+  {
+   "n": 8,
+   "name": "The Long Shadow",
+   "kind": "chase",
+   "source": "mine",
+   "minutes": 1.5,
+   "size": [
+    33,
+    33
+   ],
+   "enter": [
+    24,
+    23
+   ],
+   "exit": [
+    9,
+    5
+   ],
+   "tiles": [
+    "#################################",
+    "#################################",
+    "##############sssss##############",
+    "###########^ssssssssss###########",
+    "#########^^^sssssssssss##########",
+    "#######s^^^^sssssssssss##########",
+    "######ss^^ssssssssssssss#########",
+    "#####ssssssssssssssssssss#ss#####",
+    "#####ssssssss####aaassssssss#####",
+    "####ssssssss#####aaa#ssssssss####",
+    "####ssssss#######aaa###ssssss####",
+    "###ssssssaa###xxxxx###aassssss###",
+    "###ssssssaa##xxxxxxx##aassssss###",
+    "###sssssaaa#xxxxxxxxx#aaasssss###",
+    "##ssssss###xxxxxxxxxxx###ssssss##",
+    "##ssssss###xxxxxxxxxxx###ssssss##",
+    "##ssssss###xxxxxxxxxxxaaassssss##",
+    "##ssssssaaaxxxxxxxxxxxaaassssss##",
+    "##ssssssaaaxxxxxxxxxxxaaassssss##",
+    "###sssssaaa#xxxxxxxxx####sssss###",
+    "###ssssss####xxxxxxx####ssssss###",
+    "###sssssss####xxxxx####sssssss###",
+    "####ssssss#aaa###aaa###ssssss####",
+    "######sssssaaa###aaa#sssssvvs####",
+    "#######ssssssa###aaasssssvvv#####",
+    "########ssssssssssssssssvvvv#####",
+    "########sssssssssssssssssvv######",
+    "#######sssssssssssssssssss#######",
+    "#########sssssssssssssss#########",
+    "###########sssssssssss###########",
+    "##############sssss##############",
+    "#################################",
+    "#################################"
+   ],
+   "height": [
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000"
+   ],
+   "points": [
+    {
+     "kind": "lantern",
+     "at": [
+      23,
+      25
+     ],
+     "label": "Guild lantern"
+    },
+    {
+     "kind": "gusther",
+     "at": [
+      5,
+      16
+     ],
+     "label": "Gusther runs the ring"
+    },
+    {
+     "kind": "use",
+     "at": [
+      12,
+      23
+     ],
+     "label": "Seven alcoves to hide in"
+    },
+    {
+     "kind": "look",
+     "at": [
+      18,
+      9
+     ],
+     "label": "Violet thread caught on a plate"
+    }
+   ],
+   "look": "Almost dark. Lightning in the shaft shows a huge shape on the wall.",
+   "layout": "A wide ring around the shaft, with seven alcoves and two pinch points.",
+   "meet": "Gusther, for the first time. You can’t beat him here.",
+   "do": "He runs the ring. Feel the gust, step into an alcove, then run on.",
+   "toward_gusther": "The second rumble: “The walls hum with it.” You learn his charge without having to win."
+  },
+  {
+   "n": 9,
+   "name": "The Eye",
+   "kind": "story",
+   "source": "mine",
+   "minutes": 1,
+   "size": [
+    33,
+    33
+   ],
+   "enter": [
+    10,
+    6
+   ],
+   "exit": [
+    18,
+    29
+   ],
+   "tiles": [
+    "#################################",
+    "#################################",
+    "##############sssss##############",
+    "###########vssssssssss###########",
+    "#########vvvssssssssssss#########",
+    "#######svvvvssssssssssssss#######",
+    "######ssvvsssssssssssssssss######",
+    "#####sssssssssssssssssssssss#####",
+    "#####sssssssssssssssssssssss#####",
+    "####sssssssssssssssssssssssss####",
+    "####sssssssssssnnnsssssssssss####",
+    "###ssssssssssnnnnnnnssssssssss###",
+    "###ssssccsssnnnnnnnnnsssssssss###",
+    "###ssssssssnnnnnnnnnnnssssssss###",
+    "##sssssssssnnnnnnnnnnnsssssssss##",
+    "##ssssssssnnnnnnnnnnnnnssccssss##",
+    "##ssssssssnnnnnnnnnnnnnssssssss##",
+    "##ssssssssnnnnnnnnnnnnnssssssss##",
+    "##sssssssssnnnnnnnnnnnsssssssss##",
+    "###ssssssssnnnnnnnnnnnssssssss###",
+    "###sssssssssnnnnnnnnnsssssssss###",
+    "###ssssssssssnnnnnnnssssssssss###",
+    "####sssssccssssnnnsssssssssss####",
+    "####sssssssssssssssssssssssss####",
+    "#####sssssssssssssssssssssss#####",
+    "#####sssssssssssssssssssssss#####",
+    "######sssssssssssssssssssss######",
+    "#######sssssssssssssssssss#######",
+    "#########ssssssss^^^^sss#########",
+    "###########ssssss^^^^s###########",
+    "##############sss^^##############",
+    "#################################",
+    "#################################"
+   ],
+   "height": [
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000"
+   ],
+   "points": [
+    {
+     "kind": "lantern",
+     "at": [
+      16,
+      26
+     ],
+     "label": "The last lantern"
+    },
+    {
+     "kind": "look",
+     "at": [
+      16,
+      16
+     ],
+     "label": "The nest"
+    },
+    {
+     "kind": "calm",
+     "at": [
+      24,
+      11
+     ],
+     "label": "Wild Popples, all hiding"
+    },
+    {
+     "kind": "look",
+     "at": [
+      8,
+      13
+     ],
+     "label": "A torn violet thread, thick as rope"
+    },
+    {
+     "kind": "use",
+     "at": [
+      15,
+      24
+     ],
+     "label": "Choose your three Popples"
+    }
+   ],
+   "look": "No wind at all. Pale light, and rain that falls straight down.",
+   "layout": "One still room around a nest as wide as a boat.",
+   "meet": "Wild Popples of every kind, all hiding. The last lantern.",
+   "do": "Save, and choose the three Popples you take up.",
+   "toward_gusther": "In the nest lies a torn violet thread. The Hollows tried to bind Gusther, and he broke it."
+  },
+  {
+   "n": 10,
+   "name": "The Storm Hall",
+   "kind": "boss",
+   "source": "written",
+   "minutes": 4,
+   "size": [
+    33,
+    33
+   ],
+   "enter": [
+    18,
+    27
+   ],
+   "exit": [
+    16,
+    3
+   ],
+   "tiles": [
+    "#################################",
+    "#################################",
+    "##############^^^^^##############",
+    "###########sss^^^^^sss###########",
+    "#########ssssss^^^ssssss#########",
+    "#######sssssssssssssssssss#######",
+    "######sssssssssssssssssssss######",
+    "#####ssrssssssssssssssssssss#####",
+    "#####sssssssssssssssssssssss#####",
+    "####sssssccsssssssssssccssrss####",
+    "####sssssccsssssssssssccsssss####",
+    "###ssssssssssspppppsssssssssss###",
+    "###ssssssssssppsssppssssssssss###",
+    "###sssssssssppsgggsppsssssssss###",
+    "##sssssssssppsgggggsppsssssssss##",
+    "##ssssssssspsgggggggspsssssssss##",
+    "##ssrsssssspsgggggggspssssssrss##",
+    "##ssssssssspsgggggggspsssssssss##",
+    "##sssssssssppsgggggsppsssssssss##",
+    "###sssssssssppsgggsppsssssssss###",
+    "###ssssssssssppsssppssssssssss###",
+    "###ssssssssssspppppsssssssssss###",
+    "####sssssccsssssssssssccsssss####",
+    "####sssssccsssssssssssccsssss####",
+    "#####sssssssssssssssssssssss#####",
+    "#####sssssssssssssssssssssss#####",
+    "######sssssssssssssssssssss######",
+    "#######sssssssssssssssssss#######",
+    "#########ssssssssvvvvsss#########",
+    "###########ssssssvvvvs###########",
+    "##############sssvv##############",
+    "#################################",
+    "#################################"
+   ],
+   "height": [
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000",
+    "000000000000000000000000000000000"
+   ],
+   "points": [
+    {
+     "kind": "gusther",
+     "at": [
+      16,
+      8
+     ],
+     "label": "Gusther"
+    },
+    {
+     "kind": "use",
+     "at": [
+      22,
+      22
+     ],
+     "label": "Four pillars break the wind"
+    },
+    {
+     "kind": "use",
+     "at": [
+      28,
+      16
+     ],
+     "label": "Storm rods"
+    },
+    {
+     "kind": "look",
+     "at": [
+      16,
+      3
+     ],
+     "label": "The way to floor 11, shut by the storm"
+    },
+    {
+     "kind": "ren",
+     "at": [
+      6,
+      22
+     ],
+     "label": "Ren and the bound Popples, after"
+    }
+   ],
+   "look": "Open to the storm. Four broken pillars, wet stone, gold light far above.",
+   "layout": "A round hall 28 across, an iron grate in the middle, four pillars, four storm rods.",
+   "meet": "Gusther, first world boss.",
+   "do": "Break his plates, drive him off, and watch him climb out of reach.",
+   "toward_gusther": "Then your eyes drop. Bound Popples sit in a row, and Ren says thank you."
+  }
+ ]
+}
