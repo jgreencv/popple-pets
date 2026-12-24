@@ -64,11 +64,16 @@ func _ready() -> void:
 		prop_sizes = {"tree": 2.0, "willow": 2.0, "bamboo": 2.0, "lanternpost": 1.5, "house": 1.25, "dojo": 1.25}
 		post.set_shader_parameter(&"blur_top", 4.4)
 		post.set_shader_parameter(&"blur_bottom", 2.6)
+	var ren := HD2DSave.battle.has("ren") or _args.has("ren") or HD2DSave.battle.has("spar") or _args.has("spar")
+	if ren:  # the Ren fight: only the Popples you have by then (Froggle; Suzu's Fox Kit comes after it)
+		var have: Array = HD2DSave.battle.get("party", ["froggle"])
+		cfg["party"] = (cfg.get("party", []) as Array).filter(func(pd: Dictionary) -> bool:
+			return have.has(String(pd.get("species", String(pd.get("name", "")).to_lower()))))
 	_build_world(cfg)
 	_build_actors(cfg)
 	_build_hud()
 	# one master and up to three Popples on the field (Jerome, Dec 17): a third joins for the arena
-	if followers.size() < HD2DAction.MAX_POPPLES:
+	if followers.size() < HD2DAction.MAX_POPPLES and not ren:
 		var f := HD2DFollower.new()
 		f.name = "Ripplet"
 		vp.add_child(f)
@@ -101,10 +106,16 @@ func _ready() -> void:
 	_put_hero("meadow_mid")
 	_near = float(_args.get("near", 0.88 if HD2DSprites.size < 1.0 else 1.0))
 	_snap_camera()
+	if HD2DSave.battle.has("spar") or _args.has("spar"):
+		Music.play_for_battle.call_deferred("dojo_floor", 0.4)
+		HD2DSave.battle = {}
+		_spar_battle.call_deferred()
+		return
 	if HD2DSave.battle.has("ren") or _args.has("ren"):
 		Music.play_for_battle.call_deferred("hollows", 0.4)
+		var party: Array = HD2DSave.battle.get("party", ["froggle"])
 		HD2DSave.battle = {}
-		_ren_battle.call_deferred()
+		_ren_battle.call_deferred(party)
 		return
 	if HD2DSave.battle.has("tower_boss") or String(_args.get("tower", "")) != "":
 		Music.play_for_battle.call_deferred("boss", 0.4)
@@ -1293,12 +1304,22 @@ func _tower_battle(tb: Dictionary) -> void:
 ## Frame 28 (Dec 24): the fight with Ren beside Zeke, on the Suiren docks after dark. Zeke fights at your side;
 ## Ren leaves when his guard breaks (the film's "his lantern cracks" picks up from there). -- --ren for the fight alone.
 const REN_LEAVES := 0.35
-func _ren_battle() -> void:
+func _ren_battle(party: Array = ["froggle"]) -> void:
+	if _args.has("debug"):
+		print("ren start %s" % [party])
+	# night, as in the film: moonlight, blue ambient, the lanterns carry the warm light
 	tod = 1.0
 	_apply_tod()
-	env.ambient_light_energy = 0.45
-	sun.light_energy = 0.35
-	sun.light_color = Color(0.62, 0.68, 1.0)
+	env.ambient_light_color = Color(0.32, 0.36, 0.6)
+	env.ambient_light_energy = 0.32
+	sun.light_energy = 0.22
+	sun.light_color = Color(0.55, 0.62, 1.0)
+	if sky_mat:
+		sky_mat.sky_top_color = Color(0.02, 0.03, 0.08)
+		sky_mat.sky_horizon_color = Color(0.08, 0.1, 0.2)
+		sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
+		sky_mat.ground_bottom_color = sky_mat.sky_top_color
+	env.fog_light_color = Color(0.1, 0.12, 0.22)
 	for w: HD2DWild in wilds:
 		w.visible = false
 	_put_hero("crates")
@@ -1324,6 +1345,8 @@ func _ren_battle() -> void:
 		zt += 0.2
 		if boss_node == null or not is_instance_valid(b):
 			break
+		if _args.has("debug") and int(t * 5) % 25 == 0:
+			print("ren t %.1f hp %d/%d zeke %.1f" % [t, b.unit.hp, b.unit.max_hp(), z.global_position.distance_to(b.global_position)])
 		# Zeke keeps close to Ren and cuts in every so often
 		var to := b.global_position - z.global_position
 		to.y = 0.0
@@ -1347,8 +1370,8 @@ func _ren_battle() -> void:
 			b.visible = false
 			z.face_toward(hero.global_position)
 			break
-		if _args.has("test") and t > 1.0:
-			b.unit.hp = int(b.unit.max_hp() * 0.4)  # tests: skip to near the end; Zeke lands the last cut
+		if _args.has("test") and t > 1.0 and t < 1.3:
+			b.unit.hp = int(b.unit.max_hp() * 0.4)  # tests: skip to near the end once; Zeke lands the last cuts
 		if _args.has("film") and t > 0.4:
 			if t < 14.0:
 				await _fight_with(["strike", "strike", "leap"], 1, 1.2)
@@ -1362,3 +1385,61 @@ func _ren_battle() -> void:
 		get_tree().quit(0 if left else 1)
 		return
 	get_tree().change_scene_to_file("res://three_d/hd2d/hd2d_slice.tscn")
+
+
+## Frame 24 (Dec 24): training with Zeke, a spar at dusk by the north bridge. He fights you with his wooden sword;
+## it ends when you have landed enough on him (half his health). -- --spar for the spar alone.
+const SPAR_ENDS := 0.5
+func _spar_battle() -> void:
+	tod = 0.75
+	_apply_tod()
+	for w: HD2DWild in wilds:
+		w.visible = false
+	_put_hero("bridge")
+	hero.global_position += Vector3(0, 0, 4.0)
+	for i in trail.size():
+		trail[i] = hero.global_position
+	for f in followers:
+		f.global_position = hero.global_position + Vector3(-1.0, 0, 0.8)
+	_snap_camera()
+	if _args.has("clean") or _args.has("film"):
+		help.visible = false
+	notice.card("Training with Zeke", "Show him what you've got", "info")
+	var b := spawn_boss("zeke", hero.global_position + Vector3(3.5, 0, -0.5))
+	var done := false
+	var t := 0.0
+	while t < 600.0:
+		await get_tree().create_timer(0.2).timeout
+		t += 0.2
+		if boss_node == null or not is_instance_valid(b):
+			done = true
+			break
+		if float(b.unit.hp) <= float(b.unit.max_hp()) * SPAR_ENDS:
+			done = true
+			HD2DFx.text(vp, b.global_position + Vector3(0, 2.2, 0), "Zeke: \"Not bad.\"", Color(1, 0.9, 0.6), 1.8, 1.4, 2.4)
+			b.set_physics_process(false)
+			await get_tree().create_timer(1.4).timeout
+			break
+		if _args.has("test") and t > 1.0 and t < 1.3:
+			b.unit.hp = int(b.unit.max_hp() * 0.45)
+		if _args.has("film") and t > 0.4:
+			if t < 12.0:
+				await _fight_with(["strike", "strike", "leap"], 1, 1.2)
+				await _fight_with(["cleave", "strike", "call"], 1, 1.2)
+			else:
+				b.unit.hp = int(b.unit.max_hp() * 0.45)
+		if chain_hp_low():
+			break
+	await get_tree().create_timer(0.6).timeout
+	HD2DSave.battle_result = {"spar": "done" if done else "lost"}
+	if _args.has("test") or _args.has("film"):
+		print("HD2D spar: %s" % HD2DSave.battle_result["spar"])
+		get_tree().quit(0 if done else 1)
+		return
+	get_tree().change_scene_to_file("res://three_d/hd2d/hd2d_slice.tscn")
+
+
+## The spar never knocks you out: when your health runs low, Zeke calls it.
+func chain_hp_low() -> bool:
+	return chain != null and float(chain.hp) <= float(chain.max_hp) * 0.15
+

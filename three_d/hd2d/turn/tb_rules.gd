@@ -15,10 +15,12 @@ class Board:
 	var heights := PackedInt32Array()
 	var codes := PackedStringArray()   ## . floor  g grass  w shallows (2 MP)  s stone  # rock  ~ deep water
 	var props: Array = []              ## [{key, cell}] decoration cards
+	var snow := false                  ## a snowy board (the snowball fight)
 	var map: TacticsMap
 
 	static func from_dict(d: Dictionary) -> Board:
 		var b := Board.new()
+		b.snow = bool(d.get("snow", false))
 		var hr: Array = d.get("height", [])
 		var tr: Array = d.get("terrain", [])
 		b.size = Vector2i(String(hr[0]).length(), hr.size())

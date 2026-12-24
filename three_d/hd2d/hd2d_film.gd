@@ -11,7 +11,8 @@ signal finished
 const FILMS := {
 	## beat id: [file, what it is, where its source is cut, the colour it hands over through]
 	## Cut points: first-hour-2026-12-23/film-hand-overs.md (story lane, Dec 23; not yet confirmed by Jerome).
-	"after_school": ["res://assets/films/after_school.ogv", "After School, whole", "0 to 19.13 (the snowball fight and login night are not built yet)", Color(1.0, 0.99, 0.95)],
+	"after_school_1": ["res://assets/films/after_school_1.ogv", "After School, 0 to 9.08", "after school at Kaiolu Bay; then the snowball fight on your handheld", Color(0.92, 0.95, 1.0)],
+	"after_school_2": ["res://assets/films/after_school_2.ogv", "After School, 9.08 to end", "the fight won; then login night", Color(0.06, 0.06, 0.1)],
 	"pale_keep_arrive": ["res://assets/films/pale_keep_arrive.ogv", "The Pale Keep, 0:00 to 0:30", "you fall asleep at the desk; then you walk to Lyra", Color(1.0, 0.99, 0.95)],
 	"wake_suiren": ["res://assets/films/wake_suiren.ogv", "You Finally Made It, 0 to 15.46", "Taiga wakes you; then walk Suiren with him", Color(1.0, 0.97, 0.9)],
 	"dock_froggle": ["res://assets/films/dock_froggle.ogv", "You Finally Made It, 15.46 to 34.58", "on the dock a Froggle comes up; then you ask it", Color(1.0, 0.97, 0.9)],

@@ -92,6 +92,8 @@ func _ready() -> void:
 		HD2DSave.battle = {}
 		for k in ["dojo", "fight", "level"]:
 			_args[k] = str(_from_world.get(k, ""))
+		if _from_world.has("board"):  # a fight that brings its own team (the snowball fight's handheld Popples)
+			_args["board"] = str(_from_world["board"])
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(String(_args.get("board", BOARD))))
 	cfg = d if d is Dictionary else {}
 	if _args.has("dojo"):
@@ -133,6 +135,9 @@ func _ready() -> void:
 		else:
 			_film.call_deferred()
 	else:
+		if _args.has("auto"):  # both sides play themselves (checks of a fight setup; prints who won)
+			auto = true
+			Engine.time_scale = float(_args.get("speed", "1"))
 		_run.call_deferred()
 
 
@@ -279,7 +284,7 @@ func _turn_camera(steps: int) -> void:
 func _run() -> void:
 	await _enter()
 	hud.say("Formation: press I to set gear, any other key to begin")
-	in_formation = true
+	in_formation = not auto  # a fight that plays itself starts at once
 	await _formation_wait()
 	await _loop()
 
@@ -328,6 +333,11 @@ func _loop() -> void:
 		ct[i] = float(ct[i]) - TBRules.ct_spent(moved, acted)
 		_check_end()
 	await _results()
+	if _args.has("auto") and _from_world.is_empty():
+		print("TB auto: %s won" % ("your side" if winner == 0 else "the other side"))
+		get_tree().quit()
+		return
+	Engine.time_scale = 1.0
 	if not _from_world.is_empty():
 		HD2DSave.battle_result = {"fight": String(_from_world.get("fight", "")), "won": winner == 0}
 		HD2DSave.boot = {"mode": "continue"}

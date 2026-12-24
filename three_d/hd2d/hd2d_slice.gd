@@ -174,6 +174,8 @@ func _ready() -> void:
 				_film_beat_keep.call_deferred()
 			"first_fights":
 				_film_first_fights.call_deferred()
+			"roads":
+				_film_roads.call_deferred()
 			"tower_walk":
 				_film_tower_walk.call_deferred()
 			"part1_cutscenes":
@@ -387,6 +389,9 @@ func _boot() -> void:
 	var tooling := _args.has("test") or _args.has("shots") or _args.has("uishots") or (_args.has("film") and String(_args["film"]) != "creator")
 	var b: Dictionary = HD2DSave.boot
 	HD2DSave.boot = {}
+	if _args.has("newgame") and not HD2DSave.newgame_started:  # recordings: a new game from the top (-- --newgame --auto)
+		HD2DSave.newgame_started = true
+		b = {"mode": "new", "look": look}
 	if _args.has("look"):  # films: --look=name,race,path,skin,hair,hair_color,eyes,eye_color
 		var p := String(_args["look"]).split(",")
 		var keys := ["name", "race", "path", "skin", "hair", "hair_color", "eyes", "eye_color"]
@@ -451,6 +456,21 @@ func _boot() -> void:
 		for f in followers:
 			f.reset_to_hero()
 	_snap_camera()
+	if HD2DSave.resume == "login_done":
+		HD2DSave.resume = ""
+		hero.input_enabled = false
+		_cover(Color(1.0, 0.99, 0.95))
+		_keep_and_after.call_deferred()
+		return
+	if not HD2DSave.battle_result.is_empty() and String(HD2DSave.battle_result.get("fight", "")) == "snowball":
+		var won := bool(HD2DSave.battle_result.get("won", false))
+		HD2DSave.battle_result = {}
+		_after_snowball.call_deferred(won)
+		return
+	if not HD2DSave.battle_result.is_empty() and HD2DSave.battle_result.has("spar"):
+		_spar_return.call_deferred(HD2DSave.battle_result.duplicate())
+		HD2DSave.battle_result = {}
+		return
 	if not HD2DSave.battle_result.is_empty() and HD2DSave.battle_result.has("ren"):
 		_ren_return.call_deferred(HD2DSave.battle_result.duplicate())
 		HD2DSave.battle_result = {}
@@ -469,6 +489,8 @@ func _boot() -> void:
 			notice.card("Back in Suiren", "Rest, then try the hall again", "info")
 		autosave("dojo")
 		return
+	if story_mode and bool(story.get("foxkit", false)) and not story.has("road"):
+		_show_roads.call_deferred()
 	notice.card("Welcome back", "%s, %s" % [look.name, HD2DLook.PATH_NAMES[look.path]], "info")
 
 
@@ -484,12 +506,42 @@ func _new_game() -> void:
 	gear = {}             # and with nothing worn: the crown is Lyra's to give, at the end of the railing
 	inventory = []
 	_wear()
-	await play_beat("after_school", "home_friends", true)  # Kaiolu Bay after school (film; the panels without one)
+	if films_on() and HD2DFilm.has_film("after_school_1"):
+		await play_beat("after_school_1", "", true)  # film 1: after school at Kaiolu Bay
+		await _snowball_fight()  # frame 5; comes back through _after_snowball
+		return
+	await play_cut("home_friends")  # without the films: the panels
+	await _keep_and_after()
+
+
+## The Pale Keep film, the Keep, then Suiren. The tail of a new game, after login night.
+func _keep_and_after() -> void:
 	await play_beat("pale_keep_arrive", "pale_keep", true)
 	await enter_keep(true)
 	await keep_left
 	autosave("new")
 	await taiga_wake()
+
+
+## Frame 5: the snowball fight, a turn-based game on your handheld against Suzu (Kaiolu Bay school, a first lesson).
+const TB_SCENE := "res://three_d/hd2d/turn/tb_battle.tscn"
+func _snowball_fight() -> void:
+	autosave("snowball")
+	HD2DSave.battle = {"dojo": "kaiolu_school", "fight": "snowball", "level": 3, "board": "res://data/combat/boards/kaiolu_snow.json"}
+	get_tree().change_scene_to_file(TB_SCENE)
+
+
+## Back from the snowball fight: film 2 (the rest of after school), then login night (frame 7), which hands back.
+func _after_snowball(won: bool) -> void:
+	hero.input_enabled = false
+	_cover(Color(0.92, 0.95, 1.0))
+	notice.card("You beat Suzu" if won else "Suzu wins this round", "Snowball fight", "contract" if won else "info")
+	await get_tree().create_timer(1.6).timeout
+	await play_beat("after_school_2", "", true)
+	Game.hero_name_custom = look.name
+	HD2DSave.resume = "login_done"
+	autosave("login")
+	get_tree().change_scene_to_file("res://scenes/story/login_night.tscn")
 
 
 # --- Thunderkiln, the first world tower (PP-S77) --------------------------------------------------------------
@@ -794,6 +846,8 @@ const LYRA_RETURN := [["Lyra", "The Keep remembers you. Rest a while, then the l
 
 ## Moves you into the Keep (from the crossing, or later from Suiren) with Lyra waiting by the gate.
 func enter_keep(first: bool) -> void:
+	if _args.has("newgame") and _args.has("auto") and first:  # recordings of the opening end as the Keep opens
+		get_tree().create_timer(5.0).timeout.connect(func() -> void: get_tree().quit())
 	_keep_busy = true
 	hero.input_enabled = false
 	if not first:
@@ -1114,6 +1168,9 @@ func taiga_wake() -> void:
 	hero.scripted_input = Vector2.ZERO
 	var home_at := tg.global_position
 	var filmed := story_mode and films_on() and HD2DFilm.has_film("wake_suiren")
+	if story_mode:
+		tod = 0.1  # you wake in Suiren around noon, as in the film
+		_apply_tod()
 	if filmed:
 		await play_beat("wake_suiren", "")  # film 6: Taiga wakes you; his greeting is in the film
 	HD2DFx.emote(hero, "...", Color(0.9, 0.92, 1.0), 2.4, 1.6)
@@ -1196,6 +1253,9 @@ var _first_foe: HD2DWild
 func _first_fights() -> void:
 	if not story_mode or bool(story.get("first_fights", false)):
 		return
+	tod = 0.1  # midday, as in the films around it (12 PM on the clock)
+	_apply_tod()
+	_fight_camera(true)
 	for i in 2:
 		var w := _spawn_charger("mudlet", 2 + i)
 		_first_foe = w
@@ -1208,14 +1268,28 @@ func _first_fights() -> void:
 			notice.card("First fight won", "Here comes another", "contract")
 			await get_tree().create_timer(1.6).timeout
 	story["first_fights"] = true
+	_fight_camera(false)
 	notice.card("Meet Zeke", "Taiga says he's across the north bridge", "info")
 	autosave("first_fights")
+
+
+## Brings the camera in for a scripted fight, and looks a little up the bank when there's water below you.
+func _fight_camera(on: bool) -> void:
+	var near := 0.68 if on else 1.0
+	var shift := Vector3.ZERO
+	if on:
+		var below := Vector2i(int(floor(hero.global_position.x)), int(floor(hero.global_position.z + 3.0)))
+		if world.height_at(below) < 0.0:
+			shift = Vector3(0, 0, -2.0)
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(self, "cam_near", near, 0.8).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(self, "cam_shift", shift, 0.8).set_trans(Tween.TRANS_SINE)
 
 
 ## A wild Popple that runs straight at you: a scripted fight in the open world (it doesn't come back once beaten).
 func _spawn_charger(species: String, level: int) -> HD2DWild:
 	var at := hero.global_position
-	for d in ["e", "w", "s", "n", "se", "sw", "ne", "nw"]:
+	for d in ["e", "w", "ne", "nw", "se", "sw", "n", "s"]:  # along the bank first, so the fight stays on it
 		var v := HD2DLight.dir_vec(d)
 		var p := hero.global_position + Vector3(v.x, 0, v.y) * 4.5
 		if world.height_at(Vector2i(int(floor(p.x)), int(floor(p.z)))) >= 0.0 and absf(world.height_at(Vector2i(int(floor(p.x)), int(floor(p.z)))) - hero.global_position.y) < 0.6:
@@ -1292,14 +1366,39 @@ func play_cut(id: String) -> void:
 	help.visible = not (_args.has("film") or _args.has("clean"))
 
 
+## Film (Dec 24): frame 31, the three roads: you walk past one signpost to your own road and take it.
+func _film_roads() -> void:
+	talk.auto = true
+	story_mode = true
+	story = {"froggle": true, "trials": 3, "foxkit": true, "ren": true}
+	tod = 0.0
+	_apply_tod()
+	_show_roads()
+	var lily: Dictionary = _roads[2]
+	hero.global_position = (lily["pos"] as Vector3) + Vector3(5.0, 0.2, -3.0)
+	_snap_camera()
+	notice.card("Choose your road", "Three roads leave Suiren: walk up to a signpost", "info")
+	await get_tree().create_timer(2.0).timeout
+	var t := 0.0
+	while not story.has("road") and t < 20.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		var v := Vector2((lily["pos"] as Vector3).x - hero.global_position.x, (lily["pos"] as Vector3).z - hero.global_position.z)
+		hero.scripted_input = v.normalized() if v.length() > 0.8 and hero.input_enabled else Vector2.ZERO
+	hero.scripted_input = Vector2.ZERO
+	await get_tree().create_timer(4.0).timeout
+	get_tree().quit()
+
+
 ## Film (Dec 24): frames 20 to 22, Froggle's "yes" film, then your two first fights with Mudlets on the bank.
 func _film_first_fights() -> void:
 	talk.auto = true
 	story_mode = true
 	met_taiga = true
 	story = {"froggle": true, "trials": 0, "foxkit": false}
+	bond.restore([], [])  # no Fox Kit yet: Suzu gives it after Ren
 	bond._summon_one({"species": "froggle", "sheet": "res://assets/sprites/hd2d/froggle.json", "name": "Froggle"}, -1, false)
-	hero.global_position = world.points.get("hd2d:meadow_mid", hero.global_position) + Vector3(0, 0.2, 0)
+	hero.global_position = world.points.get("hd2d:meadow_mid", hero.global_position) + Vector3(2.0, 0.2, -1.5)
 	_snap_camera()
 	await get_tree().create_timer(0.6).timeout
 	await play_beat("froggle_yes", "")
@@ -1636,6 +1735,7 @@ func _process(delta: float) -> void:
 		world.see_through([hero.global_position], delta)  # a tall tree between you and the camera thins out
 	_keep_tick()
 	_dojo_check()
+	_roads_check()
 	_taiga_check()
 	_zeke_check()
 	_trail_t += delta
@@ -1743,10 +1843,16 @@ func zeke_recruit() -> void:
 	talk.say(ZEKE_LINES.slice(0, 1))  # in the world, with Zeke's talking bust
 	await talk.done
 	var filmed := false
-	if story_mode:
+	if story_mode and bool(story.get("camp_seen", false)) and films_on():
+		filmed = true  # a second try at the spar: no need to see his camp again
+	elif story_mode:
 		filmed = await play_beat("zeke_camp", "")  # film 9: his camp at dusk
+		story["camp_seen"] = filmed
 	if filmed:
-		await play_beat("camp_trained", "")  # film 10a: training done
+		tod = 0.75  # dusk, as at his camp (6:30 PM)
+		_apply_tod()
+		await _spar()  # frame 24: train with Zeke; comes back through _spar_return
+		return
 	else:
 		await play_cut("zeke_nation")      # then the full anime beat (Dec 21)
 	nation = true  # the trials open; with the films you join Z Nation after Ren (film 13)
@@ -1756,6 +1862,133 @@ func zeke_recruit() -> void:
 		await get_tree().create_timer(2.0).timeout
 		notice.card("Your first trials", "Win %d fights in the wild with Froggle" % TRIALS, "info")
 	hero.input_enabled = was
+	_scene_on = false
+	autosave("nation")
+
+
+## Frame 31: three roads out of Suiren, one for each class (data/story/hunto/class_roads.json, story lane Dec 17).
+## A signpost and a lantern stand at each road's mouth; walk up to one to read it, walk into it to take that road.
+## The roads beyond are not built yet: taking one records your pick, and the first dojo opens either way.
+const ROADS := {
+	"road_breakwater": {"at": "hd2d:crates", "off": Vector3(-1.5, 0, 2.5)},
+	"road_lamplighter": {"at": "hd2d:meadow_east", "off": Vector3(4.0, 0, -1.0)},
+	"road_lilypad": {"at": "hd2d:meadow_mid", "off": Vector3(-1.0, 0, 1.6)},
+}
+var _roads: Array = []   ## [{id, name, path, look, pos, label}]
+var _road_near := ""
+
+
+func _show_roads() -> void:
+	if not _roads.is_empty():
+		return
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/story/hunto/class_roads.json"))
+	if not (d is Dictionary):
+		return
+	var kit: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/prop_kit.json"))
+	var pf := PropFactory.make((kit as Dictionary).get("props", {}) if kit is Dictionary else {}, {})
+	for r: Dictionary in d.get("roads", []):
+		var id := String(r.get("id", ""))
+		if not ROADS.has(id):
+			continue
+		var spot: Dictionary = ROADS[id]
+		var pos: Vector3 = world.points.get(String(spot["at"]), hero.global_position) + spot["off"]
+		var t: Dictionary = pf._texture("sign_post", 0)
+		var tex: Texture2D = t["tex"]
+		var card := PixelSprite3D.card(tex, Rect2(Vector2.ZERO, tex.get_size()), (1.0 / 32.0) * float(t.get("scale", 1.0)), pitch * 0.5)
+		card.position = pos
+		vp.add_child(card)
+		var l := OmniLight3D.new()
+		l.light_color = Color("ffb466")
+		l.light_energy = 1.0
+		l.omni_range = 3.5
+		l.position = pos + Vector3(0, 1.4, 0)
+		vp.add_child(l)
+		var lab := Label3D.new()
+		lab.text = String(r.get("name", id))
+		lab.font = HD2DUI.bold(true)
+		lab.font_size = 18
+		lab.pixel_size = (1.0 / 16.0) * 0.5
+		lab.outline_size = 0
+		lab.modulate = HD2DUI.GOLD_HI
+		lab.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		lab.shaded = false
+		lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		lab.no_depth_test = true
+		lab.position = pos + Vector3(0, 2.1, 0)
+		vp.add_child(lab)
+		_roads.append({"id": id, "name": String(r.get("name", id)), "path": String(r.get("path", "")), "look": String(r.get("look", "")), "pos": pos, "label": lab})
+
+
+func _roads_check() -> void:
+	if _roads.is_empty() or _scene_on or inside or in_keep or in_tower or talk.busy or story.has("road"):
+		return
+	var near := ""
+	for r: Dictionary in _roads:
+		var d := Vector2(hero.global_position.x - (r["pos"] as Vector3).x, hero.global_position.z - (r["pos"] as Vector3).z).length()
+		(r["label"] as Label3D).visible = d < 7.0
+		if d < 1.6:
+			near = String(r["id"])
+	if near == _road_near:
+		return
+	_road_near = near
+	if near != "":
+		_read_road(near)
+
+
+func _read_road(id: String) -> void:
+	var r: Dictionary = {}
+	for x: Dictionary in _roads:
+		if String(x["id"]) == id:
+			r = x
+	if r.is_empty():
+		return
+	_scene_on = true
+	var was := hero.input_enabled
+	hero.input_enabled = false
+	hero.scripted_input = Vector2.ZERO
+	var mine: bool = HD2DLook.PATH_NAMES.get(look.path, "") == HD2DLook.PATH_NAMES.get(String(r["path"]).replace("warrior", "sword_master"), "?")
+	await talk.say([["", String(r["name"])], ["", String(r["look"])],
+		["", "The %s's road. %s" % [HD2DLook.PATH_NAMES.get(String(r["path"]).replace("warrior", "sword_master"), "Warrior"), "Yours, by the light you chose." if mine else "Another light's road."]]])
+	story["road"] = id
+	notice.card("You chose %s" % String(r["name"]), "The road beyond opens in a later stretch", "contract")
+	await get_tree().create_timer(2.0).timeout
+	notice.card("The Ironcrest Dojo is open", "Its hall board stands in the town square", "info")
+	for x: Dictionary in _roads:
+		(x["label"] as Label3D).visible = String(x["id"]) == id
+	hero.input_enabled = was
+	_scene_on = false
+	autosave("road")
+
+
+## Frame 24: the spar with Zeke (action arena), then film 10a and the trials.
+func _spar() -> void:
+	if String(_args.get("test", "")) == "story":  # the spar has its own check (action arena -- --spar --test)
+		_scene_on = false
+		await _spar_return({"spar": "done"})
+		return
+	autosave("spar")
+	HD2DSave.battle = {"spar": true, "party": followers.map(func(f: HD2DFollower) -> String: return f.species)}
+	get_tree().change_scene_to_file(REN_ARENA)
+
+
+func _spar_return(r: Dictionary) -> void:
+	_scene_on = true
+	hero.input_enabled = false
+	tod = 0.75
+	_apply_tod()
+	if String(r.get("spar", "")) != "done":
+		notice.card("Zeke called it", "Talk to him again when you're ready", "info")
+		nation = false
+		hero.input_enabled = true
+		_scene_on = false
+		return
+	_cover(Color(1.0, 0.97, 0.9))
+	await play_beat("camp_trained", "", true)  # film 10a: training done
+	await _keep_fade(Color(1.0, 0.97, 0.9), false)
+	nation = true  # the trials open; you join Z Nation after Ren (film 13)
+	await get_tree().create_timer(0.8).timeout
+	notice.card("Your first trials", "Win %d fights in the wild with Froggle" % TRIALS, "info")
+	hero.input_enabled = true
 	_scene_on = false
 	autosave("nation")
 
@@ -1823,7 +2056,7 @@ func _ren_night() -> void:
 		await _ren_return({"ren": "fled"})  # the fight itself has its own check (action arena -- --ren --test)
 		return
 	autosave("ren")
-	HD2DSave.battle = {"ren": true}
+	HD2DSave.battle = {"ren": true, "party": followers.map(func(f: HD2DFollower) -> String: return f.species)}
 	get_tree().change_scene_to_file(REN_ARENA)
 
 
@@ -1843,7 +2076,7 @@ func _ren_return(r: Dictionary) -> void:
 	_cover(Color(0.04, 0.05, 0.1))
 	await play_beat("ren_gone", "", true)
 	await play_beat("want_in", "", true)  # Zeke's offer by the fire, then Suzu brings the Fox Kit in the morning
-	tod = 0.15
+	tod = 0.0  # the next morning (11 AM)
 	_apply_tod()
 	_snap_camera()
 	nation = true
@@ -1863,7 +2096,8 @@ func _ren_return(r: Dictionary) -> void:
 	await get_tree().create_timer(2.2).timeout
 	notice.card("Fox Kit joined you", "A gift from Suzu", "contract")
 	await get_tree().create_timer(2.5).timeout
-	notice.card("The Ironcrest Dojo is open", "Its hall board stands in the town square", "info")
+	_show_roads()
+	notice.card("Choose your road", "Three roads leave Suiren: walk up to a signpost", "info")
 	hero.input_enabled = true
 	_scene_on = false
 	autosave("foxkit")
@@ -1910,7 +2144,8 @@ func _story_checks() -> void:
 	bond.restore([], [])
 	if not followers.is_empty():
 		fails.append("start: %d Popples, want none" % followers.size())
-	await play_beat("after_school", "home_friends", true)
+	await play_beat("after_school_1", "home_friends", true)  # the snowball fight and login night change scenes (checked alone)
+	await play_beat("after_school_2", "", true)
 	await play_beat("pale_keep_arrive", "pale_keep", true)
 	fails.append_array(await _keep_walkthrough("light_bearer"))
 
@@ -1950,8 +2185,21 @@ func _story_checks() -> void:
 		t += 0.5
 	if not bool(story["foxkit"]) or followers.size() != 2 or String(followers[1].label) != "Fox Kit" or not npcs.has("suzu"):
 		fails.append("Fox Kit from Suzu after %d trials: %d out" % [TRIALS, followers.size()])
+	var rt := 0.0
+	while _roads.is_empty() and rt < 15.0:
+		await get_tree().create_timer(0.5).timeout
+		rt += 0.5
+	while _scene_on and rt < 25.0:
+		await get_tree().create_timer(0.5).timeout
+		rt += 0.5
+	if _roads.size() != 3:
+		fails.append("roads: %d signposts, want 3" % _roads.size())
+	else:
+		await _read_road(String(_roads[0]["id"]))
+		if String(story.get("road", "")) != String(_roads[0]["id"]):
+			fails.append("roads: reading a signpost did not take its road")
 	if fails.is_empty():
-		print("HD2D story checks: all pass (no Popples at start, home cut, the Pale Keep walked: Lyra, three stones, choice, railing, crown, carried down; Taiga greets you and shows you round, a Froggle comes up, Taiga teaches the Froggle bond, Lantern Map, Zeke, %d trials, Suzu gives the Fox Kit)" % TRIALS)
+		print("HD2D story checks: all pass (no Popples at start, home cut, the Pale Keep walked: Lyra, three stones, choice, railing, crown, carried down; Taiga greets you and shows you round, a Froggle comes up, Taiga teaches the Froggle bond, Lantern Map, two first fights, Zeke, the spar, %d trials, Ren, Suzu gives the Fox Kit, three roads)" % TRIALS)
 	else:
 		for f in fails:
 			print("HD2D story FAIL: ", f)
@@ -2159,23 +2407,26 @@ func _clock() -> String:
 		return "Storm"
 	if in_tower and tower_n >= 1:
 		return "Inside"
-	var mins := int(lerpf(12.0 * 60.0, 19.5 * 60.0, tod))
-	return "%d:%02d %s" % [((mins / 60) - 1) % 12 + 1, mins % 60, "PM"]
+	# the sun's day (0 high, 1 late dusk) read as 11 AM to 9 PM; the story sets tod to each beat's time (Dec 24)
+	var mins := int(lerpf(11.0 * 60.0, 21.0 * 60.0, tod))
+	return "%d:%02d %s" % [((mins / 60) - 1) % 12 + 1, mins % 60, "PM" if mins >= 12 * 60 else "AM"]
 
 
+var cam_near := 1.0             ## < 1 brings the camera in (the first fights)
+var cam_shift := Vector3.ZERO   ## moves what the camera looks at (the first fights look up the bank, not at the water)
 func _cam_offset() -> Vector3:
-	var dist := FOCUS_HEIGHT / (2.0 * tan(deg_to_rad(FOV) / 2.0))
+	var dist := FOCUS_HEIGHT / (2.0 * tan(deg_to_rad(FOV) / 2.0)) * cam_near
 	return Vector3(0, sin(pitch), cos(pitch)) * dist
 
 
 func _snap_camera() -> void:
-	_cam_target = hero.global_position + Vector3(0, 1.2, 0)
+	_cam_target = hero.global_position + Vector3(0, 1.2, 0) + cam_shift
 	cam.global_position = _cam_target + _cam_offset()
 	cam.rotation = Vector3(-pitch, 0, 0)
 
 
 func _follow_camera(delta: float) -> void:
-	var want := hero.global_position + Vector3(0, 1.2, 0)
+	var want := hero.global_position + Vector3(0, 1.2, 0) + cam_shift
 	_cam_target = _cam_target.lerp(want, clampf(delta * 5.0, 0.0, 1.0))
 	cam.global_position = _cam_target + _cam_offset()
 	cam.rotation = Vector3(-pitch, 0, 0)

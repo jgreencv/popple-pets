@@ -107,6 +107,8 @@ func _ready() -> void:
 	_start(_login.get("lines", []))
 	_music("login_night")
 	print("[popple] login night")
+	if OS.get_cmdline_user_args().has("--auto"):  # recordings: log in by itself
+		_auto_login()
 
 
 func _layer(n: String, cb: Callable) -> Node2D:
@@ -285,6 +287,11 @@ func _to_keep() -> void:
 	if phase == "gone":
 		return
 	phase = "gone"
+	if HD2DSave.resume != "":  # the HD-2D first hour borrows this room (Dec 24): back to it for the Pale Keep film
+		set_process(false)
+		print("[popple] login night done: back to the HD-2D story (%s)" % HD2DSave.resume)
+		get_tree().change_scene_to_file("res://three_d/hd2d/hd2d_slice.tscn")
+		return
 	Game.dream_pending = StoryAct1.CROSSING_VISIT
 	print("[popple] login night done: to the Pale Keep crossing")
 	Game.goto_scene(Game.DREAM_SCENE, false)
@@ -432,3 +439,12 @@ func _star(c: CanvasItem, p: Vector2, r: float) -> void:
 		pts.append(p + Vector2(cos(a), sin(a)) * (r * 1.6 if k % 2 == 0 else r * 0.55))
 	c.draw_colored_polygon(pts, Color("dff4ff"))
 	c.draw_circle(p, r * 0.5, Color.WHITE)
+
+
+func _auto_login() -> void:
+	for i in 40:
+		await get_tree().create_timer(0.5).timeout
+		if phase == "wait":
+			await get_tree().create_timer(1.0).timeout
+			log_in()
+			return

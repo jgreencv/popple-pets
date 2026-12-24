@@ -1,0 +1,95 @@
+{
+  "_note": "Kaiolu Bay school (Dec 24, game lane): the snowball fight on the handheld, a first turn-based lesson against Suzu (storyboard frame 5). Not a dojo; uses the dojo fight loader.",
+  "id": "kaiolu_school",
+  "name": "Kaiolu Bay",
+  "board": "res://data/combat/boards/kaiolu_snow.json",
+  "exp_mult": 0.0,
+  "open_world_exp_mult": 0.0,
+  "level_cap": 5,
+  "challenge_exp_mult": 0.0,
+  "roster": {
+    "suzu": {
+      "name": "Suzu",
+      "kind": "master",
+      "class": "beast_tamer",
+      "types": [
+        "neutral"
+      ],
+      "base": [
+        44,
+        44,
+        40,
+        44,
+        50
+      ],
+      "gear": {
+        "weapon": "tamer_whistle"
+      },
+      "sheet": "res://assets/sprites/hd2d/suzu-young.json",
+      "trainer": true
+    },
+    "kindlit": {
+      "name": "Kindlit",
+      "kind": "popple",
+      "types": [
+        "fire"
+      ],
+      "base": [
+        40,
+        46,
+        38,
+        40,
+        48
+      ],
+      "skills": [
+        "nip",
+        "ember_pop"
+      ],
+      "sheet": "res://assets/sprites/hd2d/kindlit.json"
+    },
+    "koiloo": {
+      "name": "Koiloo",
+      "kind": "popple",
+      "types": [
+        "water"
+      ],
+      "base": [
+        46,
+        40,
+        42,
+        38,
+        42
+      ],
+      "skills": [
+        "nip",
+        "bubble_jet"
+      ],
+      "sheet": "res://assets/sprites/hd2d/koiloo.json"
+    }
+  },
+  "battles": [
+    {
+      "id": "snowball",
+      "name": "Snowball fight with Suzu",
+      "required": true,
+      "foes": [
+        {
+          "t": "suzu",
+          "level_offset": 0
+        },
+        {
+          "t": "kindlit",
+          "level_offset": -1,
+          "owner": "suzu"
+        },
+        {
+          "t": "koiloo",
+          "level_offset": -1,
+          "owner": "suzu"
+        }
+      ],
+      "board": "res://data/combat/boards/kaiolu_snow.json"
+    }
+  ],
+  "class": "warrior"
+}

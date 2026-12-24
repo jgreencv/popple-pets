@@ -107,6 +107,8 @@ func _build_ground() -> void:
 			var col := Color(tone, tone, tone)
 			if code == "#":
 				col = Color(0.72, 0.7, 0.76)
+			if bool(board.snow):  # the snowball fight: a white yard (Dec 24)
+				col = col.lerp(Color(1.6, 1.65, 1.8), 0.62)
 			_quad(st, Vector3(x0, h, z0), Vector3(x0 + 1, h, z0), Vector3(x0 + 1, h, z0 + 1), Vector3(x0, h, z0 + 1), _uv(_top_key(c) if code != "#" else "stone_path"), Vector3.UP, col, col)
 			_sides(side, c, h, Color(1, 1, 1))
 	var top_m := StandardMaterial3D.new()
@@ -185,6 +187,8 @@ func _build_apron() -> void:
 				continue
 			var tone := 0.62 - 0.03 * (posmod(x + z, 2))
 			var col := Color(tone, tone, tone)
+			if bool(board.snow):
+				col = col.lerp(Color(1.3, 1.35, 1.5), 0.6)
 			var key := "stone_path" if paved > grown else "grass_%d" % posmod(x * 7 + z * 13, 3)
 			_quad(st, Vector3(x, APRON_Y, z), Vector3(x + 1, APRON_Y, z), Vector3(x + 1, APRON_Y, z + 1), Vector3(x, APRON_Y, z + 1), _uv(key), Vector3.UP, col, col)
 			for d: Vector2i in TBRules.DIRS:

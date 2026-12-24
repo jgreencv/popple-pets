@@ -14,6 +14,8 @@ static var pending_name := ""  ## the name signed in the opening (HD2DAwaken), f
 ## First-hour demo (Dec 23): a dojo fight started from the world, {dojo, fight, level}, and how it ended, {fight, won}.
 static var battle: Dictionary = {}
 static var battle_result: Dictionary = {}
+static var newgame_started := false  ## recordings (-- --newgame): the new game starts once, not on every return
+static var resume := ""  ## a story step to pick up when the slice opens again (login night hands back "login_done")
 
 
 static func exists() -> bool:

@@ -1,0 +1,241 @@
+{
+  "_note": "Snowball fight (storyboard frame 5, Dec 24, game lane): the handheld game you play after school at Kaiolu Bay, as a turn-based board. 'snow': true whitens the ground (tb_board_view). Your handheld team and Suzu's; no Popple here is yours in Hunto yet. Built from the Suiren yard layout and existing sprites, free.",
+  "name": "Snowball Fight",
+  "subtitle": "On your handheld, after school",
+  "height": [
+    "443322100000",
+    "443322100011",
+    "332211000011",
+    "221100000122",
+    "111000000122",
+    "100000000011",
+    "000000220000",
+    "000000221000",
+    "000001221000",
+    "000000110000"
+  ],
+  "terrain": [
+    "sss#gggggggg",
+    "sssgggggggss",
+    "ssgggggggggs",
+    "gggggggggggg",
+    "gggg##gggggg",
+    "ggg###gggggg",
+    "gggggggsgggg",
+    "gggggsss#ggg",
+    "gggggssssggg",
+    "ggggggssgggg"
+  ],
+  "props": [
+    {
+      "key": "stone_lantern",
+      "cell": [
+        1,
+        -1
+      ]
+    },
+    {
+      "key": "stone_lantern",
+      "cell": [
+        4,
+        -1
+      ]
+    },
+    {
+      "key": "tree_willow",
+      "cell": [
+        8,
+        -2
+      ]
+    },
+    {
+      "key": "bamboo",
+      "cell": [
+        -2,
+        7
+      ]
+    },
+    {
+      "key": "bamboo",
+      "cell": [
+        11,
+        -2
+      ]
+    },
+    {
+      "key": "reeds",
+      "cell": [
+        3,
+        6
+      ]
+    },
+    {
+      "key": "crate",
+      "cell": [
+        9,
+        3
+      ]
+    },
+    {
+      "key": "red_lantern",
+      "cell": [
+        11,
+        0
+      ]
+    }
+  ],
+  "towers_cleared": [
+    "tower_r1_tide"
+  ],
+  "units": [
+    {
+      "id": "ren",
+      "name": "You",
+      "side": 0,
+      "kind": "master",
+      "class": "warrior",
+      "level": 8,
+      "types": [
+        "neutral"
+      ],
+      "base": [
+        46,
+        50,
+        42,
+        40,
+        54
+      ],
+      "gear": {},
+      "sheet": "res://assets/sprites/hd2d/hero-boy.json",
+      "cell": [
+        6,
+        8
+      ],
+      "facing": [
+        0,
+        -1
+      ]
+    },
+    {
+      "id": "froggle",
+      "name": "Froggle",
+      "side": 0,
+      "kind": "popple",
+      "species": "froggle",
+      "level": 8,
+      "types": [
+        "water"
+      ],
+      "base": [
+        40,
+        38,
+        40,
+        46,
+        50
+      ],
+      "skills": [
+        "nip",
+        "bubble_jet"
+      ],
+      "gear": {},
+      "owner": "ren",
+      "sheet": "res://assets/sprites/hd2d/froggle.json",
+      "cell": [
+        5,
+        7
+      ],
+      "facing": [
+        0,
+        -1
+      ]
+    },
+    {
+      "id": "ripplet",
+      "name": "Ripplet",
+      "side": 0,
+      "kind": "popple",
+      "species": "ripplet",
+      "level": 5,
+      "types": [
+        "water"
+      ],
+      "base": [
+        38,
+        36,
+        38,
+        46,
+        56
+      ],
+      "skills": [
+        "nip",
+        "bubble_jet"
+      ],
+      "owner": "ren",
+      "sheet": "res://assets/sprites/hd2d/ripplet.json",
+      "facing": [
+        0,
+        1
+      ]
+    }
+  ],
+  "bag": [
+    "tidewake_blade",
+    "dawn_lantern",
+    "bond_horn",
+    "plank_guard"
+  ],
+  "_note_levels": "The demo board's team is 2 levels over its foes so the showcase battle can be won; dojo fights set every level from the player's.",
+  "ally_cells": [
+    [
+      6,
+      8
+    ],
+    [
+      5,
+      7
+    ],
+    [
+      2,
+      9
+    ],
+    [
+      4,
+      9
+    ],
+    [
+      7,
+      9
+    ],
+    [
+      3,
+      8
+    ]
+  ],
+  "foe_cells": [
+    [
+      1,
+      1
+    ],
+    [
+      3,
+      2
+    ],
+    [
+      7,
+      6
+    ],
+    [
+      10,
+      3
+    ],
+    [
+      9,
+      1
+    ],
+    [
+      6,
+      4
+    ]
+  ],
+  "snow": true
+}

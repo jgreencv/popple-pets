@@ -164,8 +164,11 @@ func _apply_relief(relief: Dictionary, places: Array) -> void:
 			"grass":
 				top = _atlas_key_tile("grass_0")
 			"rock":
-				top = _gen(a, "cliff_top0")
-		var side: Variant = _gen(a, "cliff_face0") if top_key != "wood" else _atlas_key_tile("boardwalk_v")
+				top = _atlas_key_tile("grass_1")  # a grassy top on the outcrop, as the bank around it
+		# cut stone sides from the town set, not the generated cliff face (it read as a dark placeholder, Dec 24)
+		var side: Variant = _atlas_key_tile("stone_path") if top_key != "wood" else _atlas_key_tile("boardwalk_v")
+		if side == null and top_key != "wood":
+			side = _gen(a, "cliff_face0")
 		for y in range(int(r[1]), int(r[1]) + int(r[3])):
 			for x in range(int(r[0]), int(r[0]) + int(r[2])):
 				var cell := Vector2i(x, y) + off
