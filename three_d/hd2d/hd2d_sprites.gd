@@ -10,7 +10,7 @@ const OLD_TALL := 30.0 * PS     ## the hero the fights were tuned for
 const OLD_HALF := 0.48          ## half its width, and about half a Popple's (15 px)
 const SCALE := 44.0 / 30.0      ## people in the set against people before: the board and old drawings follow this
 
-const ACTION_SIZE := 0.7        ## action fights draw the set 30% smaller against the world (Jerome, Dec 23, PP-S70)
+const ACTION_SIZE := 0.7        ## action fights draw the set 30% smaller against the world (Jerome, Dec 23, PP-S72)
 
 static var on := true
 static var size := 1.0          ## how big the open scene draws the set: 1 = a texel is 1/16 unit; action fights set ACTION_SIZE
