@@ -9,11 +9,18 @@ const ATLAS := "res://assets/tiles/hunto-town1-tiles-32.png"
 const ATLAS_META := "res://assets/tiles/hunto-town1-tiles-32.json"
 const PROP_PS := 1.0 / 20.0
 
+## Scenery beside the 30% smaller units: a tree stays over three people tall, a stone lantern one and a half, a crate
+## under the chest. The board draws the rest at its own scale.
+const PROP_FIT := {"stone_lantern": 0.7, "red_lantern": 0.75, "crate": 0.55, "reeds": 0.8}
+
 const MARK := {
 	"move": Color(0.42, 0.68, 1.0, 0.42), "path": Color(0.55, 0.85, 1.0, 0.75), "aim": Color(1.0, 0.55, 0.42, 0.35),
 	"area": Color(1.0, 0.82, 0.38, 0.6), "ally": Color(0.55, 1.0, 0.6, 0.4), "cursor": Color(1.0, 0.95, 0.7, 0.85),
 	"turn": Color(1.0, 0.86, 0.45, 0.55), "divine": Color(0.6, 0.9, 1.0, 0.55),
 }
+
+const APRON := 2               ## cells of ground around the board, for the trees and lanterns that stand beside it
+const APRON_Y := -0.35         ## a step under the lowest cells, so the board's edge still reads
 
 var board: TBRules.Board
 var k := 1.0                   ## the board's scale: the Dec 23 sprites are 44 px where the board was drawn for 30
@@ -33,6 +40,7 @@ func build(b: TBRules.Board) -> void:
 	var m: Variant = JSON.parse_string(FileAccess.get_file_as_string(ATLAS_META))
 	_meta = m if m is Dictionary else {}
 	_build_ground()
+	_build_apron()
 	_build_props()
 	_build_skirt()
 
@@ -155,11 +163,57 @@ func _sides(st: SurfaceTool, c: Vector2i, h: float, tint: Color) -> void:
 			y = y1
 
 
+## The ground beside the board: scenery only, darker than the cells, so nobody takes it for a place to step.
+func _build_apron() -> void:
+	var paved := 0
+	var grown := 0
+	for c in board.cells():
+		if board.code(c) == "g":
+			grown += 1
+		elif board.code(c) == "s":
+			paved += 1
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var side := SurfaceTool.new()
+	side.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var lo := Vector2i(-APRON, -APRON)
+	var hi := board.size + Vector2i(APRON, APRON)
+	for z in range(lo.y, hi.y):
+		for x in range(lo.x, hi.x):
+			var c := Vector2i(x, z)
+			if board.in_bounds(c):
+				continue
+			var tone := 0.62 - 0.03 * (posmod(x + z, 2))
+			var col := Color(tone, tone, tone)
+			var key := "stone_path" if paved > grown else "grass_%d" % posmod(x * 7 + z * 13, 3)
+			_quad(st, Vector3(x, APRON_Y, z), Vector3(x + 1, APRON_Y, z), Vector3(x + 1, APRON_Y, z + 1), Vector3(x, APRON_Y, z + 1), _uv(key), Vector3.UP, col, col)
+			for d: Vector2i in TBRules.DIRS:
+				var n := c + d
+				if n.x >= lo.x and n.y >= lo.y and n.x < hi.x and n.y < hi.y:
+					continue
+				var mid := Vector3(x + 0.5 + d.x * 0.5, 0, z + 0.5 + d.y * 0.5)
+				var along := Vector3(-d.y, 0, d.x) * 0.5
+				var top_y := Vector3(0, APRON_Y, 0)
+				var low_y := Vector3(0, -0.9, 0)
+				_quad(side, mid + along + top_y, mid - along + top_y, mid - along + low_y, mid + along + low_y, Rect2(0, 0, 1, 0.55), Vector3(d.x, 0, d.y), Color(0.6, 0.6, 0.6), Color(0.42, 0.42, 0.42))
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = _atlas
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 1.0
+	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	_add_mesh("Apron", st, m)
+	var sm := m.duplicate() as StandardMaterial3D
+	sm.albedo_texture = _stone_texture()
+	sm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_add_mesh("ApronSteps", side, sm)
+
+
 ## A dark slab under the board so the edges read as a diorama.
 func _build_skirt() -> void:
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = Vector3(board.size.x + 0.6, 0.5, board.size.y + 0.6)
+	bm.size = Vector3(board.size.x + APRON * 2 + 0.6, 0.5, board.size.y + APRON * 2 + 0.6)
 	mi.mesh = bm
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.22, 0.2, 0.26)
@@ -217,12 +271,18 @@ func _build_props() -> void:
 		if not (r is Dictionary):
 			continue
 		var reg := Rect2(float(r["x"]), float(r["y"]), float(r["w"]), float(r["h"]))
-		var card := PixelSprite3D.card(_atlas, reg, PROP_PS, 0.0)
+		var fit := float(PROP_FIT.get(key, 1.0)) if HD2DSprites.size < 1.0 else 1.0
+		var tex: Texture2D = _atlas
+		var wide := reg.size.x
+		if HD2DSprites.size < 1.0:  # twice the pixels, so scenery edges are as fine as the units'
+			tex = HD2DWorld.fine(_atlas, reg)
+			reg = Rect2(Vector2.ZERO, tex.get_size())
+		var card := PixelSprite3D.card(tex, reg, PROP_PS * fit * wide / reg.size.x, 0.0)
 		var holder := Node3D.new()
 		add_child(holder)
 		holder.add_child(card)
 		var cell := Vector2i(int(p["cell"][0]), int(p["cell"][1]))
-		var y := top(cell) if board.in_bounds(cell) else 0.0
+		var y := top(cell) if board.in_bounds(cell) else APRON_Y
 		holder.position = Vector3(cell.x + 0.5, y, cell.y + 0.5)
 		props.append(holder)
 

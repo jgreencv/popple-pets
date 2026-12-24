@@ -25,16 +25,18 @@ var cam_yaw := 0.0
 var height := 1.9
 var busy := false
 var k := 1.0                     ## the board's scale (TBBoardView.k): rings, bars and hops keep their size against it
+var body := 1.0                  ## the unit's own scale: its bars follow the body, not the tile
 
 
 func setup(u: CombatUnit, v: TBBoardView, lean: float) -> void:
 	unit = u
 	view = v
 	k = v.k
+	body = k * HD2DSprites.size
 	name = "Unit_%s" % u.id
 	turner = Node3D.new()
 	add_child(turner)
-	sprite = PixelSprite3D.from_sheet(u.sheet, PS * HD2DSprites.old_scale(u.sheet), lean)
+	sprite = PixelSprite3D.from_sheet(u.sheet, HD2DSprites.texel(u.sheet) * HD2DSprites.old_scale(u.sheet), lean)
 	sprite.set_tint(u.tint)
 	sprite.mat.set_shader_parameter(&"self_light", 0.08)
 	turner.add_child(sprite)
@@ -50,11 +52,11 @@ func setup(u: CombatUnit, v: TBBoardView, lean: float) -> void:
 		attack_anim = "attack"
 		height = 1.2
 	if HD2DSprites.on:
-		height = sprite.tall() + 0.1 if HD2DSprites.in_set(sprite) else height * k
+		height = sprite.tall() + 0.1 if HD2DSprites.in_set(sprite) else height * body
 	ring = MeshInstance3D.new()
 	var tm := TorusMesh.new()
-	tm.inner_radius = 0.3 * k
-	tm.outer_radius = 0.38 * k
+	tm.inner_radius = 0.24 * k
+	tm.outer_radius = 0.32 * k
 	tm.rings = 24
 	ring.mesh = tm
 	ring.scale = Vector3(1, 0.05, 1)
@@ -82,7 +84,7 @@ func setup(u: CombatUnit, v: TBBoardView, lean: float) -> void:
 func _bar(c: Color, sz: Vector2) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var q := QuadMesh.new()
-	q.size = sz * k
+	q.size = sz * body
 	mi.mesh = q
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -94,7 +96,7 @@ func _bar(c: Color, sz: Vector2) -> MeshInstance3D:
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
-	mi.position = Vector3(0, height + 0.25 * k, 0)
+	mi.position = Vector3(0, height + 0.25 * body, 0)
 	return mi
 
 
@@ -109,13 +111,13 @@ func update_bar() -> void:
 	bar_fg.scale.x = maxf(0.001, f)
 	# keep the bar's left edge fixed (billboarded quads scale about their centre; shift in camera space)
 	var right := Vector3(cos(cam_yaw), 0, -sin(cam_yaw))
-	bar_fg.position = Vector3(0, height + 0.25 * k, 0) - right * 0.29 * k * (1.0 - f)
+	bar_fg.position = Vector3(0, height + 0.25 * body, 0) - right * 0.29 * body * (1.0 - f)
 	bar_fg.visible = unit.alive()
 	bar_bg.visible = unit.alive()
 	if bond_fg != null:
-		bond_bg.position = Vector3(0, height + 0.17 * k, 0)
+		bond_bg.position = Vector3(0, height + 0.17 * body, 0)
 		bond_fg.scale.x = maxf(0.001, bond)
-		bond_fg.position = Vector3(0, height + 0.17 * k, 0) - right * 0.29 * k * (1.0 - bond)
+		bond_fg.position = Vector3(0, height + 0.17 * body, 0) - right * 0.29 * body * (1.0 - bond)
 		bond_fg.visible = unit.alive() and bond > 0.0
 		bond_bg.visible = unit.alive()
 

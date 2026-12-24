@@ -20,7 +20,7 @@ var cam_pitch := deg_to_rad(36.0)
 var prop_lean := 0.5  ## share of the camera pitch a prop card leans back (characters lean fully)
 var prop_sizes := {}  ## name part -> scale: the action fights stand trees, bamboo, posts and houses well over the bodies
 var tall_props: Array[PixelSprite3D] = []
-var _fine_tex := {}
+static var _fine_tex := {}
 
 ## cell -> {code, h, top: [tex, region] or null, side: [tex, region], climb: bool, area}
 var cells: Dictionary = {}
@@ -454,7 +454,7 @@ func _prop_size(nm: String) -> float:
 
 
 ## The same drawing with four pixels for each one, corners rounded by the Scale2x rule (no new colours).
-func _fine(tex: Texture2D, region: Rect2) -> Texture2D:
+static func fine(tex: Texture2D, region: Rect2) -> Texture2D:
 	while tex is AtlasTexture and (tex as AtlasTexture).atlas:
 		region.position += (tex as AtlasTexture).region.position
 		tex = (tex as AtlasTexture).atlas
@@ -523,7 +523,7 @@ func _build_props(p: Dictionary) -> void:
 		var region: Rect2 = pr["region"]
 		var grow := _prop_size(String(pr["name"]) + String(pr["kit"]))
 		if grow >= 1.9:  # twice the size: twice the pixels too, so its edges stay as fine as the sprites'
-			tex = _fine(tex, region)
+			tex = fine(tex, region)
 			region = Rect2(Vector2.ZERO, tex.get_size())
 		var c := PixelSprite3D.card(tex, region, PROP_PS * (r.size.x / maxf(1.0, region.size.x)), cam_pitch * prop_lean, bool(pr["flip"]))
 		var cell := Vector2i(int(floor(foot.x / 32.0)), int(floor((foot.y - 1.0) / 32.0))) + off
