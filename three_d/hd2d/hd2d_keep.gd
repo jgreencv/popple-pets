@@ -617,8 +617,9 @@ func _lights(_lean: float) -> void:
 		add_child(ic)
 		_icons.append(ic)
 		var tp := Sprite3D.new()
-		tp.texture = _tex(_transponder_img(col))
-		tp.pixel_size = 1.0 / 16.0
+		var tpt := load("res://assets/sprites/keep/transponder_%s.png" % st["path"]) as Texture2D  # picture 33 (Dec 23)
+		tp.texture = tpt if tpt else _tex(_transponder_img(col))
+		tp.pixel_size = 1.0 / 22.0
 		tp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		tp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		tp.shaded = false

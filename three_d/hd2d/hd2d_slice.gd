@@ -330,7 +330,7 @@ func _build_actors(cfg: Dictionary) -> void:
 	if _args.has("test") or _args.has("film"):
 		transponder.auto_answer = "choose"
 		if _args.has("keepshot"):
-			transponder.auto_delay = 6.0
+			transponder.snap_to = String(_args["keepshot"]).path_join("keep_3b_transponder.png")
 	cut = AnimeCut.new()
 	cut.name = "AnimeCut"
 	add_child(cut)
@@ -1312,12 +1312,6 @@ func _keep_walkthrough(path: String) -> PackedStringArray:
 	for i in HD2DKeep.STONES.size():
 		await _keep_walk(keep.stone_points[i], 8.0)
 		t = 0.0
-		if shots != "" and i == 0:
-			while not transponder.is_open and t < 6.0:
-				await get_tree().create_timer(0.1).timeout
-				t += 0.1
-			await get_tree().create_timer(0.6).timeout
-			await _keep_snap(shots, "keep_3b_transponder")
 		while (_keep_busy or not bool(_keep_seen[i])) and t < 20.0:
 			await get_tree().create_timer(0.25).timeout
 			t += 0.25

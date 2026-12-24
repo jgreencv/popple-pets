@@ -22,6 +22,7 @@ const F_BOLD := preload("res://assets/fonts/ui_bold.fnt")
 var is_open := false
 var auto_answer := ""        ## tests and films: answer by themselves after a moment
 var auto_delay := 2.6
+var snap_to := ""             ## films: save a picture of the first readout here
 var _can_choose := false
 var _data := {}
 var _ui: Control
@@ -38,6 +39,7 @@ func _ready() -> void:
 
 func open(path: String, can_choose: bool) -> String:
 	var d: Dictionary = _data.get(path, {})
+	d["id"] = path
 	if OS.get_cmdline_user_args().has("--verbose"):
 		print("HD2D transponder: open ", path, " ", d.size())
 	if d.is_empty():
@@ -48,6 +50,11 @@ func open(path: String, can_choose: bool) -> String:
 	is_open = true
 	_ui.modulate.a = 0.0
 	create_tween().tween_property(_ui, "modulate:a", 1.0, 0.25)
+	if snap_to != "":
+		var where := snap_to
+		snap_to = ""
+		get_tree().create_timer(1.2).timeout.connect(func() -> void:
+			get_viewport().get_texture().get_image().save_png(where))
 	if auto_answer != "":
 		get_tree().create_timer(auto_delay).timeout.connect(func() -> void:
 			if is_open:
@@ -89,9 +96,11 @@ func _label(parent: Control, text: String, pos: Vector2, col: Color, bold := fal
 	if big:
 		l.scale = Vector2(2, 2)
 	if width > 0.0:
-		l.size = Vector2(width, 0)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(width, 0)
 	parent.add_child(l)
+	if width > 0.0:
+		l.size = Vector2(width, 0)
 	return l
 
 
@@ -130,11 +139,22 @@ func _build(d: Dictionary) -> void:
 	band.position = Vector2(2, 2)
 	band.size = Vector2(836, 6)
 	box.add_child(band)
-	_label(box, "TRANSPONDER", Vector2(28, 22), Color(col, 1.0), true)
-	_label(box, String(d["name"]), Vector2(28, 40), GOLD_HI, true, 0.0, true)
-	_label(box, String(d["style"]), Vector2(28, 84), CREAM, false, 440)
+	var art := load("res://assets/sprites/keep/transponder_%s_art.png" % String(d.get("id", ""))) as Texture2D
+	var tx := 28.0
+	if art:
+		var tr := TextureRect.new()
+		tr.texture = art
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.position = Vector2(22, 14)
+		tr.size = Vector2(96, 96)
+		box.add_child(tr)
+		tx = 128.0
+	_label(box, "TRANSPONDER", Vector2(tx, 22), Color(col, 1.0), true)
+	_label(box, String(d["name"]), Vector2(tx, 40), GOLD_HI, true, 0.0, true)
+	_label(box, String(d["style"]), Vector2(tx, 84), CREAM, false, 476.0 - tx)
 	# the clip: this class in a fight, looping
-	var frame := _panel(box, Vector2(26, 120), Vector2(452, 256), INK, Color(col, 0.7), 2)
+	var frame := _panel(box, Vector2(26, 132), Vector2(452, 256), INK, Color(col, 0.7), 2)
 	_video = VideoStreamPlayer.new()
 	var vs := load(String(d.get("clip", ""))) as VideoStream
 	if vs:
@@ -146,7 +166,7 @@ func _build(d: Dictionary) -> void:
 		_video.autoplay = true
 		_video.volume_db = -80.0
 		frame.add_child(_video)
-	_label(box, "How it fights, from a real fight", Vector2(28, 382), MUTED)
+	_label(box, "How it fights, from a real fight", Vector2(28, 394), MUTED)
 	# the move set
 	var x := 504.0
 	_label(box, "MOVES", Vector2(x, 22), Color(col, 1.0), true)
@@ -160,7 +180,7 @@ func _build(d: Dictionary) -> void:
 	var dv: Array = d.get("divinity", ["", ""])
 	_label(box, "DIVINITY", Vector2(x, y + 4), Color(col, 1.0), true)
 	_label(box, "%s: %s" % [dv[0], dv[1]], Vector2(x, y + 22), CREAM, false, 320)
-	y += 64.0
+	y += 76.0
 	_label(box, "LIGHT CONTRACT", Vector2(x, y + 4), Color(col, 1.0), true)
 	_label(box, String(d.get("contract", "")), Vector2(x, y + 22), CREAM, false, 320)
 	# what to press
